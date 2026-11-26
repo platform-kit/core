@@ -12,10 +12,12 @@ the site's domain at `/v1/*`) and the app for every other path. It is Netlify's 
 `:splat` the rest of a path, 200 a rewrite — with `$SUPABASE_URL` standing for the project's address, and it is the only
 place the rules are written:
 
-- **Netlify** takes the file as it is: the `rewrites` build step writes `dist/_redirects` with `$SUPABASE_URL` filled
-  from `VITE_SUPABASE_URL`, and the publish directory is `dist`.
-- **Render** takes the same lines typed into Redirects/Rewrites — action Rewrite, in this order, above any catch-all —
-  with the address filled in.
+- **Netlify**: with `HOST_CONFIG=netlify` the `host-config` build step writes `dist/_redirects` with `$SUPABASE_URL` filled
+  (from `HOST_SUPABASE_URL`, else `VITE_SUPABASE_URL`); the publish directory is `dist`.
+- **Render**: with `HOST_CONFIG=render` the build writes `render.yaml`, a Blueprint whose static site carries the rules as
+  routes — one rewrite per prerendered page first (Render serves a file only at its exact path, so `/pricing` would
+  otherwise fall to the fallback), then these rules, the fallback last. Commit it; delete any dashboard catch-all.
+- Both point the fallback at `dist/shell.html`, the app before any page was baked into `index.html`. None by default.
 - **nginx** (`nginx/`) is generated from it.
 
 `node packages/kit/build/rewrites.mjs --check` (in `npm test`) refuses a rule a module on this site needs and the file

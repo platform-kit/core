@@ -1,5 +1,5 @@
-/* The host's rewrite rules, from deploy/_redirects (the one list): dist/_redirects with the project's address filled, for
-   Netlify, and the nginx template under deploy/nginx (build/rewrites.mjs); a site with no deploy/_redirects keeps none */
+/* The host's rewrite rules, from deploy/_redirects (the one list): the nginx template under deploy/nginx (build/rewrites.mjs);
+   a host's own file — dist/_redirects, render.yaml — is the host-config step's, where HOST_CONFIG asks for it */
 import fs from 'node:fs'
 import path from 'node:path'
 export default {

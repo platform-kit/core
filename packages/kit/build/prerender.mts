@@ -60,8 +60,16 @@ async function writeForms() {
 }
 
 async function main() {
-  if (process.env.PRERENDER === '0') { log('skipped (PRERENDER=0)'); return }
   try { await fs.access(path.join(DIST, 'index.html')) } catch { throw new Error('dist/index.html missing — run vite build first') }
+  /* THE APP'S SHELL, kept before the home page is baked over index.html (and with nothing baked at all): what a host's catch-all serves for an address that
+     has no page of its own (build/host-config.mjs). Pointed at index.html instead, every such address showed the home
+     page's markup until the app started. Taken only from a shell — a rerun over a baked index.html keeps the first. */
+  {
+    const index = await fs.readFile(path.join(DIST, 'index.html'), 'utf8')
+    if (!/data-prerendered=/.test(index)) await fs.writeFile(path.join(DIST, 'shell.html'), index)
+  }
+  /* kept whether or not the pages are baked: a host's rules name the shell either way */
+  if (process.env.PRERENDER === '0') { log('skipped (PRERENDER=0)'); return }
   const routes = publicRoutes()
   await writeSitemap(routes)
   await writeForms()
