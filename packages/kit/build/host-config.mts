@@ -20,7 +20,12 @@
  * an address with no baked page of its own shows the app starting, never the home page's markup.
  *
  *   node build/host-config.mjs     (the host-config build step, after the pages)
+ *   platformkit host-config --stage  (the site's pre-commit hook, platformkit hooks): where the site's .env asks for render,
+ *                                    render.yaml written from the site's content and staged when it changed — a committed
+ *                                    file is kept current by the commit, never by somebody remembering
  */
+import { execFileSync } from 'node:child_process'
+import { loadEnv } from 'vite'
 import fs from 'node:fs'
 import path from 'node:path'
 import YAML from 'yaml'
@@ -82,6 +87,20 @@ export function bakedRoutes(dist: string) {
   return out.sort()
 }
 
+/* render.yaml for the site in cwd; its pages from content (the ones the build bakes) when asked, else the ones dist/ holds */
+export async function writeRenderYaml(cwd: string, env: NodeJS.ProcessEnv, { fromContent = false }: { fromContent?: boolean } = {}) {
+  const url = env.HOST_SUPABASE_URL || env.VITE_SUPABASE_URL || ''
+  if (!url) throw new Error('HOST_CONFIG=render: neither HOST_SUPABASE_URL nor VITE_SUPABASE_URL is set — the rules proxy to the project and need its address')
+  const own = await siteRulesAt(cwd, env)
+  const file = path.join(cwd, 'render.yaml')
+  let pages = fromContent ? [] : bakedRoutes(path.join(cwd, 'dist'))
+  if (!pages.length) pages = (await import('./routes.mjs')).publicRoutes()
+  const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null
+  const text = renderYaml(before, renderRoutes(withShell(own, true), pages, url), { name: path.basename(cwd), buildCommand: env.RENDER_BUILD_COMMAND || 'npm run build' })
+  if (text !== before) fs.writeFileSync(file, text)
+  return { file, changed: text !== before }
+}
+
 export async function writeHostConfig(cwd = process.cwd(), env: NodeJS.ProcessEnv = process.env) {
   const hosts = hostsOf(env)
   if (!hosts.length) return { hosts, written: [] as string[] }
@@ -97,19 +116,21 @@ export async function writeHostConfig(cwd = process.cwd(), env: NodeJS.ProcessEn
     if (!fs.existsSync(dist)) throw new Error('HOST_CONFIG=netlify: dist/ is missing — run the build first')
     fs.writeFileSync(path.join(dist, '_redirects'), netlifyFile(rules, url)); written.push('dist/_redirects')
   }
-  if (hosts.includes('render')) {
-    const file = path.join(cwd, 'render.yaml')
-    const name = path.basename(cwd)
-    let pages = bakedRoutes(dist)
-    if (!pages.length) pages = (await import('./routes.mjs')).publicRoutes()
-    const text = renderYaml(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null, renderRoutes(withShell(own, true), pages, url),
-      { name, buildCommand: env.RENDER_BUILD_COMMAND || 'npm run build' })
-    fs.writeFileSync(file, text); written.push('render.yaml')
-  }
+  if (hosts.includes('render')) { await writeRenderYaml(cwd, env); written.push('render.yaml') }
   return { hosts, written }
 }
 
-if (isMain(import.meta.url)) {
+if (isMain(import.meta.url) && process.argv.includes('--stage')) {
+  /* THE PRE-COMMIT HOOK: the site's own .env decides, as it does for dev; nothing unless it names render */
+  try {
+    const cwd = process.cwd()
+    const env = { ...loadEnv('', cwd, ''), ...process.env }
+    if (hostsOf(env).includes('render')) {
+      const { changed } = await writeRenderYaml(cwd, env, { fromContent: true })
+      if (changed) { execFileSync('git', ['add', 'render.yaml'], { cwd, stdio: 'inherit' }); console.log('✔ host-config: render.yaml regenerated and staged') }
+    }
+  } catch (e: any) { console.error('✖ host-config: ' + (e.message || e) + '\n  render.yaml could not be regenerated, so the commit is stopped; HOST_CONFIG in the site\'s .env asks for it'); process.exitCode = 1 }
+} else if (isMain(import.meta.url)) {
   try {
     const { hosts, written } = await writeHostConfig()
     console.log(hosts.length ? `✔ host-config: ${written.join(', ')} (${hosts.join(', ')})` : '✔ host-config: none (HOST_CONFIG names no host)')
