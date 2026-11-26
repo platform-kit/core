@@ -5,14 +5,14 @@
  * — the functions on the site's domain (/v1/*), the content API at Contentful's paths, the Scheduling API at cal.com's,
  * and the app for every other path. Nothing else declares them: this module reads the file and
  *
- *   - writes `dist/_redirects` with $SUPABASE_URL filled from VITE_SUPABASE_URL (Netlify takes it as is; the `rewrites`
- *     build step, `site` phase, after the bundle),
+ *   - gives the site's rules to the host-config step (build/host-config.mjs), which writes dist/_redirects for Netlify and
+ *     render.yaml for Render where HOST_CONFIG asks for them — neither by default,
  *   - renders `deploy/nginx/templates/rewrites.inc.template` from it, a `location` per rule (nginx fills ${SUPABASE_URL}
  *     from the environment at start), the app's fallback last,
  *   - and checks the file against what the site's modules need (NEEDS below: the paths the functions answer at) — a
  *     rule a module on needs and the file lacks, or one for a module that is off, is refused.
  *
- *   node build/rewrites.mjs            write the nginx template (and dist/_redirects when dist/ is there)
+ *   node build/rewrites.mjs            write the nginx template
  *   node build/rewrites.mjs --check    refuse a file that does not cover the modules, or a stale nginx template
  *   node build/rewrites.mjs --print    the rules, parsed, as JSON
  */
@@ -173,7 +173,7 @@ export function siteRules(defaultRules: any[], localRules: { source: string; to:
   return merged
 }
 
-function mergedText(rules: { source: any; to: any; status: any; comment: any }[]) {
+export function mergedText(rules: { source: any; to: any; status: any; comment: any }[]) {
   return rules.map(({ source, to, status, comment }) => `${comment ? `# ${comment}\n` : ''}${source} ${to} ${status}`).join('\n') + '\n'
 }
 
@@ -193,12 +193,26 @@ async function buildForSite(root: string, site: any, defaultRules: { source: str
     fs.mkdirSync(path.dirname(output), { recursive: true })
     fs.writeFileSync(output, nginx)
   }
-  if (path.resolve(process.cwd()) === path.resolve(site.directory)) {
-    const dist = path.join(site.directory, 'dist')
-    const url = env.VITE_SUPABASE_URL || ''
-    if (!check && fs.existsSync(dist) && url) fs.writeFileSync(path.join(dist, '_redirects'), fillRedirects(mergedText(rules), url))
-  }
   return { rules, output }
+}
+
+/* THE RULES OF THE SITE IN THIS DIRECTORY — the kit's deploy/_redirects, the site's own _redirects beside its config, and
+   what its modules switch on — for the host-config step to write a host's file from */
+export async function siteRulesAt(cwd = process.cwd(), env: NodeJS.ProcessEnv = process.env) {
+  const here = path.resolve(cwd)
+  const ROOT = workspaceRoot(here)
+  const defaultRules = readRedirects(ROOT)
+  if (here === ROOT) {
+    const config = await loadSite(ROOT)
+    return siteRules(defaultRules, [], config.modules || {})
+  }
+  const name = siteNameFor(ROOT, here, env)
+  const site = discoverSites(ROOT, env).find((s: any) => s.name === name)
+  if (!site) throw new Error('no site at ' + here)
+  const config = await loadSite(site.directory)
+  const localFile = site.root ? null : path.join(site.directory, '_redirects')
+  const localText = localFile && fs.existsSync(localFile) ? fs.readFileSync(localFile, 'utf8') : ''
+  return siteRules(defaultRules, localText ? parseRedirects(localText) : [], config.modules || {})
 }
 
 if (isMain(import.meta.url)) {
@@ -234,9 +248,6 @@ if (isMain(import.meta.url)) {
         } else {
           fs.mkdirSync(path.dirname(nginxFile), { recursive: true })
           fs.writeFileSync(nginxFile, nginx)
-          const dist = path.join(ROOT, 'dist')
-          const url = process.env.VITE_SUPABASE_URL || ''
-          if (fs.existsSync(dist) && url) fs.writeFileSync(path.join(dist, '_redirects'), fillRedirects(mergedText(rootRules), url))
         }
         count += 1
       }
