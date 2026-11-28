@@ -13,7 +13,7 @@ the site's domain at `/v1/*`) and the app for every other path. It is Netlify's 
 place the rules are written:
 
 - **The host's rules** are made from these lines and the site's modules (`build/host-config.mjs`): `/v1/*` (all
-  the site's own pages need: every picture a baked page names is a file, so `/share/*` is needed only by a cloud site, for records published since its build; the rest of the
+  the site's own pages need: a page names its picture at the share-image function on `/v1`, and a baked page names the file the build drew, so no host needs `/share/*`; the rest of the
   file is outside tools' API shapes, added with `deployment.apis: true`), then
   each enabled module's addresses made after the build (a post, a person's page) to `/shell.html`, then the host's
   fallback. `platformkit host-config --print render` shows the list.

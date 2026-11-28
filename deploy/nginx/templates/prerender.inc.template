@@ -41,6 +41,12 @@ location ^~ /share/ {
   expires 1y;
   add_header Cache-Control "public, immutable";
 }
+# A PAGE NAMES ITS PICTURE AT THE FUNCTION (<site>/v1/share-image/<kind>/<id>.png, src/lib/seo.ts), so with the sidecar
+# on that address is the same picture: the file, else the sidecar's photograph. Without the sidecar the stub leaves it to
+# /v1, the share-image function.
+location ^~ /v1/share-image/ {
+  rewrite ^/v1/share-image/(.+)$ /share/$1 last;
+}
 location @shot {
   # /share/articles/the-long-winter.png  ->  /__share/articles/the-long-winter
   rewrite ^/share/(.+)\.png$ /__share/$1 break;

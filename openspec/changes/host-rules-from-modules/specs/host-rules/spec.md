@@ -35,12 +35,12 @@ Verified by: `build/host-config.test.mts`, and DharmaLab's `--print`
 
 ### Requirement: Every picture a baked page names is a file
 
-Every share picture a page the build writes names SHALL be a file of the build: photographed from its card, or, where its card cannot be drawn, replaced in the page by the default picture. The host's list SHALL hold no `/share` rule in the git and static shapes; in the cloud shape, which never rebuilds, it SHALL hold `/share/*` to the `share-image` function, for the pictures of records published since the build.
+A page SHALL name its share picture at the `share-image` function's address on the functions base (`/v1` on the site where the host has that rule), so a record published since the build has a picture drawn on request in every shape. Every picture a page the build writes names SHALL be a file of the build, the page rewritten to name it: photographed from its card, or, where its card cannot be drawn, the default picture. The function SHALL answer without a login, since link previews carry none. The host's list SHALL hold no `/share` rule in any shape.
 
 #### Scenario: a landing page's picture
 
 - **WHEN** DharmaLab is built
-- **THEN** `/pricing` names `/share/pages/pricing.png` and the build wrote it, and no baked page names a picture the build did not write
+- **THEN** `/pricing` names `/share/pages/pricing.png` and the build wrote it, and no baked page names a picture the build did not write or the function's address
 
 Verified by: a DharmaLab build, every `og:image` checked against `dist/`; `build/host-config.test.mts`
 

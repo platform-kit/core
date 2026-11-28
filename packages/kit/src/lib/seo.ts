@@ -23,7 +23,12 @@ const one = (x: any[]) => (Array.isArray(x) ? x[0] : x)
 const imageOf = (c: { src: any }) => (typeof c === 'string' ? c : c && c.src) || ''
 const strip = (html: any) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 /*
- * THE SHARE PICTURE OF ANY RECORD, at one address shape: /share/<kind>/<id>.png.
+ * THE SHARE PICTURE OF ANY RECORD, at one address shape: <functions>/share-image/<kind>/<id>.png — the share-image
+ * function, reached on the site's own /v1 where the host has that one rule (VITE_PUBLIC_FUNCTIONS_URL), else at the
+ * project's functions host; so no host needs a rule of its own for pictures, and a record published after the build
+ * (cloud mode never rebuilds) has its picture drawn on request. A page the BUILD bakes names the file it drew instead,
+ * /share/<kind>/<id>.png (build/share-images.mjs), and nginx's sidecar answers this address with its own photograph.
+ * A site with no backend has no function: its pictures are the build's files alone.
  *
  * EVERY PAGE POINTS AT ONE, not just an article and a book. Before this a product, a wiki entry, a
  * doc or a landing page with no picture of its own fell through to the site's default card — so a
@@ -32,9 +37,10 @@ const strip = (html: any) => String(html || '').replace(/<[^>]+>/g, ' ').replace
  * photographed, the prerender sidecar's photograph of the app's own card, or the share-image
  * function drawing one. A record naming its own share picture still wins.
  */
+const FUNCTIONS = (import.meta.env.VITE_PUBLIC_FUNCTIONS_URL || (import.meta.env.VITE_SUPABASE_URL ? import.meta.env.VITE_SUPABASE_URL + '/functions/v1' : '')).replace(/\/+$/, '')
 export const SHARE = {
   default: '/share/default.png',
-  of: (kind: string, id: string) => (id ? '/share/' + kind + '/' + id + '.png' : '/share/default.png'),
+  of: (kind: string, id: string) => (id ? (FUNCTIONS ? FUNCTIONS + '/share-image/' : '/share/') + kind + '/' + id + '.png' : '/share/default.png'),
   article: (id: string) => SHARE.of('articles', id),
   book: (slug: string) => SHARE.of('books', slug),
   page: (route: string) => (route && route !== '/' ? SHARE.of('pages', String(route).replace(/^\/+|\/+$/g, '').replace(/\//g, '-')) : '/share/default.png'),

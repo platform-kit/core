@@ -50,8 +50,7 @@ test('a manifest refuses a shellRoutes pattern that is not an address pattern', 
   assert.match(readManifest({ ...base, shellRoutes: ['/x'] }).faults.join(), /shellRoutes/)
 })
 
-test("the site's own pages need /v1 alone; an outside tool's API shape only where the site serves it; /share only in cloud mode", () => {
-  assert.deepEqual(hostRules(RULES, [], 'render', { cloud: true }).map((r) => r.source), ['/v1/*', '/share/*', '/*'])
+test("the site's own pages need /v1 alone; an outside tool's API shape only where the site serves it; /share never", () => {
   const own = RULES
   assert.deepEqual(hostRules(own, ['/p/*'], 'render').map((r) => r.source), ['/v1/*', '/p/*', '/*'])
   assert.deepEqual(hostRules(own, ['/p/*'], 'render', { apis: true }).map((r) => r.source), ['/api/content/*', '/v1/*', '/p/*', '/*'])
@@ -95,8 +94,12 @@ test("the kit's modules declare their addresses: spaces, the network's posts and
   for (const s of ['/spaces/*', '/community/post/*', '/p/*', '/certificates/*', '/cart/*']) assert.ok(shell.includes(s), s + ' in ' + shell.join(' '))
 })
 
-test('the pictures a baked page names, whether its address is written whole or from the root', async () => {
-  const { sharePathsIn } = await import('./share-images.mjs')
-  const html = '<meta property="og:image" content="https://x.net/share/pages/pricing.png"><meta name="twitter:image" content="https://x.net/share/pages/pricing.png"><meta property="og:image" content="/share/books/a.png"><meta content="/img/a.png">'
-  assert.deepEqual(sharePathsIn(html), ['/share/pages/pricing.png', '/share/books/a.png'])
+test('the pictures a baked page names: the function\'s address or the file\'s, whole or from the root, the default left alone', async () => {
+  const { sharePicturesIn } = await import('./share-images.mjs')
+  const html = '<meta property="og:image" content="https://x.net/v1/share-image/pages/pricing.png"><meta name="twitter:image" content="https://abc.supabase.co/functions/v1/share-image/pages/pricing.png"><meta property="og:image" content="/share/books/a.png"><meta content="https://x.net/share/default.png"><meta content="/img/a.png">'
+  assert.deepEqual(sharePicturesIn(html), [
+    { raw: 'https://x.net/v1/share-image/pages/pricing.png', file: 'pages/pricing.png' },
+    { raw: 'https://abc.supabase.co/functions/v1/share-image/pages/pricing.png', file: 'pages/pricing.png' },
+    { raw: '/share/books/a.png', file: 'books/a.png' },
+  ])
 })

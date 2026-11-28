@@ -494,6 +494,11 @@ verify_jwt = false   # LiveKit signs the body; the SDK checks it inside   # pg_c
 [functions.form]
 verify_jwt = false
 
+# a share picture is fetched by link previews and crawlers, which carry no login; it reads only the published content
+# index (compiled content-index), so there is nothing behind a login to keep
+[functions.share-image]
+verify_jwt = false
+
 [functions.ingest]
 verify_jwt = false   # the site's own events with the anon key and the reader's JWT, a source's with its key — checked inside
 
