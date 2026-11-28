@@ -4,7 +4,8 @@
  * them into a dashboard and no site commits them: each deploy sets them again, so they cannot fall behind the code.
  *
  * AS FEW AS THE SITE NEEDS. Its own pages need one rule to the backend: /v1/* (every function, on the site's domain:
- * the app's calls, its analytics, the links in mail); every share picture a baked page names is a file. The
+ * the app's calls, its analytics, the links in mail); every share picture a baked page names is a file, and a cloud site
+ * — which never rebuilds — adds /share/* for the pictures of records published since. The
  * rest of deploy/_redirects gives outside software another product's API shape on the site's domain — Contentful's,
  * cal.com's, Typeform's, Chatwoot's, Shopify's, PostHog's, atproto's — and is the host's only where the site says it
  * serves them (deployment.apis: true in platformkit.config.js); nothing of the site's own needs one.
@@ -32,7 +33,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { siteRulesAt, mergedText, fillRedirects, PLACEHOLDER } from './rewrites.mjs'
-import { loadSite, resolveModules } from './site.mjs'
+import { loadSite, resolveModules, deploymentShape } from './site.mjs'
 import { isOn } from './modules/manifest.mjs'
 import { isMain } from './is-main.mjs'
 
@@ -52,11 +53,12 @@ export function hostsOf(env: NodeJS.ProcessEnv | Record<string, string | undefin
 
 const isFallback = (r: Rule) => r.source === '/*'
 /* the one rule the site's own pages need to the backend; every other rule of the file is an outside tool's API shape,
-   but for /share/*, which a host never needs: every picture a baked page names is a file (build/share-images.mjs), and a
-   page made after the build is the shell, whose picture is the default. nginx keeps its own (its sidecar draws new cards). */
+   but for /share/*: a git or static site needs none, since every picture a baked page names is a file
+   (build/share-images.mjs); a CLOUD site never rebuilds, so a record published since the build has its picture drawn by
+   the share-image function there (openspec: deploy, a cloud deployment's fallback where no sidecar runs) */
 export const BASE = ['/v1/*']
-const NEVER = ['/share/*']
-export const isOutside = (r: Rule) => !isFallback(r) && !BASE.includes(r.source) && !NEVER.includes(r.source)
+const SHARE = '/share/*'
+export const isOutside = (r: Rule) => !isFallback(r) && !BASE.includes(r.source) && r.source !== SHARE
 
 /* every enabled module's addresses made after the build, {community} filled */
 export function shellRoutesOf(modules: Map<string, any>, switches: Record<string, any> = {}, communityPath = '/feed') {
@@ -66,8 +68,8 @@ export function shellRoutesOf(modules: Map<string, any>, switches: Record<string
 }
 
 /* the whole list for a host: the site's rules, the shell's addresses, the host's fallback */
-export function hostRules(own: Rule[], shellRoutes: string[], host: string, { apis = false }: { apis?: boolean } = {}): Rule[] {
-  const rules = own.filter((r) => !isFallback(r) && !NEVER.includes(r.source) && (apis || !isOutside(r)))
+export function hostRules(own: Rule[], shellRoutes: string[], host: string, { apis = false, cloud = false }: { apis?: boolean, cloud?: boolean } = {}): Rule[] {
+  const rules = own.filter((r) => !isFallback(r) && (r.source !== SHARE || cloud) && (apis || !isOutside(r)))
   const taken = new Set(rules.map((r) => r.source))
   const shell = shellRoutes.filter((s) => !taken.has(s)).map((s) => ({ source: s, to: '/shell.html', status: 200, comment: 'made after the build: the app draws it' }))
   const fallback = host === 'render'
@@ -100,7 +102,8 @@ export async function rulesFor(cwd: string, env: NodeJS.ProcessEnv, host: string
   const config: any = await loadSite(cwd)
   const own = await siteRulesAt(cwd, env)
   const shell = shellRoutesOf(resolveModules(cwd), config.modules || {}, (config.community && config.community.path) || '/feed')
-  return hostRules(own, shell, host, { apis: apis ?? !!(config.deployment && config.deployment.apis) })
+  const cloud = deploymentShape(config, env).content === 'rows' || env.CONTENT_STORE === 'cloud'
+  return hostRules(own, shell, host, { apis: apis ?? !!(config.deployment && config.deployment.apis), cloud })
 }
 
 const addressOf = (env: NodeJS.ProcessEnv) => {

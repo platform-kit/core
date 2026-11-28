@@ -35,7 +35,7 @@ Verified by: `build/host-config.test.mts`, and DharmaLab's `--print`
 
 ### Requirement: Every picture a baked page names is a file
 
-Every share picture a page the build writes names SHALL be a file of the build: photographed from its card, or, where its card cannot be drawn, replaced in the page by the default picture. The host's list SHALL hold no `/share` rule.
+Every share picture a page the build writes names SHALL be a file of the build: photographed from its card, or, where its card cannot be drawn, replaced in the page by the default picture. The host's list SHALL hold no `/share` rule in the git and static shapes; in the cloud shape, which never rebuilds, it SHALL hold `/share/*` to the `share-image` function, for the pictures of records published since the build.
 
 #### Scenario: a landing page's picture
 
