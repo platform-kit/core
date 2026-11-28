@@ -10,6 +10,9 @@
  * Photographs the share cards first (build/share-images.mjs) on the same
  * browser, so every page's og:image exists before the page is baked.
  *
+ * Then the app's own pages (build/prerender-app.mjs): every address the app links to that the content list does not
+ * name — the community, the courses, checkout, the account — written as the shell with that page's own head.
+ *
  * Installs and drives Playwright's Chromium during the build. If it cannot
  * launch, it warns and leaves the SPA build as is;
  * PRERENDER=0 skips it on purpose, PRERENDER=strict makes a missing browser fail.
@@ -19,10 +22,12 @@ import path from 'node:path'
 import { preview } from 'vite'
 import { publicRoutes } from './routes.mjs'
 import { renderShareImages } from './share-images.mjs'
-import { site as SITE, forms as FORMS } from './content-node.mjs'
+import { site as SITE, forms as FORMS, products as PRODUCTS } from './content-node.mjs'
 import { FORMS_ON } from './routes.mjs'
 import { context as browserContext } from './browser.mjs'   /* one timeout for every browser here: build/browser.mjs */
 import { preserveMutedMedia } from './prerender-media.mjs'
+import { addressOf, shellWithHead, appSeeds } from './prerender-app.mjs'
+import { loadSite } from './site.mjs'
 
 const DIST = path.resolve('dist')
 const S = Array.isArray(SITE) ? SITE[0] : SITE
@@ -90,6 +95,9 @@ async function main() {
   const page = await ctx.newPage()
   const failures = []
   let n = 0
+  /* the links each page draws, followed below for the app's own pages */
+  const found = new Set<string>()
+  const linksOn = async () => (await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href') || ''))).forEach((h: string) => { const a = addressOf(h, origin); if (a) found.add(a) })
   for (const r of routes) {
     try {
       await page.goto(origin + r, { waitUntil: 'networkidle', timeout: 30000 })
@@ -103,6 +111,7 @@ async function main() {
       }, r)
       /* muted is a DOM property, so preserve it in the HTML before the app boots again */
       await page.evaluate(preserveMutedMedia)
+      await linksOn()
       const html = await page.content()
       const out = r === '/' ? path.join(DIST, 'index.html') : path.join(DIST, r.replace(/^\//, ''), 'index.html')
       await fs.mkdir(path.dirname(out), { recursive: true })
@@ -110,9 +119,45 @@ async function main() {
       n++
     } catch (e: any) { failures.push(r + ': ' + (e.message || e).split('\n')[0]) }
   }
+  log(`${n} of ${routes.length} routes written`)
+
+  /* THE APP'S OWN PAGES: the seeds and every link found, followed breadth-first; an address the app keeps is written as
+     the shell with its head, one it sends elsewhere is not a page */
+  const conf: any = await loadSite()
+  const base = (conf.community && conf.community.path) || '/feed'
+  const places = ['coaching', 'courses', ...((conf.community && conf.community.places) || []).map((p: any) => p.key)]
+  /* each offer's own checkout: its Join is a button, not a link */
+  const offers = (PRODUCTS || []).map((p: any) => p && p.sku).filter(Boolean).map((k: string) => '/checkout/' + encodeURIComponent(k))
+  for (const a of [...appSeeds(base), ...places.map((k: string) => base + '/' + k), ...offers]) found.add(a)
+  const shell = await fs.readFile(path.join(DIST, 'shell.html'), 'utf8')
+  const done = new Set<string>(routes)
+  const queue = [...found]
+  let apps = 0
+  const CAP = 2000
+  while (queue.length && done.size < CAP + routes.length) {
+    const r = queue.shift()!
+    if (done.has(r)) continue
+    done.add(r)
+    try {
+      await page.goto(origin + r, { waitUntil: 'networkidle', timeout: 30000 })
+      await page.waitForFunction(() => { const a = document.querySelector('#app'); return a && a.children.length > 0 }, null, { timeout: 15000 })
+      await page.waitForTimeout(150)
+      const here = (await page.evaluate(() => location.pathname)).replace(/\/+$/, '') || '/'
+      /* sent elsewhere: not a page, but where it was sent may be one */
+      if (here !== r) { const to = addressOf(here, origin); if (to && !done.has(to) && !queue.includes(to)) queue.push(to); continue }
+      await linksOn()
+      for (const a of found) if (!done.has(a) && !queue.includes(a)) queue.push(a)
+      const head = await page.evaluate(() => document.head.innerHTML)
+      const out = path.join(DIST, r.replace(/^\//, ''), 'index.html')
+      try { await fs.access(out); continue } catch { /* not a file yet */ }
+      await fs.mkdir(path.dirname(out), { recursive: true })
+      await fs.writeFile(out, shellWithHead(shell, head))
+      apps++
+    } catch (e: any) { failures.push(r + ': ' + (e.message || e).split('\n')[0]) }
+  }
   await browser.close()
   await server.close()
-  log(`${n} of ${routes.length} routes written`)
+  log(`${apps} of the app's own pages written as the shell with their head`)
   if (failures.length) { log('failed:\n  ' + failures.join('\n  ')); if (strict) process.exit(1) }
 }
 
