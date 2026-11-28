@@ -256,6 +256,8 @@ export const SECTION_SCHEMAS: any = {
         from: opt('A word before the price ("from")'),
         price: opt('Price, as written (e.g. $333)'),
         per: opt('Billing period, optional (e.g. a month)'),
+        term: opt('The line under the price (e.g. Cancel anytime); a rung sold in terms says its term here itself'),
+        note: opt('The lighter line under that; a rung sold in terms says how it is paid here itself'),
         tagline: opt('One line'),
         features: z.array(z.string()).describe('What it includes, one per line ("- " before a line it lacks: drawn crossed)').optional(),
         cta: opt('Button label'),
