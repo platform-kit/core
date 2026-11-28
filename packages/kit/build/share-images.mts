@@ -77,6 +77,51 @@ export async function renderShareImages({ browser, origin, dist }: any) {
   return failures
 }
 
+/*
+ * EVERY BAKED PAGE'S PICTURE IS A FILE (openspec: host-rules). A page names /share/<kind>/<id>.png whatever it is — a
+ * landing page, a product, a person — and the cards above are only the articles' and books'. So after the pages are
+ * baked, every picture they name that is not yet a file is photographed from its card, and a page whose card cannot be
+ * drawn is pointed at the default picture. A host then needs no rule for /share: the crawler that reads a baked page
+ * finds its picture, and a page made after the build is the shell, whose picture is the default.
+ */
+export const sharePathsIn = (html: string) => [...new Set([...html.matchAll(/content="(?:https?:\/\/[^\/"]+)?(\/share\/[^"?#]+\.png)"/g)].map((m) => m[1]))]
+
+export async function completeShareImages({ browser, origin, dist, files }: { browser: any, origin: string, dist: string, files: string[] }) {
+  const pages = new Map<string, string>()
+  for (const f of files) pages.set(f, await fs.readFile(f, 'utf8'))
+  const wanted = new Set<string>()
+  for (const html of pages.values()) for (const p of sharePathsIn(html)) wanted.add(p)
+  const missing: string[] = []
+  for (const p of wanted) { try { await fs.access(path.join(dist, p)) } catch { missing.push(p) } }
+  if (!missing.length) return { drawn: 0, defaulted: [] as string[] }
+  const ctx = await browserContext(browser, { viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1, colorScheme: 'light' })
+  const page = await ctx.newPage()
+  const failed: string[] = []
+  let drawn = 0
+  for (const p of missing) {
+    try {
+      await page.goto(origin + '/__share/' + p.replace(/^\/share\//, '').replace(/\.png$/, ''), { waitUntil: 'networkidle', timeout: 30000 })
+      await page.waitForSelector('[data-share] > *', { timeout: 15000 })
+      if (await page.$('[data-share] > .sh-missing')) { failed.push(p); continue }
+      await page.evaluate(() => document.fonts && document.fonts.ready)
+      await page.waitForTimeout(250)
+      const out = path.join(dist, p)
+      await fs.mkdir(path.dirname(out), { recursive: true })
+      await page.screenshot({ path: out, clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT } })
+      drawn++
+    } catch { failed.push(p) }
+  }
+  await ctx.close()
+  /* a card that cannot be drawn: the page shows the default picture, never a missing one */
+  if (failed.length) for (const [f, html] of pages) {
+    let out = html
+    for (const p of failed) out = out.split(p).join('/share/default.png')
+    if (out !== html) await fs.writeFile(f, out)
+  }
+  log(`${drawn} more card(s) drawn for the baked pages${failed.length ? ', ' + failed.length + ' pointed at the default: ' + failed.join(' ') : ''}`)
+  return { drawn, defaulted: failed }
+}
+
 /* standalone: serve dist and photograph */
 async function main() {
   if (process.env.SHARE_IMAGES === '0') { log('skipped (SHARE_IMAGES=0)'); return }

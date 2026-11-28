@@ -50,16 +50,16 @@ test('a manifest refuses a shellRoutes pattern that is not an address pattern', 
   assert.match(readManifest({ ...base, shellRoutes: ['/x'] }).faults.join(), /shellRoutes/)
 })
 
-test("the site's own pages need /v1 and /share alone; an outside tool's API shape only where the site serves it", () => {
+test("the site's own pages need /v1 alone; an outside tool's API shape only where the site serves it; /share never", () => {
   const own = RULES
-  assert.deepEqual(hostRules(own, ['/p/*'], 'render').map((r) => r.source), ['/v1/*', '/share/*', '/p/*', '/*'])
-  assert.deepEqual(hostRules(own, ['/p/*'], 'render', { apis: true }).map((r) => r.source), ['/api/content/*', '/v1/*', '/share/*', '/p/*', '/*'])
+  assert.deepEqual(hostRules(own, ['/p/*'], 'render').map((r) => r.source), ['/v1/*', '/p/*', '/*'])
+  assert.deepEqual(hostRules(own, ['/p/*'], 'render', { apis: true }).map((r) => r.source), ['/api/content/*', '/v1/*', '/p/*', '/*'])
 })
 
 test("the order: the site's rules, the shell's addresses, the host's fallback last", () => {
   const render = hostRules(RULES, ['/spaces/*', '/p/*'], 'render', { apis: true })
-  assert.deepEqual(render.map((r) => r.source), ['/api/content/*', '/v1/*', '/share/*', '/spaces/*', '/p/*', '/*'])
-  assert.equal(render[3].to, '/shell.html')
+  assert.deepEqual(render.map((r) => r.source), ['/api/content/*', '/v1/*', '/spaces/*', '/p/*', '/*'])
+  assert.equal(render[2].to, '/shell.html')
   assert.equal(render.at(-1)!.to, '/*/index.html')
   assert.equal(hostRules(RULES, [], 'netlify').at(-1)!.to, '/shell.html')
   assert.equal(hostRules(RULES, ['/v1/*'], 'render').filter((r) => r.source === '/v1/*').length, 1)
@@ -71,7 +71,7 @@ test("Netlify's file and Render's routes carry the address and each host's wildc
   assert.match(text, /\/p\/\* \/shell\.html 200\n.*\n?\/\* \/shell\.html 200\n$/)
   const routes = renderRoutes(hostRules(RULES, ['/p/*'], 'render', { apis: true }), URL)
   assert.equal(routes[0].destination, 'https://abc.supabase.co/functions/v1/content/*')
-  assert.equal(routes[2].destination, 'https://abc.supabase.co/functions/v1/share-image?path=*')
+  assert.equal(routes[1].destination, 'https://abc.supabase.co/functions/v1/*')
   assert.deepEqual(routes.at(-1), { type: 'rewrite', source: '/*', destination: '/*/index.html' })
 })
 
@@ -92,4 +92,10 @@ test("Render's API gets the whole list in order, and a refusal fails with Render
 test("the kit's modules declare their addresses: spaces, the network's posts and people, courses' certificates, the store's carts", () => {
   const shell = shellRoutesOf(resolveModules(), {}, '/community')
   for (const s of ['/spaces/*', '/community/post/*', '/p/*', '/certificates/*', '/cart/*']) assert.ok(shell.includes(s), s + ' in ' + shell.join(' '))
+})
+
+test('the pictures a baked page names, whether its address is written whole or from the root', async () => {
+  const { sharePathsIn } = await import('./share-images.mjs')
+  const html = '<meta property="og:image" content="https://x.net/share/pages/pricing.png"><meta name="twitter:image" content="https://x.net/share/pages/pricing.png"><meta property="og:image" content="/share/books/a.png"><meta content="/img/a.png">'
+  assert.deepEqual(sharePathsIn(html), ['/share/pages/pricing.png', '/share/books/a.png'])
 })

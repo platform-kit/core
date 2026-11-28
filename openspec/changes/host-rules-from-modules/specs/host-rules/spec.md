@@ -13,12 +13,12 @@ Verified by: `build/host-config.test.mts`
 
 ### Requirement: The kit makes a site's whole rule list
 
-The kit SHALL make a site's rewrite rules, in the order a first-match host applies them: `/v1/*` and `/share/*` to the project, with its address filled in, and the outside tools' API shapes for the modules that are on only where `deployment.apis` is true; then each enabled module's `shellRoutes` to `/shell.html`; then the host's fallback. On Render the fallback SHALL be `/*` to `/*/index.html`, so each page the build wrote is served at its address without a trailing slash. `platformkit host-config --print` SHALL show the list.
+The kit SHALL make a site's rewrite rules, in the order a first-match host applies them: `/v1/*` to the project, with its address filled in, and the outside tools' API shapes for the modules that are on only where `deployment.apis` is true; then each enabled module's `shellRoutes` to `/shell.html`; then the host's fallback. On Render the fallback SHALL be `/*` to `/*/index.html`, so each page the build wrote is served at its address without a trailing slash. `platformkit host-config --print` SHALL show the list.
 
 #### Scenario: DharmaLab's list
 
 - **WHEN** the list is made for DharmaLab for Render
-- **THEN** it holds `/v1/*` and `/share/*`, then `/spaces/*`, `/community/post/*`, `/p/*` and `/certificates/*` to the shell, and `/*` to `/*/index.html` last: seven rules
+- **THEN** it holds `/v1/*`, then `/spaces/*`, `/community/post/*`, `/p/*` and `/certificates/*` to the shell, and `/*` to `/*/index.html` last: six rules
 
 Verified by: `build/host-config.test.mts`, and `platformkit host-config --print` in DharmaLab
 
@@ -32,6 +32,17 @@ Everything the site's own pages call on the backend SHALL go through `/v1/<funct
 - **THEN** the site's own analytics reach the ingest function at `/v1/ingest`, and `--print` names the outside tools' rules it left out
 
 Verified by: `build/host-config.test.mts`, and DharmaLab's `--print`
+
+### Requirement: Every picture a baked page names is a file
+
+Every share picture a page the build writes names SHALL be a file of the build: photographed from its card, or, where its card cannot be drawn, replaced in the page by the default picture. The host's list SHALL hold no `/share` rule.
+
+#### Scenario: a landing page's picture
+
+- **WHEN** DharmaLab is built
+- **THEN** `/pricing` names `/share/pages/pricing.png` and the build wrote it, and no baked page names a picture the build did not write
+
+Verified by: a DharmaLab build, every `og:image` checked against `dist/`; `build/host-config.test.mts`
 
 ### Requirement: A deploy on Render sets the host's rules
 
