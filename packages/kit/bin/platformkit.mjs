@@ -11,8 +11,7 @@
  *   build       the content, the prepare steps, the bundle, the site steps (the form embed, the models' JSON, the pages)
  *   deploy      the environment checks first, then the database, the functions' steps, the functions, the after steps, the site
  *   steps       every build step — the kit's, the theme's, the site's — its phase, on or off and why, its needs (`--check` exits 1 on a missing need)
- *   host-config the host's own file, where HOST_CONFIG asks: --stage (the pre-commit hook) regenerates and stages render.yaml
- *   hooks       the site's git hooks (its prepare script runs it): pre-commit keeps render.yaml current
+ *   host-config the host's rules: dist/_redirects (HOST_CONFIG=netlify), Render's set through its API (RENDER_API_KEY); --print shows them
  *   run <key>   one build step alone
  *   test        the kit's checks (behind their module switches), the site's, the specs; --e2e the stack-backed
  *               ones, on a stack built from each site's files for the run (--only, --jobs, --keep, --run)
@@ -266,7 +265,6 @@ switch (cmd) {
   }   /* cloud mode's rows out as files first; the steps (build/steps/): after the content, then after the bundle */
   case 'steps': node('steps.mjs', rest); break
   case 'host-config': node('host-config.mjs', rest); break
-  case 'hooks': node('hooks.mjs', rest); break
   case 'run': node('steps.mjs', ['--only', ...rest]); break
   case 'deploy': node('deploy.mjs', rest); break
   /* --e2e: every stack-backed check, on stacks built for it from each site's files (build/e2e.mjs) */
