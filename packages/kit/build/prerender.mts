@@ -21,7 +21,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { preview } from 'vite'
 import { publicRoutes } from './routes.mjs'
-import { renderShareImages } from './share-images.mjs'
+import { renderShareImages, completeShareImages } from './share-images.mjs'
 import { site as SITE, forms as FORMS, products as PRODUCTS } from './content-node.mjs'
 import { FORMS_ON } from './routes.mjs'
 import { context as browserContext } from './browser.mjs'   /* one timeout for every browser here: build/browser.mjs */
@@ -94,6 +94,7 @@ async function main() {
   const ctx = await browserContext(browser, { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) PlatformKitPrerender/1.0', viewport: { width: 1280, height: 900 } })
   const page = await ctx.newPage()
   const failures = []
+  const baked: string[] = []   /* every page file written, whose pictures are completed below */
   let n = 0
   /* the links each page draws, followed below for the app's own pages */
   const found = new Set<string>()
@@ -116,6 +117,7 @@ async function main() {
       const out = r === '/' ? path.join(DIST, 'index.html') : path.join(DIST, r.replace(/^\//, ''), 'index.html')
       await fs.mkdir(path.dirname(out), { recursive: true })
       await fs.writeFile(out, html.startsWith('<!') ? html : '<!doctype html>\n' + html)
+      baked.push(out)
       n++
     } catch (e: any) { failures.push(r + ': ' + (e.message || e).split('\n')[0]) }
   }
@@ -161,9 +163,12 @@ async function main() {
       const head = await page.evaluate(() => document.head.innerHTML)
       await fs.mkdir(path.dirname(out), { recursive: true })
       await fs.writeFile(out, shellWithHead(shell, head))
+      baked.push(out)
       apps++
     } catch (e: any) { failures.push(r + ': ' + (e.message || e).split('\n')[0]) }
   }
+  /* every picture a baked page names is a file: drawn from its card, else the default (build/share-images.mjs) */
+  if (process.env.SHARE_IMAGES !== '0') await completeShareImages({ browser, origin, dist: DIST, files: baked })
   await browser.close()
   await server.close()
   log(`${apps} of the app's own pages written as the shell with their head`)

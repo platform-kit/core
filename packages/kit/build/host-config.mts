@@ -3,14 +3,14 @@
  * THE HOST'S RULES, made from the site's modules and put on the host by the build (openspec: host-rules). Nobody types
  * them into a dashboard and no site commits them: each deploy sets them again, so they cannot fall behind the code.
  *
- * AS FEW AS THE SITE NEEDS. Its own pages need two rules to the backend: /v1/* (every function, on the site's domain:
- * the app's calls, its analytics, the links in mail) and /share/* (a share picture published since the build). The
+ * AS FEW AS THE SITE NEEDS. Its own pages need one rule to the backend: /v1/* (every function, on the site's domain:
+ * the app's calls, its analytics, the links in mail); every share picture a baked page names is a file. The
  * rest of deploy/_redirects gives outside software another product's API shape on the site's domain — Contentful's,
  * cal.com's, Typeform's, Chatwoot's, Shopify's, PostHog's, atproto's — and is the host's only where the site says it
  * serves them (deployment.apis: true in platformkit.config.js); nothing of the site's own needs one.
  *
  * The list, in the order a host that takes the first match applies it:
- *   1. the site's rules (deploy/_redirects, build/rewrites.mjs): /v1/* and /share/*, and with deployment.apis the
+ *   1. the site's rules (deploy/_redirects, build/rewrites.mjs): /v1/*, and with deployment.apis the
  *      outside tools' rooms for the modules that are on, the project's address filled in;
  *   2. every enabled module's shellRoutes (its manifest) to /shell.html: the addresses whose pages are made after the
  *      build — a post, a person's page — which the app draws in the browser;
@@ -51,9 +51,12 @@ export function hostsOf(env: NodeJS.ProcessEnv | Record<string, string | undefin
 }
 
 const isFallback = (r: Rule) => r.source === '/*'
-/* the rules the site's own pages need; every other rule of the file is an outside tool's API shape */
-export const BASE = ['/v1/*', '/share/*']
-export const isOutside = (r: Rule) => !isFallback(r) && !BASE.includes(r.source)
+/* the one rule the site's own pages need to the backend; every other rule of the file is an outside tool's API shape,
+   but for /share/*, which a host never needs: every picture a baked page names is a file (build/share-images.mjs), and a
+   page made after the build is the shell, whose picture is the default. nginx keeps its own (its sidecar draws new cards). */
+export const BASE = ['/v1/*']
+const NEVER = ['/share/*']
+export const isOutside = (r: Rule) => !isFallback(r) && !BASE.includes(r.source) && !NEVER.includes(r.source)
 
 /* every enabled module's addresses made after the build, {community} filled */
 export function shellRoutesOf(modules: Map<string, any>, switches: Record<string, any> = {}, communityPath = '/feed') {
@@ -64,7 +67,7 @@ export function shellRoutesOf(modules: Map<string, any>, switches: Record<string
 
 /* the whole list for a host: the site's rules, the shell's addresses, the host's fallback */
 export function hostRules(own: Rule[], shellRoutes: string[], host: string, { apis = false }: { apis?: boolean } = {}): Rule[] {
-  const rules = own.filter((r) => !isFallback(r) && (apis || !isOutside(r)))
+  const rules = own.filter((r) => !isFallback(r) && !NEVER.includes(r.source) && (apis || !isOutside(r)))
   const taken = new Set(rules.map((r) => r.source))
   const shell = shellRoutes.filter((s) => !taken.has(s)).map((s) => ({ source: s, to: '/shell.html', status: 200, comment: 'made after the build: the app draws it' }))
   const fallback = host === 'render'
