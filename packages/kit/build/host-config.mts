@@ -3,9 +3,15 @@
  * THE HOST'S RULES, made from the site's modules and put on the host by the build (openspec: host-rules). Nobody types
  * them into a dashboard and no site commits them: each deploy sets them again, so they cannot fall behind the code.
  *
+ * AS FEW AS THE SITE NEEDS. Its own pages need two rules to the backend: /v1/* (every function, on the site's domain:
+ * the app's calls, its analytics, the links in mail) and /share/* (a share picture published since the build). The
+ * rest of deploy/_redirects gives outside software another product's API shape on the site's domain — Contentful's,
+ * cal.com's, Typeform's, Chatwoot's, Shopify's, PostHog's, atproto's — and is the host's only where the site says it
+ * serves them (deployment.apis: true in platformkit.config.js); nothing of the site's own needs one.
+ *
  * The list, in the order a host that takes the first match applies it:
- *   1. the site's rules (deploy/_redirects, build/rewrites.mjs): the API rooms and the backend's doors, for the modules
- *      that are on, the project's address filled in;
+ *   1. the site's rules (deploy/_redirects, build/rewrites.mjs): /v1/* and /share/*, and with deployment.apis the
+ *      outside tools' rooms for the modules that are on, the project's address filled in;
  *   2. every enabled module's shellRoutes (its manifest) to /shell.html: the addresses whose pages are made after the
  *      build — a post, a person's page — which the app draws in the browser;
  *   3. the host's fallback. Render serves a file only at its exact address, so /pricing would never reach the page the
@@ -45,6 +51,9 @@ export function hostsOf(env: NodeJS.ProcessEnv | Record<string, string | undefin
 }
 
 const isFallback = (r: Rule) => r.source === '/*'
+/* the rules the site's own pages need; every other rule of the file is an outside tool's API shape */
+export const BASE = ['/v1/*', '/share/*']
+export const isOutside = (r: Rule) => !isFallback(r) && !BASE.includes(r.source)
 
 /* every enabled module's addresses made after the build, {community} filled */
 export function shellRoutesOf(modules: Map<string, any>, switches: Record<string, any> = {}, communityPath = '/feed') {
@@ -54,8 +63,8 @@ export function shellRoutesOf(modules: Map<string, any>, switches: Record<string
 }
 
 /* the whole list for a host: the site's rules, the shell's addresses, the host's fallback */
-export function hostRules(own: Rule[], shellRoutes: string[], host: string): Rule[] {
-  const rules = own.filter((r) => !isFallback(r))
+export function hostRules(own: Rule[], shellRoutes: string[], host: string, { apis = false }: { apis?: boolean } = {}): Rule[] {
+  const rules = own.filter((r) => !isFallback(r) && (apis || !isOutside(r)))
   const taken = new Set(rules.map((r) => r.source))
   const shell = shellRoutes.filter((s) => !taken.has(s)).map((s) => ({ source: s, to: '/shell.html', status: 200, comment: 'made after the build: the app draws it' }))
   const fallback = host === 'render'
@@ -84,11 +93,11 @@ export async function syncRender(routes: Route[], { key, service, api = RENDER_A
 }
 
 /* the site in cwd: its list for a host */
-export async function rulesFor(cwd: string, env: NodeJS.ProcessEnv, host: string) {
+export async function rulesFor(cwd: string, env: NodeJS.ProcessEnv, host: string, { apis }: { apis?: boolean } = {}) {
   const config: any = await loadSite(cwd)
   const own = await siteRulesAt(cwd, env)
   const shell = shellRoutesOf(resolveModules(cwd), config.modules || {}, (config.community && config.community.path) || '/feed')
-  return hostRules(own, shell, host)
+  return hostRules(own, shell, host, { apis: apis ?? !!(config.deployment && config.deployment.apis) })
 }
 
 const addressOf = (env: NodeJS.ProcessEnv) => {
@@ -121,6 +130,10 @@ if (isMain(import.meta.url) && process.argv.includes('--print')) {
     const rules = await rulesFor(process.cwd(), process.env, host)
     if (host === 'netlify') process.stdout.write(netlifyFile(rules, url))
     else for (const [i, r] of renderRoutes(rules, url).entries()) console.log(`${String(i + 1).padStart(2)}  ${r.source.padEnd(28)} ${r.destination}`)
+    /* the outside tools' rules this site does not serve, said so somebody who wants one knows what it takes */
+    const all = await rulesFor(process.cwd(), process.env, host, { apis: true })
+    const left = all.filter((r) => isOutside(r) && !rules.some((x) => x.source === r.source))
+    if (left.length) console.log(`\n${left.length} more for outside tools' API shapes (deployment.apis: true), none needed by the site itself: ${left.map((r) => r.source).join(' ')}`)
   } catch (e: any) { console.error('✖ host-config: ' + (e.message || e)); process.exitCode = 1 }
 } else if (isMain(import.meta.url)) {
   try {

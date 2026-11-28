@@ -18,7 +18,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - Check a machine and a site in one command: every missing tool, setting or database problem listed at once, each with its fix, and production settings checked exactly as the deploy will.
 - Generate the site's pages, search data, sitemap, robots file, share images and favicon at build time; publish every public page pre-rendered for search engines and link previews.
 - Give every page of the app the build can know — the community and its places, courses, each offer's checkout, the account — a file of its own with its own title and link preview, so a host that serves only exact files answers each address with its own page.
-- Have the host's rewrite rules made from the site's modules and set by each deploy: written into the build for Netlify, and set through Render's API when its key is in the service's environment, so nobody types them in and they never fall behind.
+- Have the host's rewrite rules made from the site's modules and set by each deploy: written into the build for Netlify, and set through Render's API when its key is in the service's environment, so nobody types them in and they never fall behind. The site itself needs only its backend and share-picture rules plus one per kind of page made after the build; rules for outside tools that speak another product's API are added only when the site turns them on.
 - Check every public page at phone width for content that runs off the screen.
 - Type-check the kit's engine and theme in one command, run by CI; a test run runs every check and lists every failure together.
 - Run the site's own tests and specifications alongside PlatformKit's checks, including a separate check of each deployment shape.

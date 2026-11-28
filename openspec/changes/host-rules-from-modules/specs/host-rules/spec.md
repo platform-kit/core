@@ -13,14 +13,25 @@ Verified by: `build/host-config.test.mts`
 
 ### Requirement: The kit makes a site's whole rule list
 
-The kit SHALL make a site's rewrite rules, in the order a first-match host applies them: the API rules for the modules that are on, with the project's address filled in; then each enabled module's `shellRoutes` to `/shell.html`; then the host's fallback. On Render the fallback SHALL be `/*` to `/*/index.html`, so each page the build wrote is served at its address without a trailing slash. `platformkit host-config --print` SHALL show the list.
+The kit SHALL make a site's rewrite rules, in the order a first-match host applies them: `/v1/*` and `/share/*` to the project, with its address filled in, and the outside tools' API shapes for the modules that are on only where `deployment.apis` is true; then each enabled module's `shellRoutes` to `/shell.html`; then the host's fallback. On Render the fallback SHALL be `/*` to `/*/index.html`, so each page the build wrote is served at its address without a trailing slash. `platformkit host-config --print` SHALL show the list.
 
 #### Scenario: DharmaLab's list
 
 - **WHEN** the list is made for DharmaLab for Render
-- **THEN** it holds the content, media, desk, scheduling, forms, events, atproto, functions and share rules, then `/spaces/*`, `/community/post/*`, `/p/*` and `/certificates/*` to the shell, and `/*` to `/*/index.html` last
+- **THEN** it holds `/v1/*` and `/share/*`, then `/spaces/*`, `/community/post/*`, `/p/*` and `/certificates/*` to the shell, and `/*` to `/*/index.html` last: seven rules
 
 Verified by: `build/host-config.test.mts`, and `platformkit host-config --print` in DharmaLab
+
+### Requirement: The site's own pages need no outside tool's rule
+
+Everything the site's own pages call on the backend SHALL go through `/v1/<function>`, its analytics included. A rule that gives outside software another product's API shape (Contentful's, cal.com's, Typeform's, Chatwoot's, Shopify's, PostHog's, atproto's) SHALL be in the host's list only where the site sets `deployment.apis: true`.
+
+#### Scenario: the site works on the base rules
+
+- **WHEN** the host has only the base list
+- **THEN** the site's own analytics reach the ingest function at `/v1/ingest`, and `--print` names the outside tools' rules it left out
+
+Verified by: `build/host-config.test.mts`, and DharmaLab's `--print`
 
 ### Requirement: A deploy on Render sets the host's rules
 

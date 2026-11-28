@@ -43,8 +43,14 @@ test('a manifest refuses a shellRoutes pattern that is not an address pattern', 
   assert.match(readManifest({ ...base, shellRoutes: ['/x'] }).faults.join(), /shellRoutes/)
 })
 
+test("the site's own pages need /v1 and /share alone; an outside tool's API shape only where the site serves it", () => {
+  const own = RULES
+  assert.deepEqual(hostRules(own, ['/p/*'], 'render').map((r) => r.source), ['/v1/*', '/share/*', '/p/*', '/*'])
+  assert.deepEqual(hostRules(own, ['/p/*'], 'render', { apis: true }).map((r) => r.source), ['/api/content/*', '/v1/*', '/share/*', '/p/*', '/*'])
+})
+
 test("the order: the site's rules, the shell's addresses, the host's fallback last", () => {
-  const render = hostRules(RULES, ['/spaces/*', '/p/*'], 'render')
+  const render = hostRules(RULES, ['/spaces/*', '/p/*'], 'render', { apis: true })
   assert.deepEqual(render.map((r) => r.source), ['/api/content/*', '/v1/*', '/share/*', '/spaces/*', '/p/*', '/*'])
   assert.equal(render[3].to, '/shell.html')
   assert.equal(render.at(-1)!.to, '/*/index.html')
@@ -53,17 +59,17 @@ test("the order: the site's rules, the shell's addresses, the host's fallback la
 })
 
 test("Netlify's file and Render's routes carry the address and each host's wildcard", () => {
-  const text = netlifyFile(hostRules(RULES, ['/p/*'], 'netlify'), URL)
+  const text = netlifyFile(hostRules(RULES, ['/p/*'], 'netlify', { apis: true }), URL)
   assert.match(text, /\/api\/content\/\* https:\/\/abc\.supabase\.co\/functions\/v1\/content\/:splat 200/)
   assert.match(text, /\/p\/\* \/shell\.html 200\n.*\n?\/\* \/shell\.html 200\n$/)
-  const routes = renderRoutes(hostRules(RULES, ['/p/*'], 'render'), URL)
+  const routes = renderRoutes(hostRules(RULES, ['/p/*'], 'render', { apis: true }), URL)
   assert.equal(routes[0].destination, 'https://abc.supabase.co/functions/v1/content/*')
   assert.equal(routes[2].destination, 'https://abc.supabase.co/functions/v1/share-image?path=*')
   assert.deepEqual(routes.at(-1), { type: 'rewrite', source: '/*', destination: '/*/index.html' })
 })
 
 test("Render's API gets the whole list in order, and a refusal fails with Render's answer", async () => {
-  const routes = renderRoutes(hostRules(RULES, ['/p/*'], 'render'), URL)
+  const routes = renderRoutes(hostRules(RULES, ['/p/*'], 'render', { apis: true }), URL)
   const calls: any[] = []
   const ok: any = async (url: string, init: any) => { calls.push({ url, init }); return { ok: true, status: 200, text: async () => '[]' } }
   assert.equal(await syncRender(routes, { key: 'rnd_k', service: 'srv-1', fetcher: ok }), routes.length)

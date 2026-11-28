@@ -4,7 +4,7 @@
  *   capture(type, props, cols)   pageview(path)   contentView(…)
  *
  * Every event ALWAYS goes to our Supabase `events` table (the source of truth the
- * admin KPIs read) — through the one door, the ingest function (<site>/api/events, or
+ * admin KPIs read) — through the one door, the ingest function (<site>/v1/ingest, or
  * the project's functions host), which takes the signed-in user from the session's
  * token, never from the body, and stamps the country the host reports.
  *
@@ -32,11 +32,10 @@ import { get as storeGet, set as storeSet } from './store.js'
 import { recordView } from './ads.js'
 import { createCore } from '../sdk/core.js'
 
-/* the door: the site's own domain where the host rewrites /v1 to the functions, else the project's functions host */
-/* the analytics door is an API door and lives with the rest of them, under /api: <site>/api/events.
-   PUBLIC_FUNCTIONS_URL is the mail's /v1 and is not it, so the site's own origin is taken instead
-   where the host has the rewrites, and the function's own address where it has not. */
-const door = () => (publicFunctionsUrl ? publicFunctionsUrl.replace(/\/v1\/?$/, '') + '/api/events' : (import.meta.env.VITE_SUPABASE_URL + '/functions/v1').replace(/\/+$/, '') + '/ingest')
+/* THE SITE'S OWN EVENTS go to its own backend, the ingest function through /v1 — the one rule a site needs for its
+   functions (openspec: host-rules) — never through /api/events, which is PostHog's shape for an outside SDK and a rule
+   a site adds only for that */
+const door = () => (publicFunctionsUrl ? publicFunctionsUrl.replace(/\/+$/, '') : (import.meta.env.VITE_SUPABASE_URL + '/functions/v1').replace(/\/+$/, '')) + '/ingest'
 /* the core over the Loro store (dl.fp, dl.anon, dl.super, dl.optout, dl.distinct) and the session's token */
 const core = createCore({
   endpoint: typeof window !== 'undefined' && configured ? door() : '',
