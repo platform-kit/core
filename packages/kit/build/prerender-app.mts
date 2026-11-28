@@ -8,7 +8,8 @@
  *
  * Only the head is baked, never the body: what these pages show depends on who is signed in, and a body drawn for
  * the build's anonymous visitor would show a member the guest's page until the app started. An address the app sends
- * elsewhere (an old address, one nothing answers) is not a page and gets no file. Addresses made after the build —
+ * elsewhere (an old address, a place the visitor may not open) gets the plain shell, so the app starts there and
+ * forwards; with no file it would answer with nothing. Addresses made after the build —
  * a post, a member's own page — still reach the app through the host's fallback.
  */
 

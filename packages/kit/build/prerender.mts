@@ -125,7 +125,9 @@ async function main() {
      the shell with its head, one it sends elsewhere is not a page */
   const conf: any = await loadSite()
   const base = (conf.community && conf.community.path) || '/feed'
-  const places = ['coaching', 'courses', ...((conf.community && conf.community.places) || []).map((p: any) => p.key)]
+  /* every place the kit's community can have — the Inbox's rows are linked only for a member, so a reload there needs its file too; a
+     file for a place this site lacks is the shell the fallback would have served anyway */
+  const places = ['coaching', 'courses', 'events', 'inbox', 'dms', 'coaching-chat', 'clients', 'comments', 'support', 'tickets', 'social-dms', 'social-comments', 'mentions', 'threads', 'saved', 'drafts', 'my-tickets', 'notifications', 'explore', ...((conf.community && conf.community.places) || []).map((p: any) => p.key)]
   /* each offer's own checkout: its Join is a button, not a link */
   const offers = (PRODUCTS || []).map((p: any) => p && p.sku).filter(Boolean).map((k: string) => '/checkout/' + encodeURIComponent(k))
   for (const a of [...appSeeds(base), ...places.map((k: string) => base + '/' + k), ...offers]) found.add(a)
@@ -143,13 +145,20 @@ async function main() {
       await page.waitForFunction(() => { const a = document.querySelector('#app'); return a && a.children.length > 0 }, null, { timeout: 15000 })
       await page.waitForTimeout(150)
       const here = (await page.evaluate(() => location.pathname)).replace(/\/+$/, '') || '/'
-      /* sent elsewhere: not a page, but where it was sent may be one */
-      if (here !== r) { const to = addressOf(here, origin); if (to && !done.has(to) && !queue.includes(to)) queue.push(to); continue }
+      const out = path.join(DIST, r.replace(/^\//, ''), 'index.html')
+      let exists = true
+      try { await fs.access(out) } catch { exists = false }
+      /* SENT ELSEWHERE (an old address, a place this reader may not open): the plain shell, so the app starts there and
+         forwards as it does now — with no file the address would answer with nothing; where it was sent is followed */
+      if (here !== r) {
+        const to = addressOf(here, origin); if (to && !done.has(to) && !queue.includes(to)) queue.push(to)
+        if (!exists) { await fs.mkdir(path.dirname(out), { recursive: true }); await fs.writeFile(out, shell); apps++ }
+        continue
+      }
       await linksOn()
       for (const a of found) if (!done.has(a) && !queue.includes(a)) queue.push(a)
+      if (exists) continue
       const head = await page.evaluate(() => document.head.innerHTML)
-      const out = path.join(DIST, r.replace(/^\//, ''), 'index.html')
-      try { await fs.access(out); continue } catch { /* not a file yet */ }
       await fs.mkdir(path.dirname(out), { recursive: true })
       await fs.writeFile(out, shellWithHead(shell, head))
       apps++
