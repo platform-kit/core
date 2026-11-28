@@ -128,7 +128,7 @@ const rows = computed(() => props.tiers.map((t0) => {
   const base = t0.sku ? PRODUCTS.find((p: { sku: any }) => p.sku === t0.sku) : null
   const gate = base ? stateOf(base) : 'buy'
   const gateLabel = gate === 'buy' || gate === 'open' ? '' : (AW.value[gate] || '')
-  return { ...t, gate, gateSku: base ? base.sku : '', prices, priceText: alt ? alt.price : t.price || '', perText: alt ? alt.per : t.per || '', termText: alt ? alt.term : t.term || '', note: alt ? alt.note : '', link: withBooker(t.href || ''), buys: !!offer, current, pending, switching, trialDays,
+  return { ...t, gate, gateSku: base ? base.sku : '', prices, priceText: alt ? alt.price : t.price || '', perText: alt ? alt.per : t.per || '', termText: alt ? alt.term : t.term || '', note: alt ? alt.note : t.note || '', link: withBooker(t.href || ''), buys: !!offer, current, pending, switching, trialDays,
     label: gateLabel ? gateLabel : current ? (props.ctaCurrent || t.cta) : pending ? (props.ctaPending || t.cta).replace('{date}', when(planNextAt.value)) : switching ? (props.ctaSwitch || t.cta) : t.cta }
 }))
 
