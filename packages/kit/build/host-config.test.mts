@@ -1,74 +1,82 @@
 /*
- * A host's own file (build/host-config.mjs): none unless HOST_CONFIG names the host; Netlify's dist/_redirects with the
- * address filled; Render's routes in the order Render tries them — each baked page at its own address first, the site's
- * rules with Render's wildcard, the app's fallback at the shell last — and a render.yaml that keeps what it already says.
+ * The host's rules (build/host-config.mjs, openspec: host-rules): the site's rules, each enabled module's addresses made
+ * after the build to the shell, the host's fallback last; Netlify's file; Render's routes; and Render's API called with
+ * the whole list, a refusal failing the build.
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-import YAML from 'yaml'
-import { hostsOf, withShell, netlifyFile, renderRoutes, renderYaml, bakedRoutes } from './host-config.mjs'
+import { hostsOf, shellRoutesOf, hostRules, netlifyFile, renderRoutes, syncRender } from './host-config.mjs'
+import { resolveModules } from './site.mjs'
+import { readManifest } from './modules/manifest.mjs'
 
 const RULES = [
   { source: '/api/content/*', to: '$SUPABASE_URL/functions/v1/content/:splat', status: 200, comment: 'the content API' },
-  { source: '/api/events', to: '$SUPABASE_URL/functions/v1/ingest', status: 200, comment: '' },
+  { source: '/v1/*', to: '$SUPABASE_URL/functions/v1/:splat', status: 200, comment: '' },
+  { source: '/share/*', to: '$SUPABASE_URL/functions/v1/share-image?path=:splat', status: 200, comment: '' },
   { source: '/*', to: '/index.html', status: 200, comment: 'the app' },
 ]
 const URL = 'https://abc.supabase.co'
+const MODS = new Map<string, any>([
+  ['store', { key: 'store', shellRoutes: ['/cart/*'] }],
+  ['network', { key: 'network', shellRoutes: ['{community}/post/*', '/p/*'] }],
+  ['docs', { key: 'docs', shellRoutes: [] }],
+])
 
-test('no host unless HOST_CONFIG names one; an unknown name refuses', () => {
+test('the hosts: HOST_CONFIG names them, Render wherever its key is set, an unknown name refuses', () => {
   assert.deepEqual(hostsOf({}), [])
-  assert.deepEqual(hostsOf({ HOST_CONFIG: '' }), [])
-  assert.deepEqual(hostsOf({ HOST_CONFIG: 'render, Netlify' }), ['render', 'netlify'])
+  assert.deepEqual(hostsOf({ HOST_CONFIG: 'Netlify' }), ['netlify'])
+  assert.deepEqual(hostsOf({ RENDER_API_KEY: 'k' }), ['render'])
+  assert.deepEqual(hostsOf({ HOST_CONFIG: 'render', RENDER_API_KEY: 'k' }), ['render'])
   assert.throws(() => hostsOf({ HOST_CONFIG: 'vercel' }), /not a host this writes for/)
 })
 
-test("the app's fallback is the shell where the build kept one, and index.html where it did not", () => {
-  assert.equal(withShell(RULES, true).at(-1)!.to, '/shell.html')
-  assert.equal(withShell(RULES, false).at(-1)!.to, '/index.html')
-  assert.equal(withShell(RULES, true)[0].to, RULES[0].to)
+test("a module's addresses made after the build come with it, {community} filled, and go with it", () => {
+  assert.deepEqual(shellRoutesOf(MODS, {}, '/community'), ['/cart/*', '/community/post/*', '/p/*'])
+  assert.deepEqual(shellRoutesOf(MODS, { store: false }, '/community/'), ['/community/post/*', '/p/*'])
+  assert.deepEqual(shellRoutesOf(MODS, { network: false }), ['/cart/*'])
 })
 
-test("Netlify's file is the rules with the address filled", () => {
-  const text = netlifyFile(withShell(RULES, true), URL)
+test('a manifest refuses a shellRoutes pattern that is not an address pattern', () => {
+  const base = { key: 'x', what: 'x', static: true, git: true, cloud: true }
+  assert.deepEqual(readManifest({ ...base, shellRoutes: ['/x/*', '{community}/y/*'] }).manifest!.shellRoutes, ['/x/*', '{community}/y/*'])
+  assert.match(readManifest({ ...base, shellRoutes: ['x/*'] }).faults.join(), /shellRoutes/)
+  assert.match(readManifest({ ...base, shellRoutes: ['/x'] }).faults.join(), /shellRoutes/)
+})
+
+test("the order: the site's rules, the shell's addresses, the host's fallback last", () => {
+  const render = hostRules(RULES, ['/spaces/*', '/p/*'], 'render')
+  assert.deepEqual(render.map((r) => r.source), ['/api/content/*', '/v1/*', '/share/*', '/spaces/*', '/p/*', '/*'])
+  assert.equal(render[3].to, '/shell.html')
+  assert.equal(render.at(-1)!.to, '/*/index.html')
+  assert.equal(hostRules(RULES, [], 'netlify').at(-1)!.to, '/shell.html')
+  assert.equal(hostRules(RULES, ['/v1/*'], 'render').filter((r) => r.source === '/v1/*').length, 1)
+})
+
+test("Netlify's file and Render's routes carry the address and each host's wildcard", () => {
+  const text = netlifyFile(hostRules(RULES, ['/p/*'], 'netlify'), URL)
   assert.match(text, /\/api\/content\/\* https:\/\/abc\.supabase\.co\/functions\/v1\/content\/:splat 200/)
-  assert.match(text, /\/\* \/shell\.html 200\n$/)
-  assert.ok(!text.includes('$SUPABASE_URL'))
+  assert.match(text, /\/p\/\* \/shell\.html 200\n.*\n?\/\* \/shell\.html 200\n$/)
+  const routes = renderRoutes(hostRules(RULES, ['/p/*'], 'render'), URL)
+  assert.equal(routes[0].destination, 'https://abc.supabase.co/functions/v1/content/*')
+  assert.equal(routes[2].destination, 'https://abc.supabase.co/functions/v1/share-image?path=*')
+  assert.deepEqual(routes.at(-1), { type: 'rewrite', source: '/*', destination: '/*/index.html' })
 })
 
-test("Render's routes: every baked page first, then the site's rules with Render's wildcard, the fallback last", () => {
-  const routes = renderRoutes(withShell(RULES, true), ['/', '/content', '/pricing'], URL)
-  assert.deepEqual(routes.map((r) => r.source), ['/content', '/pricing', '/api/content/*', '/api/events', '/*'])
-  assert.equal(routes[1].destination, '/pricing/index.html')
-  assert.equal(routes[2].destination, 'https://abc.supabase.co/functions/v1/content/*')
-  assert.equal(routes[3].destination, 'https://abc.supabase.co/functions/v1/ingest')
-  assert.equal(routes.at(-1)!.destination, '/shell.html')
-  assert.ok(routes.every((r) => r.type === 'rewrite'))
+test("Render's API gets the whole list in order, and a refusal fails with Render's answer", async () => {
+  const routes = renderRoutes(hostRules(RULES, ['/p/*'], 'render'), URL)
+  const calls: any[] = []
+  const ok: any = async (url: string, init: any) => { calls.push({ url, init }); return { ok: true, status: 200, text: async () => '[]' } }
+  assert.equal(await syncRender(routes, { key: 'rnd_k', service: 'srv-1', fetcher: ok }), routes.length)
+  assert.equal(calls[0].url, 'https://api.render.com/v1/services/srv-1/routes')
+  assert.equal(calls[0].init.method, 'PUT')
+  assert.equal(calls[0].init.headers.authorization, 'Bearer rnd_k')
+  assert.deepEqual(JSON.parse(calls[0].init.body), routes)
+  const no: any = async () => ({ ok: false, status: 401, text: async () => 'unauthorized' })
+  await assert.rejects(syncRender(routes, { key: 'bad', service: 'srv-1', fetcher: no }), /Render refused the rules \(401\): unauthorized/)
+  await assert.rejects(syncRender(routes, { key: 'k', service: '', fetcher: ok }), /RENDER_SERVICE_ID/)
 })
 
-test('a new render.yaml is one static site; an existing one keeps everything but its static site\'s routes', () => {
-  const routes = renderRoutes(RULES, ['/pricing'], URL)
-  const fresh = YAML.parse(renderYaml(null, routes, { name: 'site', buildCommand: 'npm run build' }))
-  assert.deepEqual(fresh.services[0], { type: 'web', name: 'site', runtime: 'static', buildCommand: 'npm run build', staticPublishPath: './dist', routes })
-  const mine = YAML.stringify({ services: [
-    { type: 'web', name: 'api', runtime: 'node', startCommand: 'node x' },
-    { type: 'web', name: 'dharmalab', runtime: 'static', buildCommand: 'npm ci && npm run build', staticPublishPath: './dist', headers: [{ path: '/*', name: 'X-Frame-Options', value: 'sameorigin' }], routes: [{ type: 'rewrite', source: '/old', destination: '/x' }] },
-  ] })
-  const kept = YAML.parse(renderYaml(mine, routes, { name: 'ignored', buildCommand: 'ignored' }))
-  assert.equal(kept.services.length, 2)
-  assert.deepEqual(kept.services[0], { type: 'web', name: 'api', runtime: 'node', startCommand: 'node x' })
-  assert.equal(kept.services[1].buildCommand, 'npm ci && npm run build')
-  assert.deepEqual(kept.services[1].headers, [{ path: '/*', name: 'X-Frame-Options', value: 'sameorigin' }])
-  assert.deepEqual(kept.services[1].routes, routes)
-})
-
-test('the baked pages are every dist/<route>/index.html, nested ones included, assets left out', () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-'))
-  for (const f of ['index.html', 'pricing/index.html', 'content/books/x/index.html', 'assets/a/index.html', 'content/index.html']) {
-    fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), '<html>')
-  }
-  assert.deepEqual(bakedRoutes(d), ['/content', '/content/books/x', '/pricing'])
-  fs.rmSync(d, { recursive: true, force: true })
+test("the kit's modules declare their addresses: spaces, the network's posts and people, courses' certificates, the store's carts", () => {
+  const shell = shellRoutesOf(resolveModules(), {}, '/community')
+  for (const s of ['/spaces/*', '/community/post/*', '/p/*', '/certificates/*', '/cart/*']) assert.ok(shell.includes(s), s + ' in ' + shell.join(' '))
 })

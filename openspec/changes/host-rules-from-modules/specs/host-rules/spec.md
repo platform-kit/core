@@ -1,0 +1,34 @@
+## ADDED Requirements
+
+### Requirement: A module declares the addresses made after the build
+
+A module manifest MAY declare `shellRoutes`: address patterns whose pages are created after the build, such as a post or a person's page, which the host SHALL answer with the app's shell. `{community}` in a pattern SHALL stand for the site's community address. A pattern SHALL NOT cover an address the build writes a page for.
+
+#### Scenario: a module off takes its addresses with it
+
+- **WHEN** a site has the store module off
+- **THEN** its rule list has no `/cart/*` rule, and with the store on it has one, to `/shell.html`
+
+Verified by: `build/host-config.test.mts`
+
+### Requirement: The kit makes a site's whole rule list
+
+The kit SHALL make a site's rewrite rules, in the order a first-match host applies them: the API rules for the modules that are on, with the project's address filled in; then each enabled module's `shellRoutes` to `/shell.html`; then the host's fallback. On Render the fallback SHALL be `/*` to `/*/index.html`, so each page the build wrote is served at its address without a trailing slash. `platformkit host-config --print` SHALL show the list.
+
+#### Scenario: DharmaLab's list
+
+- **WHEN** the list is made for DharmaLab for Render
+- **THEN** it holds the content, media, desk, scheduling, forms, events, atproto, functions and share rules, then `/spaces/*`, `/community/post/*`, `/p/*` and `/certificates/*` to the shell, and `/*` to `/*/index.html` last
+
+Verified by: `build/host-config.test.mts`, and `platformkit host-config --print` in DharmaLab
+
+### Requirement: A deploy on Render sets the host's rules
+
+When the build runs with `RENDER_API_KEY` set, it SHALL replace the Render service's rewrite rules with the site's list through Render's API, for the service Render names in `RENDER_SERVICE_ID`. With either missing it SHALL do nothing. A refused call SHALL fail the build with Render's answer. The site's repository SHALL hold no host rule file.
+
+#### Scenario: the rules follow the code
+
+- **WHEN** a build runs on Render with `RENDER_API_KEY` set
+- **THEN** the service's rules become exactly the site's list, in order, and a rule set by hand that the list lacks is gone
+
+Verified by: `build/host-config.test.mts` against a stand-in for Render's API

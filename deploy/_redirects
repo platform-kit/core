@@ -1,8 +1,8 @@
 # The rewrites this site needs from its host — the one list. Netlify's _redirects format: a line is
 # `source destination status`, `:splat` the rest of a `/*` path, 200 a rewrite (the browser stays on the site's
-# domain). $SUPABASE_URL is the project's address (https://<ref>.supabase.co). Where HOST_CONFIG asks, the build writes
-# dist/_redirects for Netlify and render.yaml for Render from these lines (build/host-config.mjs), the fallback pointed at
-# the app's shell; deploy/nginx/ is generated from this file (npm test refuses drift). The order is
+# domain). $SUPABASE_URL is the project's address (https://<ref>.supabase.co). The host's rules are made from these lines
+# and the modules' addresses made after the build (build/host-config.mjs): dist/_redirects for Netlify, Render's set
+# through its API; deploy/nginx/ is generated from this file (npm test refuses drift). The order is
 # the order a host that takes the first match keeps: the specific before the general, the app's fallback last.
 # `node packages/kit/build/rewrites.mjs --check` (in npm test) refuses a rule a module on this site needs and this file
 # lacks, and one for a module that is off.

@@ -5,8 +5,8 @@
  * — the functions on the site's domain (/v1/*), the content API at Contentful's paths, the Scheduling API at cal.com's,
  * and the app for every other path. Nothing else declares them: this module reads the file and
  *
- *   - gives the site's rules to the host-config step (build/host-config.mjs), which writes dist/_redirects for Netlify and
- *     render.yaml for Render where HOST_CONFIG asks for them — neither by default,
+ *   - gives the site's rules to the host-config step (build/host-config.mjs), which adds the modules' addresses made after
+ *     the build and the host's fallback, and writes dist/_redirects for Netlify or sets Render's through its API,
  *   - renders `deploy/nginx/templates/rewrites.inc.template` from it, a `location` per rule (nginx fills ${SUPABASE_URL}
  *     from the environment at start), the app's fallback last,
  *   - and checks the file against what the site's modules need (NEEDS below: the paths the functions answer at) — a

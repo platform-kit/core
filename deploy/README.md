@@ -12,12 +12,14 @@ the site's domain at `/v1/*`) and the app for every other path. It is Netlify's 
 `:splat` the rest of a path, 200 a rewrite — with `$SUPABASE_URL` standing for the project's address, and it is the only
 place the rules are written:
 
-- **Netlify**: with `HOST_CONFIG=netlify` the `host-config` build step writes `dist/_redirects` with `$SUPABASE_URL` filled
-  (from `HOST_SUPABASE_URL`, else `VITE_SUPABASE_URL`); the publish directory is `dist`.
-- **Render**: with `HOST_CONFIG=render` the build writes `render.yaml`, a Blueprint whose static site carries the rules as
-  routes — one rewrite per prerendered page first (Render serves a file only at its exact path, so `/pricing` would
-  otherwise fall to the fallback), then these rules, the fallback last. Commit it; delete any dashboard catch-all.
-- Both point the fallback at `dist/shell.html`, the app before any page was baked into `index.html`. None by default.
+- **The host's rules** are made from these lines and the site's modules (`build/host-config.mjs`): these rules, then
+  each enabled module's addresses made after the build (a post, a person's page) to `/shell.html`, then the host's
+  fallback. `platformkit host-config --print render` shows the list.
+- **Netlify**: with `HOST_CONFIG=netlify` the build writes `dist/_redirects`, the fallback the shell.
+- **Render**: with `RENDER_API_KEY` in the service's environment, each build replaces the service's rules through
+  Render's API. The fallback is `/*` → `/*/index.html`: Render serves a file only at its exact address, and the
+  build writes `dist/<address>/index.html` for every page it can know. Nothing is committed or typed in.
+- None by default. `$SUPABASE_URL` is filled from `HOST_SUPABASE_URL`, else `VITE_SUPABASE_URL`.
 - **nginx** (`nginx/`) is generated from it.
 
 `node packages/kit/build/rewrites.mjs --check` (in `npm test`) refuses a rule a module on this site needs and the file

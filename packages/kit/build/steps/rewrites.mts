@@ -1,5 +1,5 @@
 /* The host's rewrite rules, from deploy/_redirects (the one list): the nginx template under deploy/nginx (build/rewrites.mjs);
-   a host's own file — dist/_redirects, render.yaml — is the host-config step's, where HOST_CONFIG asks for it */
+   the host's own rules — dist/_redirects, Render's through its API — are the host-config step's */
 import fs from 'node:fs'
 import path from 'node:path'
 export default {

@@ -1,139 +1,131 @@
 #!/usr/bin/env node
 /*
- * A HOST'S OWN FILE, written from the site's rules (deploy/_redirects, build/rewrites.mjs) and the pages the build baked
- * (build/prerender.mjs) — only where the site asks for it. HOST_CONFIG names the hosts, comma-separated; none by default:
+ * THE HOST'S RULES, made from the site's modules and put on the host by the build (openspec: host-rules). Nobody types
+ * them into a dashboard and no site commits them: each deploy sets them again, so they cannot fall behind the code.
  *
- *   netlify   dist/_redirects — the rules with the project's address filled. Netlify serves a baked page at its own
- *             address by itself (/pricing from dist/pricing/index.html), so it needs no rule per page.
- *   render    render.yaml at the site's root — a Blueprint whose static site carries the rules as routes: one rewrite per
- *             baked page (/pricing → /pricing/index.html), then the site's rules, then the app's fallback. Render serves a
- *             file only at its exact path, so without the first a baked page answered at its address with the fallback —
- *             the home page — and was reached only with a trailing slash. Render reads a Blueprint from the repository,
- *             so the file is committed; a render.yaml already there keeps everything but its static site's routes.
+ * The list, in the order a host that takes the first match applies it:
+ *   1. the site's rules (deploy/_redirects, build/rewrites.mjs): the API rooms and the backend's doors, for the modules
+ *      that are on, the project's address filled in;
+ *   2. every enabled module's shellRoutes (its manifest) to /shell.html: the addresses whose pages are made after the
+ *      build — a post, a person's page — which the app draws in the browser;
+ *   3. the host's fallback. Render serves a file only at its exact address, so /pricing would never reach the page the
+ *      build wrote at dist/pricing/index.html: its fallback is /* → /*\/index.html, which finds that file for every page
+ *      the build wrote (build/prerender.mjs writes one for every page it can know). Netlify finds index.html itself, so
+ *      its fallback is the shell.
  *
- * The rules proxy to the project at HOST_SUPABASE_URL — the address the HOST reaches, which a render.yaml written on a
- * laptop must name (the laptop's VITE_SUPABASE_URL is its own stack) — falling back to VITE_SUPABASE_URL. The pages are the
- * ones dist/ holds baked; with none baked yet (render.yaml written without a build), the ones the build bakes
- * (publicRoutes, build/routes.mjs).
+ * Where they go:
+ *   netlify   HOST_CONFIG=netlify: dist/_redirects, written into the build
+ *   render    RENDER_API_KEY in the service's environment: the service's rules replaced through Render's API
+ *             (PUT /v1/services/{RENDER_SERVICE_ID}/routes — the whole list, in order; Render sets RENDER_SERVICE_ID)
  *
- * Both point the app's fallback at dist/shell.html, the app before any page was baked into it (prerender keeps it), so
- * an address with no baked page of its own shows the app starting, never the home page's markup.
+ * The rules proxy to HOST_SUPABASE_URL, else VITE_SUPABASE_URL.
  *
- *   node build/host-config.mjs     (the host-config build step, after the pages)
- *   platformkit host-config --stage  (the site's pre-commit hook, platformkit hooks): where the site's .env asks for render,
- *                                    render.yaml written from the site's content and staged when it changed — a committed
- *                                    file is kept current by the commit, never by somebody remembering
+ *   node build/host-config.mjs                 (the host-config build step)
+ *   platformkit host-config --print [render|netlify]   the list, for checking or for a host without an API
  */
-import { execFileSync } from 'node:child_process'
-import { loadEnv } from 'vite'
 import fs from 'node:fs'
 import path from 'node:path'
-import YAML from 'yaml'
 import { siteRulesAt, mergedText, fillRedirects, PLACEHOLDER } from './rewrites.mjs'
+import { loadSite, resolveModules } from './site.mjs'
+import { isOn } from './modules/manifest.mjs'
 import { isMain } from './is-main.mjs'
 
 export const HOSTS = ['netlify', 'render']
+export const RENDER_API = 'https://api.render.com/v1'
 type Rule = { source: string; to: string; status: number; comment: string }
 type Route = { type: 'rewrite'; source: string; destination: string }
 
-/* which hosts HOST_CONFIG names — none unless it names some; a name it does not know refuses */
+/* the hosts this build writes for: HOST_CONFIG's names, and render wherever Render's key is there to use */
 export function hostsOf(env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env) {
   const asked = String(env.HOST_CONFIG || '').split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean)
   const odd = asked.filter((h) => !HOSTS.includes(h))
   if (odd.length) throw new Error(`HOST_CONFIG: ${odd.join(', ')} is not a host this writes for — the choices are ${HOSTS.join(', ')}`)
+  if (env.RENDER_API_KEY) asked.push('render')
   return [...new Set(asked)]
 }
 
-const isFallback = (r: Rule) => r.source === '/*' && /^\/index\.html$/.test(r.to)
-/* the app's fallback at the shell where the build kept one */
-export const withShell = (rules: Rule[], shell: boolean) => rules.map((r) => (shell && isFallback(r) ? { ...r, to: '/shell.html' } : r))
+const isFallback = (r: Rule) => r.source === '/*'
 
-/* dist/_redirects: Netlify's own format, the address filled */
+/* every enabled module's addresses made after the build, {community} filled */
+export function shellRoutesOf(modules: Map<string, any>, switches: Record<string, any> = {}, communityPath = '/feed') {
+  const out: string[] = []
+  for (const m of modules.values()) if (isOn(m.key, switches)) for (const p of m.shellRoutes || []) out.push(p.replace('{community}', communityPath.replace(/\/+$/, '')))
+  return [...new Set(out)]
+}
+
+/* the whole list for a host: the site's rules, the shell's addresses, the host's fallback */
+export function hostRules(own: Rule[], shellRoutes: string[], host: string): Rule[] {
+  const rules = own.filter((r) => !isFallback(r))
+  const taken = new Set(rules.map((r) => r.source))
+  const shell = shellRoutes.filter((s) => !taken.has(s)).map((s) => ({ source: s, to: '/shell.html', status: 200, comment: 'made after the build: the app draws it' }))
+  const fallback = host === 'render'
+    ? { source: '/*', to: '/*/index.html', status: 200, comment: 'the page the build wrote at this address' }
+    : { source: '/*', to: '/shell.html', status: 200, comment: 'the app' }
+  return [...rules, ...shell, fallback]
+}
+
+/* Netlify's own format, the address filled */
 export const netlifyFile = (rules: Rule[], url: string) => fillRedirects(mergedText(rules), url)
 
-/* render.yaml's routes, in the order Render tries them: each baked page, the site's rules (Netlify's :splat is Render's *),
-   the fallback last */
-export function renderRoutes(rules: Rule[], baked: string[], url: string): Route[] {
-  const fill = (to: string) => fillRedirects(to, url).replace(/:splat$/, '*')
-  const pages = [...baked].sort().filter((r) => r !== '/').map((r) => ({ type: 'rewrite' as const, source: r, destination: r + '/index.html' }))
-  const own = rules.filter((r) => !isFallback(r) && r.status === 200).map((r) => ({ type: 'rewrite' as const, source: r.source, destination: fill(r.to) }))
-  const fallback = rules.filter(isFallback).map((r) => ({ type: 'rewrite' as const, source: '/*', destination: r.to }))
-  return [...pages, ...own, ...fallback]
+/* Render's routes: Netlify's :splat is Render's * */
+export const renderRoutes = (rules: Rule[], url: string): Route[] =>
+  rules.filter((r) => r.status === 200).map((r) => ({ type: 'rewrite' as const, source: r.source, destination: fillRedirects(r.to, url).replace(/:splat/, '*') }))
+
+/* the service's rules replaced by the list, in its order — Render deletes any rule the list lacks */
+export async function syncRender(routes: Route[], { key, service, api = RENDER_API, fetcher = fetch }: { key: string; service: string; api?: string; fetcher?: typeof fetch }) {
+  if (!key || !service) throw new Error('Render needs RENDER_API_KEY and RENDER_SERVICE_ID (Render sets the second on its own machines)')
+  const res = await fetcher(`${api}/services/${encodeURIComponent(service)}/routes`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${key}`, accept: 'application/json', 'content-type': 'application/json' },
+    body: JSON.stringify(routes),
+  })
+  if (!res.ok) throw new Error(`Render refused the rules (${res.status}): ${(await res.text()).slice(0, 300)}`)
+  return routes.length
 }
 
-/* the Blueprint: an existing render.yaml keeps every field but its static site's routes; with none, one static site */
-export function renderYaml(existing: string | null, routes: Route[], { name, buildCommand }: { name: string; buildCommand: string }) {
-  const doc: any = existing ? YAML.parse(existing) || {} : {}
-  doc.services = Array.isArray(doc.services) ? doc.services : []
-  let svc = doc.services.find((s: any) => s && s.type === 'web' && s.runtime === 'static')
-  if (!svc) { svc = { type: 'web', name, runtime: 'static', buildCommand, staticPublishPath: './dist' }; doc.services.push(svc) }
-  svc.routes = routes
-  const head = '# The static site\'s routes are written by the build (packages/kit/build/host-config.mjs, HOST_CONFIG=render) from the\n# site\'s rules and the pages it baked; every other field is yours. Commit it: Render reads the Blueprint from the repository.\n'
-  return head + YAML.stringify(doc, { lineWidth: 0 })
-}
-
-/* the pages the build baked: every dist/<route>/index.html */
-export function bakedRoutes(dist: string) {
-  const out: string[] = []
-  const walk = (dir: string, at: string) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!e.isDirectory() || e.name.startsWith('.') || e.name === 'assets') continue
-      const sub = path.join(dir, e.name), route = at + '/' + e.name
-      if (fs.existsSync(path.join(sub, 'index.html'))) out.push(route)
-      walk(sub, route)
-    }
-  }
-  if (fs.existsSync(dist)) walk(dist, '')
-  return out.sort()
-}
-
-/* render.yaml for the site in cwd; its pages from content (the ones the build bakes) when asked, else the ones dist/ holds */
-export async function writeRenderYaml(cwd: string, env: NodeJS.ProcessEnv, { fromContent = false }: { fromContent?: boolean } = {}) {
-  const url = env.HOST_SUPABASE_URL || env.VITE_SUPABASE_URL || ''
-  if (!url) throw new Error('HOST_CONFIG=render: neither HOST_SUPABASE_URL nor VITE_SUPABASE_URL is set — the rules proxy to the project and need its address')
+/* the site in cwd: its list for a host */
+export async function rulesFor(cwd: string, env: NodeJS.ProcessEnv, host: string) {
+  const config: any = await loadSite(cwd)
   const own = await siteRulesAt(cwd, env)
-  const file = path.join(cwd, 'render.yaml')
-  let pages = fromContent ? [] : bakedRoutes(path.join(cwd, 'dist'))
-  if (!pages.length) pages = (await import('./routes.mjs')).publicRoutes()
-  const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null
-  const text = renderYaml(before, renderRoutes(withShell(own, true), pages, url), { name: path.basename(cwd), buildCommand: env.RENDER_BUILD_COMMAND || 'npm run build' })
-  if (text !== before) fs.writeFileSync(file, text)
-  return { file, changed: text !== before }
+  const shell = shellRoutesOf(resolveModules(cwd), config.modules || {}, (config.community && config.community.path) || '/feed')
+  return hostRules(own, shell, host)
 }
 
-export async function writeHostConfig(cwd = process.cwd(), env: NodeJS.ProcessEnv = process.env) {
+const addressOf = (env: NodeJS.ProcessEnv) => {
+  const url = env.HOST_SUPABASE_URL || env.VITE_SUPABASE_URL || ''
+  if (!url) throw new Error('neither HOST_SUPABASE_URL nor VITE_SUPABASE_URL is set — the rules proxy to the project and need its address')
+  return url
+}
+
+export async function writeHostConfig(cwd = process.cwd(), env: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch) {
   const hosts = hostsOf(env)
-  if (!hosts.length) return { hosts, written: [] as string[] }
-  const dist = path.join(cwd, 'dist')
-  const url = env.HOST_SUPABASE_URL || env.VITE_SUPABASE_URL || ''
-  if (!url) throw new Error('HOST_CONFIG: neither HOST_SUPABASE_URL nor VITE_SUPABASE_URL is set — the rules proxy to the project and need its address')
-  const own = await siteRulesAt(cwd, env)
-  /* Netlify's file is written into this build's dist/, so it names the shell where this build kept one; render.yaml is
-     committed and read beside a build on Render's own machine, where the build always keeps one (prerender) */
-  const rules = withShell(own, fs.existsSync(path.join(dist, 'shell.html')))
-  const written: string[] = []
+  const done: string[] = []
+  if (!hosts.length) return { hosts, done }
+  const url = addressOf(env)
   if (hosts.includes('netlify')) {
+    const dist = path.join(cwd, 'dist')
     if (!fs.existsSync(dist)) throw new Error('HOST_CONFIG=netlify: dist/ is missing — run the build first')
-    fs.writeFileSync(path.join(dist, '_redirects'), netlifyFile(rules, url)); written.push('dist/_redirects')
+    fs.writeFileSync(path.join(dist, '_redirects'), netlifyFile(await rulesFor(cwd, env, 'netlify'), url)); done.push('dist/_redirects')
   }
-  if (hosts.includes('render')) { await writeRenderYaml(cwd, env); written.push('render.yaml') }
-  return { hosts, written }
+  if (hosts.includes('render')) {
+    const n = await syncRender(renderRoutes(await rulesFor(cwd, env, 'render'), url), { key: env.RENDER_API_KEY || '', service: env.RENDER_SERVICE_ID || '', fetcher })
+    done.push(`Render's ${n} rules`)
+  }
+  return { hosts, done }
 }
 
-if (isMain(import.meta.url) && process.argv.includes('--stage')) {
-  /* THE PRE-COMMIT HOOK: the site's own .env decides, as it does for dev; nothing unless it names render */
+if (isMain(import.meta.url) && process.argv.includes('--print')) {
   try {
-    const cwd = process.cwd()
-    const env = { ...loadEnv('', cwd, ''), ...process.env }
-    if (hostsOf(env).includes('render')) {
-      const { changed } = await writeRenderYaml(cwd, env, { fromContent: true })
-      if (changed) { execFileSync('git', ['add', 'render.yaml'], { cwd, stdio: 'inherit' }); console.log('✔ host-config: render.yaml regenerated and staged') }
-    }
-  } catch (e: any) { console.error('✖ host-config: ' + (e.message || e) + '\n  render.yaml could not be regenerated, so the commit is stopped; HOST_CONFIG in the site\'s .env asks for it'); process.exitCode = 1 }
+    const host = process.argv.find((a) => HOSTS.includes(a)) || 'render'
+    const url = process.env.HOST_SUPABASE_URL || process.env.VITE_SUPABASE_URL || PLACEHOLDER
+    const rules = await rulesFor(process.cwd(), process.env, host)
+    if (host === 'netlify') process.stdout.write(netlifyFile(rules, url))
+    else for (const [i, r] of renderRoutes(rules, url).entries()) console.log(`${String(i + 1).padStart(2)}  ${r.source.padEnd(28)} ${r.destination}`)
+  } catch (e: any) { console.error('✖ host-config: ' + (e.message || e)); process.exitCode = 1 }
 } else if (isMain(import.meta.url)) {
   try {
-    const { hosts, written } = await writeHostConfig()
-    console.log(hosts.length ? `✔ host-config: ${written.join(', ')} (${hosts.join(', ')})` : '✔ host-config: none (HOST_CONFIG names no host)')
+    const { hosts, done } = await writeHostConfig()
+    console.log(hosts.length ? `✔ host-config: ${done.join(', ')}` : '✔ host-config: none (no HOST_CONFIG, no RENDER_API_KEY)')
   } catch (e: any) { console.error('✖ host-config: ' + (e.message || e)); process.exitCode = 1 }
 }
 
