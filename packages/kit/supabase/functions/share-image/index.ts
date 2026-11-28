@@ -34,8 +34,33 @@ import { cors, json } from '../_shared/lib.ts'
 import { of as compiled } from '../_shared/compiled.ts'
 import { zeroAdvance } from '../_shared/ttf-metrics.ts'
 import { fitCard } from '../_shared/share-card.js'
+import { contentIndexes, type Rec } from '../_shared/content-index.ts'
+
+/*
+ * THE RECORD A CARD IS OF, read live (openspec: host-rules): the same index the content API answers from — in cloud mode
+ * the published rows, a minute old at most, so a record published since the last build has its own card with no
+ * rebuild; in git mode the index the build wrote. Any kind: /share/<model>/<path> is that model's record at that path
+ * (an article, a book, a wiki entry, a doc, a product, a collection, a course), and /share/pages/<route with - for />
+ * is the landing page at that route. Only a published record: an unpublished one is the site's own card.
+ */
+export function recordOf(records: Rec[], kind: string, id: string): Rec | null {
+  const live = records.filter((r) => r.published && r.model === kind)
+  if (kind === 'pages') return live.find((r) => String(r.data.route ?? '/').replace(/^\/+|\/+$/g, '').replace(/\//g, '-') === id) ?? null
+  return live.find((r) => r.path === id) ?? null
+}
+const textOf = (v: unknown) => (typeof v === 'string' ? v : '')
+const imageOf = (v: unknown) => (typeof v === 'string' ? v : v && typeof v === 'object' && typeof (v as { src?: unknown }).src === 'string' ? (v as { src: string }).src : '')
 
 const W = 1200, H = 675
+
+/* RESVG'S WASM, LOADED ONCE A COLD START, as the faces are: @resvg/resvg-wasm draws nothing until initWasm has been given
+   its own module, the version pinned to the one imported */
+const RESVG = '2.6.2'
+let resvgReady: Promise<typeof import('npm:@resvg/resvg-wasm@2.6.2')> | null = null
+const resvg = () => (resvgReady ??= import('npm:@resvg/resvg-wasm@2.6.2').then(async (m) => {
+  await m.initWasm(fetch(`https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@${RESVG}/index_bg.wasm`))
+  return m
+}).catch((e) => { resvgReady = null; throw e }))
 /* SharePage's own: --paper, --ink, --ink2, --ink3 of the light theme, which the camera forces */
 const PAPER = '#faf7ef', INK = '#1b2a22', INK2 = '#4a5a50', INK3 = '#7d8a82'
 
@@ -65,7 +90,7 @@ async function face(family: string, weight: number): Promise<Face | null> {
 }
 
 /* the site's own words, faces and mark, from what a publish already compiles into the catalog */
-type Site = { name?: string; tagline?: string; description?: string; mark?: string }
+type Site = { name?: string; tagline?: string; description?: string; mark?: string; url?: string }
 const catalogOf = () => { try { return compiled<Record<string, unknown>>('catalog') as { site?: Site; fonts?: Fonts; mark?: string; accent?: string } } catch { return {} } }
 
 /*
@@ -82,9 +107,12 @@ async function cover(src: string | null | undefined, base: string): Promise<stri
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(6000) })
     if (!r.ok) return null
+    /* ALWAYS THE BYTES, never the address: a host may answer the drawing library's own fetch in another format than
+       this one (a CDN sends WebP to a client that accepts it, whatever the file is called), and satori reads PNG and
+       JPEG alone — so the picture is read here once and handed over as data */
     const type = (r.headers.get('content-type') || '').split(';')[0]
-    if (READS.test(type)) return url
     const bytes = new Uint8Array(await r.arrayBuffer())
+    if (READS.test(type)) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return `data:${type};base64,` + btoa(s) }
     const { initPhoton, PhotonImage } = await import('npm:@cf-wasm/photon@0.1.30/others')
     const wasm = (await import('../_shared/vendor/photon_rs_bg.wasm.inline.js')).default
     await initPhoton(wasm)
@@ -198,31 +226,41 @@ Deno.serve(async (req: { method: string; url: string|URL }) => {
   const id = rest.join('/')
 
   const cat = catalogOf()
-  const site = cat.site || {}
+  /* the site's own words: the catalog's where it carries them, else the content index's (the site record) */
+  let site: Site = cat.site || {}
   const F: Fonts = {
     display: cat.fonts?.display || Deno.env.get('SHARE_FONT') || 'Newsreader',
     body: cat.fonts?.body || 'Inter',
     mono: cat.fonts?.mono || 'IBM Plex Mono',
   }
-  let title = site.name || 'A site', sub = site.tagline || site.description || '', image: string | null = null
+  let title = '', sub = '', image: string | null = null
+  /* a relative picture is the site's own file, so it is read from the site, not from this function's host */
+  let base = site.url || u.origin
   try {
-    if (kind === 'articles' || kind === 'books') {
-      const idx = (compiled<Record<string, { title?: string; description?: string; image?: string; cover?: string }>>('content-index') || {})
-      const rec = idx[`${kind}/${id}`]
-      if (rec) { title = rec.title || title; sub = rec.description || ''; image = rec.image || rec.cover || null }
+    const { live } = await contentIndexes()
+    site = { ...live.site, ...Object.fromEntries(Object.entries(site).filter(([, v]) => v)) }
+    base = site.url || u.origin
+    const rec = kind && id ? recordOf(live.records, kind, id) : null
+    if (rec) {
+      const d = rec.data
+      title = textOf(d.seoTitle) || textOf(d.title) || textOf(d.name) || title
+      sub = textOf(d.description) || textOf(d.subtitle) || textOf(d.sub) || textOf(d.excerpt) || ''
+      image = imageOf(d.share) || imageOf(d.image) || imageOf(d.cover) || null
     }
-  } catch { /* no index: the site's own words are the card */ }
+  } catch (e) { console.warn('share-image: the content index —', e instanceof Error ? e.message : e) }
+  /* no record of its own (or none published): the site's own card */
+  if (!title) { title = site.name || ''; sub = site.tagline || site.description || '' }
 
   try {
     const [satori, { Resvg }, display, body, mono] = await Promise.all([
       import('npm:satori@0.10.14').then((m) => m.default),
-      import('npm:@resvg/resvg-wasm@2.6.2'),
+      resvg(),
       face(F.display!, 600), face(F.body!, 400), face(F.mono!, 400),
     ])
     const faces = [display, body, mono].filter(Boolean) as Face[]
     if (!faces.length) return json({ error: 'no type to set it in' }, 404)
     const ch = { d: display?.ch ?? 0.6, b: body?.ch ?? 0.6 }
-    const [pic, mark] = await Promise.all([cover(image, u.origin), markSrc(site, cat, u.origin)])
+    const [pic, mark] = await Promise.all([cover(image, base), markSrc(site, cat, base)])
     const tree = pic
       ? onPicture(title, sub, site.name || '', mark, pic, F, ch)
       : onPaper(title, sub, site.name || '', mark, F, ch)
