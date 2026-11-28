@@ -50,7 +50,8 @@ test('a manifest refuses a shellRoutes pattern that is not an address pattern', 
   assert.match(readManifest({ ...base, shellRoutes: ['/x'] }).faults.join(), /shellRoutes/)
 })
 
-test("the site's own pages need /v1 alone; an outside tool's API shape only where the site serves it; /share never", () => {
+test("the site's own pages need /v1 alone; an outside tool's API shape only where the site serves it; /share only in cloud mode", () => {
+  assert.deepEqual(hostRules(RULES, [], 'render', { cloud: true }).map((r) => r.source), ['/v1/*', '/share/*', '/*'])
   const own = RULES
   assert.deepEqual(hostRules(own, ['/p/*'], 'render').map((r) => r.source), ['/v1/*', '/p/*', '/*'])
   assert.deepEqual(hostRules(own, ['/p/*'], 'render', { apis: true }).map((r) => r.source), ['/api/content/*', '/v1/*', '/p/*', '/*'])
