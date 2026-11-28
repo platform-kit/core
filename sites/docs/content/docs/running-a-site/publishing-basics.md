@@ -32,7 +32,7 @@ Index-page titles and descriptions are in **Settings → UI strings → pages**,
 
 ## The picture a link shows
 
-A generated card is available at `/share/<kind>/<id>.png`; the default card is `/share/default.png`. A record's own share image takes precedence over its generated card. Set the site's **Mark** in Site settings to include the site's logo; when no mark is set, the theme's mark is used where available. The favicon is generated from the same mark, so no separate icon upload is required.
+A generated card is drawn on request at `/v1/share-image/<kind>/<id>.png`, so a record published since the last build has one too; a page the build baked names the card it drew, `/share/<kind>/<id>.png`. The default card is `/share/default.png`. A record's own share image takes precedence over its generated card. Set the site's **Mark** in Site settings to include the site's logo; when no mark is set, the theme's mark is used where available. The favicon is generated from the same mark, so no separate icon upload is required.
 
 Long titles are reduced to fit the card instead of running beyond its frame. A short title is left at its original size.
 

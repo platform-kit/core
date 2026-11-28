@@ -157,7 +157,8 @@ The Hero takes, beside its words, a `visual` of one kind — `none`, `image`, `v
 Every page has a share image the build draws: `SharePage.vue` at `/__share/<kind>[/<id>]` is a fixed 1200 × 675 frame drawn with the site's components and tokens — the default landing's opening section on its own ground, an article's title over its cover, a book's cover beside its title and author. `share-images.mjs` photographs them at build; `seo.js` points every page's `og:image` at the result. The favicon comes the same way from `/__share/icon?size=N`: the mark on the landing's light gradient, photographed at every size into `dist/icons/`. There is no icon file in `public/`. The share page requests card images eagerly and awaits browser decoding; decode failures are logged rather than silently ignored. Change a card in `SharePage.vue` and look at it at `/__share/…` on the dev server before building.
 
 **Every page points at a share picture, not just an article and a book.** The address is one shape —
-`/share/<kind>/<id>.png` — for an article, a wiki entry, a doc, a product, a collection and a
+the `share-image` function's `<functions>/share-image/<kind>/<id>.png`, on the site's own `/v1` where the host has
+that rule, rewritten in a page the build bakes to the file it drew, `/share/<kind>/<id>.png` — for an article, a wiki entry, a doc, a product, a collection and a
 landing page alike. Before this a product with no picture of its own fell through to the site's
 default card, so a link to a product showed the site's name; a record naming its own `share` still
 wins. **One card draws all of them**, because they are one card: a title, a line and maybe a

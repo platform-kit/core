@@ -168,7 +168,7 @@ async function main() {
     } catch (e: any) { failures.push(r + ': ' + (e.message || e).split('\n')[0]) }
   }
   /* every picture a baked page names is a file: drawn from its card, else the default (build/share-images.mjs) */
-  if (process.env.SHARE_IMAGES !== '0') await completeShareImages({ browser, origin, dist: DIST, files: baked })
+  if (process.env.SHARE_IMAGES !== '0') await completeShareImages({ browser, origin, dist: DIST, files: baked, base: BASE })
   await browser.close()
   await server.close()
   log(`${apps} of the app's own pages written as the shell with their head`)
