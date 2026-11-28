@@ -161,10 +161,11 @@ pricing-pay-label: How you pay
 pricing-pay-full: Pay in full
 pricing-pay-monthly: Pay monthly
 pricing-pay-save: save up to {amount}
-pricing-per-full: / {months} months
+pricing-per-full: / month
 pricing-per-monthly: / month
-pricing-note-full: or {amount} a month for {months} months
-pricing-note-monthly: for {months} months, or {total} paid in full
+pricing-term: {months} months
+pricing-note-full: {total} paid in full, or {amount} a month
+pricing-note-monthly: or {total} paid in full
 plans-cta: Continue to payment
 
 ### print

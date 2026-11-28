@@ -112,9 +112,9 @@ changes:
 
 ## Paying in full or monthly, on the Pricing page
 
-A Pricing row whose `sku` is an offer sold in terms shows both of its prices: paid in full, and monthly for the term. One switch over the rows chooses which every row shows ("Pay in full" or "Pay monthly"), with the other said under the price and the most a row saves on the switch. A row with one price shows it under either. The prices are read from the product file, so the page can't disagree with what checkout charges. The section's `payDefault` (`full` or `monthly`) is where the switch starts, and its words are the store's strings (`pricing-pay-…`, `pricing-per-…`, `pricing-note-…`). A row's button opens the offer's page with that way of paying already chosen.
+A Pricing row whose `sku` is an offer sold in terms shows both of its prices: paid in full, and monthly for the term. One switch over the rows chooses which every row shows ("Pay in full" or "Pay monthly"), with the other said under the price and the most a row saves on the switch. Either way the price is a month's — paid in full, the whole term divided by its months — with the term on its own line under it ("3 months") and the total in the line below that, so rows sold by the month and rows sold in terms read side by side as monthly prices. A row with one price shows it under either. The prices are read from the product file, so the page can't disagree with what checkout charges. The section's `payDefault` (`full` or `monthly`) is where the switch starts, and its words are the store's strings (`pricing-pay-…`, `pricing-per-…`, `pricing-term`, `pricing-note-…`). A row's button opens the offer's page with that way of paying already chosen.
 
-A row may also write both prices itself (`prices`, keyed `full` and `monthly`, each with its price, period, the line under it, and optionally a `sku` of its own), for two offers sold as one choice, such as monthly and yearly.
+A row may also write both prices itself (`prices`, keyed `full` and `monthly`, each with its price, period, `term`, the line under it, and optionally a `sku` of its own), for two offers sold as one choice, such as monthly and yearly.
 
 ## An offer's own checkout page
 

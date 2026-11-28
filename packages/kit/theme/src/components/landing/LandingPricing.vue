@@ -36,7 +36,9 @@ import { waysToPay } from 'platformkit/lib/payment-plans.js'
  * HOW TO PAY. A rung whose offer is sold for a term (its `sku`'s product file lists `terms`) carries both
  * prices, in full and monthly, read from that file so the page can never disagree with the checkout; a rung
  * may also write its own (`prices`, keyed `full` and `monthly`). When any rung has both, one switch over the
- * rungs chooses which every rung shows, the other said under the price, and the saving on the switch.
+ * rungs chooses which every rung shows, the other said under the price, and the saving on the switch. EITHER WAY THE
+ * PRICE IS A MONTH'S — in full, the whole term divided by its months — and the term is its own line under it, so the
+ * rungs read $100, $2,000, $5,000 a month side by side rather than a term's total beside a month's.
  * A rung with one price shows it under either. `payDefault` is where the switch starts.
  *
  * A rung marked `more` waits behind a button under the others (`moreLabel`), so the page leads with the
@@ -88,10 +90,10 @@ const PAY_KEYS = ['full', 'monthly'] as const
 const payKey = ref<string>(PAY_KEYS.includes(props.payDefault as any) ? props.payDefault : 'full')
 const fillIn = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.split(`{${k}}`).join(String(x)), s || '')
 const cash = (minor: number, currency = 'usd') => new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.toUpperCase(), maximumFractionDigits: minor % 100 ? 2 : 0 }).format(minor / 100)
-function pricesOf(t: any, offer: any): Record<string, { price: string; per: string; note: string; total: number; sku?: string }> | null {
+function pricesOf(t: any, offer: any): Record<string, { price: string; per: string; term: string; note: string; total: number; sku?: string }> | null {
   if (t.prices && typeof t.prices === 'object') {
     const out: any = {}
-    for (const k of PAY_KEYS) if (t.prices[k]) out[k] = { price: t.prices[k].price || '', per: t.prices[k].per || '', note: t.prices[k].note || '', total: Number(t.prices[k].total) || 0, ...(t.prices[k].sku ? { sku: t.prices[k].sku } : {}) }
+    for (const k of PAY_KEYS) if (t.prices[k]) out[k] = { price: t.prices[k].price || '', per: t.prices[k].per || '', term: t.prices[k].term || '', note: t.prices[k].note || '', total: Number(t.prices[k].total) || 0, ...(t.prices[k].sku ? { sku: t.prices[k].sku } : {}) }
     return Object.keys(out).length ? out : null
   }
   if (!offer) return null
@@ -100,9 +102,10 @@ function pricesOf(t: any, offer: any): Record<string, { price: string; per: stri
   const monthly = ways.find((w) => w.plan === 'monthly' && w.months && (!full || w.months === full.months))
   if (!full || !monthly) return null
   const cur = offer.currency || 'usd', months = full.months ?? ''
+  const term = fillIn(PU.value['pricing-term'], { months })
   return {
-    full: { price: cash(full.amount, cur), per: fillIn(PU.value['pricing-per-full'], { months }), note: fillIn(PU.value['pricing-note-full'], { amount: cash(monthly.amount, cur), months }), total: full.amount },
-    monthly: { price: cash(monthly.amount, cur), per: fillIn(PU.value['pricing-per-monthly'], { months }), note: fillIn(PU.value['pricing-note-monthly'], { months, total: cash(full.amount, cur) }), total: monthly.amount * monthly.payments },
+    full: { price: cash(Math.round(full.amount / (Number(full.months) || 1)), cur), per: fillIn(PU.value['pricing-per-full'], { months }), term, note: fillIn(PU.value['pricing-note-full'], { amount: cash(monthly.amount, cur), months, total: cash(full.amount, cur) }), total: full.amount },
+    monthly: { price: cash(monthly.amount, cur), per: fillIn(PU.value['pricing-per-monthly'], { months }), term, note: fillIn(PU.value['pricing-note-monthly'], { months, total: cash(full.amount, cur) }), total: monthly.amount * monthly.payments },
   }
 }
 const rows = computed(() => props.tiers.map((t0) => {
@@ -125,7 +128,7 @@ const rows = computed(() => props.tiers.map((t0) => {
   const base = t0.sku ? PRODUCTS.find((p: { sku: any }) => p.sku === t0.sku) : null
   const gate = base ? stateOf(base) : 'buy'
   const gateLabel = gate === 'buy' || gate === 'open' ? '' : (AW.value[gate] || '')
-  return { ...t, gate, gateSku: base ? base.sku : '', prices, priceText: alt ? alt.price : t.price || '', perText: alt ? alt.per : t.per || '', note: alt ? alt.note : '', link: withBooker(t.href || ''), buys: !!offer, current, pending, switching, trialDays,
+  return { ...t, gate, gateSku: base ? base.sku : '', prices, priceText: alt ? alt.price : t.price || '', perText: alt ? alt.per : t.per || '', termText: alt ? alt.term : t.term || '', note: alt ? alt.note : '', link: withBooker(t.href || ''), buys: !!offer, current, pending, switching, trialDays,
     label: gateLabel ? gateLabel : current ? (props.ctaCurrent || t.cta) : pending ? (props.ctaPending || t.cta).replace('{date}', when(planNextAt.value)) : switching ? (props.ctaSwitch || t.cta) : t.cta }
 }))
 
@@ -253,6 +256,7 @@ const cell = (c: string|null) => (c == null || c === '' ? 'blank' : YES.test(Str
               <span v-if="t.icon" class="lpr-ico" v-html="glyph(t.icon)"></span>
               <span class="lpr-name" v-html="md(t.name)"></span>
               <span class="lpr-price"><i v-if="t.from" class="lpr-from" v-html="md(t.from)"></i><b v-html="md(t.priceText)"></b><i v-if="t.perText" v-html="md(t.perText)"></i></span>
+              <span v-if="t.termText" class="lpr-term" v-html="md(t.termText)"></span>
               <span v-if="t.trialDays && !t.current" class="lpr-trial">{{ (SW['trial-free'] || '').replace('{n}', t.trialDays) }}</span>
               <span v-if="t.note" class="lpr-note" v-html="md(t.note)"></span>
               <p v-if="t.tagline" class="lpr-tag" v-html="md(t.tagline)"></p>
@@ -273,6 +277,7 @@ const cell = (c: string|null) => (c == null || c === '' ? 'blank' : YES.test(Str
             <div class="lpr-band-head">
               <span class="lpr-name" v-html="md(t.name)"></span>
               <span class="lpr-price"><b v-html="md(t.priceText)"></b><i v-if="t.perText" v-html="md(t.perText)"></i></span>
+              <span v-if="t.termText" class="lpr-term" v-html="md(t.termText)"></span>
               <span v-if="t.trialDays && !t.current" class="lpr-trial">{{ (SW['trial-free'] || '').replace('{n}', t.trialDays) }}</span>
               <span v-if="t.note" class="lpr-note" v-html="md(t.note)"></span>
               <p v-if="t.tagline" class="lpr-tag" v-html="md(t.tagline)"></p>
@@ -357,6 +362,7 @@ const cell = (c: string|null) => (c == null || c === '' ? 'blank' : YES.test(Str
 .lpr-opt-save { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--accent) }
 .lpr-opt.on .lpr-opt-save { color: color-mix(in srgb, var(--accent) 55%, var(--paper)) }
 .lpr-note { display: block; margin-top: 4px; font-size: 13.5px; color: var(--ink3) }
+.lpr-term { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--ink2) }
 .lpr-tiers { display: flex; flex-direction: column; gap: 20px; margin-top: 36px }
 .lpr-more { display: flex; justify-content: center; margin-top: 20px }
 .lpr-more-btn { background: none; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 999px; padding: 10px 20px; font: inherit; font-size: .95rem; color: inherit; cursor: pointer }
