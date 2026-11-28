@@ -7,7 +7,7 @@ A host that serves only files at their exact address (Render) needs rewrite rule
 ## What Changes
 
 - **Each module declares the addresses whose pages are made after the build** (`shellRoutes` in its manifest): spaces `/spaces/*`, the network its posts and people's pages, courses `/certificates/*`, the store `/cart/*`.
-- **The kit puts together a site's whole rule list** from the modules it has on: the API rules, those addresses to the app's shell, and the host's own fallback last.
+- **The kit puts together the fewest rules the site needs:** `/v1/*` and `/share/*` for the backend, those addresses to the app's shell, and the host's own fallback last. The site's own analytics move to `/v1/ingest`. Rules that give outside tools another product's API shape (Contentful, cal.com, Typeform, Chatwoot, Shopify, PostHog, atproto) are added only where the site sets `deployment.apis: true`.
 - **A deploy on Render sets the rules itself** through Render's API, when `RENDER_API_KEY` is in the service's environment. Render provides the service ID. Nothing is committed and nothing is typed into the dashboard, and each deploy sets the rules again, so they can't fall behind.
 - **`platformkit host-config --print`** shows the list for any host, for checking or for a host without an API.
 - **`render.yaml` and `platformkit hooks` are removed.** The per-page rewrites are no longer needed, because the build writes a file for every page it can know about.
