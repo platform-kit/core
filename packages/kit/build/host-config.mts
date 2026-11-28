@@ -123,22 +123,42 @@ export async function writeHostConfig(cwd = process.cwd(), env: NodeJS.ProcessEn
   return { hosts, done }
 }
 
+/* the host the build runs on: the one HOST_CONFIG names first, else the one whose machine this is (Render sets RENDER,
+   Netlify NETLIFY), else Render's shape — a host that serves only files at their exact address */
+export const hostHere = (env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env) =>
+  hostsOf(env)[0] || (env.NETLIFY ? 'netlify' : 'render')
+
+/* THE RULES THE HOST NEEDS, as a person sets them: numbered, in order, each source and destination — and the outside
+   tools' rules this site does not serve, named so somebody who wants one knows what it takes */
+export async function rulesText(cwd: string, env: NodeJS.ProcessEnv, host: string) {
+  const url = env.HOST_SUPABASE_URL || env.VITE_SUPABASE_URL || PLACEHOLDER
+  const rules = await rulesFor(cwd, env, host)
+  const lines = host === 'netlify'
+    ? [netlifyFile(rules, url).trimEnd()]
+    : renderRoutes(rules, url).map((r, i) => `${String(i + 1).padStart(2)}  ${r.source.padEnd(28)} ${r.destination}   (rewrite)`)
+  const all = await rulesFor(cwd, env, host, { apis: true })
+  const left = all.filter((r) => isOutside(r) && !rules.some((x) => x.source === r.source))
+  if (left.length) lines.push('', `${left.length} more for outside tools' API shapes (deployment.apis: true), none needed by the site itself: ${left.map((r) => r.source).join(' ')}`)
+  return lines.join('\n')
+}
+
 if (isMain(import.meta.url) && process.argv.includes('--print')) {
   try {
-    const host = process.argv.find((a) => HOSTS.includes(a)) || 'render'
-    const url = process.env.HOST_SUPABASE_URL || process.env.VITE_SUPABASE_URL || PLACEHOLDER
-    const rules = await rulesFor(process.cwd(), process.env, host)
-    if (host === 'netlify') process.stdout.write(netlifyFile(rules, url))
-    else for (const [i, r] of renderRoutes(rules, url).entries()) console.log(`${String(i + 1).padStart(2)}  ${r.source.padEnd(28)} ${r.destination}`)
-    /* the outside tools' rules this site does not serve, said so somebody who wants one knows what it takes */
-    const all = await rulesFor(process.cwd(), process.env, host, { apis: true })
-    const left = all.filter((r) => isOutside(r) && !rules.some((x) => x.source === r.source))
-    if (left.length) console.log(`\n${left.length} more for outside tools' API shapes (deployment.apis: true), none needed by the site itself: ${left.map((r) => r.source).join(' ')}`)
+    console.log(await rulesText(process.cwd(), process.env, process.argv.find((a) => HOSTS.includes(a)) || 'render'))
   } catch (e: any) { console.error('✖ host-config: ' + (e.message || e)); process.exitCode = 1 }
 } else if (isMain(import.meta.url)) {
+  /* EVERY BUILD SAYS THE RULES the host needs, in the order the host applies them, and then sets them where it can */
+  /* saying them never stops a build; setting them, where asked, does when it fails */
+  try {
+    const host = hostHere()
+    const how = host === 'netlify' ? 'written to dist/_redirects with HOST_CONFIG=netlify'
+      : process.env.RENDER_API_KEY ? 'set on the service through Render\'s API below'
+      : 'set these in the host\'s Redirects/Rewrites, in this order (or set RENDER_API_KEY and each build sets them)'
+    console.log(`\nThe host's rewrite rules (${host}) — ${how}:\n${await rulesText(process.cwd(), process.env, host)}\n`)
+  } catch (e: any) { console.warn('⚠ host-config: the rules could not be listed — ' + (e.message || e)) }
   try {
     const { hosts, done } = await writeHostConfig()
-    console.log(hosts.length ? `✔ host-config: ${done.join(', ')}` : '✔ host-config: none (no HOST_CONFIG, no RENDER_API_KEY)')
+    if (hosts.length) console.log(`✔ host-config: ${done.join(', ')}`)
   } catch (e: any) { console.error('✖ host-config: ' + (e.message || e)); process.exitCode = 1 }
 }
 

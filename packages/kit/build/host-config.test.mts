@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { hostsOf, shellRoutesOf, hostRules, netlifyFile, renderRoutes, syncRender } from './host-config.mjs'
+import { hostsOf, hostHere, shellRoutesOf, hostRules, netlifyFile, renderRoutes, syncRender } from './host-config.mjs'
 import { resolveModules } from './site.mjs'
 import { readManifest } from './modules/manifest.mjs'
 
@@ -28,6 +28,13 @@ test('the hosts: HOST_CONFIG names them, Render wherever its key is set, an unkn
   assert.deepEqual(hostsOf({ RENDER_API_KEY: 'k' }), ['render'])
   assert.deepEqual(hostsOf({ HOST_CONFIG: 'render', RENDER_API_KEY: 'k' }), ['render'])
   assert.throws(() => hostsOf({ HOST_CONFIG: 'vercel' }), /not a host this writes for/)
+})
+
+test('every build lists the rules for the host it runs on: the one HOST_CONFIG names, else Netlify on Netlify, else Render', () => {
+  assert.equal(hostHere({ HOST_CONFIG: 'netlify' }), 'netlify')
+  assert.equal(hostHere({ NETLIFY: 'true' }), 'netlify')
+  assert.equal(hostHere({ RENDER: 'true' }), 'render')
+  assert.equal(hostHere({}), 'render')
 })
 
 test("a module's addresses made after the build come with it, {community} filled, and go with it", () => {
