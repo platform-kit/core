@@ -253,22 +253,31 @@ const cell = (c: string|null) => (c == null || c === '' ? 'blank' : YES.test(Str
           <div v-if="g.kind === 'row'" class="lpr-row" :style="{ '--n': g.tiers.length }">
             <div v-for="t in g.tiers" :key="t.i" class="lpcard lpr-tier lpr-in" :class="{ 'lpr-featured': t.featured }">
               <span v-if="t.featured && featuredLabel" class="lpr-flag" v-html="md(featuredLabel)"></span>
+              <!-- four parts, each a row the whole row of cards shares (subgrid): the price block, the line, the features,
+                   the button — so a card with no term or no note still has its line, its rule and its button level with
+                   its neighbours' -->
+              <div class="lpr-top">
               <span v-if="t.icon" class="lpr-ico" v-html="glyph(t.icon)"></span>
               <span class="lpr-name" v-html="md(t.name)"></span>
               <span class="lpr-price"><i v-if="t.from" class="lpr-from" v-html="md(t.from)"></i><b v-html="md(t.priceText)"></b><i v-if="t.perText" v-html="md(t.perText)"></i></span>
               <span v-if="t.termText" class="lpr-term" v-html="md(t.termText)"></span>
               <span v-if="t.trialDays && !t.current" class="lpr-trial">{{ (SW['trial-free'] || '').replace('{n}', t.trialDays) }}</span>
               <span v-if="t.note" class="lpr-note" v-html="md(t.note)"></span>
-              <p v-if="t.tagline" class="lpr-tag" v-html="md(t.tagline)"></p>
+              </div>
+              <div class="lpr-mid"><p v-if="t.tagline" class="lpr-tag" v-html="md(t.tagline)"></p></div>
+              <div class="lpr-body">
               <ul v-if="t.features && t.features.length" class="lpr-feats">
                 <li v-for="(f, j) in featLines(t)" :key="j" :class="{ 'lpr-off': f.off }" v-html="md(f.text)"></li>
               </ul>
+              </div>
+              <div class="lpr-foot">
               <button v-if="t.cta && t.buys" type="button" class="lpbtn text-white lpr-cta" :class="{ 'lpr-current': t.current, 'lpr-pending': t.pending, 'lpr-switch': t.switching }" :disabled="busy === t.sku" @click="buy(t)"><span v-html="md(t.label)"></span>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h12M9 3l5 5-5 5" /></svg>
               </button>
               <a v-else-if="t.cta" :href="t.link" class="lpbtn text-white lpr-cta"><span v-html="md(t.cta)"></span>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h12M9 3l5 5-5 5" /></svg>
               </a>
+              </div>
             </div>
           </div>
           <!-- a band: the same parts laid across the row — the price and the line
@@ -371,6 +380,12 @@ const cell = (c: string|null) => (c == null || c === '' ? 'blank' : YES.test(Str
 /* a row of columns: as many as the page put between two bands */
 .lpr-row { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 20px; align-items: stretch }
 .lpr-tier { display: flex; flex-direction: column; padding: 28px 26px 26px; position: relative }
+/* THE CARDS OF A ROW SHARE THEIR ROWS: each card is four rows of the row's own grid (subgrid), so the line, the rule
+   above the features and the button sit level across the cards whatever each card's price block holds */
+.lpr-row > .lpr-tier { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0 }
+.lpr-top { display: flex; flex-direction: column; align-items: flex-start }
+.lpr-body { display: flex; flex-direction: column }
+.lpr-foot { display: flex; align-items: flex-end }
 /* a rung arriving — on reveal, or when the toggle brings it — rises in */
 .lpr-in { animation: lprin .38s cubic-bezier(.2, .8, .2, 1) both }
 @keyframes lprin { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
@@ -422,5 +437,5 @@ const cell = (c: string|null) => (c == null || c === '' ? 'blank' : YES.test(Str
 .lpr-band-cta { margin-top: 0; align-self: center }
 .lpr-fine { margin: 20px 0 0; max-width: none; font-size: 13.5px; color: var(--ink3) }
 @media (max-width: 1080px) { .lpr-band { grid-template-columns: minmax(200px, 1fr) minmax(0, 1.4fr); } .lpr-band-cta { grid-column: 1 / -1; justify-self: start } }
-@media (max-width: 900px) { .lpr-row { grid-template-columns: 1fr } .lpr-band { grid-template-columns: 1fr; gap: 16px; padding: 26px } .lpr-band-feats { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--hair); grid-template-columns: 1fr } }
+@media (max-width: 900px) { .lpr-row { grid-template-columns: 1fr } .lpr-row > .lpr-tier { display: flex; grid-row: auto } .lpr-band { grid-template-columns: 1fr; gap: 16px; padding: 26px } .lpr-band-feats { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--hair); grid-template-columns: 1fr } }
 </style>
