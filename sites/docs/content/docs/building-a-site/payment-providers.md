@@ -42,7 +42,6 @@ sources:
     packages/kit/theme/src/pages/HyperswitchCheckoutPage.vue,
     packages/kit/theme/src/components/UsagePanel.vue,
     packages/kit/build/hyperswitch-sdk.test.mts,
-    sites/demo/supabase/config.toml,
     packages/kit/theme/src/content/ui/usage.md,
     packages/kit/theme/src/pages/AdminPage.vue,
     packages/kit/theme/src/components/admin/PaymentsAdmin.vue,
