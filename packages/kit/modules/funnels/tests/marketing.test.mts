@@ -60,6 +60,10 @@ t('session-type narrows since-session to the named types, and says so', () => {
   assert.ok(describeRules(r).some((l: string) => /session of intro-call/.test(l)), JSON.stringify(describeRules(r)))
   assert.deepEqual(describeRules(normalizeRules({ 'session-type': 'intro-call, one-on-one' })), ['had a session of intro-call or one-on-one'])
 })
+t('admission none reads back as never applied', () => {
+  assert.deepEqual(normalizeRules({ admission: ['none'] }), { admission: ['none'] })
+  assert.deepEqual(describeRules(normalizeRules({ admission: ['none'] })), ['never applied'])
+})
 t('no rules at all is an audience of everybody, and says so', () => {
   assert.deepEqual(normalizeRules({}), {})
   assert.deepEqual(normalizeRules(null), {})

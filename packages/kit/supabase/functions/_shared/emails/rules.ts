@@ -81,7 +81,7 @@ export function describeRules(rules: any) {
   if (r.since_session) out.push(spanWords(sessionWhat, r.since_session))
   else if (r.session_type) out.push(sessionWhat)
   if (r.abandoned_checkout) out.push((r.abandoned_checkout.none ? 'no checkout left unfinished' : spanWords('left a checkout', r.abandoned_checkout)) + (r.abandoned_offer ? ' for ' + r.abandoned_offer.join(' or ') : ''))
-  if (r.admission) out.push('application ' + r.admission.map((s: string) => (s === 'open' ? 'approved, not yet paid' : s === 'applied' ? 'waiting' : s)).join(' or ') + (r.abandoned_offer && !r.abandoned_checkout ? ' for ' + r.abandoned_offer.join(' or ') : ''))
+  if (r.admission) out.push((r.admission.length === 1 && r.admission[0] === 'none' ? 'never applied' : 'application ' + r.admission.filter((s: string) => s !== 'none').map((s: string) => (s === 'open' ? 'approved, not yet paid' : s === 'applied' ? 'waiting' : s)).join(' or ') + (r.admission.includes('none') ? ', or never applied' : '')) + (r.abandoned_offer && !r.abandoned_checkout ? ' for ' + r.abandoned_offer.join(' or ') : ''))
   if (r.subscription) out.push(r.subscription.map((t: string) => (t === 'none' ? 'no membership' : t === 'any' ? 'any membership' : t)).join(' or '))
   if (r.interest) out.push('interested in ' + r.interest.join(', '))
   if (r.level) out.push('working at ' + r.level.join(' or '))
