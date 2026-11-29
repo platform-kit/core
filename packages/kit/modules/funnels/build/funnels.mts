@@ -66,7 +66,15 @@ async function writer() {
   }
 }
 
-export async function compileFunnels({ check = false, store, offers = null, designs = null, write = true }: any = {}) {
+/*
+ * `only` compiles one record as given — { kind: 'funnel', name, data, steps } or { kind: 'blast', name, data, body } —
+ * instead of every file: what a model's check asks before a save or a publish lets the record through, so a funnel
+ * the compile would refuse is refused there, in either mode, never published and then only logged. `faults`
+ * collects what the compile found instead of printing it. Asked for the artefact alone (`write: false`, a cloud
+ * publish) with no collector, a compile that found faults throws, so the row the functions read keeps the last good
+ * artefact rather than taking a broken one — the build refuses the same faults by its exit code.
+ */
+export async function compileFunnels({ check = false, store, offers = null, designs = null, write = true, only = null, faults = null }: any = {}) {
   const at = store || ROOT
   const skusOf = skusOfFn(offers)
   const compiledDesigns = designsOf(designs)
@@ -88,8 +96,8 @@ export async function compileFunnels({ check = false, store, offers = null, desi
   const funnels: any = {}
   const prompts: any = {}          /* for the function: id → the line */
   const browserPrompts = []   /* for the widget: the published funnels' prompts with their triggers and audience */
-  for (const name of await funnelNames(at)) {
-    const f = await readFunnel(at, name)
+  for (const name of (only ? (only.kind === 'funnel' ? [only.name] : []) : await funnelNames(at))) {
+    const f = only ? { data: only.data || {}, steps: only.steps || [] } : await readFunnel(at, name)
     const where = `content/funnels/${name}.md`
     const design = String(f.data.design || 'campaign')
     if (!designOk(design)) err(`${where}: design "${design}" is not compiled (admin → Emails)`)
@@ -129,8 +137,8 @@ export async function compileFunnels({ check = false, store, offers = null, desi
     if (check) console.log(`funnel ${name}: ${steps.length} email${steps.length === 1 ? '' : 's'}${chat.length ? `, ${chat.length} chat prompt${chat.length === 1 ? '' : 's'}` : ''}, ${published ? 'on' : 'off'}`)
   }
   const blasts: any = {}
-  for (const name of await blastNames(at)) {
-    const b = await readBlast(at, name)
+  for (const name of (only ? (only.kind === 'blast' ? [only.name] : []) : await blastNames(at))) {
+    const b = only ? { data: only.data || {}, body: only.body || '' } : await readBlast(at, name)
     const where = `content/blasts/${name}.md`
     const design = String(b.data.design || 'campaign')
     if (!designOk(design)) err(`${where}: design "${design}" is not compiled (admin → Emails)`)
@@ -141,6 +149,8 @@ export async function compileFunnels({ check = false, store, offers = null, desi
     if (check) console.log(`blast ${name}: ${blasts[name].status}${blasts[name].sent ? ', sent to ' + blasts[name].sent : ''}`)
   }
   const policy = normalizePolicy(await readPolicy(at))
+  if (faults) { faults.push(...errors); return null }
+  if (errors.length && !write) throw new Error('funnels: ' + errors.join('; '))
   if (errors.length) { console.error('✖ funnels:\n  ' + errors.join('\n  ')); process.exitCode = 1 }
   const out = { policy, funnels: Object.fromEntries(Object.entries(funnels).map(([k, { order, ...f }]: any) => [k, f])), blasts, prompts }
   if (!write) return out   /* the caller wanted the artefact, not the files (cloud mode: it goes to a row) */
@@ -169,4 +179,25 @@ async function fromDisk() {
 if (isMain(import.meta.url)) {
   if (process.argv.includes('--key')) { const n = await keyAll(ROOT); console.log(`${n} email${n === 1 ? '' : 's'} given an id`) }
   await compileFunnels({ check: process.argv.includes('--check'), ...(await fromDisk()) })
+}
+
+/* A MODEL'S CHECK: the record compiled on its own, before a save or a publish lets it through — so what the compile
+   refuses is refused at the door in both modes (in cloud mode a publish's compile only logs, and the record would
+   already be live). Steps not yet keyed are keyed for the check, as the write keys them; the sessions and designs
+   are read from the caller's store, rows or files alike. */
+export function recordCheck(kind: 'funnel' | 'blast') {
+  return async (rec: any, ctx: any) => {
+    const { keyed } = await import('./funnel-io.mjs')
+    const name = String(rec.name ?? ctx.name ?? '')
+    const data = kind === 'blast' ? { ...(rec.data || {}), id: keyed((rec.data || {}).id) } : rec.data || {}
+    const only = kind === 'funnel'
+      ? { kind, name, data, steps: ((rec.parsed || {}).steps || []).map((s: any) => ({ ...s, id: keyed(s.id) })) }
+      : { kind, name, data, body: rec.content || '' }
+    /* a funnel with no steps is the grammar's to refuse, in its own words, when it is written */
+    if (kind === 'funnel' && !(only as any).steps.length) return []
+    const faults: string[] = []
+    await compileFunnels({ store: ctx.store, write: false, only, faults })
+    const strip = new RegExp('^content/(funnels|blasts)/' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.md: ')
+    return faults.map((m) => ({ path: /audience|session-type/.test(m) ? 'audience' : '', message: m.replace(strip, '') }))
+  }
 }

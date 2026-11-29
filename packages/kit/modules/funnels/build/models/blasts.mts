@@ -18,6 +18,8 @@ export default {
     rec.data = { ...rec.data, id: cur.id || rec.data.id, status: 'draft' }
     return rec
   },
+  /* the record compiled on its own before a save or a publish lets it through (build/funnels.mjs recordCheck) */
+  checks: [async (rec: any, ctx: any) => (await import('../funnels.mjs')).recordCheck('blast')(rec, ctx)],
   summary: (rec: any) => { const rules = normalizeRules(rec.data.audience); return { body: rec.content, rules, goal: rec.data.goal || null, words: describeRules(rules) } },
   after: (rec: any, ctx: any) => ctx.script('funnels.mjs'),
   afterRemove: (name: any, ctx: any) => ctx.script('funnels.mjs'),
