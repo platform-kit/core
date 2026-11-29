@@ -554,6 +554,8 @@ const at = (c: any) => whenOf(c.last_message_at || c.created_at, Date.now(), { y
 @media (prefers-reduced-motion: no-preference) { .sp-promptline, .sp-h, .sp-p { animation: sp-in .4s cubic-bezier(.2, .8, .2, 1) both } .sp-choices .sp-choice { animation: sp-in .4s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.1s + var(--i, 0) * 45ms) } @keyframes sp-in { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } } }
 @media (prefers-reduced-motion: reduce) { .sp-line-enter-active, .sp-line-move, .sp-view-enter-active, .sp-view-leave-active, .sp-rise-enter-active, .sp-rise-leave-active { transition: none } }
 @media (max-width: 480px) { .sp { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0 } }
+/* a prompt's picture is for a wide screen alone: on a phone it would push the line's choices and the reply box below the fold */
+@media (max-width: 480px) { .sp-promptimg { display: none } }
 </style>
 <style>
 /* by night the accent is a light cyan: the button's words go dark on it */

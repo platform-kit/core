@@ -75,7 +75,7 @@ const T = us('support').teaser.main
 .st-text small { display: block; font-family: var(--m); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); margin: 2px 0 3px }
 .st-text p { margin: 0; font-size: 14.5px; line-height: 1.45 }
 .st-img { display: block; width: 100%; height: auto; border-radius: 12px; margin-top: 8px }
-/* on a phone the picture would fill the screen above the launcher: the card keeps the line alone, the picture waits inside the panel */
+/* on a phone the picture would fill the screen above the launcher: the card keeps the line alone (and the panel shows no picture either) */
 @media (max-width: 480px) { .st-img { display: none } }
 .st-choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0 46px }
 .st-choice { font: inherit; font-size: 13px; color: var(--ink); background: var(--paper); border: 1px solid var(--ink); border-radius: 999px; padding: 6px 12px; cursor: pointer; text-align: left }

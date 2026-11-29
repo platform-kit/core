@@ -7,7 +7,7 @@
  * admin, the preview, the share cards or the prerender. An away email's link (?support=<id>)
  * opens the panel on that thread. Words from content/app/ui/support.md (widget → launcher).
  */
-import { ref, shallowRef, computed, watch, onMounted } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { route, ROUTES, INTERRUPT_ROUTES } from 'platformkit/theme/router.js'
 import { isStaff } from 'platformkit/lib/auth.js'
@@ -50,6 +50,23 @@ async function answer(c: any) { choice.value = c || null; prompt.value = reply()
 /* the card's one button: a pop-up's opens the panel on that prompt; the nudge's opens the panel on the desk's default */
 function enter() { if (teaser.value) answer(null); else toggle() }
 function putAway() { if (teaser.value) dismiss(); else quietNudge() }
+/* ON A PHONE THE CARD TUCKS AWAY. Nearly the screen's width and above the launcher, it covers what the page is asking
+   the reader to press, so after a few seconds — or as soon as they scroll — it folds into a dot on the launcher, and
+   the launcher opens what it said. Put away it is not: nothing is dismissed, and the panel still opens on it. */
+const phone = ref(false)
+const tucked = ref(false)
+const card = computed(() => teaser.value || nudge.value)
+let tuckTimer: any = null
+const onScroll = () => { if (phone.value && card.value) tucked.value = true }
+onMounted(() => {
+  const mq = window.matchMedia('(max-width: 480px)')
+  phone.value = mq.matches
+  mq.addEventListener?.('change', (e) => { phone.value = e.matches })
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); clearTimeout(tuckTimer) })
+watch(card, (c) => { clearTimeout(tuckTimer); if (c && phone.value && !tucked.value) tuckTimer = setTimeout(() => { tucked.value = true }, 6000) })
+function launch() { if (!panelOpen.value && tucked.value && card.value) enter(); else toggle() }
 /* the panel is stamped by the AdCard's corner: the card moves up while the launcher is there */
 watch(quiet, (q) => { document.documentElement.toggleAttribute('data-support', !q) }, { immediate: true })
 /* window.$chatwidget (and $chatwoot, the same object) — the page-side object over this widget (support-api): the launcher hidden or shown on its say-so, the panel's chunk warmed as it opens */
@@ -64,12 +81,13 @@ watch(panelOpen, (o) => { if (o && !SupportPanel.value) { resolveDefault(); warm
       <component :is="SupportPanel" v-if="panelOpen && SupportPanel" class="sw-panel" :prompt="prompt" :choice="choice" :fallback="fallback" @close="toggle" @answered="prompt = null; choice = null" />
     </Transition>
     <Transition name="sw-card">
-      <SupportTeaser v-if="(teaser || nudge) && !panelOpen" class="sw-teaser" :prompt="teaser || nudge" @reply="answer" @open="enter" @dismiss="putAway" />
+      <SupportTeaser v-if="card && !panelOpen && !(phone && tucked)" class="sw-teaser" :prompt="teaser || nudge" @reply="answer" @open="enter" @dismiss="putAway" />
     </Transition>
-    <button type="button" class="sw-btn" :class="{ open: panelOpen }" :aria-label="panelOpen ? L.close : L.open" :title="panelOpen ? L.close : L.open" :aria-expanded="panelOpen" @click="toggle">
+    <button type="button" class="sw-btn" :class="{ open: panelOpen }" :aria-label="panelOpen ? L.close : L.open" :title="panelOpen ? L.close : L.open" :aria-expanded="panelOpen" @click="launch">
       <!-- the two faces turn into each other -->
       <svg class="sw-ico sw-ico-chat" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5z"/><path d="M8.5 9h7M8.5 12h4.5"/></svg>
       <svg class="sw-ico sw-ico-x" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      <Transition name="sw-badge"><i v-if="phone && tucked && card && !panelOpen && !(unread > 0)" class="sw-dot" aria-hidden="true"></i></Transition>
       <Transition name="sw-badge"><i v-if="unread > 0 && !panelOpen" class="sw-n" :aria-label="fill(L.unread, { n: unread })">{{ unread > 9 ? '9+' : unread }}</i></Transition>
     </button>
   </div>
@@ -95,6 +113,8 @@ watch(panelOpen, (o) => { if (o && !SupportPanel.value) { resolveDefault(); warm
 .sw-btn.open .sw-ico-x { opacity: 1; transform: none }
 .sw-n { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
   font-style: normal; font-family: var(--m); font-size: 11px; font-weight: 700; color: #fff; background: #d4483b; border: 2px solid var(--paper); border-radius: 999px }
+/* a message waiting, tucked away on a phone */
+.sw-dot { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: #d4483b; border: 2px solid var(--paper) }
 .sw-badge-enter-active { transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), opacity .2s }
 .sw-badge-leave-active { transition: transform .16s ease, opacity .16s }
 .sw-badge-enter-from, .sw-badge-leave-to { opacity: 0; transform: scale(.3) }
