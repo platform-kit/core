@@ -22,7 +22,7 @@ const emit = defineEmits(['update:modelValue'])
 const a = computed(() => props.modelValue || {})
 const set = (k: string, v: any) => { const next = { ...a.value }; if (v == null || v === '' || (Array.isArray(v) && !v.length)) delete next[k]; else next[k] = v; emit('update:modelValue', next) }
 
-const ADMISSION = [['open', 'Approved, not paid'], ['applied', 'Waiting'], ['declined', 'Declined']]
+const ADMISSION = [['none', 'Never applied'], ['open', 'Approved, not paid'], ['applied', 'Waiting'], ['declined', 'Declined']]
 /* the rules there are, each with the control it takes */
 const RULES = [
   { key: 'inactive', label: 'Last active', hint: 'an event, an answer, or the profile', kind: 'span' },
@@ -33,7 +33,7 @@ const RULES = [
   { key: 'abandoned-checkout', label: 'Left a checkout', hint: 'opened checkout and has paid for nothing there since', kind: 'span', none: true },
   { key: 'abandoned-offer', label: 'Checkout left for', hint: 'narrows Left a checkout, or Application, to these offers', kind: 'offers' },
   /* an offer that gates its checkout (openspec: applications-and-intro-calls) */
-  { key: 'admission', label: 'Application', hint: 'approved and not yet paid, waiting for a decision, or declined', kind: 'admission' },
+  { key: 'admission', label: 'Application', hint: 'never applied, approved and not yet paid, waiting for a decision, or declined', kind: 'admission' },
   { key: 'subscription', label: 'Membership', hint: 'none, any, or a tier', kind: 'tiers' },
   { key: 'level', label: 'Working at', hint: 'the level their last reading placed them at', kind: 'levels' },
   { key: 'interest', label: 'Interested in', hint: 'took the area\'s diagnostic, or read content tagged with it', kind: 'areas' },

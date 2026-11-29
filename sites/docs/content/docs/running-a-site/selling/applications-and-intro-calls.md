@@ -66,7 +66,7 @@ Four emails, each a design under admin → Emails with its subject in the `email
 - `application-approved`: to the applicant, with the note and a link to `/checkout/<sku>`.
 - `application-declined`: to the applicant, with the note.
 
-The kit sends no reminders of its own. A funnel with `admission: open` in its audience reaches people who were let through and haven't paid, and paying takes them out of it. `admission: applied` and `admission: declined` reach the other two groups; `abandoned-offer` narrows any of them to particular offers.
+The kit sends no reminders of its own. A funnel with `admission: open` in its audience reaches people who were let through and haven't paid, and paying takes them out of it. `admission: applied` and `admission: declined` reach the other two groups, and `admission: none` reaches people who have never applied — so one funnel can sell the program to everyone who hasn't applied and another follow up those who were let through, with no one in both; `abandoned-offer` narrows any of them to particular offers.
 
 ## Underneath
 
