@@ -6,7 +6,8 @@
  * gap), and a person still matching the audience at that moment — sent, logged, moved on.
  * Someone who stops matching stays where they are and resumes if they match again; someone
  * who has had every step is done. One funnel at a time: a person a higher-ranked funnel (priority, lower first) matches
- * and has an email left for waits in the lower one until it has not; a parallel funnel stands apart (openspec: funnel-priority). Let in by the service role key as bearer (the cron's, the
+ * and has an email left for waits in the lower one until it has not; a parallel funnel stands apart (openspec: funnel-priority).
+ * Before any of it, whoever has an event a funnel's exit names since entering leaves it for good (openspec: funnel-exit). Let in by the service role key as bearer (the cron's, the
  * deploy's, the admin server's) or an admin's JWT. On every authorised call it also writes
  * app_settings with its own url, so a hosted project's cron learns where its functions are.
  * `{ dry: true }` says what it would send and sends nothing.
@@ -41,11 +42,34 @@ Deno.serve(async (req: Request) => {
   /* the cron's settings, kept current from here */
   await admin.from('app_settings').upsert([{ key: 'functions_url', value: functionsUrl(), updated_at: new Date().toISOString() }, { key: 'functions_secret', value: env('SUPABASE_SERVICE_ROLE_KEY'), updated_at: new Date().toISOString() }])
 
-  const report: Record<string, { audience: number; sent: number; held: number; waiting: number; done: number; would?: string[] }> = {}
+  const report: Record<string, { audience: number; sent: number; held: number; waiting: number; exited: number; done: number; would?: string[] }> = {}
   /* ONE FUNNEL AT A TIME (openspec: funnel-priority). Every live funnel's audience first, then for a ranked one the
      funnels above it: a person they match, with an email left for them, waits here — their place kept, nothing
      cancelled — and is sent to once nothing above holds them. A parallel funnel neither waits nor holds anyone. */
   const live = Object.entries(FUNNELS).filter(([, f]) => f.published && f.steps.some((s: any) => s.channel !== 'chat'))
+  /* EXITS FIRST (openspec: funnel-exit): whoever is in a funnel and has, since entering, an event its exit names —
+     a subscription to one of its tiers, or one of its events — leaves for good, the reason kept on their row. Before
+     the ranking, so somebody who left holds no lower funnel back. A dry run counts them and writes nothing. */
+  const exited = new Map<string, Set<string>>()
+  for (const [n, f] of live) {
+    const ex = f.exit
+    if (!ex || (!ex.subscribed?.length && !ex.events?.length)) continue
+    const { data: open } = await admin.from('funnel_members').select('user_id, entered_at').eq('funnel', n).is('done_at', null)
+    if (!open?.length) continue
+    const types = [...new Set([...(ex.subscribed?.length ? ['subscribed'] : []), ...(ex.events ?? [])])]
+    const since = new Date(Math.min(...open.map((r) => Date.parse(r.entered_at)))).toISOString()
+    const { data: evs } = await admin.from('events').select('user_id, type, props, occurred_at').in('user_id', open.map((r) => r.user_id)).in('type', types).gte('occurred_at', since)
+    const names = (e: any) => (e.type === 'subscribed' && ex.subscribed?.length && (ex.subscribed.includes('any') || ex.subscribed.includes(String(e.props?.tier ?? '')))) || (ex.events ?? []).includes(e.type)
+    const out = new Set<string>()
+    for (const r of open) {
+      const hit = (evs ?? []).find((e) => e.user_id === r.user_id && Date.parse(e.occurred_at) >= Date.parse(r.entered_at) && names(e))
+      if (!hit) continue
+      out.add(r.user_id)
+      const why = hit.type === 'subscribed' ? `subscribed:${(hit.props as any)?.tier ?? ''}` : hit.type
+      if (!dry) await admin.from('funnel_members').update({ done_at: new Date().toISOString(), exited: why }).eq('funnel', n).eq('user_id', r.user_id).is('done_at', null)
+    }
+    exited.set(n, out)
+  }
   const peopleOf = new Map<string, Awaited<ReturnType<typeof audience>>>()
   for (const [n, f] of live) peopleOf.set(n, await audience(f.rules))
   const rankOf = (n: string) => [FUNNELS[n].priority ?? 100, n] as const
@@ -55,7 +79,7 @@ Deno.serve(async (req: Request) => {
     if (f.parallel) continue
     const ids = new Set((peopleOf.get(n) ?? []).map((p) => p.user_id))
     const { data: fin } = ids.size ? await admin.from('funnel_members').select('user_id').eq('funnel', n).not('done_at', 'is', null).in('user_id', [...ids]) : { data: [] }
-    holders.set(n, { ids, done: new Set((fin ?? []).map((m) => m.user_id)) })
+    holders.set(n, { ids, done: new Set([...(fin ?? []).map((m) => m.user_id), ...(exited.get(n) ?? [])]) })
   }
   const heldBy = (name: string, uid: string) => !FUNNELS[name].parallel && [...holders].some(([n, h]) => n !== name && above(n, name) && h.ids.has(uid) && !h.done.has(uid))
   for (const [name, f] of live) {
@@ -63,7 +87,7 @@ Deno.serve(async (req: Request) => {
     const emailSteps = f.steps.filter((s: any) => s.channel !== 'chat')
     if (only && only !== name) continue
     const people = peopleOf.get(name) ?? []
-    const r = { audience: people.length, sent: 0, held: 0, waiting: 0, done: 0, ...(dry ? { would: [] as string[] } : {}) }
+    const r = { audience: people.length, sent: 0, held: 0, waiting: 0, exited: exited.get(name)?.size ?? 0, done: 0, ...(dry ? { would: [] as string[] } : {}) }
     report[name] = r
     if (!people.length) continue
     const ids = people.map((p) => p.user_id)
@@ -72,6 +96,7 @@ Deno.serve(async (req: Request) => {
     const sends = await recentSends(ids)
     const now = Date.now()
     for (const p of people) {
+      if (exited.get(name)?.has(p.user_id)) continue   /* gone this run, counted above */
       if (heldBy(name, p.user_id)) { r.waiting++; continue }
       let m = members.get(p.user_id)
       if (!m) {

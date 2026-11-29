@@ -137,7 +137,17 @@ export async function compileFunnels({ check = false, store, offers = null, desi
     const priority = f.data.priority == null || f.data.priority === '' ? 100 : Number(f.data.priority)
     if (!Number.isInteger(priority) || priority < 1) err(`${where}: priority "${f.data.priority}" is not a whole number from 1`)
     const parallel = f.data.parallel === true || f.data.parallel === 'true'
-    funnels[name] = { title: String(f.data.title || name), published, design, cooldown: cooldown ?? 1, priority: Number.isInteger(priority) && priority >= 1 ? priority : 100, parallel, rules, goal: String(f.data.goal || '') || null, steps, order }
+    /* who leaves for good: a subscription to these tiers (or any), or one of these events, after entering (openspec: funnel-exit) */
+    const exitOf = (e: any) => {
+      if (e == null || e === '') return null
+      if (typeof e !== 'object' || Array.isArray(e)) { err(`${where}: exit is a set of rules (subscribed, events), not "${e}"`); return null }
+      for (const k of Object.keys(e)) if (!['subscribed', 'events'].includes(k)) err(`${where}: exit rule "${k}" is not one of subscribed, events`)
+      const list = (v: any) => (Array.isArray(v) ? v : v == null || v === '' ? [] : String(v).split(/[,\s]+/)).map((x: any) => String(x).trim()).filter(Boolean)
+      const subscribed = list(e.subscribed), events = list(e.events)
+      return subscribed.length || events.length ? { subscribed, events } : null
+    }
+    const exit = exitOf(f.data.exit)
+    funnels[name] = { title: String(f.data.title || name), published, design, cooldown: cooldown ?? 1, priority: Number.isInteger(priority) && priority >= 1 ? priority : 100, parallel, exit, rules, goal: String(f.data.goal || '') || null, steps, order }
     if (check) console.log(`funnel ${name}: ${steps.length} email${steps.length === 1 ? '' : 's'}${chat.length ? `, ${chat.length} chat prompt${chat.length === 1 ? '' : 's'}` : ''}, ${published ? 'on' : 'off'}`)
   }
   const blasts: any = {}

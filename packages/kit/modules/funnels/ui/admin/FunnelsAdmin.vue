@@ -16,6 +16,7 @@ import { isSignedIn, session, onIdentity } from 'platformkit/lib/auth.js'
 import AudienceEditor from './AudienceEditor.vue'
 import ChatPromptEditor from './ChatPromptEditor.vue'
 import SpanField from 'platformkit/theme/components/admin/SpanField.vue'
+import { products as PRODUCTS } from '#content'
 import MarkdownEditor from 'platformkit/theme/components/admin/MarkdownEditor.vue'
 import { parseWhen, describeWhen, splitChoices } from 'platformkit/lib/support/when.js'
 import 'platformkit/theme/components/admin/admin-ui.css'
@@ -77,14 +78,14 @@ const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== save
 function begin() {
   const f: any = cur.value
   if (!f) { form.value = null; return }
-  form.value = { name: f.name, title: f.data.title || f.name, published: f.data.published !== false, design: f.data.design || 'campaign', cooldown: f.data.cooldown || '3d', priority: f.data.priority ?? 100, parallel: f.data.parallel === true, goal: f.data.goal || '', audience: { ...(f.data.audience || {}) }, steps: f.steps.map((s: any) => ({ ...s })) }
+  form.value = { name: f.name, title: f.data.title || f.name, published: f.data.published !== false, design: f.data.design || 'campaign', cooldown: f.data.cooldown || '3d', priority: f.data.priority ?? 100, parallel: f.data.parallel === true, exitTiers: listOfExit(f.data.exit, 'subscribed'), exitEvents: listOfExit(f.data.exit, 'events').join(', '), goal: f.data.goal || '', audience: { ...(f.data.audience || {}) }, steps: f.steps.map((s: any) => ({ ...s })) }
   saved.value = JSON.stringify(form.value); open.value = 0; report.value = null
 }
 watch([cur, data], () => { if (!creating.value) begin() }, { immediate: true })
 watch(() => props.name, () => { view.value = 'emails' })
 function startNew() {
   creating.value = true; view.value = 'emails'
-  form.value = { name: '', title: '', published: false, design: 'campaign', cooldown: '3d', priority: 100, parallel: false, goal: '', audience: {}, steps: [{ title: 'The first note', after: '0d', subject: '', body: '' }] }
+  form.value = { name: '', title: '', published: false, design: 'campaign', cooldown: '3d', priority: 100, parallel: false, exitTiers: [], exitEvents: '', goal: '', audience: {}, steps: [{ title: 'The first note', after: '0d', subject: '', body: '' }] }
   saved.value = ''; open.value = 0
 }
 const slug = (s: any) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
@@ -96,7 +97,7 @@ async function save() {
   try {
     const f = form.value
     const steps = f.steps.map((s: any) => ({ ...s, title: s.title && !/^(Step \d+|The first note)$/.test(s.title) ? s.title : (s.channel === 'chat' ? (s.body || 'Prompt').split('\n')[0].replace(/[#*_]/g, '').trim().slice(0, 40) : (s.subject || s.title || 'Step')) }))
-    await pipe.save('funnels', f.name, { data: { title: f.title, published: f.published, design: f.design, cooldown: f.cooldown, priority: Number(f.priority) && Number(f.priority) !== 100 ? Number(f.priority) : undefined, parallel: f.parallel ? true : undefined, goal: (f.goal || '').trim() || undefined, audience: f.audience }, parsed: { steps } }, { create: creating.value })
+    await pipe.save('funnels', f.name, { data: { title: f.title, published: f.published, design: f.design, cooldown: f.cooldown, priority: Number(f.priority) && Number(f.priority) !== 100 ? Number(f.priority) : undefined, parallel: f.parallel ? true : undefined, exit: exitOf(f), goal: (f.goal || '').trim() || undefined, audience: f.audience }, parsed: { steps } }, { create: creating.value })
     data.value = await loadView()
     const was = creating.value; creating.value = false
     if (was) emit('open', f.name); else begin()
@@ -159,6 +160,11 @@ async function sendTest() {
 }
 
 /* what the runner would send for this funnel now */
+/* who leaves for good (openspec: funnel-exit): a subscription to these tiers, or these events, after entering */
+const EXIT_TIERS: [string, string][] = [['any', 'Any membership'], ...new Map<string, string>(PRODUCTS.filter((p: any) => p.kind === 'membership' && p.tier).map((p: any) => [p.tier, p.title])).entries()]
+function listOfExit(e: any, k: string): string[] { const v = e && e[k]; return (Array.isArray(v) ? v : v ? String(v).split(/[,\s]+/) : []).map((x: any) => String(x).trim()).filter(Boolean) }
+function exitOf(f: any) { const subscribed = f.exitTiers || [], events = String(f.exitEvents || '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean); return subscribed.length || events.length ? { ...(subscribed.length ? { subscribed } : {}), ...(events.length ? { events } : {}) } : undefined }
+function toggleExitTier(t: string) { const l: string[] = form.value.exitTiers || []; form.value.exitTiers = l.includes(t) ? l.filter((x) => x !== t) : t === 'any' ? ['any'] : [...l.filter((x) => x !== 'any'), t] }
 const running = ref(false), report = ref<any>(null)
 async function previewRun() {
   if (!cur.value) return
@@ -228,7 +234,7 @@ async function previewRun() {
         <div class="ui-cardhead"><h3>What the runner would send now</h3><span>nothing was sent</span><span class="ui-grow" /><button type="button" class="ui-btn ui-ghost ui-sm" @click="report = null">Close</button></div>
         <p v-if="report.off" class="ui-muted">This funnel is off — turn it on and save, then ask again.</p>
         <template v-else>
-          <p class="ui-muted">{{ report.audience }} match the audience · would send {{ report.sent }} · {{ report.held }} held by timing or the cooldown<template v-if="report.waiting"> · {{ report.waiting }} waiting for a funnel ranked above it</template> · {{ report.done }} through it</p>
+          <p class="ui-muted">{{ report.audience }} match the audience · would send {{ report.sent }} · {{ report.held }} held by timing or the cooldown<template v-if="report.waiting"> · {{ report.waiting }} waiting for a funnel ranked above it</template><template v-if="report.exited"> · {{ report.exited }} would leave on its exit</template> · {{ report.done }} through it</p>
           <ul v-if="report.would && report.would.length" class="fn-would"><li v-for="w in report.would.slice(0, 12)" :key="w">{{ w }}</li><li v-if="report.would.length > 12">… and {{ report.would.length - 12 }} more</li></ul>
         </template>
       </div>
@@ -294,6 +300,10 @@ async function previewRun() {
           <label class="ui-field" :class="{ 'pr-bad': !form.parallel && !(Number.isInteger(Number(form.priority)) && Number(form.priority) >= 1) }"><span>Priority <small>· a person gets one funnel at a time: the lowest number they match goes first, the rest wait</small></span><input v-model.number="form.priority" type="number" min="1" step="1" class="ui-input" :disabled="form.parallel" /></label>
           <div class="ui-field"><span>Alongside <small>· sends whatever other funnel a person is in, and holds none back</small></span><label class="ui-switch"><input v-model="form.parallel" type="checkbox" /><i /><span>Runs alongside other funnels</span></label></div>
         </div>
+        <div class="ui-field"><span>Leaves for good when they subscribe to <small>· checked before every run; they never get its emails again, even if they match later</small></span>
+          <div class="ui-chips"><button v-for="[k, name] in EXIT_TIERS" :key="k" type="button" class="ui-chip" :class="{ 'ui-on': (form.exitTiers || []).includes(k) }" @click="toggleExitTier(k)">{{ name }}</button></div>
+        </div>
+        <label class="ui-field"><span>Or when these events happen <small>· event names, separated by commas (quiz_passed, …)</small></span><input v-model="form.exitEvents" class="ui-input ui-mono" placeholder="none" /></label>
         <label class="ui-field fn-goal" :class="{ 'pr-bad': !goalOk(form.goal) }"><span>{{ GW.goal }} <small>· {{ GW['goal-help'] }}</small></span><input v-model="form.goal" class="ui-input ui-mono" :placeholder="GW['goal-placeholder']" /></label>
         <div v-if="!creating" class="ui-cardrow fn-danger"><span class="ui-hint">Deleting removes the file; what was sent stays in the log, and no one gets a deleted email again.</span><span class="ui-grow" /><button type="button" class="ui-btn ui-ghost ui-danger ui-sm" @click="remove">Delete this funnel</button></div>
       </div>

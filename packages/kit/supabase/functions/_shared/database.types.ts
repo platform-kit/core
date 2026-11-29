@@ -2448,6 +2448,7 @@ export type Database = {
         Row: {
           done_at: string | null
           entered_at: string
+          exited: string | null
           funnel: string
           last_sent_at: string | null
           step: number
@@ -2456,6 +2457,7 @@ export type Database = {
         Insert: {
           done_at?: string | null
           entered_at?: string
+          exited?: string | null
           funnel: string
           last_sent_at?: string | null
           step?: number
@@ -2464,6 +2466,7 @@ export type Database = {
         Update: {
           done_at?: string | null
           entered_at?: string
+          exited?: string | null
           funnel?: string
           last_sent_at?: string | null
           step?: number

@@ -42,6 +42,10 @@ One email, sent once, to an audience: **Email** (subject and body) · **Audience
 
 A person hears one funnel at a time. Each funnel has a **priority** — a whole number, lower first, 100 when it says none — and the hourly run sends a person a funnel's email only while no funnel ranked above it matches them and still has an email for them. The lower one waits: their place is kept, nothing is cancelled, and it carries on from its next email once the one above has finished with them or they stop matching it (they buy, or move to the next stage). Two funnels of the same priority go by their file names. A funnel marked **Runs alongside other funnels** (`parallel: true`) — a course's welcome series, say — sends whatever else a person is in and holds no one back. Chat prompts are not affected. _Preview a run_ counts the people a funnel is holding back for one ranked above it, and the list shows each funnel's priority.
 
+## Leaving a funnel for good
+
+A funnel stops sending to someone who no longer matches its audience, but keeps their place, so it would carry on if they matched again. Its **exit** ends it for good: _Leaves for good when they subscribe to_ — tiers, or any membership — and _Or when these events happen_ (`exit: { subscribed: [tier-2], events: [quiz_passed] }`). Before every run, whoever is in the funnel and has such an event since they entered it is taken out, the reason kept on their row (`exited`); they never get its emails again, and they stop holding a lower-ranked funnel back. _Preview a run_ counts who would leave. Subscribing is itself an event: whenever a membership becomes active, or an active one changes tier — through a provider's subscription, a payment plan or term, or a grant — the database records `subscribed` with the tier (source `server`), so analytics and achievements can read it too.
+
 ## The audience rules
 
 Every rule given must hold; a list means any of; the opted-out are never included. The rules, in the words the form uses:
