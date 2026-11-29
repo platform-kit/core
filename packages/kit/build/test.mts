@@ -168,6 +168,7 @@ const KIT_TESTS = [
   c.modules.models !== false && ['models.test.mts'],
   c.modules.models !== false && ['models-check.mjs', '--check'],
   ['steps.test.mts'],
+  c.deployment?.backend !== false && ['function-uploads.test.mts'],   /* every Edge Function within what Supabase's servers will bundle, measured as the CLI uploads it */
   ['content-refresh.test.mts'],
   ['social-adapter.test.mts'],
   ['social-provider-matrix.test.mts'],

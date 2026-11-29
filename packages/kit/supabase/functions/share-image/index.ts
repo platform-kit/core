@@ -31,7 +31,7 @@
  * close enough that nobody looking at a timeline would notice which drew it.
  */
 import { cors, json } from '../_shared/lib.ts'
-import { of as compiled } from '../_shared/compiled.ts'
+import { catalog as compiledCatalog } from '../_shared/compiled-catalog.ts'
 import { zeroAdvance } from '../_shared/ttf-metrics.ts'
 import { fitCard } from '../_shared/share-card.js'
 import { contentIndexes, type Rec } from '../_shared/content-index.ts'
@@ -91,7 +91,7 @@ async function face(family: string, weight: number): Promise<Face | null> {
 
 /* the site's own words, faces and mark, from what a publish already compiles into the catalog */
 type Site = { name?: string; tagline?: string; description?: string; mark?: string; url?: string }
-const catalogOf = () => { try { return compiled<Record<string, unknown>>('catalog') as { site?: Site; fonts?: Fonts; mark?: string; accent?: string } } catch { return {} } }
+const catalogOf = () => { try { return compiledCatalog<Record<string, unknown>>() as { site?: Site; fonts?: Fonts; mark?: string; accent?: string } } catch { return {} } }
 
 /*
  * THE COVER, IN SOMETHING SATORI CAN READ. satori draws a remote PNG or JPEG straight from its url
