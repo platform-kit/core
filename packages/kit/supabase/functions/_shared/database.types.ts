@@ -8572,7 +8572,10 @@ export type Database = {
         Returns: boolean
       }
       email_last_answer: { Args: { p_user: string | null }; Returns: string }
-      email_last_session: { Args: { p_user: string | null }; Returns: string }
+      email_last_session: {
+        Args: { p_types: string[] | null; p_user: string | null }
+        Returns: string
+      }
       email_stats: { Args: never; Returns: Json }
       email_working: { Args: { p_user: string | null }; Returns: string }
       event_for_me: { Args: { p_audience: Json | null }; Returns: boolean }

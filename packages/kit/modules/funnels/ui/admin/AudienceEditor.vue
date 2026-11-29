@@ -11,7 +11,7 @@ import type { PropType } from 'vue'
  * from the bank.
  */
 import { ref, computed, watch } from 'vue'
-import { books as BOOKS, products as PRODUCTS } from '#content'
+import { books as BOOKS, products as PRODUCTS, sessions as SESSIONS } from '#content'
 import { DOMAINS, LEVELS, CHS, STATEMENTS } from '#site/instrument'   /* the site's vocabulary for a reading — its areas, levels, charges and statements — or the kit's empty default */
 import { normalizeRules, describeRules } from 'platformkit/supabase/functions/_shared/emails/rules.js'
 import { supabase, configured as supabaseOn } from 'platformkit/lib/supabase.js'
@@ -28,7 +28,8 @@ const RULES = [
   { key: 'inactive', label: 'Last active', hint: 'an event, an answer, or the profile', kind: 'span' },
   { key: 'signed-up', label: 'Signed up', hint: 'the account\'s age', kind: 'span' },
   { key: 'since-purchase', label: 'Last purchase', hint: 'a paid order', kind: 'span', none: true },
-  { key: 'since-session', label: 'Last coaching session', hint: 'attended', kind: 'span', none: true },
+  { key: 'since-session', label: 'Last coaching session', hint: 'attended, counted from when it ended', kind: 'span', none: true },
+  { key: 'session-type', label: 'Session type', hint: 'narrows Last coaching session to these', kind: 'sessions' },
   { key: 'abandoned-checkout', label: 'Left a checkout', hint: 'opened checkout and has paid for nothing there since', kind: 'span', none: true },
   { key: 'abandoned-offer', label: 'Checkout left for', hint: 'narrows Left a checkout, or Application, to these offers', kind: 'offers' },
   /* an offer that gates its checkout (openspec: applications-and-intro-calls) */
@@ -61,6 +62,8 @@ function drop(key: string) { added.value = added.value.filter((k: any) => k !== 
 /* the choices */
 /* every offer a checkout can be left on, by sku */
 const OFFERS = PRODUCTS.filter((p: any) => p.sku && p.kind !== 'print').map((p: any): [string, string] => [p.sku, p.title])
+/* every session type, by its file's slug — what a booking records as its type */
+const SESSION_TYPES = (SESSIONS || []).map((s: any): [string, string] => [s.slug, s.title || s.slug])
 const TIERS = [...new Map<string, string>(PRODUCTS.filter((p: any) => p.kind === 'membership' && p.tier).map((p: any) => [p.tier, p.title])).entries()]
 const AREAS = DOMAINS.map(([k, name]: any) => [k, name])
 const LVLS = Object.entries(LEVELS).map(([k, l]) => [k, (l as any).name])
@@ -135,6 +138,7 @@ watch(rules, () => { count.value = null })
       </div>
       <div v-else-if="r.kind === 'roles'" class="ui-chips"><button v-for="k in ROLES" :key="k" type="button" class="ui-chip" :class="{ 'ui-on': listOf('role').includes(k) }" @click="toggle('role', k)">{{ k }}</button></div>
       <div v-else-if="r.kind === 'offers'" class="ui-chips"><button v-for="[k, name] in OFFERS" :key="k" type="button" class="ui-chip" :class="{ 'ui-on': listOf('abandoned-offer').includes(k) }" @click="toggle('abandoned-offer', k)">{{ name }}</button></div>
+      <div v-else-if="r.kind === 'sessions'" class="ui-chips"><button v-for="[k, name] in SESSION_TYPES" :key="k" type="button" class="ui-chip" :class="{ 'ui-on': listOf('session-type').includes(k) }" @click="toggle('session-type', k)">{{ name }}</button></div>
       <div v-else-if="r.kind === 'admission'" class="ui-chips"><button v-for="[k, name] in ADMISSION" :key="k" type="button" class="ui-chip" :class="{ 'ui-on': listOf('admission').includes(k) }" @click="toggle('admission', k)">{{ name }}</button></div>
       <div v-else-if="r.kind === 'grants'" class="ui-chips"><button v-for="k in GRANTS" :key="k" type="button" class="ui-chip" :class="{ 'ui-on': listOf('grant').includes(k) }" @click="toggle('grant', k)">{{ k }}</button></div>
       <div v-else-if="r.kind === 'levels'" class="ui-chips"><button v-for="[k, name] in LVLS" :key="k" type="button" class="ui-chip" :class="{ 'ui-on': listOf('level').includes(k) }" @click="toggle('level', k)">{{ name }}</button></div>

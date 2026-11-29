@@ -1,0 +1,24 @@
+## ADDED Requirements
+
+### Requirement: An audience can name the session types it follows
+
+A funnel's or blast's audience SHALL accept `session-type`, a list of session types named by their file in `content/sessions/`, which narrows `since-session` to sessions of those types. A session SHALL count once it is over, accepted or ended and not marked a no-show, and the time since it SHALL be measured from its end. A booking mirrored from Cal.com SHALL record the session type its event belongs to.
+
+#### Scenario: only the named type counts
+
+- **WHEN** a person's only finished session is of a type the rule does not name
+- **THEN** they do not match `since-session` with that `session-type`, and they do match once they have finished a session of a named type
+
+#### Scenario: a finished call still counts
+
+- **WHEN** a session of a named type is marked ended after it took place
+- **THEN** the person matches `since-session` measured from the session's end, and does not match if the session was marked a no-show
+
+Verified by: `packages/kit/modules/funnels/tests/session-type-db.test.mts` under `platformkit test --e2e`
+
+#### Scenario: the rule reads back in words
+
+- **WHEN** an audience carries `since-session` and `session-type`
+- **THEN** the rules normalize to the session types and describe as a session of those types
+
+Verified by: `packages/kit/modules/funnels/tests/marketing.test.mts`

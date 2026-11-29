@@ -33,7 +33,8 @@ const followupLine = () => (LINES.length ? LINES[Math.floor(Math.random() * LINE
 import { admin, json } from '../_shared/lib.ts'
 import { callBookedByEvent } from '../_shared/admissions.ts'
 import strings from './strings.json' with { type: 'json' }
-import { judge, cancel as cancelOnCalApi } from '../_shared/cal.ts'
+import { judge, cancel as cancelOnCalApi, sessionOf } from '../_shared/cal.ts'
+import { parseManaged } from '../_shared/sessions/managed.ts'
 import { pull } from '../_shared/recordings.ts'
 import { deliverSchedulingEvent } from '../_shared/scheduling-events.ts'
 import { appMark } from '../_shared/schedulers/cal.ts'
@@ -136,6 +137,10 @@ async function handle(evt: any) {
     reschedule_url: p.rescheduleLink ?? null, cancel_url: p.cancelLink ?? null,
     payload: p, updated_at: new Date().toISOString(),
   }
+  /* the session type it belongs to (content/sessions/<slug>.md), as a booking the site schedules records it, so an
+     audience can follow one type (openspec: funnel-session-types); set only when known, never cleared by a later event */
+  const typeSlug = sessionOf(base.event)?.slug ?? parseManaged(base.event)?.slug ?? null
+  if (typeSlug) (base as Record<string, unknown>).type = typeSlug
   const upsert = (extra: Record<string, unknown>) => admin.from('bookings').upsert({ ...base, ...extra }, { onConflict: 'uid' })
   const settled = async () => { const { data } = await admin.from('bookings').select('status').eq('uid', uid).maybeSingle(); return !!data && SETTLED.includes(data.status) }
   /* a patch on a row that may not be here yet (an event for a booking made before the
