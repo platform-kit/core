@@ -136,7 +136,8 @@ const firstName = (s: string | null | undefined) => String(s || '').trim().split
 export type SendResult = 'sent' | 'had' | 'failed'
 export async function sendMarketing(kind: 'funnel' | 'blast', name: string, step: number | null, p: Person, design: string, email: { id: string; version: string; subject: string; html: string }): Promise<SendResult> {
   if (!DESIGNS[design as keyof typeof DESIGNS]) throw new Error(`no compiled design "${design}"`)
-  const data = { name: firstName(p.name) || firstName(p.email.split('@')[0]), subject: email.subject, body: email.html, unsubscribe_url: await unsubscribeUrl(p.user_id) }
+  /* the greeting's name, or none: a design greets "Hello{{#if name}} {{name}}{{/if}}," — an address's username is not a name */
+  const data = { name: firstName(p.name), subject: email.subject, body: email.html, unsubscribe_url: await unsubscribeUrl(p.user_id) }
   const m = renderEmail(design as any, data, { subject: email.subject })
   const { data: row, error } = await admin.from('email_log').insert({ user_id: p.user_id, email: p.email, kind, name, step, email_id: email.id, version: email.version, subject: m.subject, sent_at: null }).select('id').single()
   if (error || !row) { if (error && /duplicate|unique|23505/i.test(error.message + error.code)) return 'had'; console.warn('email_log:', error?.message); return 'failed' }

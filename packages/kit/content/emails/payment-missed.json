@@ -153,7 +153,7 @@
           {
             "id": "paymen-9",
             "type": "paragraph",
-            "content": "<p><span style=\"font-size:16px;color:#0c0d0b\">Hi {{name}}, your payment of {{amount}} for {{what}} didn't go through.{{#if restricted}} Your access is paused until it's paid.{{/if}}{{#unless restricted}} Your access continues while the payment is retried.{{/unless}}</span></p>",
+            "content": "<p><span style=\"font-size:16px;color:#0c0d0b\">Hi{{#if name}} {{name}}{{/if}}, your payment of {{amount}} for {{what}} didn't go through.{{#if restricted}} Your access is paused until it's paid.{{/if}}{{#unless restricted}} Your access continues while the payment is retried.{{/unless}}</span></p>",
             "styles": {
               "padding": {
                 "top": 0,

@@ -376,6 +376,10 @@ CREATE OR REPLACE FUNCTION "public"."email_audience_match"("uid" "uuid", "rules"
     and (rules->'role' is null or b.roles && array(select jsonb_array_elements_text(rules->'role')))
     and (rules->'grant' is null or public.email_granted(b.id, rules->'grant'))
     and (rules->'verified' is null or ((rules->>'verified')::boolean = (b.email_verified_at is not null)))
+    /* who is left out: the same rules, read the other way — a person matching every one of them is not in the audience,
+       whatever else they match (openspec: funnel-audience-exclude). The build refuses an exclude inside an exclude. */
+    and (rules->'exclude' is null or jsonb_typeof(rules->'exclude') <> 'object' or rules->'exclude' = '{}'::jsonb
+         or not public.email_audience_match(b.id, rules->'exclude'))
   from b), false)
 $$;
 

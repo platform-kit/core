@@ -90,6 +90,16 @@ t('exit is kept on save, compiled, and an unknown exit rule refused', async () =
   await compileFunnels({ write: false, only: { kind: 'funnel', name: 'x', data: { exit: { purchased: ['x'] } }, steps }, faults: bad })
   assert.ok(bad.some((f) => f.includes('exit rule "purchased"')), bad.join(' | '))
 })
+t('exclude is the same rules read the other way, and cannot hold another', async () => {
+  const r = normalizeRules({ verified: true, exclude: { role: ['admin', 'editor'], exclude: { role: ['x'] } } })
+  assert.deepEqual(r.exclude, { role: ['admin', 'editor'] }, 'a nested exclude was kept')
+  assert.ok(describeRules(r).includes('except admin or editor'), JSON.stringify(describeRules(r)))
+  const { compileFunnels } = await import('../build/funnels.mjs')
+  const steps = [{ id: '8a089f23-4566-49ba-9c84-cc81cd81e019', title: 'One', after: '0d', subject: 'One', body: 'One.' }]
+  const faults: string[] = []
+  await compileFunnels({ write: false, only: { kind: 'funnel', name: 'x', data: { audience: { exclude: { role: ['admin'], exclude: {}, nonsense: 1 } } }, steps }, faults })
+  assert.ok(faults.some((f) => f.includes('cannot hold another exclude')) && faults.some((f) => f.includes('exclude rule "nonsense"')), faults.join(' | '))
+})
 t('admission none reads back as never applied', () => {
   assert.deepEqual(normalizeRules({ admission: ['none'] }), { admission: ['none'] })
   assert.deepEqual(describeRules(normalizeRules({ admission: ['none'] })), ['never applied'])

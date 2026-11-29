@@ -37,7 +37,8 @@ async function answersOf(responseId: string): Promise<Array<{ label: string; val
     value: r.file_name ? String(r.file_name) : Array.isArray(r.value) ? r.value.join(', ') : r.value && typeof r.value === 'object' ? JSON.stringify(r.value) : String(r.value ?? ''),
   }))
 }
-const first = (name: string | null, email: string | null) => (name || '').trim().split(/\s+/)[0] || (email || '').split('@')[0] || ''
+/* the greeting's name, or none — never an address's username; a design greets "Hello{{#if name}} {{name}}{{/if}}," */
+const first = (name: string | null, _email?: string | null) => (name || '').trim().split(/\s+/)[0] || ''
 const when = (iso: string | null, tz: string) => { try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso ?? 0)) + ` (${tz.replace(/_/g, ' ')})` } catch { return iso } }
 /* the place, as a sentence and as the invitation's location */
 export function placeOf(where: any, join: string | null) {

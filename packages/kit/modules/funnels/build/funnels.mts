@@ -90,6 +90,10 @@ export async function compileFunnels({ check = false, store, offers = null, desi
   const sessionTypes = (await sessionNames(at)).map((n: string) => n.replace(/\.md$/, ''))
   const rulesOf = (audience: any, where: string) => {
     for (const k of Object.keys(audience || {})) if (!RULE_KEYS.includes(k)) err(`${where}: audience rule "${k}" is not one of ${RULE_KEYS.join(', ')}`)
+    /* the excepted: the same rules, checked the same way, and no exclude inside it (openspec: funnel-audience-exclude) */
+    const ex = (audience || {}).exclude
+    if (ex != null && (typeof ex !== 'object' || Array.isArray(ex))) err(`${where}: exclude is a set of audience rules, not "${ex}"`)
+    else if (ex) for (const k of Object.keys(ex)) { if (k === 'exclude') err(`${where}: an exclude cannot hold another exclude`); else if (!RULE_KEYS.includes(k)) err(`${where}: exclude rule "${k}" is not one of ${RULE_KEYS.filter((x) => x !== 'exclude').join(', ')}`) }
     for (const t of sessionTypes.length ? normalizeRules({ 'session-type': (audience || {})['session-type'] }).session_type || [] : []) if (!sessionTypes.includes(t)) err(`${where}: session-type "${t}" is not a session (content/sessions/${t}.md)`)
     return normalizeRules(audience, { skusOf })
   }
