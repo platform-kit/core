@@ -5,7 +5,8 @@
  * `after` days since the last was sent), the cooldowns (the policy's counts, the funnel's own
  * gap), and a person still matching the audience at that moment — sent, logged, moved on.
  * Someone who stops matching stays where they are and resumes if they match again; someone
- * who has had every step is done. Let in by the service role key as bearer (the cron's, the
+ * who has had every step is done. One funnel at a time: a person a higher-ranked funnel (priority, lower first) matches
+ * and has an email left for waits in the lower one until it has not; a parallel funnel stands apart (openspec: funnel-priority). Let in by the service role key as bearer (the cron's, the
  * deploy's, the admin server's) or an admin's JWT. On every authorised call it also writes
  * app_settings with its own url, so a hosted project's cron learns where its functions are.
  * `{ dry: true }` says what it would send and sends nothing.
@@ -13,6 +14,7 @@
 import { admin, json, preflight, getUser, isServiceBearer } from '@pk/core/lib.ts'
 import { rolesOf, isAdmin } from '@pk/core/roles.ts'
 import { FUNNELS, POLICY, audience, recentSends, cooled, sendMarketing, functionsUrl } from '@pk/core/marketing.ts'
+import { fresh } from '@pk/core/compiled.ts'
 
 const DAY = 86400e3
 const env = (k: string) => Deno.env.get(k) ?? ''
@@ -33,17 +35,35 @@ Deno.serve(async (req: Request) => {
   let body: any = {}
   try { body = await req.json() } catch { /* none */ }
   const dry = !!body?.dry
+  /* what was published since this isolate booted: the funnels and the policy re-read before anything is decided */
+  await fresh(0)
   const only = typeof body?.funnel === 'string' ? body.funnel : null
   /* the cron's settings, kept current from here */
   await admin.from('app_settings').upsert([{ key: 'functions_url', value: functionsUrl(), updated_at: new Date().toISOString() }, { key: 'functions_secret', value: env('SUPABASE_SERVICE_ROLE_KEY'), updated_at: new Date().toISOString() }])
 
-  const report: Record<string, { audience: number; sent: number; held: number; done: number; would?: string[] }> = {}
-  for (const [name, f] of Object.entries(FUNNELS)) {
+  const report: Record<string, { audience: number; sent: number; held: number; waiting: number; done: number; would?: string[] }> = {}
+  /* ONE FUNNEL AT A TIME (openspec: funnel-priority). Every live funnel's audience first, then for a ranked one the
+     funnels above it: a person they match, with an email left for them, waits here — their place kept, nothing
+     cancelled — and is sent to once nothing above holds them. A parallel funnel neither waits nor holds anyone. */
+  const live = Object.entries(FUNNELS).filter(([, f]) => f.published && f.steps.some((s: any) => s.channel !== 'chat'))
+  const peopleOf = new Map<string, Awaited<ReturnType<typeof audience>>>()
+  for (const [n, f] of live) peopleOf.set(n, await audience(f.rules))
+  const rankOf = (n: string) => [FUNNELS[n].priority ?? 100, n] as const
+  const above = (a: string, b: string) => { const [pa, na] = rankOf(a), [pb, nb] = rankOf(b); return pa < pb || (pa === pb && na < nb) }
+  const holders = new Map<string, { ids: Set<string>; done: Set<string> }>()
+  for (const [n, f] of live) {
+    if (f.parallel) continue
+    const ids = new Set((peopleOf.get(n) ?? []).map((p) => p.user_id))
+    const { data: fin } = ids.size ? await admin.from('funnel_members').select('user_id').eq('funnel', n).not('done_at', 'is', null).in('user_id', [...ids]) : { data: [] }
+    holders.set(n, { ids, done: new Set((fin ?? []).map((m) => m.user_id)) })
+  }
+  const heldBy = (name: string, uid: string) => !FUNNELS[name].parallel && [...holders].some(([n, h]) => n !== name && above(n, name) && h.ids.has(uid) && !h.done.has(uid))
+  for (const [name, f] of live) {
     /* a chat prompt is never an email step (the build keeps them apart; this holds it) */
     const emailSteps = f.steps.filter((s: any) => s.channel !== 'chat')
-    if (!f.published || (only && only !== name) || !emailSteps.length) continue
-    const people = await audience(f.rules)
-    const r = { audience: people.length, sent: 0, held: 0, done: 0, ...(dry ? { would: [] as string[] } : {}) }
+    if (only && only !== name) continue
+    const people = peopleOf.get(name) ?? []
+    const r = { audience: people.length, sent: 0, held: 0, waiting: 0, done: 0, ...(dry ? { would: [] as string[] } : {}) }
     report[name] = r
     if (!people.length) continue
     const ids = people.map((p) => p.user_id)
@@ -52,6 +72,7 @@ Deno.serve(async (req: Request) => {
     const sends = await recentSends(ids)
     const now = Date.now()
     for (const p of people) {
+      if (heldBy(name, p.user_id)) { r.waiting++; continue }
       let m = members.get(p.user_id)
       if (!m) {
         /* entering now: the row first, so a crash between never sends step one twice */

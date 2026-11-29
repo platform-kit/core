@@ -97,7 +97,7 @@ export async function compileFunnels({ check = false, store, offers = null, desi
   const prompts: any = {}          /* for the function: id → the line */
   const browserPrompts = []   /* for the widget: the published funnels' prompts with their triggers and audience */
   for (const name of (only ? (only.kind === 'funnel' ? [only.name] : []) : await funnelNames(at))) {
-    const f = only ? { data: only.data || {}, steps: only.steps || [] } : await readFunnel(at, name)
+    const f: Awaited<ReturnType<typeof readFunnel>> = only ? { name, data: only.data || {}, steps: only.steps || [] } : await readFunnel(at, name)
     const where = `content/funnels/${name}.md`
     const design = String(f.data.design || 'campaign')
     if (!designOk(design)) err(`${where}: design "${design}" is not compiled (admin → Emails)`)
@@ -133,12 +133,16 @@ export async function compileFunnels({ check = false, store, offers = null, desi
     })
     if (!steps.length && !chat.length) err(`${where}: no steps (a "# " heading each)`)
     const order = f.steps.filter((s) => s.id).map((s) => (s.channel === 'chat' ? { id: s.id, title: s.title, channel: 'chat', text: (prompts[s.id] || {}).text || '' } : { id: s.id, title: s.title, channel: 'email', after: days(s.after) ?? 0, subject: s.subject }))
-    funnels[name] = { title: String(f.data.title || name), published, design, cooldown: cooldown ?? 1, rules, goal: String(f.data.goal || '') || null, steps, order }
+    /* one funnel at a time, by rank (lower first, 100 when absent); a parallel one runs beside the queue (openspec: funnel-priority) */
+    const priority = f.data.priority == null || f.data.priority === '' ? 100 : Number(f.data.priority)
+    if (!Number.isInteger(priority) || priority < 1) err(`${where}: priority "${f.data.priority}" is not a whole number from 1`)
+    const parallel = f.data.parallel === true || f.data.parallel === 'true'
+    funnels[name] = { title: String(f.data.title || name), published, design, cooldown: cooldown ?? 1, priority: Number.isInteger(priority) && priority >= 1 ? priority : 100, parallel, rules, goal: String(f.data.goal || '') || null, steps, order }
     if (check) console.log(`funnel ${name}: ${steps.length} email${steps.length === 1 ? '' : 's'}${chat.length ? `, ${chat.length} chat prompt${chat.length === 1 ? '' : 's'}` : ''}, ${published ? 'on' : 'off'}`)
   }
   const blasts: any = {}
   for (const name of (only ? (only.kind === 'blast' ? [only.name] : []) : await blastNames(at))) {
-    const b = only ? { data: only.data || {}, body: only.body || '' } : await readBlast(at, name)
+    const b: Awaited<ReturnType<typeof readBlast>> = only ? { name, data: only.data || {}, body: only.body || '' } : await readBlast(at, name)
     const where = `content/blasts/${name}.md`
     const design = String(b.data.design || 'campaign')
     if (!designOk(design)) err(`${where}: design "${design}" is not compiled (admin → Emails)`)

@@ -61,7 +61,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const keyed = (id: string|undefined) => (UUID.test(id || '') ? String(id).toLowerCase() : randomUUID())
 export function serialiseFunnel(data: any, steps: any) {
   const fm: any = {}
-  for (const k of ['title', 'published', 'design', 'cooldown', 'audience', 'goal']) if (data[k] != null && data[k] !== '' && !(k === 'published' && data[k] === true)) fm[k] = data[k]
+  for (const k of ['title', 'published', 'design', 'cooldown', 'priority', 'parallel', 'audience', 'goal']) if (data[k] != null && data[k] !== '' && !(k === 'published' && data[k] === true) && !(k === 'parallel' && data[k] !== true)) fm[k] = data[k]
   const head = (s: any) => (s.channel === 'chat' ? `channel: chat\nwhen: ${s.when || ''}${String(s.teaser || '').trim() ? '\nteaser: ' + String(s.teaser).trim().replace(/\s+/g, ' ') : ''}${String(s.image || '').trim() ? '\nimage: ' + String(s.image).trim() : ''}` : `after: ${s.after || '0d'}\nsubject: ${s.subject || ''}`)
   const body = steps.map((s: any) => `# ${s.title || 'Step'}\nid: ${keyed(s.id)}\n${head(s)}\n\n${(s.body || '').trim()}\n`).join('\n')
   return matter.stringify('\n' + body, fm, DUMP)
