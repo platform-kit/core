@@ -186,6 +186,13 @@ if (PLAN.contentExport) run(`node ${KIT('content-export.mjs')}`)
   const site = await (await import('./site.mjs')).loadSite()
   try { for (const p of PLAN.phases) await runPhase(p, { site, env, shape: SHAPE }) } catch (e: any) { die(e.message) }
 }
+/* every function's upload within the server-side bundler's limit, measured as the CLI walks it — a host with no Docker
+   bundles on Supabase's servers, which refuse one over 5 MB with a 413 naming no function (build/function-uploads.mjs) */
+if (PLAN.functionsDeploy) {
+  const { over, mb, BUDGET } = await import('./function-uploads.mjs')
+  const big = over('supabase/functions')
+  if (big.length) die(`${big.length} Edge Function(s) upload more than ${mb(BUDGET)}, which Supabase's server-side bundling refuses:\n${big.map((u) => `  ${u.name}: ${mb(u.bytes)} — largest ${u.largest.map(([f, n]) => `${f} ${mb(n)}`).join(', ')}`).join('\n')}\n  Narrow what it imports (the CLI uploads every file an import or export line names, comments included); nothing was deployed`)
+}
 if (PLAN.functionsDeploy) run('npx supabase functions deploy')
 /* the functions' links point at the site: APP_URL from VITE_APP_URL when unset (the secrets below carry it) */
 if (!env.APP_URL && env.VITE_APP_URL) env.APP_URL = env.VITE_APP_URL
