@@ -21,7 +21,7 @@
  */
 import { admin } from './lib.ts'
 import { renderEmail, sendEmail, DESIGNS } from './email.ts'
-import { of } from './compiled.ts'
+import { of, onRefresh } from './compiled.ts'
 import type { Json } from './database.types.ts'
 import type { Choice } from './choices.ts'
 /* the funnels as this deployment has them: the shipped file, or the row a publish wrote */
@@ -31,15 +31,25 @@ export type Rules = { [key: string]: Json | undefined }
 export type Person = { user_id: string; email: string; name: string | null; last_active: string | null }
 export type Policy = { daily: number; weekly: number; monthly: number; 'blasts-respect-cooldown': boolean; 'support-wait': number; 'support-presence': number; 'support-keep-files': number; 'recordings-keep'?: number; 'session-reminders'?: number[] }
 export type Step = { id: string; title: string; after: number; subject: string; html: string; text: string; version: string }
-export type Funnel = { title: string; published: boolean; design: string; cooldown: number; rules: Rules; steps: Step[] }
+/* priority: lower first, 100 when the file says none; parallel: beside the queue (openspec: funnel-priority) */
+export type Funnel = { title: string; published: boolean; design: string; cooldown: number; priority?: number; parallel?: boolean; rules: Rules; steps: Step[] }
 /* a funnel's chat step, as the support function needs it: the line the thread opens with */
 export type { Choice }
 export type Prompt = { id: string; funnel: string; title: string; text: string; image?: string; choices: Choice[]; default: boolean; version: string }
 export type Blast = { id: string; version: string; title: string; subject: string; design: string; respectCooldown: boolean; status: string; rules: Rules; html: string; text: string }
-export const FUNNELS = (funnelsJson().funnels ?? {}) as Record<string, Funnel>
-export const BLASTS = (funnelsJson().blasts ?? {}) as Record<string, Blast>
-export const PROMPTS = (funnelsJson().prompts ?? {}) as Record<string, Prompt>
-export const POLICY = (funnelsJson().policy ?? { daily: 1, weekly: 3, monthly: 8, 'blasts-respect-cooldown': true, 'support-wait': 15, 'support-presence': 5, 'support-keep-files': 90, 'recordings-keep': 0, 'session-reminders': [24, 1] }) as Policy
+/* live bindings, re-derived whenever the compiled row is read again (compiled.ts), so a long-lived isolate that is
+   asked to refresh — the hourly run does, before it starts — sends what was published since it booted */
+export let FUNNELS: Record<string, Funnel> = {}
+export let BLASTS: Record<string, Blast> = {}
+export let PROMPTS: Record<string, Prompt> = {}
+export let POLICY: Policy = { daily: 1, weekly: 3, monthly: 8, 'blasts-respect-cooldown': true, 'support-wait': 15, 'support-presence': 5, 'support-keep-files': 90, 'recordings-keep': 0, 'session-reminders': [24, 1] }
+onRefresh(() => {
+  const j = funnelsJson()
+  FUNNELS = (j.funnels ?? {}) as Record<string, Funnel>
+  BLASTS = (j.blasts ?? {}) as Record<string, Blast>
+  PROMPTS = (j.prompts ?? {}) as Record<string, Prompt>
+  POLICY = (j.policy ?? { daily: 1, weekly: 3, monthly: 8, 'blasts-respect-cooldown': true, 'support-wait': 15, 'support-presence': 5, 'support-keep-files': 90, 'recordings-keep': 0, 'session-reminders': [24, 1] }) as Policy
+})
 
 const env = (k: string) => Deno.env.get(k) ?? ''
 export const functionsUrl = () => env('SUPABASE_URL').replace(/\/+$/, '') + '/functions/v1'

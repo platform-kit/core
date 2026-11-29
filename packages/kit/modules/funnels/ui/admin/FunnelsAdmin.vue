@@ -77,14 +77,14 @@ const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== save
 function begin() {
   const f: any = cur.value
   if (!f) { form.value = null; return }
-  form.value = { name: f.name, title: f.data.title || f.name, published: f.data.published !== false, design: f.data.design || 'campaign', cooldown: f.data.cooldown || '3d', goal: f.data.goal || '', audience: { ...(f.data.audience || {}) }, steps: f.steps.map((s: any) => ({ ...s })) }
+  form.value = { name: f.name, title: f.data.title || f.name, published: f.data.published !== false, design: f.data.design || 'campaign', cooldown: f.data.cooldown || '3d', priority: f.data.priority ?? 100, parallel: f.data.parallel === true, goal: f.data.goal || '', audience: { ...(f.data.audience || {}) }, steps: f.steps.map((s: any) => ({ ...s })) }
   saved.value = JSON.stringify(form.value); open.value = 0; report.value = null
 }
 watch([cur, data], () => { if (!creating.value) begin() }, { immediate: true })
 watch(() => props.name, () => { view.value = 'emails' })
 function startNew() {
   creating.value = true; view.value = 'emails'
-  form.value = { name: '', title: '', published: false, design: 'campaign', cooldown: '3d', goal: '', audience: {}, steps: [{ title: 'The first note', after: '0d', subject: '', body: '' }] }
+  form.value = { name: '', title: '', published: false, design: 'campaign', cooldown: '3d', priority: 100, parallel: false, goal: '', audience: {}, steps: [{ title: 'The first note', after: '0d', subject: '', body: '' }] }
   saved.value = ''; open.value = 0
 }
 const slug = (s: any) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
@@ -96,7 +96,7 @@ async function save() {
   try {
     const f = form.value
     const steps = f.steps.map((s: any) => ({ ...s, title: s.title && !/^(Step \d+|The first note)$/.test(s.title) ? s.title : (s.channel === 'chat' ? (s.body || 'Prompt').split('\n')[0].replace(/[#*_]/g, '').trim().slice(0, 40) : (s.subject || s.title || 'Step')) }))
-    await pipe.save('funnels', f.name, { data: { title: f.title, published: f.published, design: f.design, cooldown: f.cooldown, goal: (f.goal || '').trim() || undefined, audience: f.audience }, parsed: { steps } }, { create: creating.value })
+    await pipe.save('funnels', f.name, { data: { title: f.title, published: f.published, design: f.design, cooldown: f.cooldown, priority: Number(f.priority) && Number(f.priority) !== 100 ? Number(f.priority) : undefined, parallel: f.parallel ? true : undefined, goal: (f.goal || '').trim() || undefined, audience: f.audience }, parsed: { steps } }, { create: creating.value })
     data.value = await loadView()
     const was = creating.value; creating.value = false
     if (was) emit('open', f.name); else begin()
@@ -208,7 +208,7 @@ async function previewRun() {
       <div v-else class="fn-list">
         <button v-for="f in data.funnels" :key="f.name" type="button" class="fn-item" @click="emit('open', f.name)">
           <span class="ui-pill" :class="f.data.published !== false ? 'ui-ok' : 'ui-off'">{{ f.data.published !== false ? 'On' : 'Off' }}</span>
-          <span class="fn-item-main"><b>{{ f.data.title || f.name }}</b><small>{{ f.words.join(' · ') }}</small></span>
+          <span class="fn-item-main"><b>{{ f.data.title || f.name }}</b><small>{{ [f.data.parallel === true ? 'alongside the others' : 'priority ' + (f.data.priority ?? 100), ...f.words].join(' · ') }}</small></span>
           <span class="fn-item-line">{{ line(f) }}</span>
           <span class="fn-item-go">›</span>
         </button>
@@ -228,7 +228,7 @@ async function previewRun() {
         <div class="ui-cardhead"><h3>What the runner would send now</h3><span>nothing was sent</span><span class="ui-grow" /><button type="button" class="ui-btn ui-ghost ui-sm" @click="report = null">Close</button></div>
         <p v-if="report.off" class="ui-muted">This funnel is off — turn it on and save, then ask again.</p>
         <template v-else>
-          <p class="ui-muted">{{ report.audience }} match the audience · would send {{ report.sent }} · {{ report.held }} held by timing or the cooldown · {{ report.done }} through it</p>
+          <p class="ui-muted">{{ report.audience }} match the audience · would send {{ report.sent }} · {{ report.held }} held by timing or the cooldown<template v-if="report.waiting"> · {{ report.waiting }} waiting for a funnel ranked above it</template> · {{ report.done }} through it</p>
           <ul v-if="report.would && report.would.length" class="fn-would"><li v-for="w in report.would.slice(0, 12)" :key="w">{{ w }}</li><li v-if="report.would.length > 12">… and {{ report.would.length - 12 }} more</li></ul>
         </template>
       </div>
@@ -288,6 +288,11 @@ async function previewRun() {
         <div class="ui-row">
           <label class="ui-field"><span>Design <small>· the frame the emails go through</small></span><select v-model="form.design" class="ui-select"><option v-for="d in data.designs" :key="d" :value="d">{{ d }}</option></select></label>
           <label class="ui-field" :class="{ 'pr-bad': !spanOk(form.cooldown) }"><span>Cooldown <small>· the least gap between two of its emails to one person</small></span><SpanField v-model="form.cooldown" /></label>
+        </div>
+        <!-- one funnel at a time per person, the lowest number first; a parallel one runs beside the others (openspec: funnel-priority) -->
+        <div class="ui-row">
+          <label class="ui-field" :class="{ 'pr-bad': !form.parallel && !(Number.isInteger(Number(form.priority)) && Number(form.priority) >= 1) }"><span>Priority <small>· a person gets one funnel at a time: the lowest number they match goes first, the rest wait</small></span><input v-model.number="form.priority" type="number" min="1" step="1" class="ui-input" :disabled="form.parallel" /></label>
+          <div class="ui-field"><span>Alongside <small>· sends whatever other funnel a person is in, and holds none back</small></span><label class="ui-switch"><input v-model="form.parallel" type="checkbox" /><i /><span>Runs alongside other funnels</span></label></div>
         </div>
         <label class="ui-field fn-goal" :class="{ 'pr-bad': !goalOk(form.goal) }"><span>{{ GW.goal }} <small>· {{ GW['goal-help'] }}</small></span><input v-model="form.goal" class="ui-input ui-mono" :placeholder="GW['goal-placeholder']" /></label>
         <div v-if="!creating" class="ui-cardrow fn-danger"><span class="ui-hint">Deleting removes the file; what was sent stays in the log, and no one gets a deleted email again.</span><span class="ui-grow" /><button type="button" class="ui-btn ui-ghost ui-danger ui-sm" @click="remove">Delete this funnel</button></div>

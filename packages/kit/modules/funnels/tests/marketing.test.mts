@@ -32,7 +32,9 @@ import { keyed, serialiseFunnel, parseFunnel } from '../build/funnel-io.mjs'
 
 const ROOT = process.cwd()
 let n = 0, bad = 0
-const t = (name: string, fn: { (): void; (): void; (): void; (): void; (): void; (): void; (): void; (): void; (): void; (): void; (): void; (): void; (): void; (): void; (): void }) => { n++; try { fn() } catch (e: any) { bad++; console.log('  FAIL', name, '\n   ', String(e.message || e).split('\n').slice(0, 6).join('\n    ')) } }
+/* a case may be async: its promise is kept and awaited before the totals, so its failure counts */
+const pending: Promise<void>[] = []
+const t = (name: string, fn: () => unknown) => { n++; const fail = (e: any) => { bad++; console.log('  FAIL', name, '\n   ', String(e.message || e).split('\n').slice(0, 6).join('\n    ')) }; try { const r: any = fn(); if (r && typeof r.then === 'function') pending.push(r.catch(fail)) } catch (e: any) { fail(e) } }
 
 /* ─── the audience ─── */
 
@@ -59,6 +61,21 @@ t('session-type narrows since-session to the named types, and says so', () => {
   assert.ok(Math.abs(r.since_session.min - 2 / 24) < 1e-9)
   assert.ok(describeRules(r).some((l: string) => /session of intro-call/.test(l)), JSON.stringify(describeRules(r)))
   assert.deepEqual(describeRules(normalizeRules({ 'session-type': 'intro-call, one-on-one' })), ['had a session of intro-call or one-on-one'])
+})
+t('priority and parallel are kept on save', async () => {
+  const { serialiseFunnel, parseFunnel } = await import('../build/funnel-io.mjs')
+  const steps = [{ id: '8a089f23-4566-49ba-9c84-cc81cd81e019', title: 'One', after: '0d', subject: 'One', body: 'One.' }]
+  const back = parseFunnel(serialiseFunnel({ title: 'T', priority: 3, parallel: true }, steps))
+  assert.equal(back.data.priority, 3)
+  assert.equal(back.data.parallel, true)
+  assert.equal(parseFunnel(serialiseFunnel({ title: 'T', parallel: false }, steps)).data.parallel, undefined, 'parallel: false was written')
+})
+t('a priority that is not a whole number from 1 is refused, and absent is 100', async () => {
+  const { compileFunnels } = await import('../build/funnels.mjs')
+  const steps = [{ id: '8a089f23-4566-49ba-9c84-cc81cd81e019', title: 'One', after: '0d', subject: 'One', body: 'One.' }]
+  for (const bad of [0, 1.5, 'first']) { const faults: string[] = []; await compileFunnels({ write: false, only: { kind: 'funnel', name: 'p', data: { priority: bad }, steps }, faults }); assert.ok(faults.some((f) => f.includes('priority')), `${bad} was accepted`) }
+  const faults: string[] = []; await compileFunnels({ write: false, only: { kind: 'funnel', name: 'p', data: {}, steps }, faults })
+  assert.deepEqual(faults.filter((f) => f.includes('priority')), [])
 })
 t('admission none reads back as never applied', () => {
   assert.deepEqual(normalizeRules({ admission: ['none'] }), { admission: ['none'] })
@@ -152,5 +169,6 @@ else {
   })
 }
 
+await Promise.all(pending)
 console.log(bad ? `marketing: ${n - bad} passed, ${bad} failed` : `marketing: ${n} passed, 0 failed`)
 process.exit(bad ? 1 : 0)

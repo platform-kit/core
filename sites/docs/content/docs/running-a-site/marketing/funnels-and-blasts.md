@@ -38,6 +38,10 @@ Every hour the platform takes each published funnel's audience, each person's pl
 
 One email, sent once, to an audience: **Email** (subject and body) · **Audience** (the rules) · **Send** (a count, a confirmation, the record). A blast goes to its audience less anyone on hold and anyone the log already shows it went to, so a send cut short is finished by pressing again. A sent blast is the record and is never edited.
 
+## One funnel at a time
+
+A person hears one funnel at a time. Each funnel has a **priority** — a whole number, lower first, 100 when it says none — and the hourly run sends a person a funnel's email only while no funnel ranked above it matches them and still has an email for them. The lower one waits: their place is kept, nothing is cancelled, and it carries on from its next email once the one above has finished with them or they stop matching it (they buy, or move to the next stage). Two funnels of the same priority go by their file names. A funnel marked **Runs alongside other funnels** (`parallel: true`) — a course's welcome series, say — sends whatever else a person is in and holds no one back. Chat prompts are not affected. _Preview a run_ counts the people a funnel is holding back for one ranked above it, and the list shows each funnel's priority.
+
 ## The audience rules
 
 Every rule given must hold; a list means any of; the opted-out are never included. The rules, in the words the form uses:
