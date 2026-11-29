@@ -34,7 +34,7 @@ const RULES = [
   { key: 'abandoned-offer', label: 'Checkout left for', hint: 'narrows Left a checkout, or Application, to these offers', kind: 'offers' },
   /* an offer that gates its checkout (openspec: applications-and-intro-calls) */
   { key: 'admission', label: 'Application', hint: 'never applied, approved and not yet paid, waiting for a decision, or declined', kind: 'admission' },
-  { key: 'subscription', label: 'Membership', hint: 'none, any, or a tier', kind: 'tiers' },
+  { key: 'subscription', label: 'Membership', hint: 'any of those chosen: no membership, a tier, or any membership', kind: 'tiers' },
   { key: 'level', label: 'Working at', hint: 'the level their last reading placed them at', kind: 'levels' },
   { key: 'interest', label: 'Interested in', hint: 'took the area\'s diagnostic, or read content tagged with it', kind: 'areas' },
   { key: 'bought', label: 'Bought', hint: 'any of these books', kind: 'books' },
@@ -87,7 +87,9 @@ const setSpan = (k: any, patch: any) => set(k, spanOf({ ...spanParts(a.value[k])
 
 const listOf = (k: string) => (Array.isArray(a.value[k]) ? a.value[k] : a.value[k] ? String(a.value[k]).split(/[,\s]+/) : []).filter(Boolean)
 const toggle = (k: any, v: any) => { const l = listOf(k); set(k, l.includes(v) ? l.filter((x) => x !== v) : [...l, v]) }
-const toggleTier = (v: string) => { let l = listOf('subscription'); if (l.includes(v)) l = l.filter((x) => x !== v); else if (v === 'none' || v === 'any') l = [v]; else l = [...l.filter((x) => x !== 'none' && x !== 'any'), v]; set('subscription', l) }
+/* any of the chosen: "none" sits beside a tier (no membership, or Self-Study) as the query reads it; "any" is every
+   tier at once, so it stands alone */
+const toggleTier = (v: string) => { let l = listOf('subscription'); if (l.includes(v)) l = l.filter((x) => x !== v); else if (v === 'any') l = [v]; else l = [...l.filter((x) => x !== 'any'), v]; set('subscription', l) }
 
 /* the specific answers: rows of item · truth · charge */
 const answered = computed(() => (Array.isArray(a.value.answered) ? a.value.answered : []).map((r: any) => (typeof r === 'string' ? parseRow(r) : { item: r.item || '', truth: r.truth || '', charge: r.charge || '' })))
