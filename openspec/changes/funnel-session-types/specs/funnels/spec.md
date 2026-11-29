@@ -16,6 +16,13 @@ A funnel's or blast's audience SHALL accept `session-type`, a list of session ty
 
 Verified by: `packages/kit/modules/funnels/tests/session-type-db.test.mts` under `platformkit test --e2e`
 
+#### Scenario: published in cloud mode
+
+- **WHEN** a funnel naming a session type is published over content rows
+- **THEN** the compiled funnel the functions read carries the session type, and a type with no session row is reported
+
+Verified by: `packages/kit/modules/funnels/tests/session-type-cloud.test.mts` under `platformkit test --e2e`
+
 #### Scenario: the rule reads back in words
 
 - **WHEN** an audience carries `since-session` and `session-type`

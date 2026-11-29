@@ -7,3 +7,4 @@
 - [x] 1.5 Docs: funnels-and-blasts and the frontmatter reference; verify `build/docs-check.mts`.
 
 Verified 2026-11-28: `session-type-db` 11/11 on a fresh e2e stack (demo); `marketing` passes the new case (its 4 auth-design failures predate this change: `build/auth-config.mjs` is missing); `docs-check` 91 pages; DharmaLab's funnels compile and a misspelt type is refused; the audience editor rendered at 1280 light and dark and 390, a type chosen and read back, nothing saved.
+- [x] 1.6 Cloud mode: a funnel naming a session type, published over rows, compiles with the type into public.compiled; verify `modules/funnels/tests/session-type-cloud.test.mts` (6/6 on a fresh e2e stack, 2026-11-28).
