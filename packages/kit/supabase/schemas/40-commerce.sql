@@ -2253,3 +2253,26 @@ $$;
 REVOKE ALL ON FUNCTION "public"."person_purchases"("uuid", integer, boolean) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."person_purchases"("uuid", integer, boolean) FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."person_purchases"("uuid", integer, boolean) TO "service_role";
+
+-- SUBSCRIBING, RECORDED AS AN EVENT (openspec: funnel-exit). Every route to a membership — a provider's subscription,
+-- a payment plan or term, a grant — ends in a class entitlement, so this one trigger is the event for all of them:
+-- `subscribed`, with the tier, whenever one becomes active or an active one changes tier. Server-side, like the
+-- courses' quiz_passed: the person is their own session, and a funnel's exit or an achievement reads it like any event.
+CREATE OR REPLACE FUNCTION "public"."entitlement_subscribed_event"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if new.kind = 'class' and new.key = 'subscribed' and new.active
+     and (tg_op = 'INSERT' or not old.active or old.tier is distinct from new.tier) then
+    insert into public.events (session_id, user_id, anon_id, type, props, occurred_at, source)
+      values (gen_random_uuid(), new.user_id, new.user_id, 'subscribed',
+              jsonb_build_object('tier', new.tier, 'source', new.source), now(), 'server');
+  end if;
+  return new;
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."entitlement_subscribed_event"() FROM PUBLIC, "anon", "authenticated";
+DROP TRIGGER IF EXISTS "entitlements_subscribed_event" ON "public"."entitlements";
+CREATE TRIGGER "entitlements_subscribed_event" AFTER INSERT OR UPDATE OF "active", "tier" ON "public"."entitlements"
+    FOR EACH ROW EXECUTE FUNCTION "public"."entitlement_subscribed_event"();

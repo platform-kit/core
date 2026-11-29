@@ -32,7 +32,8 @@ export type Person = { user_id: string; email: string; name: string | null; last
 export type Policy = { daily: number; weekly: number; monthly: number; 'blasts-respect-cooldown': boolean; 'support-wait': number; 'support-presence': number; 'support-keep-files': number; 'recordings-keep'?: number; 'session-reminders'?: number[] }
 export type Step = { id: string; title: string; after: number; subject: string; html: string; text: string; version: string }
 /* priority: lower first, 100 when the file says none; parallel: beside the queue (openspec: funnel-priority) */
-export type Funnel = { title: string; published: boolean; design: string; cooldown: number; priority?: number; parallel?: boolean; rules: Rules; steps: Step[] }
+/* exit: who leaves for good — a subscription to these tiers ('any' for every one), or one of these events, after entering (openspec: funnel-exit) */
+export type Funnel = { title: string; published: boolean; design: string; cooldown: number; priority?: number; parallel?: boolean; exit?: { subscribed: string[]; events: string[] } | null; rules: Rules; steps: Step[] }
 /* a funnel's chat step, as the support function needs it: the line the thread opens with */
 export type { Choice }
 export type Prompt = { id: string; funnel: string; title: string; text: string; image?: string; choices: Choice[]; default: boolean; version: string }

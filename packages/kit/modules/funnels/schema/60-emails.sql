@@ -516,7 +516,10 @@ CREATE TABLE IF NOT EXISTS "public"."funnel_members" (
     "entered_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "step" integer DEFAULT 0 NOT NULL,
     "last_sent_at" timestamp with time zone,
-    "done_at" timestamp with time zone
+    "done_at" timestamp with time zone,
+    -- why a person left before the last email: the exit event that closed it (openspec: funnel-exit); null when they
+    -- were sent every email, or are still in it
+    "exited" "text"
 );
 
 ALTER TABLE ONLY "public"."email_events" ALTER COLUMN "id" SET DEFAULT "nextval"('"public"."email_events_id_seq"'::"regclass");
