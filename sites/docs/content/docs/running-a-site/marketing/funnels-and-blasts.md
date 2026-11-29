@@ -62,6 +62,10 @@ Every rule given must hold; a list means any of; the opted-out are never include
 | **bought**, **not bought**                               | a product, by sku or a book's slug — had it, or never had it                                                          |
 | **verified**                                             | the address has answered its confirmation                                                                             |
 
+**Except people who match** (`exclude`) leaves people out by the same rules: anyone who matches every rule in it is not in the audience, whatever else they match. `exclude: { role: [admin, provider, editor, support, analyst] }` keeps a site's staff out of its sales emails. It works the same for funnels, blasts and chat prompts; an exclude cannot hold another.
+
+A design greets by first name only when the account has one: `Hello{{#if name}} {{name}}{{/if}},` reads "Hello," otherwise — an address's username is never used as a name.
+
 ## Following up a session
 
 `since-session: 2h+` reaches somebody whose last coaching session ended at least two hours ago. A session counts once it is over — accepted, or marked ended when the call finished — and never when it was marked a no-show. `session-type: [intro-call]` narrows it to sessions of those types, named by their file in `content/sessions/`, so a follow-up written for the end of an intro call never reaches somebody whose last session was a paid one. A booking the site schedules records its type, and so does one cal.com books, by the event type its link names. On its own, `session-type` means "has had one of these"; with `since-session: none`, "has never had one". A save, and a publish in cloud mode, are refused when the funnel names a session type with no file — as they are for anything else the compile refuses — so a funnel that would match nobody never goes live. Pair it with `subscription: [none]` or `not-bought` and buying takes the person out of the audience, so the sequence stops by itself.

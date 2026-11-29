@@ -153,7 +153,7 @@
           {
             "id": "appno-9",
             "type": "paragraph",
-            "content": "<p><span style=\"font-size:16px;color:#0c0d0b\">Hi {{name}}, thank you for applying for {{what}}. We are not able to offer you a place this time.{{#if note}} {{note}}{{/if}}</span></p>",
+            "content": "<p><span style=\"font-size:16px;color:#0c0d0b\">Hi{{#if name}} {{name}}{{/if}}, thank you for applying for {{what}}. We are not able to offer you a place this time.{{#if note}} {{note}}{{/if}}</span></p>",
             "styles": {
               "padding": {
                 "top": 0,

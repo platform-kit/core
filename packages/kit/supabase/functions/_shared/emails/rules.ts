@@ -13,7 +13,7 @@
    and an email audience said who it reaches in another, so "the coaches" was sayable to one and not
    to the other. "role" and "grant" close that: a role somebody holds on the site, and a capability
    somebody has been granted in a space — the two things the rest of the product already gates on. */
-export const RULE_KEYS = ['inactive', 'signed-up', 'since-purchase', 'since-session', 'subscription', 'interest', 'level', 'answered', 'bought', 'not-bought', 'role', 'grant', 'verified', 'abandoned-checkout', 'abandoned-offer', 'admission', 'session-type']
+export const RULE_KEYS = ['inactive', 'signed-up', 'since-purchase', 'since-session', 'subscription', 'interest', 'level', 'answered', 'bought', 'not-bought', 'role', 'grant', 'verified', 'abandoned-checkout', 'abandoned-offer', 'admission', 'session-type', 'exclude']
 const SPAN_KEYS = { inactive: 'inactive', 'signed-up': 'signed_up', 'since-purchase': 'since_purchase', 'since-session': 'since_session', 'abandoned-checkout': 'abandoned_checkout' }
 const LIST_KEYS = { subscription: 'subscription', interest: 'interest', level: 'level', bought: 'bought', 'not-bought': 'not_bought', role: 'role', grant: 'grant', 'abandoned-offer': 'abandoned_offer', admission: 'admission', 'session-type': 'session_type' }
 const UNIT: any = { d: 1, w: 7, h: 1 / 24, m: 30 }
@@ -39,9 +39,11 @@ const list = (v: string|null) => (Array.isArray(v) ? v : v == null || v === '' ?
 
 /* the markdown's `audience` → the query's rules; `skusOf(slug)` widens a book's slug to its
    skus for bought / not-bought (the build knows the catalog; the admin passes it through) */
-export function normalizeRules(audience: any, { skusOf = null as ((slug: any) => any[]) | null } = {}) {
+export function normalizeRules(audience: any, { skusOf = null as ((slug: any) => any[]) | null, inner = false } = {}) {
   const a = audience && typeof audience === 'object' ? audience : {}
   const out: any = {}
+  /* who is left out: the same rules, read the other way (openspec: funnel-audience-exclude); never one inside another */
+  if (!inner && a.exclude && typeof a.exclude === 'object' && !Array.isArray(a.exclude)) { const ex = normalizeRules(a.exclude, { skusOf, inner: true }); if (Object.keys(ex).length) out.exclude = ex }
   for (const [k, key] of Object.entries(SPAN_KEYS)) if (a[k] != null && a[k] !== '') { const s = span(a[k]); if (s) out[key] = s }
   for (const [k, key] of Object.entries(LIST_KEYS)) {
     if (a[k] == null || a[k] === '') continue
@@ -68,7 +70,7 @@ function parseAnswered(s: string) {
 }
 
 /* the rules in words, one line per rule — for a card, never for a reader */
-export function describeRules(rules: any) {
+export function describeRules(rules: any): string[] {
   const r = rules || {}
   const out = []
   const spanWords = (what: string, s: any) => s.none ? `never ${what}` : s.min != null && s.max != null ? `${what} ${fmt(s.min)}–${fmt(s.max)} ago` : s.min != null ? `${what} ${fmt(s.min)}+ ago` : `${what} within ${fmt(s.max)}`
@@ -91,6 +93,7 @@ export function describeRules(rules: any) {
   if (r.role) out.push(r.role.join(' or '))
   if (r.grant) out.push('may ' + r.grant.join(' or '))
   if (r.verified != null) out.push(r.verified ? 'address confirmed' : 'address not confirmed')
+  if (r.exclude) { const ex: string[] = describeRules(r.exclude); if (ex[0] !== 'everyone reachable') out.push('except ' + ex.join(', ')) }
   return out.length ? out : ['everyone reachable']
 }
 const fmt = (d: any) => (d < 1 ? Math.round(d * 24) + 'h' : d % 7 === 0 && d >= 14 ? d / 7 + 'w' : d + 'd')

@@ -17,7 +17,8 @@ import { normalizeRules, describeRules } from 'platformkit/supabase/functions/_s
 import { supabase, configured as supabaseOn } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
 
-const props = defineProps({ modelValue: { type: Object as PropType<any>, default: () => ({}) } })
+/* nested: the Except section's own editor — the same rules, with no exclude of its own and no count (openspec: funnel-audience-exclude) */
+const props = defineProps({ modelValue: { type: Object as PropType<any>, default: () => ({}) }, nested: { type: Boolean, default: false } })
 const emit = defineEmits(['update:modelValue'])
 const a = computed(() => props.modelValue || {})
 const set = (k: string, v: any) => { const next = { ...a.value }; if (v == null || v === '' || (Array.isArray(v) && !v.length)) delete next[k]; else next[k] = v; emit('update:modelValue', next) }
@@ -179,7 +180,13 @@ watch(rules, () => { count.value = null })
       </select>
     </div>
 
-    <div class="ae-foot">
+    <!-- who is left out: the same rules, read the other way -->
+    <div v-if="!nested" class="ae-except">
+      <div class="ae-except-head"><b>Except people who match</b><span class="ui-hint">anyone who matches every rule here is left out. To leave out your staff, add Holds the role and pick admin.</span></div>
+      <AudienceEditor nested :model-value="a.exclude || {}" @update:model-value="(v: any) => set('exclude', v && Object.keys(v).length ? v : null)" />
+    </div>
+
+    <div v-if="!nested" class="ae-foot">
       <div class="ui-chips"><span v-for="w in words" :key="w" class="ui-chip ui-static">{{ w }}</span></div>
       <span class="ui-grow" />
       <span v-if="count != null" class="ui-kpi ae-count"><b>{{ count }}</b><span>match now</span></span>
@@ -201,6 +208,9 @@ watch(rules, () => { count.value = null })
 .ae-answers { display: flex; flex-direction: column; gap: 8px }
 .ae-row { display: grid; grid-template-columns: minmax(180px, 1.6fr) 1fr 1fr auto; gap: 6px; align-items: center }
 .ae-stmt { grid-column: 1 / -1; font-size: 12px; color: var(--ink3); margin: -2px 0 2px 2px }
+.ae-except { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 0 4px; border-top: 1px solid var(--hair); min-width: 0 }
+.ae-except-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0 }
+.ae-except-head .ui-hint { flex: 1 1 16em; min-width: 0 }
 .ae-add-row { display: flex } .ae-addrule { width: auto; max-width: 340px; color: var(--ink2) }
 .ae-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--hair) }
 .ae-count b { font-size: 18px }
