@@ -14,8 +14,10 @@ sources:
     packages/kit/modules/funnels/ui/admin/AudienceEditor.vue,
     packages/kit/supabase/schemas/46-checkouts.sql,
     packages/kit/modules/funnels/schema/60-emails.sql,
+    packages/kit/modules/funnels/integrations/sessions/schema.sql,
+    packages/kit/supabase/functions/cal-webhook/index.ts,
   ]
-reviewed: 2026-11-20
+reviewed: 2026-11-28
 ---
 
 Marketing mail is markdown, targeted by what the account knows, under a cooldown. Marketing → **Funnels**, and the **Blasts** tab of Marketing → Emails. Module: `funnels` (and `emails` to send).
@@ -40,16 +42,21 @@ One email, sent once, to an audience: **Email** (subject and body) · **Audience
 
 Every rule given must hold; a list means any of; the opted-out are never included. The rules, in the words the form uses:
 
-| Rule                                                     | Reads                                                                                     |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **inactive**                                             | how long since the last event or answer (`7 days or more`)                                |
-| **since sign-up**, **since purchase**, **since session** | the profile's age; the last paid purchase; the last coaching session attended (or _none_) |
-| **subscription**                                         | the live membership tier, or none                                                         |
-| **interest**                                             | content read or a diagnostic area taken                                                   |
-| **level**                                                | where a site's readings placed them (a site with an instrument)                           |
-| **answered**                                             | a specific statement as answered                                                          |
-| **bought**, **not bought**                               | a product, by sku or a book's slug — had it, or never had it                              |
-| **verified**                                             | the address has answered its confirmation                                                 |
+| Rule                                                     | Reads                                                                                                                 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **inactive**                                             | how long since the last event or answer (`7 days or more`)                                                            |
+| **since sign-up**, **since purchase**, **since session** | the profile's age; the last paid purchase; the last coaching session attended, counted from when it ended (or _none_) |
+| **session type**                                         | narrows _since session_ to these session types; alone, has had one of them                                            |
+| **subscription**                                         | the live membership tier, or none                                                                                     |
+| **interest**                                             | content read or a diagnostic area taken                                                                               |
+| **level**                                                | where a site's readings placed them (a site with an instrument)                                                       |
+| **answered**                                             | a specific statement as answered                                                                                      |
+| **bought**, **not bought**                               | a product, by sku or a book's slug — had it, or never had it                                                          |
+| **verified**                                             | the address has answered its confirmation                                                                             |
+
+## Following up a session
+
+`since-session: 2h+` reaches somebody whose last coaching session ended at least two hours ago. A session counts once it is over — accepted, or marked ended when the call finished — and never when it was marked a no-show. `session-type: [intro-call]` narrows it to sessions of those types, named by their file in `content/sessions/`, so a follow-up written for the end of an intro call never reaches somebody whose last session was a paid one. A booking the site schedules records its type, and so does one cal.com books, by the event type its link names. On its own, `session-type` means "has had one of these"; with `since-session: none`, "has never had one". The build refuses a session type with no file. Pair it with `subscription: [none]` or `not-bought` and buying takes the person out of the audience, so the sequence stops by itself.
 
 ## Following up an unfinished checkout
 

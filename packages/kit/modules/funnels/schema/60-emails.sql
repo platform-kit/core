@@ -270,7 +270,10 @@ $$;
 -- one matches nobody, and declared again reading the table in the glue the two modules share (glue/funnels+sessions.sql,
 -- glue/funnels+instrument.sql, glue/funnels+spaces.sql), which is there only while both are on
 -- (openspec: module-switch-removes-backend).
-CREATE OR REPLACE FUNCTION "public"."email_last_session"("p_user" "uuid") RETURNS timestamp with time zone
+-- an audience's last session of the given types (null: any type); was (uuid) before session-type
+-- (openspec: funnel-session-types), and the old signature is dropped so one-argument calls stay unambiguous
+DROP FUNCTION IF EXISTS "public"."email_last_session"("uuid");
+CREATE OR REPLACE FUNCTION "public"."email_last_session"("p_user" "uuid", "p_types" "text"[]) RETURNS timestamp with time zone
     LANGUAGE "sql" STABLE
     AS $$ select null::timestamptz $$;
 CREATE OR REPLACE FUNCTION "public"."email_last_answer"("p_user" "uuid") RETURNS timestamp with time zone
@@ -288,7 +291,7 @@ CREATE OR REPLACE FUNCTION "public"."email_answered"("p_user" "uuid", "p_rule" "
 CREATE OR REPLACE FUNCTION "public"."email_granted"("p_user" "uuid", "p_caps" "jsonb") RETURNS boolean
     LANGUAGE "sql" STABLE
     AS $$ select false $$;
-REVOKE ALL ON FUNCTION "public"."email_last_session"("uuid") FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "public"."email_last_session"("uuid", "text"[]) FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "public"."email_last_answer"("uuid") FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "public"."email_working"("uuid") FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "public"."email_interest_read"("uuid", "text") FROM PUBLIC, "anon", "authenticated";
@@ -305,7 +308,7 @@ CREATE OR REPLACE FUNCTION "public"."email_audience_match"("uid" "uuid", "rules"
         coalesce((select max(e.occurred_at) from public.events e where e.user_id = p.id), p.created_at),
         coalesce(public.email_last_answer(p.id), p.created_at)) as last_active,
       (select max(pu.created_at) from public.purchases pu where pu.user_id = p.id and pu.status = 'paid') as last_purchase,
-      public.email_last_session(p.id) as last_session,
+      public.email_last_session(p.id, case when rules ? 'session_type' then array(select jsonb_array_elements_text(rules->'session_type')) end) as last_session,
       public.email_working(p.id) as working,
       (select array_agg(distinct en.tier) from public.entitlements en where en.user_id = p.id and en.kind = 'class' and en.key = 'subscribed' and en.active and (en.expires_at is null or en.expires_at > now())) as tiers
     from public.profiles p where p.id = uid
@@ -327,6 +330,8 @@ CREATE OR REPLACE FUNCTION "public"."email_audience_match"("uid" "uuid", "rules"
         b.last_session is not null and
         (rules->'since_session'->>'min' is null or extract(epoch from now() - b.last_session) / 86400 >= (rules->'since_session'->>'min')::numeric) and
         (rules->'since_session'->>'max' is null or extract(epoch from now() - b.last_session) / 86400 <= (rules->'since_session'->>'max')::numeric) end))
+    /* session-type alone: has had a session of those types, ever (with since-session it only narrows it) */
+    and (rules->'session_type' is null or rules->'since_session' is not null or b.last_session is not null)
     /* a checkout opened and not finished (46-checkouts.sql): the span is the time since it was opened,
        narrowed to the offers abandoned_offer names; none is "no checkout left unfinished" */
     and (rules->'abandoned_checkout' is null or (

@@ -53,6 +53,13 @@ t('a span is read as a number of days', () => {
   assert.deepEqual(span('3d'), { min: 3 })
   assert.deepEqual(normalizeRules({ inactive: '7d+' }), { inactive: { min: 7 } })
 })
+t('session-type narrows since-session to the named types, and says so', () => {
+  const r = normalizeRules({ 'since-session': '2h+', 'session-type': ['intro-call'] })
+  assert.deepEqual(r.session_type, ['intro-call'])
+  assert.ok(Math.abs(r.since_session.min - 2 / 24) < 1e-9)
+  assert.ok(describeRules(r).some((l: string) => /session of intro-call/.test(l)), JSON.stringify(describeRules(r)))
+  assert.deepEqual(describeRules(normalizeRules({ 'session-type': 'intro-call, one-on-one' })), ['had a session of intro-call or one-on-one'])
+})
 t('no rules at all is an audience of everybody, and says so', () => {
   assert.deepEqual(normalizeRules({}), {})
   assert.deepEqual(normalizeRules(null), {})

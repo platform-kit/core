@@ -26,7 +26,7 @@
 import { asStore } from '../../../build/store/index.mjs'
 import { join, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
-import { funnelNames, blastNames, readFunnel, readBlast, readPolicy, keyAll, goalOk } from './funnel-io.mjs'
+import { funnelNames, blastNames, sessionNames, readFunnel, readBlast, readPolicy, keyAll, goalOk } from './funnel-io.mjs'
 import { mdToEmailHtml, mdToText } from '../../../supabase/functions/_shared/emails/markdown.js'
 import { normalizeRules, normalizePolicy, days, RULE_KEYS } from '../../../supabase/functions/_shared/emails/rules.js'
 import { parseWhen, splitChoices } from '../../../src/lib/support/when.js'
@@ -77,8 +77,12 @@ export async function compileFunnels({ check = false, store, offers = null, desi
   const designOk = (dn: string) => !knowsDesigns || !!compiledDesigns[dn]
   const errors: any = []
   const err = (m: string) => errors.push(m)
+  /* a session type nobody declared would be a rule matching nobody, silently. Where the caller's store
+     lists no sessions at all, the check is skipped rather than failed, as the designs' is above. */
+  const sessionTypes = (await sessionNames(at)).map((n: string) => n.replace(/\.md$/, ''))
   const rulesOf = (audience: any, where: string) => {
     for (const k of Object.keys(audience || {})) if (!RULE_KEYS.includes(k)) err(`${where}: audience rule "${k}" is not one of ${RULE_KEYS.join(', ')}`)
+    for (const t of sessionTypes.length ? normalizeRules({ 'session-type': (audience || {})['session-type'] }).session_type || [] : []) if (!sessionTypes.includes(t)) err(`${where}: session-type "${t}" is not a session (content/sessions/${t}.md)`)
     return normalizeRules(audience, { skusOf })
   }
   const funnels: any = {}

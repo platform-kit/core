@@ -66,7 +66,7 @@ Whether sign-in is required to book is controlled by `coaching.requireAuthToBook
 
 **Scheduled by this site** (the default): set the session length, hosts, seats for group sessions (use 0 for one-to-one), buffer time, minimum notice, and location. Locations can be a site video room, a link, an address, a phone number, or none. Available times are calculated from host hours and existing bookings. If two people try to book the last slot, the first booking succeeds and the other is told that the slot is no longer available.
 
-**Scheduled by cal.com**: enter the event type's cal.com URL. If a type has a cal.com URL and no `scheduler` value, cal.com schedules it. Set `scheduler: native` to keep scheduling on the site. A site that schedules every type itself does not need a cal.com account.
+**Scheduled by cal.com**: enter the event type's cal.com URL. If a type has a cal.com URL and no `scheduler` value, cal.com schedules it. Set `scheduler: native` to keep scheduling on the site. A site that schedules every type itself does not need a cal.com account. A booking cal.com reports records the type its event belongs to, as a booking the site schedules does, so a funnel can follow one type (`session-type`, see [Funnels and blasts](/content/docs/running-a-site/marketing/funnels-and-blasts)).
 
 ## Provider offerings
 

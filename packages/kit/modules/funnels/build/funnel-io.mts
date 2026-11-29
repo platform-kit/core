@@ -79,6 +79,8 @@ export function serialiseBlast(data: any, body: string) {
 const names = async (store: string, dir: string) => (await asStore(store).list(dir)).filter((n: string) => !n.startsWith('_'))
 export const funnelNames = (store = process.cwd()) => names(store, FUNNELS_DIR)
 export const blastNames = (store = process.cwd()) => names(store, BLASTS_DIR)
+/* the session types an audience's session-type may name (content/sessions/<slug>.md); none where the folder is absent */
+export const sessionNames = async (store = process.cwd()) => { try { return await names(store, 'content/sessions') } catch { return [] } }
 export const readFunnel = async (store: string, name: string) => ({ name, ...parseFunnel(await asStore(store).read(FUNNELS_DIR + '/' + name + '.md')) })
 export const readBlast = async (store: string, name: string) => ({ name, ...parseBlast(await asStore(store).read(BLASTS_DIR + '/' + name + '.md')) })
 export const writeFunnel = (store: string, name: string, data: any, steps: any) => asStore(store).write(FUNNELS_DIR + '/' + name + '.md', serialiseFunnel(data, steps), { collection: 'funnels', slug: name, data, published: data.published !== false })
