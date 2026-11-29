@@ -15,6 +15,9 @@ export default {
       return serialiseFunnel(rec.data, steps)
     },
   },
+  /* the record compiled on its own before a save or a publish lets it through (build/funnels.mjs recordCheck): what
+     the compile refuses never goes live, in a checkout or in rows */
+  checks: [async (rec: any, ctx: any) => (await import('../funnels.mjs')).recordCheck('funnel')(rec, ctx)],
   prepare: (rec: any, ctx: any) => { if (!slugOk(ctx.name)) throw new Refusal(400, 'the name is lower-case words joined by hyphens'); if (!goalOk(rec.data && rec.data.goal)) throw new Refusal(422, 'the goal is a path on the site, beginning with /'); return rec },
   summary: (rec: any) => { const rules = normalizeRules(rec.data.audience); return { steps: rec.parsed.steps, rules, goal: rec.data.goal || null, words: describeRules(rules) } },
   after: (rec: any, ctx: any) => ctx.script('funnels.mjs'),

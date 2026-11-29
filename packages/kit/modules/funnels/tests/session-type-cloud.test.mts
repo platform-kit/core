@@ -7,6 +7,9 @@
  * session from rows, and the compiled audience must carry the type — a compile that dropped it would send a
  * follow-up meant for one kind of session to whoever had any session at all.
  *
+ * And a funnel the compile refuses must be refused AT THE PUBLISH: over rows the publish-time compile can only log,
+ * by which time the record is live, so the funnels model checks the record first and the publish never happens.
+ *
  *   npx platformkit test --e2e --only demo --run packages/kit/modules/funnels/tests/session-type-cloud.test.mts
  */
 import { createClient } from '@supabase/supabase-js'
@@ -73,11 +76,24 @@ try {
   ok('and the span beside it', f?.rules?.since_session?.min > 0, f?.rules)
   ok('a type that is a row is accepted', !errors.some((e) => e.includes(TYPE)), errors.join(' | '))
 
-  /* a misspelt type, published: the compile says so, from rows */
-  errors.length = 0
+  /* a misspelt type: the publish is refused, and what is live stays as it was */
+  const liveBefore = await store.readLive(FUNNEL_FILE)
   await store.write(FUNNEL_FILE, funnelText(TYPE + '-typo'), { ...collectionOf(FUNNEL_FILE), data: { title: 'Probe after the call' } })
-  await publish(funnelsModel, FUNNEL, SITE, { store })
-  ok('a type with no session is reported by the compile over rows', errors.some((e) => e.includes(`session-type "${TYPE}-typo" is not a session`)), errors.join(' | ') || 'nothing reported')
+  let refused: any = null
+  try { await publish(funnelsModel, FUNNEL, SITE, { store }) } catch (e: any) { refused = e }
+  const said = JSON.stringify(refused?.extra ?? refused?.message ?? '')
+  ok('a funnel naming a type with no session is refused at the publish', refused?.code === 422, refused ? `${refused.code} ${said}` : 'it was published')
+  ok('and says which type', said.includes(`${TYPE}-typo`), said)
+  ok('the live funnel is the one published before', (await store.readLive(FUNNEL_FILE)) === liveBefore)
+  ok('and the compiled funnel still names the real type', JSON.stringify((await compiledFunnel())?.rules?.session_type) === JSON.stringify([TYPE]))
+
+  /* the same check holds a save, whatever the store: the model's write refuses before anything is written */
+  const { write } = await import('../../../build/models/index.mjs')
+  const { parseFunnel } = await import('../build/funnel-io.mjs')
+  const bad = parseFunnel(funnelText(TYPE + '-typo'))
+  let saveRefused: any = null
+  try { await write(funnelsModel, FUNNEL, { data: bad.data, content: '', parsed: { steps: bad.steps } }, SITE, { store, check: false }) } catch (e: any) { saveRefused = e }
+  ok('a save naming a type with no session is refused', saveRefused?.code === 422 && JSON.stringify(saveRefused.extra ?? '').includes(`${TYPE}-typo`), saveRefused ? `${saveRefused.code} ${JSON.stringify(saveRefused.extra ?? saveRefused.message)}` : 'it was saved')
 } finally {
   console.error = realError
   process.exitCode = 0   /* the compile sets it on the typo it was asked to catch; the result is this test's */

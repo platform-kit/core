@@ -19,7 +19,18 @@ Verified by: `packages/kit/modules/funnels/tests/session-type-db.test.mts` under
 #### Scenario: published in cloud mode
 
 - **WHEN** a funnel naming a session type is published over content rows
-- **THEN** the compiled funnel the functions read carries the session type, and a type with no session row is reported
+- **THEN** the compiled funnel the functions read carries the session type
+
+Verified by: `packages/kit/modules/funnels/tests/session-type-cloud.test.mts` under `platformkit test --e2e`
+
+### Requirement: A funnel the compile refuses is never saved or published
+
+A funnel's or blast's save, and its publish in cloud mode, SHALL compile the record on its own first and SHALL be refused, saying why, when the compile finds a fault. What is live, and the compiled artefact the functions read, SHALL stay as they were. A cloud publish's compile that still finds a fault SHALL keep the last good artefact rather than write a broken one.
+
+#### Scenario: a misspelt session type
+
+- **WHEN** a funnel naming a session type with no session is published over content rows, or saved
+- **THEN** it is refused with the type named, the live funnel is the one published before, and the compiled funnel is unchanged
 
 Verified by: `packages/kit/modules/funnels/tests/session-type-cloud.test.mts` under `platformkit test --e2e`
 

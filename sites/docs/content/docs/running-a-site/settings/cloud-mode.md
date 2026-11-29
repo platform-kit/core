@@ -46,7 +46,7 @@ When a visitor loads or refreshes the live site, the app reads published content
 
 ## What the functions read, where nothing rebuilds
 
-Some Edge Functions use compiled data such as the product catalog, forms, and email or funnel definitions. In cloud mode, publishing updates the function-facing compiled data for the records it supports; saving a draft does not. A function may take a few seconds to refresh after publishing.
+Some Edge Functions use compiled data such as the product catalog, forms, and email or funnel definitions. In cloud mode, publishing updates the function-facing compiled data for the records it supports; saving a draft does not. A function may take a few seconds to refresh after publishing. A funnel or blast with a fault — a session type with no file, a rule that does not exist — is refused when you save or publish it, with the reason, so what the functions read is never a broken funnel.
 
 If publishing uses a repository, the published files are pushed as one commit. A deploy triggered by that commit updates generated pages and other build outputs. If the repository is out of the cycle, those outputs do not update automatically.
 
