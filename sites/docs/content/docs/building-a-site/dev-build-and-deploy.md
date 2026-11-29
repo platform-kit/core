@@ -71,7 +71,7 @@ sources:
     packages/kit/vite/index.mts,
     package.json,
     sites/docs/package.json,
-    sites/demo/supabase/config.toml,
+    packages/kit/supabase/config.toml.template,
     deploy/README.md,
     .github/workflows/publish.yml,
     deploy/apache,
