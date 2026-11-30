@@ -170,6 +170,13 @@ const isDate = computed(() => ['date', 'time', 'datetime'].includes(kind.value))
       <label class="ui-field fi-num"><span>{{ W.max }}</span><input class="ui-input" type="number" min="1" :value="p.max || ''" @input="setP('max', Number(($event.target as any).value) || '')" /></label>
       <label class="ui-field fi-num"><span>{{ W.maxlength }}</span><input class="ui-input" type="number" min="1" :value="p.maxlength || ''" @input="setP('maxlength', Number(($event.target as any).value) || '')" /></label>
     </div>
+    <!-- an agreement: which box of the form holds its text, the words beside the tick box, and whether the box waits for
+         the text to be read to the end (openspec: form-agreement-field) -->
+    <div v-if="kind === 'agreement'" class="ui-row ui-wrap">
+      <label class="ui-field"><span>{{ W['agreement-text'] }}</span><input class="ui-input ui-mono" :value="p.text || ''" @input="setP('text', ($event.target as any).value.trim().replace(/^#/, ''))" /></label>
+      <label class="ui-field"><span>{{ W['agreement-agree'] }}</span><input class="ui-input" :value="p.agree || ''" @input="setP('agree', ($event.target as any).value)" /></label>
+      <label class="ui-switch"><input type="checkbox" :checked="p.read !== 'optional'" @change="setP('read', ($event.target as any).checked ? 'required' : 'optional')" /><i /><span>{{ W['agreement-read'] }}</span></label>
+    </div>
     <div v-if="kind === 'file'" class="ui-row">
       <label class="ui-field fi-num"><span>{{ W.sizelimit }}</span><input class="ui-input" type="number" min="1" :value="p.sizelimit || 10" @input="setP('sizelimit', Number(($event.target as any).value) || 10)" /></label>
       <label class="ui-switch"><input type="checkbox" :checked="flag('imageonly')" @change="setFlag('imageonly', ($event.target as any).checked)" /><i /><span>{{ W.imageonly }}</span></label>

@@ -44,6 +44,9 @@ const TYPES = {
 	/* and a ladder: one question asked again of each answer, until there is nothing under it. The answer is the
 	   steps, in order. */
 	ladderinput: ["ladderInput", "ladder"],
+	/* and an agreement: a text of the form (a div, named by id) in a scrollable box, and a box to tick. The answer is
+	   agreed; the server keeps what was agreed to (openspec: form-agreement-field). */
+	agreementinput: ["agreementInput", "agreement"],
 };
 
 /* THE FIELD LINE, built from the kinds above so the list is written once. It was written out twice
@@ -260,6 +263,17 @@ function parseFieldLine(text, formDelimiter = "|") {
 		}
 		validParams.maxlength = validParams.maxlength || 60;
 		validParams.sizelimit = validParams.sizelimit || 25;
+	} else if (kind === "agreement") {
+		/* AN AGREEMENT: `text` is the id of the div of this form that holds it, `agree` the words beside the box, `read`
+		   whether the box waits until the text has been scrolled to its end (required, the default, or optional). The
+		   parser resolves the text; a field naming no div is refused there. */
+		for (const [key, value] of Object.entries(restParams)) {
+			if (key === "text" && value && typeof value === "string") validParams[key] = value.trim().replace(/^#/, "");
+			else if (key === "agree" && value && typeof value === "string") validParams[key] = value;
+			else if (key === "read" && (value === "required" || value === "optional")) validParams[key] = value;
+			else bad(key, value);
+		}
+		validParams.read = validParams.read || "required";
 	}
 
 	return { name, type, kind, required, params: validParams, set, warnings };

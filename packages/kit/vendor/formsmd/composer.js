@@ -1330,6 +1330,26 @@ class Composer {
 		return templateChunks.join("\n");
 	};
 
+	/**
+	 * An agreement (the kit's): a text of the form, named by the id of its div, and a box to tick. The text the parser
+	 * resolved onto the field is the div's, so it is never written here (openspec: form-agreement-field).
+	 *
+	 * @param {string} name
+	 * @param {FormFieldSharedParamsType & { text?: string, agree?: string, read?: string }} params
+	 * @returns {string}
+	 */
+	agreementInput = (name, params) => {
+		const instance = this;
+		const formDelimiter = instance.settings.formDelimiter !== "\n" ? `${instance.settings.formDelimiter} ` : "";
+		const templateChunks = [`${name}${params.required ? "*" : ""} = AgreementInput(`].concat(composeSharedFieldParams(params, formDelimiter));
+		for (const k of ["text", "agree"]) if (params[k] !== undefined && params[k] !== "") templateChunks.push(`\t${formDelimiter}${k} = ${params[k]}`);
+		if (params.read === "optional") templateChunks.push(`\t${formDelimiter}read = optional`);
+		templateChunks.push(")");
+		const attrs = composeAttrs(params);
+		if (attrs.length > 0) templateChunks.unshift(`[${attrs.join(" ")}]`);
+		return templateChunks.join("\n");
+	};
+
 	listInput = (name, params) => {
 		const instance = this;
 		const formDelimiter =

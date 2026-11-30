@@ -23,6 +23,8 @@ export function validateField(field: any, value: any, W: any, ctx: any = {}) {
       return vs.every((v) => allowed.includes(v)) ? '' : (w['choice-required'] || 'Please select an item in the list.') }
     case 'select': { const r = req(w['select-required'] || w.required || 'This is required.'); if (r) return r
       return empty(value) || (p.options || []).some((o: any) => o.value === value) ? '' : (w['select-required'] || 'Select an option') }
+    /* an agreement: agreed, or for a required one, not yet (openspec: form-agreement-field) */
+    case "agreement": return field.required && !(value === true || value === "true") ? (w["agreement-required"] || "Please read the agreement and tick the box to continue.") : ""
     /* a ladder: its steps; a required one needs at least one, and no more than its most */
     case 'ladder': { const rows = (Array.isArray(value) ? value : []).map((r: any) => String(r ?? '').trim()).filter(Boolean)
       if (field.required && !rows.length) return w['ladder-required'] || 'Write at least one answer.'

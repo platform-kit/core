@@ -50,7 +50,7 @@ t('the slides: start first, the bodies, the end last', () => assert.deepEqual(m.
 t('the start slide: its button and its copy with a binding and an attribute line', () => { const s = m.slides[0]; assert.equal(s.button, 'Go'); assert.equal(s.blocks[0].type, 'markdown'); assert.deepEqual(s.blocks[0].deps, ['brand']); assert.ok(s.blocks[0].md.includes('[.text-center]')) })
 t('every kind is a field of its kind', () => {
   const kinds = Object.fromEntries(m.fields.map((f: { name: any; kind: any }) => [f.name, f.kind]))
-  assert.deepEqual(kinds, { name: 'text', email: 'email', site: 'url', phone: 'tel', secret: 'password', age: 'number', about: 'text', plan: 'select', pick: 'choice', many: 'choice', pickOther: 'text', picture: 'picture', stars: 'rating', nps: 'scale', when: 'date', at: 'time', stamp: 'datetime', file: 'file', said: 'voice', seen: 'video', ranked: 'list', under: 'ladder' })
+  assert.deepEqual(kinds, { name: 'text', email: 'email', site: 'url', phone: 'tel', secret: 'password', age: 'number', about: 'text', plan: 'select', pick: 'choice', many: 'choice', pickOther: 'text', picture: 'picture', stars: 'rating', nps: 'scale', when: 'date', at: 'time', stamp: 'datetime', file: 'file', said: 'voice', seen: 'video', ranked: 'list', under: 'ladder', terms: 'agreement' })
   assert.deepEqual([...new Set(m.fields.map((f: { kind: any }) => f.kind))].sort(), [...KINDS].sort())   /* every kind the language has, at least once */
 })
 t('the parameters, per kind, as forms.md reads them', () => {
@@ -138,7 +138,7 @@ t('form-slides: a screen per slide, the end last, a jump as a skip', () => {
 })
 t('slides: the same screens, nothing posted', () => { const w = parseForm(raw.replace('#! title = Every kind', '#! title = Every kind\n#! page = slides')); const s = formScreens(w, () => ({})); assert.equal(s.length, 6); assert.ok(s.every((x: { post: any }) => !x.post)); assert.equal(s[1].isForm, false) })
 t('a list in copy prints joined, and a loop walks its rows', () => { assert.equal(renderCopy('{$ steps $}', { steps: ['a', 'b'] }).trim(), renderCopy('{$ one $}', { one: 'a, b' }).trim()); assert.equal(renderCopy('{% for s in steps %}[{{ s }}]{% endfor %}', { steps: ['a', 'b'] }), '[a][b]') })
-t('single: one screen, every block', () => { const w = parseForm(raw.replace('#! title = Every kind', '#! title = Every kind\n#! page = single')); const s = formScreens(w, () => ({})); assert.equal(s.length, 1); assert.equal(s[0].single, true); assert.equal(s[0].fields.length, 22) })
+t('single: one screen, every block', () => { const w = parseForm(raw.replace('#! title = Every kind', '#! title = Every kind\n#! page = single')); const s = formScreens(w, () => ({})); assert.equal(s.length, 1); assert.equal(s[0].single, true); assert.equal(s[0].fields.length, 23) })
 t('a document with no end slide gets the default one', () => { const w = parseForm('a = TextInput(| question = A)'); const s = formScreens(w, () => ({})); assert.equal(s.length, 2); assert.equal(s[1].defaultEnd, true) })
 
 /* ---- the validation ---- */
@@ -256,6 +256,21 @@ t('the recording settings are refused when they make no sense', () => {
   assert.match(e('#! record = voice\n#! record-keep = forever\n'), /number of days/)
   assert.match(e('#! record = voice\n#! record-keep-after-membership = 90\n'), /needs "record-keep"/)
 })
+
+/* AN AGREEMENT (openspec: form-agreement-field): its text is a div of the form, named by id, carried on the field and to
+   the server; the div is drawn only inside it; a field naming no div is refused; required means agreed */
+{
+  const doc = (id: string) => "#! page = form-slides\n\n::: [#terms]\n## Terms\n\nBe kind.\n:::\n\nok* = AgreementInput(| question = Agreement | text = " + id + " | agree = I agree)\n"
+  t("an agreement carries its div's text, and the div is drawn only inside it", () => {
+    const m = parseForm(doc("terms")); assert.deepEqual(m.errors, [])
+    const f = m.fields[0]; assert.equal(f.kind, "agreement"); assert.equal(f.params.agreement, "## Terms\n\nBe kind."); assert.equal(f.params.read, "required")
+    assert.equal(m.slides[0].blocks.find((b: any) => b.type === "div").agreementFor, "ok")
+  })
+  t("the server's fields carry the text", () => { assert.equal(fieldContract(parseForm(doc("terms")))[0].agreement, "## Terms\n\nBe kind.") })
+  t("an agreement naming no div of the form is refused", () => { assert.ok(parseForm(doc("missing")).errors.some((e: any) => e.message.includes("names no div"))) })
+  t("agreement is one of the kinds", () => assert.ok(KINDS.includes("agreement")))
+  t("a required agreement must be agreed", () => { const f = { kind: "agreement", required: true, params: {} }; assert.ok(validateField(f, false, {})); assert.ok(validateField(f, undefined, {})); assert.equal(validateField(f, true, {}), ""); assert.equal(validateField({ ...f, required: false }, false, {}), "") })
+}
 
 console.log(`forms: ${n - bad}/${n} pass`)
 process.exit(bad ? 1 : 0)

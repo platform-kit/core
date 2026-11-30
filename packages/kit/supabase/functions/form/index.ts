@@ -239,6 +239,14 @@ Deno.serve(async (req: Request) => {
     /* an ordered list, and a ladder, keep their rows in order, each a line of text, the empty ones dropped */
     if (f.kind === 'list' || f.kind === 'ladder') value = (value as unknown[]).map((x) => String(x ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean)
     if (f.kind === 'number' || f.kind === 'rating' || f.kind === 'scale') { const n = Number(value); if (String(value) !== '' && Number.isFinite(n)) value = n }
+    /* AN AGREEMENT is kept with what was agreed to: the text the form holds as this function has it — never the browser's
+       copy — its SHA-256 fingerprint and the time. Anything but agreed is refused (openspec: form-agreement-field). */
+    if (f.kind === 'agreement') {
+      if (value !== 'true') return json({ error: `"${k}" is an agreement: it is sent only once agreed`, code: 'agreement' }, 400)
+      const text = String((f as { agreement?: string }).agreement ?? '')
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
+      value = { agreed: true, version: 'sha256:' + [...digest].map((b) => b.toString(16).padStart(2, '0')).join(''), text, agreed_at: new Date().toISOString() }
+    }
     answers.push({ field: k, value })
   }
   const item = form.kit.workbook ? rowOf(body._item) : ''
