@@ -16,6 +16,7 @@ import { admin, json, preflight, getUser, isServiceBearer } from '@pk/core/lib.t
 import { rolesOf, isAdmin } from '@pk/core/roles.ts'
 import { FUNNELS, POLICY, audience, recentSends, cooled, sendMarketing, functionsUrl } from '@pk/core/marketing.ts'
 import { fresh } from '@pk/core/compiled.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const DAY = 86400e3
 const env = (k: string) => Deno.env.get(k) ?? ''
@@ -29,7 +30,7 @@ async function allowed(req: Request) {
   return isAdmin(await rolesOf(user.id))
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pf = preflight(req); if (pf) return pf
   if (req.method !== 'POST') return json({ error: 'method' }, 405)
   if (!(await allowed(req))) return json({ error: 'not allowed' }, 401)

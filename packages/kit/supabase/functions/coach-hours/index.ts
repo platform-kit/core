@@ -9,6 +9,7 @@
 import { admin, json, preflight, getUser } from '../_shared/lib.ts'
 import { rolesOf, isProvider } from '../_shared/roles.ts'
 import type { TablesInsert } from '../_shared/database.types.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
 const ZONES = new Set(Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [])
@@ -19,7 +20,7 @@ const cleanRanges = (v: unknown): [string, string][] | null => {
   return out
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   const user = await getUser(req)

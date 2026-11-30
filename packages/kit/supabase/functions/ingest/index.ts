@@ -27,6 +27,7 @@ import config from '../_shared/analytics.json' with { type: 'json' }
 import { kindOf, decodeBody, decode, toRow, FLAGS, remoteConfigJs } from '../_shared/posthog-wire.ts'
 import type { TablesInsert } from '../_shared/database.types.ts'
 import type { Json } from '../_shared/database.types.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 type Source = { key: string; name: string; hosts: string[] }
 const SOURCES = ((config as { sources?: Source[] }).sources ?? []) as Source[]
@@ -104,7 +105,7 @@ async function consentFrom(req: Request, c: Record<string, unknown>) {
   return null
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const origin = req.headers.get('origin') ?? ''
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsFor(origin) })
   const url = new URL(req.url), q: Record<string, string> = {}; url.searchParams.forEach((v, k) => { q[k] = v })

@@ -29,6 +29,7 @@ import SiteLayout from '../layouts/SiteLayout.vue'
 import AvatarPicker from '../components/AvatarPicker.vue'
 import SiteClose from '../components/SiteClose.vue'
 import { moduleOn } from 'platformkit/lib/modules.js'
+import { TwoFactorAccount } from 'platformkit/modules/two-factor/index.js'
 import { user } from 'platformkit/lib/auth.js'
 import { personOf as networkPerson, authorFeed, follow, block, mute, net, admission } from 'platformkit/lib/network/api.js'
 import NetPost from '../components/network/NetPost.vue'
@@ -47,6 +48,7 @@ const FEDERATES = !!(site.network && site.network.federate)
    following them, and what they posted that the reader may read. What may be read is the
    database's to say; the page only asks. */
 const NETWORK = moduleOn('network')
+const TWO_FACTOR = moduleOn('two-factor')
 /* other apps signing in is the site owner's choice (network.apps), off unless the config says so */
 const APPS = NETWORK && !!(site.network && site.network.apps)
 /* a site that lists following in community.hide draws no follow control or count (follows are kept) */
@@ -375,6 +377,9 @@ const clearFace = () => { draft.value.avatar = null }
             <a :href="ROUTES.people + '/' + draft.username">{{ (F['public-at'] || '').replace('{url}', ROUTES.people + '/' + draft.username) }}</a>
           </p>
         </section>
+
+        <!-- TWO-STEP SIGN-IN: shown where the site's policy offers it to them or requires it (openspec: two-factor-auth) -->
+        <TwoFactorAccount v-if="TWO_FACTOR" />
 
         <!-- THE TEAMS THEY ARE IN. Read only: who is in a team is the site's to keep, and this says
              which and how they came to be there rather than pretending it is a setting. -->

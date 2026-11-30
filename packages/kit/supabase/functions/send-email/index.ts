@@ -9,10 +9,11 @@
 import { admin, json, preflight, getUser } from '../_shared/lib.ts'
 import { rolesOf, isAdmin } from '../_shared/roles.ts'
 import { renderEmail, sendEmail, smtpConfigured, SAMPLES, type EmailKind } from '../_shared/email.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const KINDS: EmailKind[] = ['order', 'shipped', 'files', 'chat', 'support', 'support-digest', 'magic-link', 'recovery', 'campaign', 'provider-terms', 'session-booked', 'session-held', 'session-to-confirm', 'session-declined', 'session-moved', 'session-cancelled', 'session-reminder', 'event-reminder']
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pf = preflight(req); if (pf) return pf
   if (req.method !== 'POST') return json({ error: 'method' }, 405)
   const user = await getUser(req)

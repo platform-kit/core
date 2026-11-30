@@ -16,7 +16,7 @@ import { rolesOf, isProvider } from '../_shared/roles.ts'
 import { typeFor, sessionOf, tiersOf, forRank, schedulerOf, schedulerIdOf } from '../_shared/cal.ts'
 import { fresh } from '../_shared/compiled.ts'   /* the compiled artefacts, re-read within a few seconds of a publish */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   await fresh()
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
@@ -46,3 +46,5 @@ Deno.serve(async (req: Request) => {
   try { const r = await schedulerOf(s).slots(s, from, to, timeZone, host, minutes, count); return json({ ...r, scheduler: schedulerIdOf(s), where: s.where ?? null, notice: s.notice ?? 0 }) }
   catch (e) { return json({ error: `${schedulerIdOf(s)}: ${(e as any)?.message ?? e}` }, 502) }
 })
+
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */

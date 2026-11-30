@@ -15,6 +15,7 @@ import { cancelBooking } from '../_shared/booking.ts'
 import { offer } from '../_shared/offers.ts'
 import { sendEmail } from '../_shared/email.ts'
 import { fresh } from '../_shared/compiled.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const REASON = 'A payment on the plan that includes this booking is outstanding.'
 
@@ -23,7 +24,7 @@ const money = (minor: number, currency: string) => {
   catch { return `${((Number(minor) || 0) / 100).toFixed(2)} ${String(currency || '').toUpperCase()}` }
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   if (!await isServiceBearer(req)) return json({ error: 'the service bearer' }, 401)

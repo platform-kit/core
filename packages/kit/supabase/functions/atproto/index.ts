@@ -102,7 +102,7 @@ async function userOfIdentifier(id: string) {
   return userOfActor(s, domain())
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (!NETWORK_ON) return no(REFUSALS.off())
 
@@ -614,6 +614,7 @@ async function ownRepo(repo: string, s: Session) {
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import type { Database } from '../_shared/database.types.ts'
 import type { Json } from '../_shared/database.types.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 let GUEST: any = null
 function guestDb() {
   if (!GUEST) GUEST = createClient<Database>(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', { auth: { persistSession: false, autoRefreshToken: false } })

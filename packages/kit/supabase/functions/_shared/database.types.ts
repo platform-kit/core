@@ -7545,6 +7545,30 @@ export type Database = {
         }
         Relationships: []
       }
+      two_factor_resets: {
+        Row: {
+          at: string
+          by: string | null
+          factors: number
+          id: string
+          user_id: string
+        }
+        Insert: {
+          at?: string
+          by?: string | null
+          factors?: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          at?: string
+          by?: string | null
+          factors?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       usage_events: {
         Row: {
           bot_id: string | null
@@ -10371,6 +10395,22 @@ export type Database = {
       }
       trait_counts: { Args: never; Returns: Json }
       traits_of: { Args: { p_user: string | null }; Returns: Json }
+      two_factor_caller: { Args: { p_user: string | null }; Returns: Json }
+      two_factor_enrolled: { Args: { p_user: string | null }; Returns: boolean }
+      two_factor_owed_everywhere: { Args: { p_user: string | null }; Returns: boolean }
+      two_factor_pattern_matches: {
+        Args: { p_pattern: string | null; p_value: string | null }
+        Returns: boolean
+      }
+      two_factor_policy: { Args: never; Returns: Json }
+      two_factor_pre_request: { Args: never; Returns: undefined }
+      two_factor_requirements_for: { Args: { p_user: string | null }; Returns: Json }
+      two_factor_staff_ok: { Args: never; Returns: boolean }
+      two_factor_standing: { Args: never; Returns: Json }
+      two_factor_who_matches: {
+        Args: { p_user: string | null; p_who: Json | null }
+        Returns: boolean
+      }
       usage_admit: {
         Args: { p_offer_key: string | null; p_user_id: string | null }
         Returns: Json

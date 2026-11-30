@@ -7,7 +7,7 @@
  * this file, which is the point of it: when a role comes to mean something else, it is changed here
  * and in 10-foundation.sql and nowhere else.
  */
-import { admin } from './lib.ts'
+import { admin, staffHeld } from './lib.ts'
 
 /* 'coach' is what 'provider' used to be called — still read, never written, and dropped once the
    backfill in data.sql has run everywhere */
@@ -17,6 +17,8 @@ export type Role = 'admin' | 'provider' | 'coach' | 'editor' | 'support' | 'anal
    the backfill has not reached yet. It is dropped by a change of its own. */
 export async function rolesOf(userId: string | null | undefined): Promise<Role[]> {
   if (!userId) return []
+  /* a caller whose staff roles wait for two-step sign-in has none on this request (openspec: two-factor-auth) */
+  if (staffHeld(userId)) return []
   const { data } = await admin.from('profiles').select('roles, role').eq('id', userId).maybeSingle()
   const set = Array.isArray(data?.roles) ? (data!.roles as Role[]) : []
   if (set.length) return set

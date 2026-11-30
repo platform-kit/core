@@ -14,8 +14,9 @@
  * The queue is filled by a trigger on the events record (99-social.sql), so nothing here decides what a conversion is:
  * the modules that own the records do. Match data a conversion used is deleted once it is sent.
  */
-import { admin, getUser, json, preflight, isServiceBearer, appUrl } from '@pk/core/lib.ts'
+import { admin, getUser, json, preflight, isServiceBearer, appUrl, staffHeld } from '@pk/core/lib.ts'
 import { eventOf, send as sendToMeta, retryAt, BATCH, type Conversion } from '@pk/core/social/meta-conversions.mts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const EVENTS = ['signed_up', 'form_lead', 'applied', 'booked', 'purchased', 'subscribed']
 const GEO = ['cf-ipcountry', 'x-vercel-ip-country', 'cloudfront-viewer-country', 'x-country']
@@ -101,7 +102,7 @@ async function sendDue() {
   }
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pf = preflight(req); if (pf) return pf
   if (req.method !== 'POST') return fail('POST is required.', 'method', 405)
   let body: any = {}
@@ -116,7 +117,7 @@ Deno.serve(async (req: Request) => {
   const user = await getUser(req)
   if (!user) return fail('Sign in to set up tracking.', 'unauthenticated', 401)
   const { data: manager } = await admin.rpc('social_user_can_manage_accounts', { p_user_id: user.id })
-  if (manager !== true) return fail('Only an account manager sets up tracking.', 'forbidden', 403)
+  if (manager !== true || staffHeld(user.id)) return fail('Only an account manager sets up tracking.', 'forbidden', 403)
 
   if (body.action === 'settings') return json(await settingsView())
   if (body.action === 'save') {

@@ -5,6 +5,7 @@ import { hyperswitchClientUrl } from '../_shared/hyperswitch-api.mts'
 import { findProviderExternalIds, linkProviderEntity } from '../_shared/payment-provider-refs.ts'
 import { settleIncrementalUsage } from '../_shared/usage-incremental.ts'
 import { loadOwnedIncrementalSettlement } from '../_shared/usage-incremental-recovery.mts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 type AutoTopUpConfig = { enabled: boolean; currency: string | null; packs: Array<Record<string, any>> }
 
@@ -50,7 +51,7 @@ async function savedPaymentMethod(provider: Awaited<ReturnType<typeof getPayment
   return method.paymentMethodId ? { customer: customerId, paymentMethod: method.paymentMethodId } : null
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return fail('method not allowed', 405)
   const user = await getUser(req)

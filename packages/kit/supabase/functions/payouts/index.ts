@@ -17,8 +17,9 @@ import { rolesOf, isAdmin } from '../_shared/roles.ts'
 import { connectAccount, refreshAccount, whatIsDue, sendDue, payoutPolicy, payoutsLive } from '../_shared/payouts.ts'
 import { assertPaymentCapabilities } from '../_shared/payment-provider.mts'
 import { hyperswitchClientUrl } from '../_shared/hyperswitch-api.mts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pf = preflight(req); if (pf) return pf
   if (req.method !== 'POST') return json({ error: 'method' }, 405)
   const user = await getUser(req)

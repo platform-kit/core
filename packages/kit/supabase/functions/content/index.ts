@@ -41,7 +41,7 @@ const site = () => (Deno.env.get('APP_URL') ?? Deno.env.get('VITE_APP_URL') ?? '
 async function sessionsFor() { if (!SESSIONS_ON) return null; try { const { of } = await import('../_shared/compiled.ts'); return (of('catalog') as any).sessions ?? [] } catch { return null } }
 async function formsFor() { if (!FORMS_ON) return null; try { const mod = await import('../_shared/forms.json', { with: { type: 'json' } }); return mod.default ?? mod } catch { return null } }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   const url = new URL(req.url)
   const q: Q = {}; url.searchParams.forEach((v, k) => { q[k] = v })
@@ -171,3 +171,5 @@ async function sync(q: Q, index: Index, ctx: { space?: any; site?: any; locales?
   return out
 }
 export { assetId }
+
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */

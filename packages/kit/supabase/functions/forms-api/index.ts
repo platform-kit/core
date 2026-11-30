@@ -31,6 +31,7 @@ import { itemOf, fileUrlOf } from '../_shared/api/typeform/response.ts'
 import { parseResponsesQuery, applyResponsesQuery } from '../_shared/api/typeform/query.ts'
 import { errorOf } from '../_shared/api/typeform/errors.ts'
 import { summaryOf } from '../_shared/api/typeform/insights.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type, accept', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' }
 const MAX_ROWS = 5000
@@ -53,7 +54,7 @@ async function responsesOf(slug: string) {
   return (rows ?? []).map((row) => ({ row, answers: answers[row.id] || [] }))
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   const url = new URL(req.url)
   const q: Record<string, string> = {}; url.searchParams.forEach((v, k) => { q[k] = v })

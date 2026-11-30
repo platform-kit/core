@@ -7,6 +7,7 @@ import {
   answerLinkedInWebhookChallenge,
   answerMetaWebhookChallenge,
 } from 'npm:@opencoredev/social-sdk@0.5.0/server'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const MAX_BODY_BYTES = 1024 * 1024
 const DIRECT_WEBHOOK_PROVIDERS = new Set(['instagram', 'threads', 'linkedin'])
@@ -280,7 +281,7 @@ async function accept(req: Request, backendId: string, providerId: string) {
   return json({ received: true, accepted })
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   if (req.method === 'OPTIONS')
     return new Response('ok', { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' } })
   const url = new URL(req.url)

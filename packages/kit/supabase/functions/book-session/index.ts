@@ -32,7 +32,7 @@ async function hostsType(s: { hosts: any; team: string }, userId: string): Promi
   return false
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   await fresh()
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
@@ -188,3 +188,5 @@ Deno.serve(async (req: Request) => {
     return json({ error: `${schedulerIdOf(s)}: ${msg}`, code: taken ? 'taken' : code || schedulerIdOf(s) }, taken ? 409 : 502)
   }
 })
+
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */

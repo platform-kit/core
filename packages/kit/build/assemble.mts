@@ -43,6 +43,7 @@ import { backendFor, kitBackend } from './modules/backend.mjs'
 import { MODULES as KIT_MODULES } from './modules/kit.mjs'
 import { MODULE_DIRS, KIT_MODULES_DIR, folderBackend, kitEmailDesigns } from './modules/folders.mjs'
 import { assertNoManualCron, cronSql } from './cron.mjs'
+import { twoFactorToml } from '../modules/two-factor/build/config.mjs'
 import { accessOf, accessSql, communityAccessOf } from './network-access.mjs'
 import { closure, PIPE_ROOTS, PIPE_SKIP, sourceOf , jsImports } from './pipe-closure.mjs'
 import {
@@ -446,11 +447,13 @@ if (arg('--explain')) {
   console.log(from ? (path.isAbsolute(from) ? path.relative(ROOT, from) : from) : '')
   process.exit(0)
 }
+/* authenticator apps follow the two-factor module (its build/config.mts) */
+const TWO_FACTOR_ON = !c.modules || c.modules['two-factor'] !== false
 const check = process.argv.includes('--check')
 if (!fs.existsSync(cfg) && !check) {
   const base = Number(D.ports || 54320)
   const id = (c.name || 'site').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  const toml = fs.readFileSync(path.join(KIT, 'config.toml.template'), 'utf8').replace(/\{\{project_id\}\}/g, id).replace(/\{\{name\}\}/g, c.name || 'Site').replace(/\{\{p\+(\d+)\}\}/g, (m, n) => String(base + Number(n)))
+  const toml = twoFactorToml(fs.readFileSync(path.join(KIT, 'config.toml.template'), 'utf8').replace(/\{\{project_id\}\}/g, id).replace(/\{\{name\}\}/g, c.name || 'Site').replace(/\{\{p\+(\d+)\}\}/g, (m, n) => String(base + Number(n))), TWO_FACTOR_ON)
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(cfg, toml); console.log(`supabase/config.toml written for ${id} on ports ${base}…`)
 }
 /* [db.seed] sql_paths names what a reset applies: the one line of the site's config the assembler owns */
@@ -528,6 +531,7 @@ if (check) {
   for (const u of unresolved(plan)) bad.push(`unresolved ${u} — the edge runtime resolves every literal specifier it sees, so this is the whole runtime refusing to boot, not one function failing`)
   if (migrations.length) bad.push(`supabase/migrations/ holds ${migrations.length} file(s) — nothing reads a migration now: the declaration is supabase/schemas/, and git keeps the history; delete the folder`)
   if (fs.existsSync(cfg) && withSeed(fs.readFileSync(cfg, 'utf8')) !== fs.readFileSync(cfg, 'utf8')) bad.push('config.toml: [db.seed] does not name the declaration, the rows and the seed')
+  if (fs.existsSync(cfg) && twoFactorToml(fs.readFileSync(cfg, 'utf8'), TWO_FACTOR_ON) !== fs.readFileSync(cfg, 'utf8')) bad.push('config.toml: [auth.mfa.totp] does not follow the two-factor module')
   if (fs.existsSync(cfg)) for (const fn of withPublicFunctions(fs.readFileSync(cfg, 'utf8')).unserved) bad.push(`config.toml: [functions.${fn}] names a function this site does not serve — the CLI refuses to start the stack`)
   if (fs.existsSync(cfg)) for (const fn of withPublicFunctions(fs.readFileSync(cfg, 'utf8')).missing) bad.push(`config.toml: [functions.${fn}] verify_jwt = false is missing — the gateway refuses its callers before it runs`)
   for (const d of fs.existsSync(path.join(OUT, 'functions')) ? fs.readdirSync(path.join(OUT, 'functions')) : []) { const dir = path.join(OUT, 'functions', d); if (fs.statSync(dir).isDirectory() && !walk(dir).length) bad.push(`stray functions/${d}/ — an empty directory a removed function left`) }
@@ -550,6 +554,7 @@ const migDir = path.join(OUT, 'migrations')
 if (fs.existsSync(migDir) && !walk(migDir).length) fs.rmSync(migDir, { recursive: true })
 if (walk(migDir).length) console.warn(`  ! supabase/migrations/ still holds ${walk(migDir).length} file(s) nothing reads — delete the folder (git keeps the history); --check refuses it`)
 { const t = fs.readFileSync(cfg, 'utf8'); const u = withSeed(t); if (u !== t) { fs.writeFileSync(cfg, u); console.log('  config.toml: [db.seed] names the declaration, the rows and the seed') } }
+{ const t = fs.readFileSync(cfg, 'utf8'); const u = twoFactorToml(t, TWO_FACTOR_ON); if (u !== t) { fs.writeFileSync(cfg, u); console.log('  config.toml: [auth.mfa.totp] follows the two-factor module (' + (TWO_FACTOR_ON ? 'on' : 'off') + ')') } }
 { const { toml, missing, unserved } = withPublicFunctions(fs.readFileSync(cfg, 'utf8')); if (missing.length || unserved.length) { fs.writeFileSync(cfg, toml); if (missing.length) console.log(`  config.toml: the gateway lets ${missing.join(', ')} through without a Supabase JWT, as the kit's template does`); if (unserved.length) console.log(`  config.toml: ${unserved.join(', ')} taken out — this site does not serve them`) } }
 fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n')
 console.log(`supabase/ ← the kit's data layer + ${D.schemas}, ${D.rows}, ${D.functions}, ${D.seed}: ${plan.size} file(s), ${wrote} written`)

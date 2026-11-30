@@ -11,8 +11,9 @@ import { rolesOf, isProvider } from '../_shared/roles.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { BUCKET } from '../_shared/recordings.ts'
 import type { Database } from '../_shared/database.types.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   const user = await getUser(req); if (!user) return json({ error: 'sign in' }, 401)

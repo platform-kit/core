@@ -39,6 +39,7 @@ import { pull } from '../_shared/recordings.ts'
 import { deliverSchedulingEvent } from '../_shared/scheduling-events.ts'
 import { appMark } from '../_shared/schedulers/cal.ts'
 import { calWebhookPayload, calWebhookTime, isFlatMeetingWebhook } from '../_shared/cal-webhook-event.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 /* how old a signed event may be: cal.com sends at once and retries within minutes, so a day is generous,
    and an event replayed after it is refused rather than applied again */
@@ -249,7 +250,7 @@ async function handle(evt: any) {
   }
 }
 
-Deno.serve(async (req: any) => {
+serve(async (req: any) => {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   const raw = await req.text()
   if (!(await verify(raw, req.headers.get('x-cal-signature-256')))) return json({ error: 'bad signature' }, 401)

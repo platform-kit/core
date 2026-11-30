@@ -1,9 +1,10 @@
-import { admin, appUrl, getUser, json, preflight } from '@pk/core/lib.ts'
+import { admin, appUrl, getUser, json, preflight, staffHeld } from '@pk/core/lib.ts'
 import { SOCIAL_ADAPTERS } from '@pk/core/social/registry.ts'
 import {
   blueskyLoopbackClientId,
   blueskyOAuthClientMetadata,
 } from 'npm:@opencoredev/social-sdk@0.5.0/server'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const DEFAULT_PROVIDER_ID = 'x'
 const STATE_TTL_MS = 10 * 60 * 1000
@@ -68,6 +69,7 @@ function redirectResult(result: 'connected' | 'error', code: string) {
 }
 
 async function canManageAccounts(userId: string) {
+  if (staffHeld(userId)) return { allowed: false, error: null }
   const { data, error } = await admin.rpc('social_user_can_manage_accounts', {
     p_user_id: userId,
   })
@@ -482,7 +484,7 @@ async function refresh(userId: string, accountId: string) {
   }
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const options = preflight(req)
   if (options) return options
 

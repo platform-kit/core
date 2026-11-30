@@ -14,6 +14,10 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import type { Database } from './database.types.ts'
 import { createSitePaymentProvider } from './payment-provider-registry.ts'
 import type { PaymentProviderAdapter } from './payment-provider.d.ts'
+import { requestContext, TwoFactorRequired } from './serve.ts'
+import { aalOf, requirementsOf, functionRequired, coversAdmin } from './two-factor.ts'
+/* every function starts through serve() (openspec: two-factor-auth) */
+export { serve } from './serve.ts'
 
 /* Stripe is OPTIONAL in local dev: with no STRIPE_SECRET_KEY the store, cart,
    gating and everything else still work; only a real Checkout / Portal / catalog
@@ -82,7 +86,42 @@ export async function getUser(req: Request) {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
   if (!token) return null
   const { data, error } = await admin.auth.getUser(token)
-  return error ? null : data.user
+  if (error || !data.user) return null
+  await twoFactorCheck(data.user.id, token)
+  return data.user
 }
+
+/*
+ * TWO-STEP SIGN-IN, WHERE THE CALLER IS IDENTIFIED (openspec: two-factor-auth). Nothing is asked of a session that has
+ * passed the second step, or on a site without the module (its policy row is absent; read at most twice a minute).
+ * Otherwise, for a session that has not passed it:
+ *   - somebody who turned it on, or whom a requirement covers everywhere, is refused outright (serve() answers
+ *     403 two_factor_required) — as the database API refuses them before every request (two_factor_pre_request);
+ *   - a function a requirement covering them names refuses them the same way;
+ *   - a requirement covering them that reaches the admin holds their staff roles for this request, so rolesOf answers
+ *     none and they act as a reader — the answer the database's staff checks give them too (two_factor_staff_ok).
+ */
+let policyRead = 0, moduleOn = false
+async function twoFactorOn() {
+  if (Date.now() - policyRead < 30000) return moduleOn
+  const { data } = await admin.from('app_settings').select('key').eq('key', 'two_factor_policy').maybeSingle()
+  moduleOn = !!data
+  policyRead = Date.now()
+  return moduleOn
+}
+async function twoFactorCheck(userId: string, token: string) {
+  if (aalOf(token) === 'aal2') return
+  const ctx = requestContext()
+  if (!ctx || !(await twoFactorOn())) return
+  const { data } = await admin.rpc('two_factor_caller', { p_user: userId })
+  const caller = (data ?? {}) as { owed?: boolean; requirements?: unknown }
+  if (caller.owed) throw new TwoFactorRequired()
+  const reqs = requirementsOf(caller.requirements)
+  if (!reqs.length) return
+  if (functionRequired(reqs, ctx.fn)) throw new TwoFactorRequired()
+  if (coversAdmin(reqs)) ctx.staffHeld.add(userId)
+}
+/* may this person use a staff role on this request — false while the second step is owed (the check above) */
+export const staffHeld = (userId: string | null | undefined) => !!userId && !!requestContext()?.staffHeld.has(userId)
 
 export const appUrl = () => (Deno.env.get('APP_URL') ?? Deno.env.get('VITE_APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '')

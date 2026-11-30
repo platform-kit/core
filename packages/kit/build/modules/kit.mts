@@ -204,6 +204,8 @@ const LISTED: Array<ModuleDeclaration | string> = [
   },
   /* api: in its own folder, packages/kit/modules/api/ */
   'api',
+  /* two-factor: in its own folder, packages/kit/modules/two-factor/ */
+  'two-factor',
   /* bots: in its own folder, packages/kit/modules/bots/ */
   'bots',
   /* copilot: in its own folder, packages/kit/modules/copilot/ */

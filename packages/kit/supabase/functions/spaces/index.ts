@@ -18,10 +18,11 @@ import { json, preflight, getUser, admin, isServiceBearer } from '../_shared/lib
 import { videos } from '../_shared/video/index.ts'
 import { sendEmail } from '../_shared/email.ts'
 import type { Database } from '../_shared/database.types.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const env = (k: string) => Deno.env.get(k) ?? ''
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   let body: any

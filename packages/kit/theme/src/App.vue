@@ -12,6 +12,7 @@ import UsagePaymentAlert from './components/UsagePaymentAlert.vue'
 import { SupportWidget } from 'platformkit/modules/support/index.js'
 import { MetaPixel } from 'platformkit/modules/social-publishing/index.js'
 import ConsentBanner from './components/ConsentBanner.vue'
+import { TwoFactorGate } from 'platformkit/modules/two-factor/index.js'
 import { pageview } from 'platformkit/lib/analytics.js'
 import { pageAt, propsOf } from 'platformkit/lib/pages.js'
 /* every page this site shows: core's and each enabled module's, in the order they are tried (openspec: modules-as-packages).
@@ -85,6 +86,8 @@ watch(route, (path) => { applyRouteMeta(path); if (path !== ROUTES.preview) page
   <SupportWidget v-if="moduleOn('support') && mayInterrupt(route, INTERRUPT_ROUTES)" />
   <!-- advertising tags (openspec: tracking-consent): the Pixel is the social module's, mounted as the chat is, and loads
        nothing until the one consent answer is yes; the banner asks where the region asks first. Neither on the admin. -->
+  <!-- two-step sign-in's code screen, over any page the person owes it on, the admin included (openspec: two-factor-auth) -->
+  <TwoFactorGate v-if="moduleOn('two-factor') && route !== ROUTES.preview" />
   <template v-if="!route.startsWith(ROUTES.admin) && route !== ROUTES.preview">
     <MetaPixel v-if="moduleOn('social-publishing')" />
     <ConsentBanner />

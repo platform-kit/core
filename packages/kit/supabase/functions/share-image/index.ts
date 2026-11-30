@@ -35,6 +35,7 @@ import { catalog as compiledCatalog } from '../_shared/compiled-catalog.ts'
 import { zeroAdvance } from '../_shared/ttf-metrics.ts'
 import { fitCard } from '../_shared/share-card.js'
 import { contentIndexes, type Rec } from '../_shared/content-index.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 /*
  * THE RECORD A CARD IS OF, read live (openspec: host-rules): the same index the content API answers from — in cloud mode
@@ -218,7 +219,7 @@ return ({
   },
 }) }
 
-Deno.serve(async (req: { method: string; url: string|URL }) => {
+serve(async (req: { method: string; url: string|URL }) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const u = new URL(req.url)
   const path = (u.searchParams.get('path') || u.pathname.replace(/^.*\/share-image\/?/, '')).replace(/\.png$/, '')

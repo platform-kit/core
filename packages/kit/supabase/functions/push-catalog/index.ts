@@ -13,8 +13,9 @@ import { rolesOf, isAdmin } from '../_shared/roles.ts'
 import { ensureAll, OFFERS } from '../_shared/offers.ts'
 import { assertPaymentCapabilities, PaymentProviderError } from '../_shared/payment-provider.mts'
 import type { PaymentProviderAdapter } from '../_shared/payment-provider.d.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   /* the deploy sends the service key (in whichever form it holds it — lib.ts checks it against the admin API, never by string) */

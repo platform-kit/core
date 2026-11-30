@@ -12,6 +12,7 @@ import {
   managedOperationContext,
 } from '@pk/core/social/managed-sdk.mts'
 import type { Database } from '@pk/core/database.types.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -786,4 +787,4 @@ async function handle(req: Request) {
   return json({ claimed: deliveries.length, processed, errors }, errors ? 207 : 200)
 }
 
-Deno.serve((req: Request) => preflight(req) ?? handle(req))
+serve((req: Request) => preflight(req) ?? handle(req))

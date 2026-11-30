@@ -20,6 +20,7 @@ import { includedGrantForInvoice } from '../_shared/usage-stripe.mts'
 import { findProviderEntity, findProviderEntities, findProviderExternalIds } from '../_shared/payment-provider-refs.ts'
 import { assertPaymentCapabilities, normalizePaymentEvent, normalizePaymentCheckout, PaymentProviderError, providerScopedId } from '../_shared/payment-provider.mts'
 import type { PaymentProviderAdapter, PaymentProviderEvent } from '../_shared/payment-provider.d.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 async function handle(event: PaymentProviderEvent, provider: PaymentProviderAdapter) {
   switch (event.type) {
@@ -198,7 +199,7 @@ async function releaseBudgets(session: { metadata?: Readonly<Record<string, stri
   }
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   let provider: PaymentProviderAdapter
   let events: readonly PaymentProviderEvent[]

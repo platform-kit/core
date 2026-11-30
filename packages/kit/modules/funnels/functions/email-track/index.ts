@@ -12,6 +12,7 @@
  */
 import { admin } from '@pk/core/lib.ts'
 import { FUNNELS, BLASTS } from '@pk/core/marketing.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const GIF = Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'), (c) => c.charCodeAt(0))
 const site = () => (Deno.env.get('APP_URL') ?? Deno.env.get('VITE_APP_URL') ?? 'http://localhost:5173').replace(/\/+$/, '')
@@ -29,7 +30,7 @@ export function tagged(url: string, kind: string | null, name: string | null, st
 }
 const go = (to: string) => new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store' } })
 
-Deno.serve(async (req: { url: string|URL; headers: { get: (arg0: string) => any } }) => {
+serve(async (req: { url: string|URL; headers: { get: (arg0: string) => any } }) => {
   const url = new URL(req.url)
   const last = url.pathname.split('/').filter(Boolean).pop() ?? ''
   const raw = url.searchParams.get('k') ?? (last === 'email-track' ? '' : last)

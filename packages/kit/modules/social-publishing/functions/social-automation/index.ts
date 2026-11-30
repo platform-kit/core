@@ -13,6 +13,7 @@ import {
 } from '@pk/core/social/operations.mts'
 import { DIRECT_SOCIAL_ADAPTERS } from '@pk/core/social/direct-sdk.mts'
 import { createManagedSocial } from '@pk/core/social/managed-sdk.mts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 type Row = Record<string, any>
 type SocialRuntime = {
@@ -509,7 +510,7 @@ async function automationOptions(body: Row) {
   })
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const options = preflight(req)
   if (options) return options
   if (req.method !== 'POST') return json({ error: 'POST is required.' }, 405)

@@ -174,7 +174,7 @@ function metaOf(req: Request, body: { _hidden: any }) {
   return { user_agent: ua.slice(0, 300), referer: (req.headers.get('referer') || req.headers.get('x-form-origin') || '').slice(0, 300), platform: /mobile|android|iphone|ipad/i.test(ua) ? 'mobile' : 'other', browser: 'default', hidden }
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   await fresh()
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
@@ -327,3 +327,5 @@ Deno.serve(async (req: Request) => {
   }
   return json(out)
 })
+
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */

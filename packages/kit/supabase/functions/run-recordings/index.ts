@@ -9,6 +9,7 @@
  * verify_jwt is off (pg_cron holds no user); the service key is the only way in.
  */
 import { admin, json, preflight, isServiceBearer } from '../_shared/lib.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const BUCKET = 'run-recordings'
 
@@ -36,7 +37,7 @@ export async function sweep(): Promise<{ expired: number, emptied: number }> {
   return { expired: ids.length, emptied }
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   if (!(await isServiceBearer(req))) return json({ error: 'not allowed' }, 401)
