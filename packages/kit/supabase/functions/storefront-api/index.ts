@@ -57,7 +57,7 @@ const carts = (keyId: string | null) => ({
   save: async (row: { [x: string]: any; id: any }) => { const { id, ...rest } = row; const { data, error } = await admin.from(TABLE).update(rest).eq('id', id).select('*').single(); if (error) throw new Error(error.message); return data },
 })
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   await fresh()
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   const url = new URL(req.url)
@@ -106,3 +106,5 @@ Deno.serve(async (req: Request) => {
     return fail(500, String((e as Error)?.message ?? e))
   }
 })
+
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */

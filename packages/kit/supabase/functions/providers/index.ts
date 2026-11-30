@@ -14,10 +14,11 @@ import { admin, json, preflight, getUser, isServiceBearer, appUrl } from '../_sh
 import { rolesOf, isAdmin } from '../_shared/roles.ts'
 import { sendEmail } from '../_shared/email.ts'
 import { mdToEmailHtml } from '../_shared/emails/markdown.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const firstName = (n: string | null) => String(n ?? '').trim().split(/\s+/)[0] || 'there'
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pf = preflight(req); if (pf) return pf
   if (req.method !== 'POST') return json({ error: 'method' }, 405)
   let body: any

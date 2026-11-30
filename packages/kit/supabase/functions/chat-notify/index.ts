@@ -13,10 +13,11 @@
  */
 import { admin, json, preflight, getUser, appUrl } from '../_shared/lib.ts'
 import { sendEmail, smtpConfigured } from '../_shared/email.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const PRESENT_MS = 2 * 60 * 1000
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
 

@@ -4,8 +4,9 @@
  */
 import { admin, json } from '@pk/core/lib.ts'
 import { printer, refreshPrintOrder } from '@pk/core/print.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: { method: string; json: () => any }) => {
+serve(async (req: { method: string; json: () => any }) => {
   if (req.method !== 'POST') return json({ error: 'method' }, 405)
   const p = printer('lulu')
   /* a mocked printer has nobody to call it, and each read of a mock job moves it on a step: a call here

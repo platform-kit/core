@@ -8,8 +8,9 @@
 import { json, admin } from '../_shared/lib.ts'
 import { deliverSchedulingEvent } from '../_shared/scheduling-events.ts'
 import { video } from '../_shared/cal.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: { method: string }) => {
+serve(async (req: { method: string }) => {
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   const ev = await video('livekit').event(req)
   if (!ev) return json({ ok: true, ignored: true })

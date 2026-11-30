@@ -13,8 +13,9 @@ import { admin, json, preflight, getUser, isServiceBearer } from '../_shared/lib
 import { rolesOf, isAdmin } from '../_shared/roles.ts'
 import { pull, pullPending, retain } from '../_shared/recordings.ts'
 import { POLICY } from '../_shared/marketing.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   let body: any = {}

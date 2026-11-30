@@ -16,8 +16,9 @@ import {
   PaymentProviderError,
 } from '../_shared/payment-provider.mts'
 import type { PaymentCheckoutSnapshot, PaymentProviderAdapter } from '../_shared/payment-provider.d.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   /* a guest's session (metadata.guest) is confirmed with no user: the ledger's writes are

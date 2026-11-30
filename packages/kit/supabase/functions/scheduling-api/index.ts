@@ -34,6 +34,7 @@ import { TRIGGERS } from '../_shared/api/cal/webhook.ts'
 import { calBookingOf } from '../_shared/scheduling-events.ts'
 import { fresh } from '../_shared/compiled.ts'   /* the compiled artefacts, re-read within a few seconds of a publish */
 import type { Json } from '../_shared/database.types.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type, cal-api-version, apikey', 'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS' }
 type Caller = { kind: 'key'; id: string } | { kind: 'jwt'; id: string; email: string; role: string; name: string }
@@ -45,7 +46,7 @@ const priceOf = (s: Session) => { if (!s.sku) return null; try { const o = offer
 const WEBHOOK_COLS = 'id, subscriber_url, triggers, active, payload_template, event_type_slug, created_by, created_at, updated_at, last_at, last_error'
 const webhookView = (w: { id: string; subscriber_url: string; triggers: string[]; active: boolean; payload_template: string|null; event_type_slug: string|null; created_by: string|null; created_at: string; updated_at: string; last_at: string|null; last_error: string|null }) => ({ id: eventTypeId('webhook:' + w.id), uid: w.id, subscriberUrl: w.subscriber_url, triggers: w.triggers, active: !!w.active, payloadTemplate: w.payload_template || null, eventTypeId: w.event_type_slug ? eventTypeId(w.event_type_slug) : null, userId: w.created_by ? eventTypeId('user:' + w.created_by) : null, createdAt: w.created_at, updatedAt: w.updated_at, lastDeliveredAt: w.last_at, lastError: w.last_error })
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   await fresh()
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   const url = new URL(req.url)

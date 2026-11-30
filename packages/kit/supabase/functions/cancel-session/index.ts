@@ -12,8 +12,9 @@ import { rolesOf, isAdmin } from '../_shared/roles.ts'
 import { typeFor, schedulerIdOf } from '../_shared/cal.ts'
 import { mayReader } from '../_shared/sessions/page.ts'
 import { cancelBooking } from '../_shared/booking.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   const user = await getUser(req)

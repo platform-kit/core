@@ -23,7 +23,7 @@ sources:
     packages/kit/theme/src/components/admin/PeopleAdmin.vue,
     packages/kit/build/dev-account.mts,
   ]
-reviewed: 2026-11-18
+reviewed: 2026-11-30
 ---
 
 Use **People → People** to find an account, review its purchases and bookings, and assign staff roles. A reader's access to paid content is separate from staff permissions; do not grant a staff role just to unlock a purchase.
@@ -41,6 +41,8 @@ Content access is separate from staff roles. A page or book may require a reader
 The sign-in form works for new and returning readers. It first tries to sign in with the submitted email and password. If that fails, the same form can create an account; an existing account with a wrong password receives the same sign-in error as any other failed attempt. Google and magic-link sign-in are available when enabled for the site. A feature that requires sign-in returns the reader to the page where they started.
 
 Use **Forgot your password?** below the password field to request a reset email. The reset link returns to the site and opens the new-password form.
+
+With the two-factor module on, a person may also be asked for a code from an authenticator app after their password: when they turned it on, or where the site requires it of them. A requirement that covers the admin also holds their staff role until they give the code. See [Two-step sign-in](/content/docs/running-a-site/settings/two-step-sign-in).
 
 ## The confirmed address
 

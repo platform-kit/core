@@ -29,6 +29,7 @@ import THEME_BRAND from '../_shared/pipe/theme-brand.json' with { type: 'json' }
 import { deliverContentEvent } from '../_shared/api/manage.ts'
 import { printSpec } from '../_shared/pipe/src/lib/print-offers.js'
 import { of } from '../_shared/compiled.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 /*
  * THE ACTIONS THAT STILL NEED A MACHINE. Two of them, and they are the ones that run a program
@@ -76,7 +77,7 @@ async function contentsOf(slug: string): Promise<string[]> {
   return spec && spec.contents.length ? spec.contents : ['parts']
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'POST' }, 405)
   let call: Record<string, unknown> = {}

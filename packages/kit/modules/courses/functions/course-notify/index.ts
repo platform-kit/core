@@ -11,10 +11,11 @@
  */
 import { admin, json, preflight } from '@pk/core/lib.ts'
 import { sendEmail } from '@pk/core/email.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const APP = () => (Deno.env.get('APP_URL') ?? '').replace(/\/$/, '')
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')

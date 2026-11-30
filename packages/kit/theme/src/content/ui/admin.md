@@ -78,6 +78,7 @@ site: Your site name, address and defaults.
 storefront: How your store front page is arranged.
 policy: How often marketing email may go out.
 providers: The terms for people who sell through your site.
+two-factor: Who may turn on two-step sign-in, and who must use it where.
 
 ## rail
 
@@ -165,6 +166,7 @@ teams: Teams
 providers: Providers
 payouts: Payouts
 payments: Payments
+two-factor: Two-step sign-in
 people: People
 media: Media
 publishing: Publishing

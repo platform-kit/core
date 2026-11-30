@@ -18,7 +18,7 @@ const fill = (t: string, m: Record<string, unknown>) => String(t || '').replace(
 const soon = (h: number) => (h >= 2 ? fill(W['in-hours'] || 'in {n} hours', { n: h }) : h === 1 ? (W['in-hour'] || 'in an hour') : fill(W['in-minutes'] || 'in {n} minutes', { n: Math.round(h * 60) }))
 const LATE = 15 * 6e4   /* the run's cadence plus a little: an hour crossed longer ago than this is skipped, not sent late */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
@@ -64,3 +64,5 @@ Deno.serve(async (req: Request) => {
   }
   return json({ sent, reminders: due, declined: lapsed })
 })
+
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */

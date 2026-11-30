@@ -302,7 +302,7 @@ const inlineSlot = ref<any>(null)   /* the element the editor teleports into; it
    server) or one of the three views with their own editors. Any collection not
    named here still appears, under Other, so a new content type is never lost. */
 /* which module each view or collection belongs to: off in platformkit.config.js, it leaves the rail */
-const MODULE_OF: any = { articles: 'articles', books: 'books', companions: 'books', wiki: 'wiki', docs: 'docs', ...Object.fromEntries(SITE_SECTIONS.filter((s: any) => s.module).map((s: any) => [s.key, s.module])), emails: 'emails', support: 'support', social: 'social-publishing', spaces: 'spaces', community: 'spaces', network: 'network', forms: 'forms', 'form-responses': 'forms', 'form-analytics': 'forms', storefront: 'store', products: 'store', collections: 'store', sessions: 'sessions', teams: 'sessions', providers: 'sessions', 'print-orders': 'print', orders: 'store', bookings: 'sessions', payouts: 'sessions', models: 'models' }
+const MODULE_OF: any = { articles: 'articles', books: 'books', companions: 'books', wiki: 'wiki', docs: 'docs', ...Object.fromEntries(SITE_SECTIONS.filter((s: any) => s.module).map((s: any) => [s.key, s.module])), emails: 'emails', support: 'support', social: 'social-publishing', spaces: 'spaces', community: 'spaces', network: 'network', forms: 'forms', 'form-responses': 'forms', 'form-analytics': 'forms', storefront: 'store', products: 'store', collections: 'store', sessions: 'sessions', teams: 'sessions', providers: 'sessions', 'print-orders': 'print', orders: 'store', bookings: 'sessions', payouts: 'sessions', models: 'models', 'two-factor': 'two-factor' }
 const modelWords = (us('models').admin || {}).page || {}
 /* IS THE VIEW BEHIND THIS KEY AVAILABLE? A VIEW key, not a module id — `products` is a view and
    `store` is the module behind it (MODULE_OF). It was called moduleOn, which is the kit's own name
@@ -347,7 +347,7 @@ const NAV = [
   { key: 'forms', items: ['forms', 'form-responses', 'form-analytics'] },
   { key: 'community', items: ['comments', 'community', 'network'] },   /* people reaching the desk, or each other; the policy is a tab of Comments and the spaces a tab of Community */
   { key: 'people', items: ['people', 'teams', 'providers'] },   /* everyone with an account, the teams they are in, and whoever sells through the site */
-  { key: 'settings', items: ['site', 'strings', 'payments'] },   /* what is SET, never what is read */
+  { key: 'settings', items: ['site', 'strings', 'payments', 'two-factor'] },   /* what is SET, never what is read */
 ]
 /* the group's NAME, from the words — falling back to the key so a group a site invents still
    reads as something rather than as nothing */
@@ -486,6 +486,8 @@ const IC: any = {
   companions: '<path d="M4 4.5h5.5a2 2 0 0 1 2 2v10a1.5 1.5 0 0 0-1.5-1.5H4Z"/><path d="M16 4.5h-4.5a2 2 0 0 0-2 2v10a1.5 1.5 0 0 1 1.5-1.5H16Z"/><path d="M6.5 8h2M6.5 10.5h2"/>',
   experiments: '<path d="M3.5 10h4"/><path d="M7.5 10c2.5 0 2.5-4.5 5-4.5h4"/><path d="M7.5 10c2.5 0 2.5 4.5 5 4.5h4"/><circle cx="14.5" cy="5.5" r="1.3"/><circle cx="14.5" cy="14.5" r="1.3"/>',
   sessions: '<circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/>',
+  /* two-step sign-in: a shield with a tick */
+  'two-factor': '<path d="M10 3 4.5 5v4.6c0 3.5 2.4 6.2 5.5 7.4 3.1-1.2 5.5-3.9 5.5-7.4V5L10 3Z"/><path d="m7.6 10 1.7 1.7 3.2-3.4"/>',
   site: '<circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13"/><path d="M10 3.5c2.2 2 2.2 11 0 13"/><path d="M10 3.5c-2.2 2-2.2 11 0 13"/><path d="M5 6.5h10M5 13.5h10"/>',
   ...Object.fromEntries(SITE_SECTIONS.filter((s: any) => s.icon).map((s: any) => [s.key, s.icon])),
   'api-docs': '<path d="M7.5 4 5 10l2.5 6"/><path d="M12.5 4 15 10l-2.5 6"/><path d="M11 5.5 9 14.5"/>',   /* braces and a slash: a reference */

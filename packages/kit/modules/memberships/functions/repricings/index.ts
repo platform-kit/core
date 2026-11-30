@@ -15,6 +15,7 @@ import { OFFERS, ensureOffer } from '@pk/core/offers.ts'
 import { sendEmail } from '@pk/core/email.ts'
 import { fresh } from '@pk/core/compiled.ts'
 import { binding, moveAtPeriodEnd } from '@pk/core/commitments.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const money = (minor: number, currency: string) => {
   try { return new Intl.NumberFormat('en', { style: 'currency', currency: (currency || 'usd').toUpperCase() }).format((Number(minor) || 0) / 100) }
@@ -33,7 +34,7 @@ export function effectiveFrom(periodEnd: string, period: string | null, days: nu
   return at
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   if (!await isServiceBearer(req)) return json({ error: 'the service bearer' }, 401)

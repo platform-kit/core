@@ -8,8 +8,9 @@
  */
 import { admin, json } from '@pk/core/lib.ts'
 import { printer, refreshPrintOrder } from '@pk/core/print.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: { method: string; url: string|URL; json: () => any }) => {
+serve(async (req: { method: string; url: string|URL; json: () => any }) => {
   if (req.method !== 'POST') return json({ error: 'method' }, 405)
   const id = new URL(req.url).searchParams.get('provider') || 'lulu'
   let p: any

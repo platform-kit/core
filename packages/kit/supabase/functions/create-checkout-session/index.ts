@@ -52,7 +52,7 @@ import { coaching as siteCoaching } from '../_shared/pipe/site.js'
 import { fresh } from '../_shared/compiled.ts'
 import { commitmentOf, binding } from '../_shared/commitments.ts'   /* the compiled artefacts, re-read within a few seconds of a publish */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   await fresh()
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
@@ -744,3 +744,4 @@ async function reserve(sessionId: string, merged: Map<string, number>, variants:
     }
   }
 }
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */

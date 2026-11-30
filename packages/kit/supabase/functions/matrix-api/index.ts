@@ -48,6 +48,7 @@ import {
 import { fromEvent, toEvent } from '../_shared/matrix/events.ts'
 import { READ_ONLY_STATE, roomState, spaceState } from '../_shared/matrix/state.ts'
 import { REFUSALS } from '../_shared/matrix/errors.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -111,7 +112,7 @@ async function holdersOf(s: Session, spaceId_: string) {
 const mediaOf = (row: { attachment: any }) => (row?.attachment ? `mxc://${HOST()}/${btoa(String(row.attachment)).replace(/=+$/, '')}` : null)
 const pathOfMedia = (id: string) => { try { return atob(id.replace(/-/g, '+').replace(/_/g, '/')) } catch { return null } }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
 
   /* OFF MEANS GONE. The surface is the community served as a homeserver, so it comes and goes with

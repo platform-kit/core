@@ -53,6 +53,7 @@ import bots from '@pk/core/bots.json' with { type: 'json' }
 import commands from '@pk/core/commands.json' with { type: 'json' }
 import { fresh, of } from '@pk/core/compiled.ts'
 import type { Database, Json } from '@pk/core/database.types.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 /* the catalog as this deployment has it: the shipped file, or the row a publish wrote */
 const catalog = of<Record<string, any>>('catalog')
 
@@ -78,7 +79,7 @@ const BUDGET_MS = 55_000
 const PER_CALL = 24
 const WORKER = crypto.randomUUID().slice(0, 8)
 
-Deno.serve(async (req: any) => {
+serve(async (req: any) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const body = await req.json().catch(() => ({}))
 

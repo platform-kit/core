@@ -22,6 +22,7 @@ const ready = initPhoton(wasm)   /* photon (Rust's image crate on wasm, Apache-2
 import { admin } from '../_shared/lib.ts'
 import { contentIndexes } from '../_shared/content-index.ts'
 import { assetId } from '../_shared/api/ids.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const BUCKET = 'content-assets'
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Expose-Headers': 'ETag' }
@@ -46,7 +47,7 @@ async function original(address: string): Promise<{ bytes: Uint8Array<ArrayBuffe
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 const sha = async (s: string) => hex(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))
 
-Deno.serve(async (req: { method: string; url: string|URL; headers: { get: (arg0: string) => string } }) => {
+serve(async (req: { method: string; url: string|URL; headers: { get: (arg0: string) => string } }) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'GET' && req.method !== 'HEAD') return err('BadRequest', 'This method is not allowed.', 405)
   const url = new URL(req.url)

@@ -19,6 +19,7 @@ import { fresh } from '@pk/core/compiled.ts'
 import { termPaid, subscriptionChanged } from '@pk/core/ledger.ts'
 import { findProviderExternalIds, linkProviderEntity } from '@pk/core/payment-provider-refs.ts'
 import { PaymentProviderError } from '@pk/core/payment-provider.mts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const day = (iso: string) => new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(new Date(iso))
 const money = (minor: number, currency: string) => {
@@ -164,7 +165,7 @@ async function continueTerm(provider: any, c: any): Promise<boolean> {
   return true
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   if (!await isServiceBearer(req)) return json({ error: 'the service bearer' }, 401)

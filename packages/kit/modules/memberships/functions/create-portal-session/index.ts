@@ -10,6 +10,7 @@ import { assertPaymentCapabilities, PaymentProviderError } from '@pk/core/paymen
 import type { PaymentProviderAdapter } from '@pk/core/payment-provider.d.ts'
 import { findProviderExternalIds, linkProviderEntity } from '@pk/core/payment-provider-refs.ts'
 import { binding } from '@pk/core/commitments.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 /* what the billing view shows of somebody's plans and terms: what is owed, made and left (openspec: payment-plans) */
 async function commitmentsOf(userId: string) {
@@ -20,7 +21,7 @@ async function commitmentsOf(userId: string) {
   return data ?? []
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
 

@@ -8,8 +8,9 @@
 import { admin, json, preflight, getUser } from '@pk/core/lib.ts'
 import { rolesOf, isAdmin } from '@pk/core/roles.ts'
 import { BLASTS, POLICY, audience, recentSends, cooled, sendMarketing, alreadyHad } from '@pk/core/marketing.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pf = preflight(req); if (pf) return pf
   if (req.method !== 'POST') return json({ error: 'method' }, 405)
   const user = await getUser(req)

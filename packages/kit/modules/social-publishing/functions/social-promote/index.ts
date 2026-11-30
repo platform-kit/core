@@ -14,15 +14,18 @@
  * the ad account and setting the limits are a manager's. The schedule (run_social_promotions) asks `collect` with the
  * service key: the running promotions' results as snapshots.
  */
-import { admin, getUser, json, preflight, isServiceBearer } from '@pk/core/lib.ts'
+import { admin, getUser, json, preflight, isServiceBearer, staffHeld } from '@pk/core/lib.ts'
 import { SOCIAL_ADAPTERS } from '@pk/core/social/registry.ts'
 import { capPassed, maxSpendOf, perDayOf, type Budgeted } from '@pk/core/social/promotion-rules.mts'
 import { conversionsOf } from '@pk/core/social/meta-conversions.mts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const STATUS_LIVE = ['active', 'paused']
 const fail = (error: string, code: string, status = 400) => json({ error, code }, status)
 
 async function access(userId: string, accountId: string | null) {
+  /* nothing a publisher or a manager may do, while the caller owes two-step sign-in (openspec: two-factor-auth) */
+  if (staffHeld(userId)) return { manager: false, promote: false }
   const { data: manage } = await admin.rpc('social_user_can_manage_accounts', { p_user_id: userId })
   if (manage === true) return { manager: true, promote: true }
   if (!accountId) return { manager: false, promote: false }
@@ -126,7 +129,7 @@ async function collect() {
   return json({ ok: true, collected: n })
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pf = preflight(req); if (pf) return pf
   if (req.method !== 'POST') return fail('POST is required.', 'method', 405)
   let body: any = {}

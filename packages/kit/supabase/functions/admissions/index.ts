@@ -11,10 +11,11 @@
 import { admin, json, preflight, getUser } from '../_shared/lib.ts'
 import { offer } from '../_shared/offers.ts'
 import { mayReview, decide } from '../_shared/admissions.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const ACTS = ['approve', 'decline', 'close', 'reopen']
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   const user = await getUser(req)

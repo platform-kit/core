@@ -65,6 +65,44 @@ CREATE OR REPLACE FUNCTION "public"."admin_people"("ids" "uuid"[]) RETURNS "json
   ), '[]'::jsonb) else null end
 $$;
 
+-- TWO-STEP SIGN-IN, AS THE STAFF CHECKS ASK IT (openspec: two-factor-auth). The two-factor module declares both of these
+-- again (its own schema loads after this file and replaces them); with the module off they answer what they answer
+-- here — nothing is required of anybody, and every staff check is exactly what it was.
+--   two_factor_requirements_for(user)  the requirements of the site's policy that cover this person: [{ routes, functions }]
+--   two_factor_staff_ok()              may the caller use a staff role now — false only for a session that has not passed
+--                                      the second step, when a requirement covering the caller reaches the admin
+CREATE OR REPLACE FUNCTION "public"."two_factor_requirements_for"("p_user" "uuid") RETURNS "jsonb"
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO 'public'
+    AS $$ select '[]'::jsonb $$;
+REVOKE ALL ON FUNCTION "public"."two_factor_requirements_for"("uuid") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."two_factor_requirements_for"("uuid") FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."two_factor_requirements_for"("uuid") TO "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."two_factor_staff_ok"() RETURNS boolean
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO 'public'
+    AS $$ select true $$;
+GRANT EXECUTE ON FUNCTION "public"."two_factor_staff_ok"() TO "anon", "authenticated", "service_role";
+
+-- the caller check a server function makes (lib.ts getUser): { owed, requirements } — owed is "nothing at all until the second
+-- step", for somebody who turned it on or must use it everywhere; requirements are where it applies to them
+CREATE OR REPLACE FUNCTION "public"."two_factor_caller"("p_user" "uuid") RETURNS "jsonb"
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO 'public'
+    AS $$ select '{"owed":false,"requirements":[]}'::jsonb $$;
+REVOKE ALL ON FUNCTION "public"."two_factor_caller"("uuid") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."two_factor_caller"("uuid") FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."two_factor_caller"("uuid") TO "service_role";
+
+-- run before every request the database API serves, once the module has pointed the API at it (its data.sql); here it
+-- does nothing, so a site that switches the module off is never left calling a function that is gone
+CREATE OR REPLACE FUNCTION "public"."two_factor_pre_request"() RETURNS "void"
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO 'public'
+    AS $$ select $$;
+GRANT EXECUTE ON FUNCTION "public"."two_factor_pre_request"() TO "anon", "authenticated", "service_role";
+
 -- WHAT SOMEBODY MAY DO, asked by name. A policy, a function or a component that compares a role's
 -- name is a fault: these five are the only places that know which role reaches what, which is what
 -- makes a sixth role cheap and what would let a role mean something different later without
@@ -73,7 +111,7 @@ CREATE OR REPLACE FUNCTION "public"."has_role"("p_role" "text") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
-  select exists (select 1 from public.profiles where id = auth.uid() and p_role = any(roles));
+  select exists (select 1 from public.profiles where id = auth.uid() and p_role = any(roles)) and public.two_factor_staff_ok();
 $$;
 
 CREATE OR REPLACE FUNCTION "public"."is_admin"() RETURNS boolean
@@ -88,7 +126,7 @@ CREATE OR REPLACE FUNCTION "public"."is_staff"() RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
-  select exists (select 1 from public.profiles where id = auth.uid() and cardinality(roles) > 0);
+  select exists (select 1 from public.profiles where id = auth.uid() and cardinality(roles) > 0) and public.two_factor_staff_ok();
 $$;
 
 -- WHO IS ON THE DESK — and it is not everybody who holds a role.
@@ -107,7 +145,7 @@ CREATE OR REPLACE FUNCTION "public"."is_support"() RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
-  select exists (select 1 from public.profiles where id = auth.uid() and roles && ARRAY['admin', 'support']);
+  select exists (select 1 from public.profiles where id = auth.uid() and roles && ARRAY['admin', 'support']) and public.two_factor_staff_ok();
 $$;
 
 REVOKE ALL ON FUNCTION "public"."is_support"() FROM PUBLIC;

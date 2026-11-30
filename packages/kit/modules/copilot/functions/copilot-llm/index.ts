@@ -33,6 +33,7 @@ import { fresh, of } from '@pk/core/compiled.ts'
 import bots from '@pk/core/bots.json' with { type: 'json' }
 import themeStrings from '@pk/core/pipe/theme-strings.json' with { type: 'json' }
 import type { Database } from '@pk/core/database.types.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const URL_ = Deno.env.get('SUPABASE_URL') ?? ''
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -82,7 +83,7 @@ type UsageRecorded = { admitted: boolean; duplicate?: boolean; usage_event_id?: 
 /* what copilot_turn answers: the run this turn made, or why it made none */
 type CopilotTurn = { ok: true; id: string; bot: string; name: string; messages?: unknown[] } | { ok?: undefined; error: string; window?: string }
 
-Deno.serve(async (req: { method: string; url: string|URL; headers: { get: (arg0: string) => any }; json: () => Promise<any> }) => {
+serve(async (req: { method: string; url: string|URL; headers: { get: (arg0: string) => any }; json: () => Promise<any> }) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'POST' }, 405)
 

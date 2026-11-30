@@ -7,6 +7,7 @@ import { assertPaymentCapabilities, PaymentProviderError } from '@pk/core/paymen
 import { findProviderExternalIds, linkProviderEntity } from '@pk/core/payment-provider-refs.ts'
 import { meteredUsageAmountMinor, paymentPeriodEnd } from '@pk/core/hyperswitch-billing.mts'
 import { settleIncrementalUsage } from '@pk/core/usage-incremental.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 async function settleMeteredUsage(provider: Awaited<ReturnType<typeof getPaymentProvider>>, row: {
   subscription_id: string
@@ -250,7 +251,7 @@ async function run() {
   return { cancelled, renewed, failed }
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req)
   if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)

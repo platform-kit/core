@@ -20,6 +20,7 @@ import { classOf, allowedBy } from '../_shared/access.ts'
 import { readableChapters, sentText, splitChapters, publicRow, companionTextFor } from '../_shared/gate.ts'
 import { parseCompanionBody, serialiseCompanionBody } from '../_shared/pipe/src/lib/companion-body.js'
 import type { Database } from '../_shared/database.types.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const COMPANION = { parseCompanionBody, serialiseCompanionBody }
 
@@ -51,7 +52,7 @@ async function rows(req: Request) {
   return json({ rows: (data ?? []).map((r) => publicRow(r, books, COMPANION)) }, 200)
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return fail('method not allowed', 405)
   const body = await req.json().catch(() => ({}))

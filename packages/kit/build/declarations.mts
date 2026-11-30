@@ -188,6 +188,8 @@ export const STATE = {
   social_promotion_snapshots: 'what a promotion had spent and brought at a point in time',
   social_tracking_settings: 'the Pixel, the access token\'s Vault reference and which conversions are sent, as an account manager set them',
   social_conversion_queue: 'a conversion waiting to be sent to Meta, sent, or failed with Meta\'s message',
+  /* two-step sign-in (openspec: two-factor-auth) */
+  two_factor_resets: 'an administrator removed somebody\'s authenticator apps: whose, by whom, when',
   /* advertising consent (openspec: tracking-consent) */
   tracking_consents: 'a signed-in person\'s answer about advertising tags, each answer its own row',
   ad_match: 'what a network matches a conversion to a visit by, kept only on a yes and for seven days at most',

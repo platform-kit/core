@@ -28,6 +28,7 @@ import { API_ON, SPACE, SUPPORT_ON } from '@pk/core/api/flags.ts'
 import * as SITE from '@pk/core/pipe/site.js'
 import { MSG, CONV, LIMITS, MAX_BODY, MIN_GAP_MS, UUID, sha256, newToken, clean, ipOf, madeLately, profileOf, nameOf, withAgents, withUrls, hush, byToken, seen, threads, ownConversation, acknowledge, PROMPTS, type Contact } from '@pk/support/support.ts'
 import { messageOf, clientConversationOf, clientContactOf, conversationOf, contactOf, agentOf, inboxOf, webhookOf, webhookPayload, EVENTS, errorOf, contactSender } from '@pk/core/api/chatwoot/shapes.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type, accept, api_access_token, api-access-token, x-support-token', 'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS' }
 const site = () => ({ name: SITE.name || 'Support', space: SPACE, url: appUrl() })
@@ -92,7 +93,7 @@ async function deliver(event: string, id: string) {
   return { delivered }
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   const url = new URL(req.url)
   const path = url.pathname.replace(/^(?:.*?\/functions\/v1)?\/support-api(?=\/|$)/, '').replace(/\/+$/, '') || '/'

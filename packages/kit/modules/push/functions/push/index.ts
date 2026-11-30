@@ -60,7 +60,7 @@ async function sendAll(rows: any[], payload: Record<string, unknown>) {
   return { sent, gone, failed }
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   let body: any
@@ -101,3 +101,5 @@ Deno.serve(async (req: Request) => {
 
   return json({ error: 'unknown action' }, 400)
 })
+
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */

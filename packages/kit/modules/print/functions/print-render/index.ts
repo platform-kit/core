@@ -47,6 +47,7 @@ import { printWords, SPINE_EDITION } from '@pk/core/pipe/modules/print/build/wor
 import { spineWords, costUsd, printSpec } from '@pk/core/pipe/src/lib/print-offers.js'
 import THEME from '@pk/core/pipe/theme-strings.json' with { type: 'json' }
 import type { Database, Json } from '@pk/core/database.types.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 /* a jsonb object as the print job holds it: done, result, request */
 type JsonObject = { [key: string]: Json | undefined }
 
@@ -168,7 +169,7 @@ function jobOf(row: Record<string, any>) {
   return job
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'POST' }, 405)
 

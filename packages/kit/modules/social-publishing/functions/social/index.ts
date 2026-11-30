@@ -1,4 +1,4 @@
-import { admin, appUrl, getUser, json, preflight } from '@pk/core/lib.ts'
+import { admin, appUrl, getUser, json, preflight, staffHeld } from '@pk/core/lib.ts'
 import { SOCIAL_ADAPTERS } from '@pk/core/social/registry.ts'
 import {
   createManagedSocial,
@@ -17,6 +17,7 @@ import {
   operationAvailable,
 } from '@pk/core/social/operations.mts'
 import type { Json } from '@pk/core/database.types.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 /* the address a platform sends a person back to after they consent — what an admin registers in the platform's app;
    the same one social-oauth builds for each provider */
@@ -73,6 +74,7 @@ async function hasSocialAccess(userId: string) {
 }
 
 async function userCanAccount(userId: string, accountId: string, permission: string) {
+  if (staffHeld(userId)) return { allowed: false, error: null }
   const { data, error } = await admin.rpc('social_user_can', {
     p_user_id: userId,
     p_account_id: accountId,
@@ -82,6 +84,7 @@ async function userCanAccount(userId: string, accountId: string, permission: str
 }
 
 async function userCanManageAccounts(userId: string) {
+  if (staffHeld(userId)) return { allowed: false, error: null }
   const { data, error } = await admin.rpc('social_user_can_manage_accounts', {
     p_user_id: userId,
   })
@@ -89,6 +92,7 @@ async function userCanManageAccounts(userId: string) {
 }
 
 async function userCanCreateDraft(userId: string) {
+  if (staffHeld(userId)) return { allowed: false, error: null }
   const { data, error } = await admin.rpc('social_user_can_create_draft', {
     p_user_id: userId,
   })
@@ -96,6 +100,7 @@ async function userCanCreateDraft(userId: string) {
 }
 
 async function userCanManagePost(userId: string, postId: string, permission: string) {
+  if (staffHeld(userId)) return { allowed: false, error: null }
   const { data, error } = await admin.rpc('social_user_can_manage_post', {
     p_user_id: userId,
     p_post_id: postId,
@@ -105,6 +110,7 @@ async function userCanManagePost(userId: string, postId: string, permission: str
 }
 
 async function userCanEditPost(userId: string, postId: string) {
+  if (staffHeld(userId)) return { allowed: false, error: null }
   const { data, error } = await admin.rpc('social_user_can_edit_post', {
     p_user_id: userId,
     p_post_id: postId,
@@ -2502,7 +2508,7 @@ async function reviewAutomationResponse(body: Record<string, unknown>, userId: s
   return json({ response: data })
 }
 
-Deno.serve(async (req: Request) => {
+serve(async (req: Request) => {
   const options = preflight(req)
   if (options) return options
   if (req.method !== 'POST')

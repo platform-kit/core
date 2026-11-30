@@ -23,6 +23,7 @@
 import { cors, json } from '@pk/core/lib.ts'
 import { createSpeechHandler } from '@pk/copilot/speech-proxy.ts'
 import { authorizeUsage } from '@pk/core/usage.ts'
+import { serve } from '@pk/core/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 const TTS_URL = (Deno.env.get('COPILOT_TTS_URL') ?? '').replace(/\/$/, '')
@@ -30,7 +31,7 @@ const TTS_KEY = Deno.env.get('COPILOT_TTS_KEY') ?? ''
 const TTS_MODEL = Deno.env.get('COPILOT_TTS_MODEL') || 'tts-1'
 const TTS_VOICE = Deno.env.get('COPILOT_TTS_VOICE') || 'alloy'
 
-Deno.serve(createSpeechHandler({
+serve(createSpeechHandler({
   service: SERVICE,
   url: TTS_URL,
   key: TTS_KEY,

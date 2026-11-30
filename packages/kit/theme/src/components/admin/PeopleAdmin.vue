@@ -27,6 +27,9 @@ import { us } from 'platformkit/lib/content.js'
 import { user } from 'platformkit/lib/auth.js'
 import { traitsOf } from 'platformkit/lib/awards.js'
 import AdminHead from './AdminHead.vue'
+import { moduleOn } from 'platformkit/lib/modules.js'
+import { TwoFactorReset } from 'platformkit/modules/two-factor/index.js'
+const TWO_FACTOR = moduleOn('two-factor')
 
 const W = computed(() => us('people').page.main)
 const R = computed(() => us('people').roles.main)
@@ -157,6 +160,9 @@ const invoicesAt = computed(() => (person.value && person.value.billing_id
             </li>
           </ul>
         </section>
+
+        <!-- two-step sign-in, and its reset for a lost phone (openspec: two-factor-auth) -->
+        <TwoFactorReset v-if="TWO_FACTOR" :person="person.id" class="pp-2fa" />
 
         <div class="pp-cols">
           <section class="pp-panel">
@@ -316,6 +322,7 @@ const invoicesAt = computed(() => (person.value && person.value.billing_id
 .pp-phead p { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
 .pp-phead code { font-family: var(--m); font-size: 12.5px; color: var(--ink2) }
 
+.pp-2fa { margin-top: 14px }
 .pp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 14px; margin-top: 14px }
 .pp-panel { background: var(--card); border: 1px solid var(--hair); border-radius: 13px; padding: 15px 17px }
 .pp-panel h3 { margin: 0 0 9px; font-family: var(--m); font-size: 10.5px; font-weight: 700;
