@@ -4,13 +4,19 @@
 
 ### Requirement: Conversions are recorded where they happen
 
-A sign-up, a submitted form, a submitted application, a booking, a paid purchase and a started subscription SHALL each write one event to the site's own record, written server-side by the module that owns the record, once per record, and only while that module is on. Each SHALL carry the person, the record it came from and, for a purchase or subscription, its value and currency. Each SHALL count as a goal on the dashboard, beside sign-ups, purchases and memberships.
+A sign-up, a sent lead form (a form its owner marks as a lead form, such as a contact form — never a quiz or a workbook), a submitted application, a booking, a paid purchase and a started subscription SHALL each write one event to the site's own record, written server-side by the module that owns the record, once per record, and only while that module is on. Each SHALL carry the person, the record it came from and, for a purchase or subscription, its value and currency. Each SHALL count as a goal on the dashboard, beside sign-ups, purchases and memberships.
 
 #### Scenario: a purchase
 - **WHEN** a purchase is paid
 - **THEN** exactly one purchase event exists for it, with its value and currency, even if the payment webhook arrives twice
 
 Verified by: `conversion-events-db.test.mts` against the test stack
+
+#### Scenario: only a lead form is a lead
+- **WHEN** a form marked as a lead form is sent, and a form that is not one is finished
+- **THEN** exactly one lead event exists, for the lead form's response, and none for the other
+
+Verified by: `conversion-events-db.test.mts`
 
 #### Scenario: a module off
 - **WHEN** the sessions module is off

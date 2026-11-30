@@ -444,8 +444,8 @@ begin
           union all select 'purchase', pu.user_id, pu.created_at, coalesce(pu.amount_total, 0) from public.purchases pu where pu.status = 'paid' and pu.user_id is not null and pu.created_at >= before
           union all select 'subscription', su.user_id, su.created_at, 0 from public.subscriptions su where su.created_at >= before
           -- the conversions the modules record (form leads, applications, bookings), each once per record
-          union all select case cv.type when 'form_submitted' then 'lead' when 'applied' then 'application' else 'booking' end, cv.user_id, cv.occurred_at, 0
-            from public.events cv where cv.source = 'server' and cv.type in ('form_submitted', 'applied', 'booked') and cv.occurred_at >= before) g
+          union all select case cv.type when 'form_lead' then 'lead' when 'applied' then 'application' else 'booking' end, cv.user_id, cv.occurred_at, 0
+            from public.events cv where cv.source = 'server' and cv.type in ('form_lead', 'applied', 'booked') and cv.occurred_at >= before) g
     left join lateral (select ses.channel, ses.utm, ses.entry from ses join who w on w.anon_id = ses.anon_id and w.user_id = g.user_id
                        where ses.t0 <= g.at + interval '5 minutes' and ses.t1 >= g.at - interval '30 minutes' order by ses.t0 desc limit 1) s on true
     where public.audience_ok(g.user_id, aud)
@@ -1127,7 +1127,7 @@ GRANT ALL ON FUNCTION "public"."session_ok"("s" "public"."session_fact", "filter
 GRANT ALL ON FUNCTION "public"."session_ok"("s" "public"."session_fact", "filters" "jsonb", "audience" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."session_ok"("s" "public"."session_fact", "filters" "jsonb", "audience" "text") TO "service_role";
 
--- CONVERSIONS, RECORDED WHERE THEY HAPPEN (openspec: meta-conversion-tracking). A sign-up, a submitted form, an application,
+-- CONVERSIONS, RECORDED WHERE THEY HAPPEN (openspec: meta-conversion-tracking). A sign-up, a lead form sent, an application,
 -- a booking and a paid purchase each become one server-side event, written by the module that owns the record, keyed by
 -- that record: `props.record` is the record's id, and the unique index below makes a second write of the same record —
 -- a webhook replayed, a status set twice — a no-op. `subscribed` (40-commerce.sql) is older and carries no record.

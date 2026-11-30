@@ -21,7 +21,7 @@
 
 ## 2. Conversions recorded (analytics and owning modules)
 
-- [x] 2.1 Each module writes its conversion event once per record: commerce `purchased` (with value and currency), applications `applied`, sessions `booked`, forms `form_submitted`, profiles `signed_up`; `subscribed` unchanged. Each only while its module is on. Verified by `conversion-events-db.test.mts`, including a replayed webhook and a module off.
+- [x] 2.1 Each module writes its conversion event once per record: commerce `purchased` (with value and currency), applications `applied`, sessions `booked`, forms `form_lead` (only a form marked `#! lead = true`, written by the `form` function), profiles `signed_up`; `subscribed` unchanged. Each only while its module is on. Verified by `conversion-events-db.test.mts`, including a replayed webhook and a module off.
 - [x] 2.2 The new types as dashboard goals beside sign-ups, purchases and memberships. Verified by the analytics dashboard test and a rendered Overview.
 - [x] 2.3 The ingest door keeps match data (`_fbp`, `_fbc` from `fbclid`, IP address, user agent) only when the browser reports yes, in its own table, and deletes it on send or after seven days. Verified by `meta-conversions-db.test.mts` (declined visitor keeps nothing, eight-day-old rows gone) and `analytics.test.mts` (the events record still has no IP address).
 

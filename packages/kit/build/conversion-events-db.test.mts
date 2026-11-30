@@ -1,7 +1,7 @@
 /*
  * CONVERSIONS, RECORDED WHERE THEY HAPPEN, against the test stack (openspec: meta-conversion-tracking). Each owning module
  * writes one server-side event per record — a purchase paid (`purchased`, with value and currency), an application
- * (`applied`), a booking (`booked`), a finished form (`form_submitted`), an account (`signed_up`) — once however often
+ * (`applied`), a booking (`booked`), a lead form sent (`form_lead`, only a form marked `#! lead = true`), an account (`signed_up`) — once however often
  * the record is written again: a webhook replayed, a status set twice. With the sessions module off its file, and so its
  * trigger, is not assembled, and the dashboard lists no bookings goal. The dashboard counts them as goals.
  * Everything written is removed.
@@ -24,6 +24,7 @@ const eventsOf = async (type: string, record: string) => (await db.from('events'
 const must = (r: any, what: string) => { if (r.error) throw new Error(what + ': ' + r.error.message); return r.data }
 const records: Array<[string, string]> = []
 let userId: string | null = null
+let formsBefore: any = null, probeForms: string[] = []
 
 /* ---- the module off: its file is not assembled, so neither is its trigger; the dashboard offers no bookings goal ---- */
 {
@@ -37,9 +38,11 @@ let userId: string | null = null
   }
   const backend = (sw: any) => { const b = backendFor(modules, sw, path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'supabase')); return [...b.schema.map((f: string) => b.sources.schema[f]), ...b.glue.map((f: string) => b.sources.glue[f])].map((f: string) => fs.readFileSync(f, 'utf8')).join('\n') }
   const text = (sw: any) => typeof sw === 'string' ? offWith(sw) : backend(sw)
+  const backendFiles = (key: string) => { const sw: Record<string, boolean> = Object.fromEntries([...modules.keys()].map((k) => [k, k !== key])); for (;;) { try { return backendFor(modules, sw, path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'supabase')) } catch (e: any) { const m = /the (\S+) module is on and requires/.exec(String(e.message)); if (!m || sw[m[1]] === false) throw e; sw[m[1]] = false } } }
   const sessionsOff = 'sessions', formsOff = 'forms'
   ok('with sessions off, nothing writes a booking event', !/record_conversion\('booked'/.test(text(sessionsOff)))
-  ok('with forms off, nothing writes a form event', !/record_conversion\('form_submitted'/.test(text(formsOff)))
+  ok('a finished form is not a conversion of itself: no trigger writes one', !/record_conversion\('form_(submitted|lead)'/.test(text(Object.fromEntries([...modules.keys()].map((k) => [k, true])))))
+  ok('with forms off, the form function that records a lead is not served', !backendFiles(formsOff).functions.includes('form'))
   ok('with every module on, both are written', /record_conversion\('booked'/.test(text(Object.fromEntries([...modules.keys()].map((k) => [k, true])))))
   const dash = fs.readFileSync(new URL('../theme/src/components/AnalyticsAdmin.vue', import.meta.url), 'utf8')
   ok('the dashboard lists the bookings goal only with sessions on, form leads only with forms on', /SESSIONS_ON \? \[row\('bookings'/.test(dash) && /FORMS_ON \? \[row\('leads'/.test(dash))
@@ -76,16 +79,32 @@ try {
   must(await db.from('admissions').update({ status: 'applied' }).eq('id', adm), 'applied again')
   ok('an application writes one event', (await eventsOf('applied', adm)).length === 1)
 
-  /* ---- a form, finished, and saved again ---- */
+  /* ---- a lead form, sent; a form that is not one, sent: only the lead is a conversion ---- */
   if (await moduleOn('forms')) {
-    const resp = randomUUID(), anon = randomUUID()
-    records.push(['form_submitted', resp])
-    must(await db.from('form_responses').insert({ id: resp, form: 'contact', anon_id: anon }), 'response')
-    ok('an unfinished response writes none', (await eventsOf('form_submitted', resp)).length === 0)
-    must(await db.from('form_responses').update({ completed_at: new Date().toISOString() }).eq('id', resp), 'finish')
-    must(await db.from('form_responses').update({ completed_at: new Date().toISOString() }).eq('id', resp), 'finish again')
-    const fe = await eventsOf('form_submitted', resp)
-    ok('a finished form writes one event, with the form and the guest\'s browser id', fe.length === 1 && fe[0].props?.form === 'contact' && fe[0].anon_id === anon, fe)
+    const { parseForm, fieldContract } = await import('../src/lib/forms/parse.js')
+    const stamp = Date.now().toString(36)
+    const LEAD = 'probe-lead-' + stamp, PLAIN = 'probe-plain-' + stamp
+    const probe = (lead: boolean) => { const m = parseForm((lead ? '#! lead = true\n' : '') + 'name* = TextInput(| question = Your name)\n'); if (m.errors.length) throw new Error('probe form: ' + JSON.stringify(m.errors)); return { title: 'Probe', fields: fieldContract(m), kit: m.kit, settings: { page: m.settings.page }, api: {} } }
+    ok('a quiz or a workbook cannot be a lead form', parseForm('#! lead = true\n#! workbook = true\nx = TextInput(| question = Q)\n').errors.some((e: any) => /lead form/.test(e.message)))
+    const { data: compiled } = await db.from('compiled').select('data').eq('path', 'forms').maybeSingle()
+    formsBefore = compiled?.data ?? {}
+    must(await db.from('compiled').upsert({ path: 'forms', data: { ...formsBefore, [LEAD]: probe(true), [PLAIN]: probe(false) } }, { onConflict: 'path' }), 'compiled')
+    await new Promise((r) => setTimeout(r, 6000))   /* the function re-reads the compiled rows within five seconds */
+    const anon = randomUUID()
+    const send = async (slug: string) => {
+      const fd = new FormData(); fd.set('_form', slug); fd.set('_slide', '0'); fd.set('_end', 'true'); fd.set('name', 'A reader')
+      const r = await fetch(`${S.functions}/form`, { method: 'POST', headers: { 'x-form-anon': anon, apikey: S.anon }, body: fd, signal: AbortSignal.timeout(60000) })
+      return (await r.json().catch(() => ({}))) as any
+    }
+    const lead = await send(LEAD)
+    records.push(['form_lead', String(lead.response_id)])
+    const le = await eventsOf('form_lead', String(lead.response_id))
+    ok('a lead form, sent, writes one lead with the form and the guest\'s browser id', lead.completed === true && le.length === 1 && le[0].props?.form === LEAD && le[0].anon_id === anon, { lead, le })
+    const plain = await send(PLAIN)
+    ok('a form that is not a lead writes none', plain.completed === true && (await db.from('events').select('id').eq('type', 'form_lead').eq('props->>form', PLAIN)).data?.length === 0, plain)
+    probeForms = [LEAD, PLAIN]
+    must(await db.from('form_responses').update({ completed_at: new Date().toISOString() }).eq('id', lead.response_id), 'finish again')
+    ok('finishing it again writes no second lead', (await eventsOf('form_lead', String(lead.response_id))).length === 1)
   }
 
   /* ---- a booking, moved and confirmed again ---- */
@@ -112,7 +131,7 @@ try {
   await db.from('purchases').delete().eq('sku', 'conversion-test')
   await db.from('purchases').delete().in('id', records.filter(([t]) => t === 'purchased').map(([, r]) => r))
   await db.from('admissions').delete().in('id', records.filter(([t]) => t === 'applied').map(([, r]) => r))
-  await db.from('form_responses').delete().in('id', records.filter(([t]) => t === 'form_submitted').map(([, r]) => r))
+  if (probeForms.length) { await db.from('form_responses').delete().in('form', probeForms); await db.from('compiled').upsert({ path: 'forms', data: formsBefore ?? {} }, { onConflict: 'path' }) }
   await db.from('bookings').delete().in('uid', records.filter(([t]) => t === 'booked').map(([, r]) => r))
   if (userId) { await db.from('events').delete().eq('type', 'signed_up').eq('props->>record', userId); await db.auth.admin.deleteUser(userId) }
 }

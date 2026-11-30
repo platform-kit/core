@@ -16,7 +16,7 @@ sources:
     packages/kit/theme/src/instrument/ui/screens/form/FmAgreement.vue,
     packages/kit/supabase/functions/form/index.ts,
   ]
-reviewed: 2026-11-20
+reviewed: 2026-11-29
 ---
 
 A form is a few questions on slides — a contact form, a survey, an application, a quiz — that somebody answers one slide at a time, in the site's design. Every answer lands in the site's own database the moment a slide is finished, so a form left half-done is picked up where it was left, on any device; a finished response can be sent on to another system; and the admin shows every response and the numbers. Module: `forms`.
@@ -108,6 +108,8 @@ It is answered signed in, and each person has **one response**.
 **It can follow up on earlier answers.** `#! uses = feeling: under-the-feeling.feelings[0], idea: cause.belief` names answers from other workbook forms (`[0]` is a list's top row, `[-1]` its last), and a question uses them as `{$ feeling $}` or offers from them. `#! about = situation: honest-look.change` makes the form about each row of that earlier list in turn, with one response for each row. The form opens on the top row; in a course lesson, the others are offered beside it and after it (**Do the same for …**). A reference from a form about a row reads what was answered about the same row. If an answer the form needs hasn't been given yet, its question is asked first, in place, and kept as the earlier form's answer, about the row chosen by then. The copy above that question comes with it when everything it shows is something this form also names. Its questions carry no required mark: each page asks one question and each answer is needed. It reopens at its first question with everything they wrote, and what they change replaces what was there: there is no score and no "already answered". The day it was first finished stays; the response's own time says when it last changed.
 
 **Its answers are private.** The person reads them, and so do the coaches they share a course's workbook with ([Courses](/docs/running-a-site/content/courses)). Nobody else does, and that includes the site's administrators: a workbook form's responses aren't listed under Responses, aren't in the Forms API, and can't be deleted from the admin. An administrator reads one only if they are also a coach it was shared with. So a workbook form can't also set `once`, `score`, `pass`, `paid`, `webhook` or `ticket`; the builder's **Workbook form** switch sets it.
+
+**A lead form** is one where somebody asks to hear from you, such as a contact or enquiry form. Turn on **Lead form** in the builder (`#! lead = true` in the file). Each one sent counts as a form lead on the dashboard, and the social module can send it to Meta as a `Lead` ([Social promotions](/content/docs/running-a-site/marketing/social-promotions)). Other forms are not leads: a quiz, a workbook or an application finished is not reported as one. A workbook or a quiz with a pass mark or a score can't be a lead form.
 
 ## A form somebody pays to answer
 
