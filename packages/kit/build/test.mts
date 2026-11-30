@@ -156,6 +156,7 @@ const KIT_TESTS = [
   (on('spaces') || on('sessions')) && ['huddle.test.mts'],   /* a call that needs no account: the ICE servers and where they came from, the standard's credential against a known vector, the provider a room gets, the mesh's own answers, and no vendor named anywhere */   /* the spaces against the local stack: the fill sweep, the isolation, the counters against a walk, the cursor, mentions, the edit guard, the live topic; skipped when the stack is down */   /* the spaces' arithmetic: unread as a subtraction, the cursor, the divider, mentions as tokens, what notifies, the search grammar */
   /* (funnels-analytics, marketing and dryrun-db are the funnels module's own, in its folder) */
   on('forms') && ['forms.test.mts'],
+  on('forms') && ['form-agreement-db.test.mts'],   /* an agreement is recorded with the text agreed to, its fingerprint and the time, against the served function */
   on('forms') && ['forms.mjs', '--check'],
   on('forms') && c.modules.api !== false && ['forms-api.test.mts'],
   on('sessions') && c.modules.api !== false && ['scheduling-api.test.mts'],

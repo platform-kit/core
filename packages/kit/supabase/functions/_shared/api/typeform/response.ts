@@ -18,6 +18,8 @@ export function answerOf(field: any, a: any, fileUrl: any) {
   const head = { field: { id: field.name, type, ref: field.name } }
   const v = a.value
   if (a.file_path) return { ...head, type: 'file_url', file_url: fileUrl ? fileUrl(a.file_path) : a.file_path }
+  /* an agreement, as Typeform's legal question answers: a boolean, true once agreed (openspec: form-agreement-field) */
+  if (field.kind === 'agreement') return { field: { id: field.name, type: 'legal', ref: field.name }, type: 'boolean', boolean: !!(v === true || v === 'true' || (v && typeof v === 'object' && (v as any).agreed)) }
   /* an ordered list, as long text: one row to a line, in the respondent's order */
   if (field.kind === 'list' || field.kind === 'ladder') return { ...head, type: 'text', text: (Array.isArray(v) ? v : [v]).filter((x: any) => x != null && x !== '').map(String).join('\n') }
   switch (type) {

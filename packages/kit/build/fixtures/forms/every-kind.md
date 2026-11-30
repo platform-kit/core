@@ -104,6 +104,12 @@ A line for pros only.
 A line for everyone else.
 {% endif %}
 
+::: [#terms]
+The terms, read to the end.
+:::
+
+terms = AgreementInput(| question = The terms | text = terms | agree = I agree)
+
 ---
 -> end -> https://example.com/done
 

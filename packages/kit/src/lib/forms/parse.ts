@@ -366,6 +366,25 @@ export function parseForm(text: string) {
   /* the fields, flat, with their slide; a name given twice is an error */
   const fields: any = []
   ordered.forEach((s, si) => walk(s.blocks, (b: { type: string; name: any; line: any }) => { if (b.type === 'field') { const dup = fields.find((f: { name: any }) => f.name === b.name); if (dup) out.errors.push({ line: b.line, message: `"${b.name}" is already a field (line ${dup.line})` }); fields.push({ ...b, slide: si }) } }))
+  /* AGREEMENTS (openspec: form-agreement-field): an agreement field names a div of this form by id; its text is carried on
+     the field — so the runner draws it inside the field and the server records exactly what was agreed — and the div
+     is drawn there only. A field naming no div is refused. */
+  {
+    const divs = new Map<string, any>()
+    const find = (bs: any[]) => { for (const b of bs || []) if (b.type === "div") { if (b.attrs && b.attrs.id) divs.set(String(b.attrs.id), b); find(b.blocks) } }
+    for (const sl of ordered) find(sl.blocks)
+    const mdOf = (b: any): string => (b.blocks || []).map((x: any) => (x.type === "markdown" ? x.md : x.type === "div" ? mdOf(x) : "")).filter(Boolean).join("\n\n")
+    for (const f of fields) {
+      if (f.kind !== "agreement") continue
+      const id = f.params && f.params.text
+      const d = id ? divs.get(String(id)) : null
+      if (!d) { out.errors.push({ line: f.line, message: `"${f.name}": its text names no div of this form — write the agreement as ::: [#${id || "agreement"}] … ::: and name it with | text = ${id || "agreement"}` }); continue }
+      const text = mdOf(d).trim()
+      if (!text) { out.errors.push({ line: f.line, message: `"${f.name}": the div #${id} holds no text` }); continue }
+      f.params.agreement = text
+      d.agreementFor = f.name
+    }
+  }
   for (const f of Object.keys(kit.score)) if (!fields.some((x: { name: string }) => x.name === f)) out.errors.push({ line: 0, message: `"score" names "${f}", which is not a field` })
   if (kit.pass != null && !Object.keys(kit.score).length) out.warnings.push({ line: 0, message: '"pass" is set but "score" names no right answers' })
   const title = settings.title || ''
@@ -389,5 +408,5 @@ export function fieldContract(model: any) {
      letter. A field's key is not a question, and `working_on` in front of somebody who has to act
      on the answer is a small daily insult to whoever wrote the form. ('...' is forms.md's own
      placeholder for a field that was never given one.) */
-    question: (f.params && f.params.question && f.params.question !== '...' ? f.params.question : '') || f.name, kind: f.kind, required: !!f.required, multiple: f.kind === 'list' || f.kind === 'ladder' || !!(f.params && f.params.multiple), values: f.kind === 'choice' || f.kind === 'picture' ? (f.params.choices || []).map((c: any) => c.value) : f.kind === 'select' ? (f.params.options || []).map((o: any) => o.value) : undefined, slide: f.slide }))
+    question: (f.params && f.params.question && f.params.question !== '...' ? f.params.question : '') || f.name, kind: f.kind, required: !!f.required, multiple: f.kind === 'list' || f.kind === 'ladder' || !!(f.params && f.params.multiple), values: f.kind === 'choice' || f.kind === 'picture' ? (f.params.choices || []).map((c: any) => c.value) : f.kind === 'select' ? (f.params.options || []).map((o: any) => o.value) : undefined, slide: f.slide, /* an agreement carries its text, so the server records what was agreed (openspec: form-agreement-field) */ ...(f.kind === "agreement" ? { agreement: String((f.params && f.params.agreement) || "") } : {}) }))
 }

@@ -40,6 +40,9 @@ ladder-deeper: Go deeper
 ladder-back: Back a step
 ladder-full: That is as many steps as this question takes.
 ladder-required: Write at least one answer.
+agreement-required: Please read the agreement and tick the box to continue.
+agreement-read: Scroll to the end to agree.
+agreement-agree: I have read and agree to this.
 invalid-pattern: Please match the requested format.
 file-size-error: File exceeds the size limit.
 file-image-only: Choose an image.
@@ -242,6 +245,9 @@ labelstart: Label at the start
 labelend: Label at the end
 sizelimit: Size limit (MB)
 imageonly: Pictures only
+agreement-text: The agreement (the id of the box that holds it, as ::: [#id] … :::)
+agreement-agree: The words beside the tick box
+agreement-read: The box waits until the text has been read to the end
 condition: Show this field only when
 condition-none: always
 bind: Add an answer to the question
@@ -294,6 +300,7 @@ file: File
 voice: Voice answer
 video: Video answer
 list: Ordered list
+agreement: Agreement
 
 ### settings
 

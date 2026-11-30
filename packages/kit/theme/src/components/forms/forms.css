@@ -198,3 +198,17 @@ html[data-theme='dark'] .ff-step, html[data-theme='dark'] .qopt { background: #F
 .ff-list-add svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round }
 .ff-list-add:disabled { opacity: .4; cursor: default }
 @media (max-width: 560px) { .ff-pool { gap: 6px } .qz .ff-pool .ff-pool-opt { padding: 11px 12px; gap: 9px; font-size: 15px } .qz .ff-pool .ff-pool-opt:hover { transform: none } .ff-rank { gap: 10px; padding-left: 10px } .ff-list-add span { display: none } .ff-list-add { padding-left: 14px; padding-right: 14px } }
+
+/* AN AGREEMENT (openspec: form-agreement-field): the text in a box of its own that scrolls, and under it the box to tick,
+   waiting — dimmed, with a line saying why — until the text has been read to its end */
+.ff-agreement-text { max-width: 640px; max-height: min(46vh, 380px); overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px; border: 1px solid var(--qhair); border-radius: 14px; background: var(--qcard); margin: 4px 0 14px }
+.ff-agreement-text:focus-visible { outline: 2px solid var(--qink); outline-offset: 2px }
+.ff-agreement-text .fcopy { font-size: 15.5px; line-height: 1.55; margin: 0 }
+.ff-agreement-text .fcopy h1, .ff-agreement-text .fcopy h2 { font-size: 20px } .ff-agreement-text .fcopy h3 { font-size: 17px }
+.ff-agreement-agree { display: flex; align-items: flex-start; gap: 10px; max-width: 640px; font-size: 16px; line-height: 1.4; color: var(--qink); cursor: pointer }
+.ff-agreement-agree input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--qink); cursor: pointer }
+.ff-agreement-agree.is-waiting { color: var(--qink3); cursor: default }
+.ff-agreement-agree.is-waiting input { cursor: default }
+.ff-agreement-hint { margin: 6px 0 0 30px; font-size: 13px; color: var(--qink3) }
+.ff-err .ff-agreement-text { border-color: var(--accent2, var(--qink)) }
+@media (max-width: 560px) { .ff-agreement-text { padding: 14px 14px; max-height: 50vh } }
