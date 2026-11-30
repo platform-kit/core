@@ -4729,6 +4729,50 @@ export type Database = {
         }
         Relationships: []
       }
+      social_ad_accounts: {
+        Row: {
+          account_id: string
+          chosen_at: string
+          chosen_by: string
+          currency: string
+          external_id: string
+          id: string
+          name: string
+          provider_data: Json
+          provider_id: string
+        }
+        Insert: {
+          account_id: string
+          chosen_at?: string
+          chosen_by: string
+          currency: string
+          external_id: string
+          id?: string
+          name: string
+          provider_data?: Json
+          provider_id: string
+        }
+        Update: {
+          account_id?: string
+          chosen_at?: string
+          chosen_by?: string
+          currency?: string
+          external_id?: string
+          id?: string
+          name?: string
+          provider_data?: Json
+          provider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_ad_accounts_account_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "social_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_attachments: {
         Row: {
           byte_size: number
@@ -5338,6 +5382,218 @@ export type Database = {
         }
         Relationships: []
       }
+      social_promotion_attempts: {
+        Row: {
+          action: string
+          at: string
+          by: string | null
+          code: string | null
+          id: string
+          message: string | null
+          outcome: string
+          promotion_id: string
+        }
+        Insert: {
+          action: string
+          at?: string
+          by?: string | null
+          code?: string | null
+          id?: string
+          message?: string | null
+          outcome: string
+          promotion_id: string
+        }
+        Update: {
+          action?: string
+          at?: string
+          by?: string | null
+          code?: string | null
+          id?: string
+          message?: string | null
+          outcome?: string
+          promotion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_promotion_attempts_promotion_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "social_promotions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_promotion_policy: {
+        Row: {
+          approval_required: boolean
+          id: boolean
+          max_per_day: number | null
+          max_per_promotion: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          approval_required?: boolean
+          id?: boolean
+          max_per_day?: number | null
+          max_per_promotion?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          approval_required?: boolean
+          id?: boolean
+          max_per_day?: number | null
+          max_per_promotion?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      social_promotion_snapshots: {
+        Row: {
+          actions: Json
+          clicks: number | null
+          collected_at: string
+          id: string
+          impressions: number | null
+          promotion_id: string
+          reach: number | null
+          spend: number | null
+        }
+        Insert: {
+          actions?: Json
+          clicks?: number | null
+          collected_at?: string
+          id?: string
+          impressions?: number | null
+          promotion_id: string
+          reach?: number | null
+          spend?: number | null
+        }
+        Update: {
+          actions?: Json
+          clicks?: number | null
+          collected_at?: string
+          id?: string
+          impressions?: number | null
+          promotion_id?: string
+          reach?: number | null
+          spend?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_promotion_snapshots_promotion_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "social_promotions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_promotions: {
+        Row: {
+          account_id: string
+          ad_account_id: string
+          approved_at: string | null
+          approved_by: string | null
+          audience: Json
+          budget: number
+          budget_kind: string
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          delivery_id: string
+          ends_at: string
+          id: string
+          last_error: string | null
+          max_spend: number | null
+          objective: string
+          provider_id: string
+          provider_ids: Json
+          provider_post_id: string
+          starts_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          ad_account_id: string
+          approved_at?: string | null
+          approved_by?: string | null
+          audience?: Json
+          budget: number
+          budget_kind: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by: string
+          currency: string
+          delivery_id: string
+          ends_at: string
+          id?: string
+          last_error?: string | null
+          max_spend?: number | null
+          objective?: string
+          provider_id: string
+          provider_ids?: Json
+          provider_post_id: string
+          starts_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          ad_account_id?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          audience?: Json
+          budget?: number
+          budget_kind?: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          delivery_id?: string
+          ends_at?: string
+          id?: string
+          last_error?: string | null
+          max_spend?: number | null
+          objective?: string
+          provider_id?: string
+          provider_ids?: Json
+          provider_post_id?: string
+          starts_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_promotions_account_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "social_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_promotions_ad_account_fkey"
+            columns: ["ad_account_id"]
+            isOneToOne: false
+            referencedRelation: "social_ad_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_promotions_delivery_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "social_deliveries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_provider_configs: {
         Row: {
           client_id: string
@@ -5375,6 +5631,7 @@ export type Database = {
           create_posts: boolean
           edit_posts: boolean
           grant_id: string
+          promote: boolean
           publish_now: boolean
           read_posts: boolean
           schedule_posts: boolean
@@ -5387,6 +5644,7 @@ export type Database = {
           create_posts?: boolean
           edit_posts?: boolean
           grant_id: string
+          promote?: boolean
           publish_now?: boolean
           read_posts?: boolean
           schedule_posts?: boolean
@@ -5399,6 +5657,7 @@ export type Database = {
           create_posts?: boolean
           edit_posts?: boolean
           grant_id?: string
+          promote?: boolean
           publish_now?: boolean
           read_posts?: boolean
           schedule_posts?: boolean
@@ -9041,6 +9300,7 @@ export type Database = {
       run_session_reminders: { Args: never; Returns: undefined }
       run_social_automation: { Args: never; Returns: undefined }
       run_social_metrics: { Args: never; Returns: undefined }
+      run_social_promotions: { Args: never; Returns: undefined }
       run_social_publishing: { Args: never; Returns: undefined }
       run_space_scheduled: { Args: never; Returns: number }
       run_spaces_sweep: { Args: never; Returns: undefined }
@@ -9285,6 +9545,10 @@ export type Database = {
       }
       social_post_editable: { Args: { p_post_id: string | null }; Returns: boolean }
       social_post_readable: { Args: { p_post_id: string | null }; Returns: boolean }
+      social_promotion_committed_on: {
+        Args: { p_day: string | null }
+        Returns: number
+      }
       social_recover_automation_sends: { Args: never; Returns: number }
       social_recover_delivery: {
         Args: {

@@ -18,6 +18,18 @@ import {
 } from '@pk/core/social/operations.mts'
 import type { Json } from '@pk/core/database.types.ts'
 
+/* the address a platform sends a person back to after they consent — what an admin registers in the platform's app;
+   the same one social-oauth builds for each provider */
+function oauthRedirectUri(providerId: string) {
+  const publicFunctionsUrl = Deno.env.get('PUBLIC_FUNCTIONS_URL')
+  const supabaseUrl = Deno.env.get('VITE_SUPABASE_URL') || Deno.env.get('SUPABASE_URL')
+  const base = publicFunctionsUrl ? `${publicFunctionsUrl.replace(/\/+$/, '')}/social-oauth` : supabaseUrl ? `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/social-oauth` : ''
+  if (!base) return null
+  const u = new URL(base)
+  u.searchParams.set('provider', providerId)
+  return u.toString()
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const GRANT_DAYS = 7
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -509,6 +521,7 @@ async function listProviders() {
         configured: Boolean(configured.get(id)?.enabled),
         scopes: configured.get(id)?.scopes || adapter.defaultScopes || [],
         clientSecretRequired: adapter.clientSecretRequired !== false,
+        redirectUri: oauthRedirectUri(id),
       }
     }),
     backends,
@@ -606,7 +619,7 @@ async function listAccounts(userId: string) {
     if (!grant) return json({ accounts: [], canManageAccounts: false })
     const { data, error } = await admin
       .from('social_publisher_account_permissions')
-      .select('account_id, read_posts, create_posts, edit_posts, schedule_posts, approve_posts, publish_now, view_results')
+      .select('account_id, read_posts, create_posts, edit_posts, schedule_posts, approve_posts, publish_now, view_results, promote')
       .eq('grant_id', grant.id)
     if (error)
       return databaseFailure(error, 'social_permission_lookup_failed', 'Could not list social accounts.')
@@ -636,6 +649,7 @@ async function listAccounts(userId: string) {
           approve_posts: true,
           publish_now: true,
           view_results: true,
+          promote: true,
         },
       }))
     : (data || [])
@@ -1106,7 +1120,7 @@ async function listPublishers() {
       .order('username'),
     admin
       .from('social_publisher_account_permissions')
-      .select('grant_id, account_id, read_posts, create_posts, edit_posts, schedule_posts, approve_posts, publish_now, view_results'),
+      .select('grant_id, account_id, read_posts, create_posts, edit_posts, schedule_posts, approve_posts, publish_now, view_results, promote'),
   ])
   const error = publishers.error || accounts.error || permissions.error
   if (error)
@@ -1143,7 +1157,7 @@ async function savePublisherPermissions(body: Record<string, unknown>, userId: s
       Array.isArray(permission) ||
       typeof (permission as Record<string, unknown>).accountId !== 'string' ||
       !UUID.test((permission as Record<string, unknown>).accountId as string) ||
-      ['read_posts', 'create_posts', 'edit_posts', 'schedule_posts', 'approve_posts', 'publish_now', 'view_results']
+      ['read_posts', 'create_posts', 'edit_posts', 'schedule_posts', 'approve_posts', 'publish_now', 'view_results', 'promote']
         .some((key) => (permission as Record<string, unknown>)[key] !== undefined &&
           typeof (permission as Record<string, unknown>)[key] !== 'boolean')
     )
@@ -1164,6 +1178,7 @@ async function savePublisherPermissions(body: Record<string, unknown>, userId: s
         approve_posts: permission.approve_posts === true,
         publish_now: permission.publish_now === true,
         view_results: permission.view_results === true,
+        promote: permission.promote === true,
       }
     }),
   })

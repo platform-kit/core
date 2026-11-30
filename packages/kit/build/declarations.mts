@@ -181,6 +181,11 @@ export const STATE = {
   social_automations: 'an authorized publisher\'s account-scoped keyword rule',
   social_inbound_events: 'verified provider conversation activity awaiting processing',
   social_automation_responses: 'a generated reply for one event, destination and delivery state',
+  social_ad_accounts: 'the ad account an account manager chose to pay for one account\'s promotions',
+  social_promotion_policy: 'the spending limits and approval rule an account manager set',
+  social_promotions: 'a paid promotion of a published post, from draft to finished, with who confirmed and approved it',
+  social_promotion_attempts: 'each call to the network for a promotion and what came back',
+  social_promotion_snapshots: 'what a promotion had spent and brought at a point in time',
   /* the API */
   api_keys: 'a credential is issued, never declared — and only its hash is kept',
   /* THE MATRIX SURFACE'S THREE. A session is an act somebody took in a client; where they have read

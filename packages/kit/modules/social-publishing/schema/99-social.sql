@@ -108,11 +108,13 @@ CREATE TABLE IF NOT EXISTS "public"."social_publisher_account_permissions" (
     "approve_posts" boolean DEFAULT false NOT NULL,
     "publish_now" boolean DEFAULT false NOT NULL,
     "view_results" boolean DEFAULT false NOT NULL,
+    -- spending money on the account's posts (openspec: social-promotion): its own permission, never implied by publishing
+    "promote" boolean DEFAULT false NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     CONSTRAINT "social_publisher_account_permissions_pkey" PRIMARY KEY ("grant_id", "account_id"),
     CONSTRAINT "social_publisher_account_permissions_any_check" CHECK (
       "read_posts" OR "create_posts" OR "edit_posts" OR "schedule_posts"
-      OR "approve_posts" OR "publish_now" OR "view_results"
+      OR "approve_posts" OR "publish_now" OR "view_results" OR "promote"
     ),
     CONSTRAINT "social_publisher_account_permissions_grant_fkey"
       FOREIGN KEY ("grant_id") REFERENCES "public"."social_publisher_grants"("id") ON DELETE CASCADE,
@@ -1719,7 +1721,7 @@ begin
       select 1 from jsonb_each(entry) field
        where field.key <> 'account_id'
          and field.key not in ('read_posts', 'create_posts', 'edit_posts', 'schedule_posts',
-                               'approve_posts', 'publish_now', 'view_results')
+                               'approve_posts', 'publish_now', 'view_results', 'promote')
     ) then raise exception 'publisher permissions contain an unknown action'; end if;
     if exists (
       select 1 from jsonb_each(entry) field
@@ -1732,16 +1734,17 @@ begin
       coalesce((entry ->> 'schedule_posts')::boolean, false),
       coalesce((entry ->> 'approve_posts')::boolean, false),
       coalesce((entry ->> 'publish_now')::boolean, false),
-      coalesce((entry ->> 'view_results')::boolean, false)
+      coalesce((entry ->> 'view_results')::boolean, false),
+      coalesce((entry ->> 'promote')::boolean, false)
     ];
     if true = any(permission_values) then
       insert into public.social_publisher_account_permissions (
         grant_id, account_id, read_posts, create_posts, edit_posts, schedule_posts,
-        approve_posts, publish_now, view_results, updated_at
+        approve_posts, publish_now, view_results, promote, updated_at
       ) values (
         p_grant_id, target_account_id, permission_values[1], permission_values[2],
         permission_values[3], permission_values[4], permission_values[5],
-        permission_values[6], permission_values[7], now()
+        permission_values[6], permission_values[7], permission_values[8], now()
       );
     end if;
     seen_accounts := array_append(seen_accounts, target_account_id);
@@ -2231,3 +2234,157 @@ DROP POLICY IF EXISTS "social_media_publisher_delete" ON "storage"."objects";
 CREATE POLICY "social_media_publisher_delete" ON "storage"."objects"
     FOR DELETE TO "authenticated"
     USING ("bucket_id" = 'social' AND "public"."social_storage_post_edit_allowed"("name"));
+
+-- PAID PROMOTION (openspec: social-promotion). A connected account's ad account, the promotions made from its published
+-- posts, every call made for one, the results over time, and the site's spending limits. Each its own record: a promotion
+-- has a life of its own (draft, confirmed, approved, running, paused, finished) and is never fields on the post. The
+-- admin reaches all of it through the social-promote function; no browser reads these tables.
+CREATE TABLE IF NOT EXISTS "public"."social_ad_accounts" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "account_id" "uuid" NOT NULL,
+    "provider_id" "text" NOT NULL,
+    "external_id" "text" NOT NULL,
+    "name" "text" NOT NULL,
+    "currency" "text" NOT NULL,
+    -- what the network needs beside the ad account to promote this account's posts (Meta: the Page and the Instagram user)
+    "provider_data" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "chosen_by" "uuid" NOT NULL,
+    "chosen_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "social_ad_accounts_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "social_ad_accounts_account_key" UNIQUE ("account_id"),
+    CONSTRAINT "social_ad_accounts_currency_check" CHECK (("currency" ~ '^[A-Z]{3}$')),
+    CONSTRAINT "social_ad_accounts_account_fkey" FOREIGN KEY ("account_id") REFERENCES "public"."social_accounts"("id") ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS "public"."social_promotion_policy" (
+    "id" boolean DEFAULT true NOT NULL,
+    -- the most one promotion may spend in all, and the most all promotions together may spend in a day, in minor units of
+    -- the ad account's currency; null is no limit. A promotion over either is refused.
+    "max_per_promotion" bigint,
+    "max_per_day" bigint,
+    "approval_required" boolean DEFAULT false NOT NULL,
+    "updated_by" "uuid",
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "social_promotion_policy_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "social_promotion_policy_one_check" CHECK ("id"),
+    CONSTRAINT "social_promotion_policy_amounts_check" CHECK (("max_per_promotion" IS NULL OR "max_per_promotion" > 0) AND ("max_per_day" IS NULL OR "max_per_day" > 0))
+);
+
+CREATE TABLE IF NOT EXISTS "public"."social_promotions" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "delivery_id" "uuid" NOT NULL,
+    "account_id" "uuid" NOT NULL,
+    "ad_account_id" "uuid" NOT NULL,
+    "provider_id" "text" NOT NULL,
+    "provider_post_id" "text" NOT NULL,
+    "objective" "text" DEFAULT 'engagement'::"text" NOT NULL,
+    "budget_kind" "text" NOT NULL,
+    "budget" bigint NOT NULL,
+    "currency" "text" NOT NULL,
+    "starts_at" timestamp with time zone NOT NULL,
+    "ends_at" timestamp with time zone NOT NULL,
+    "audience" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "status" "text" DEFAULT 'draft'::"text" NOT NULL,
+    -- the most it can spend, as the person who confirmed it was shown it; nothing is sent to the network before this is set
+    "max_spend" bigint,
+    "confirmed_by" "uuid",
+    "confirmed_at" timestamp with time zone,
+    "approved_by" "uuid",
+    "approved_at" timestamp with time zone,
+    "created_by" "uuid" NOT NULL,
+    -- the network's own ids for what it made (Meta: campaign, ad set, creative, ad)
+    "provider_ids" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "last_error" "text",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "social_promotions_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "social_promotions_status_check" CHECK (("status" = ANY (ARRAY['draft'::"text", 'awaiting_approval'::"text", 'submitting'::"text", 'active'::"text", 'paused'::"text", 'finished'::"text", 'rejected'::"text", 'failed'::"text"]))),
+    CONSTRAINT "social_promotions_objective_check" CHECK (("objective" = ANY (ARRAY['engagement'::"text", 'reach'::"text", 'traffic'::"text"]))),
+    CONSTRAINT "social_promotions_budget_check" CHECK (("budget_kind" = ANY (ARRAY['daily'::"text", 'total'::"text"])) AND "budget" > 0),
+    CONSTRAINT "social_promotions_dates_check" CHECK (("ends_at" > "starts_at")),
+    CONSTRAINT "social_promotions_currency_check" CHECK (("currency" ~ '^[A-Z]{3}$')),
+    CONSTRAINT "social_promotions_delivery_fkey" FOREIGN KEY ("delivery_id") REFERENCES "public"."social_deliveries"("id") ON DELETE RESTRICT,
+    CONSTRAINT "social_promotions_account_fkey" FOREIGN KEY ("account_id") REFERENCES "public"."social_accounts"("id") ON DELETE RESTRICT,
+    CONSTRAINT "social_promotions_ad_account_fkey" FOREIGN KEY ("ad_account_id") REFERENCES "public"."social_ad_accounts"("id") ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS "social_promotions_status_idx" ON "public"."social_promotions" USING "btree" ("status", "starts_at");
+
+CREATE TABLE IF NOT EXISTS "public"."social_promotion_attempts" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "promotion_id" "uuid" NOT NULL,
+    "action" "text" NOT NULL,
+    "outcome" "text" NOT NULL,
+    "code" "text",
+    "message" "text",
+    "by" "uuid",
+    "at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "social_promotion_attempts_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "social_promotion_attempts_outcome_check" CHECK (("outcome" = ANY (ARRAY['ok'::"text", 'failed'::"text", 'refused'::"text"]))),
+    CONSTRAINT "social_promotion_attempts_promotion_fkey" FOREIGN KEY ("promotion_id") REFERENCES "public"."social_promotions"("id") ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS "public"."social_promotion_snapshots" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "promotion_id" "uuid" NOT NULL,
+    "collected_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "spend" bigint,
+    "impressions" bigint,
+    "reach" bigint,
+    "clicks" bigint,
+    "actions" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    CONSTRAINT "social_promotion_snapshots_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "social_promotion_snapshots_actions_check" CHECK ("jsonb_typeof"("actions") = 'object'::"text"),
+    CONSTRAINT "social_promotion_snapshots_promotion_fkey" FOREIGN KEY ("promotion_id") REFERENCES "public"."social_promotions"("id") ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS "social_promotion_snapshots_promotion_idx" ON "public"."social_promotion_snapshots" USING "btree" ("promotion_id", "collected_at" DESC);
+
+ALTER TABLE "public"."social_ad_accounts" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "public"."social_promotion_policy" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "public"."social_promotions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "public"."social_promotion_attempts" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "public"."social_promotion_snapshots" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE "public"."social_ad_accounts", "public"."social_promotion_policy", "public"."social_promotions", "public"."social_promotion_attempts", "public"."social_promotion_snapshots" FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON TABLE "public"."social_ad_accounts" TO "service_role";
+GRANT ALL ON TABLE "public"."social_promotion_policy" TO "service_role";
+GRANT ALL ON TABLE "public"."social_promotions" TO "service_role";
+GRANT ALL ON TABLE "public"."social_promotion_attempts" TO "service_role";
+GRANT ALL ON TABLE "public"."social_promotion_snapshots" TO "service_role";
+
+-- what all promotions have committed to spend on a given day, for the per-day cap: a daily budget counts each day it runs,
+-- a total budget is spread evenly over its days. Only promotions confirmed or running count.
+CREATE OR REPLACE FUNCTION "public"."social_promotion_committed_on"("p_day" "date") RETURNS bigint
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select coalesce(sum(case when p.budget_kind = 'daily' then p.budget
+    else ceil(p.budget::numeric / greatest(1, ceil(extract(epoch from (p.ends_at - p.starts_at)) / 86400)))::bigint end), 0)::bigint
+  from public.social_promotions p
+  where p.status in ('awaiting_approval', 'submitting', 'active', 'paused')
+    and p_day >= (p.starts_at at time zone 'utc')::date and p_day < (p.ends_at at time zone 'utc')::date + 1
+$$;
+REVOKE ALL ON FUNCTION "public"."social_promotion_committed_on"("date") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."social_promotion_committed_on"("date") FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."social_promotion_committed_on"("date") TO "service_role";
+
+-- the promotions' results, collected by the social-promote function on a schedule like the posts' metrics
+CREATE OR REPLACE FUNCTION "public"."run_social_promotions"() RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  url text; secret text;
+begin
+  if not exists (select 1 from public.social_promotions where status in ('active', 'paused')) then return; end if;
+  select value into url from public.app_settings where key = 'functions_url';
+  select value into secret from public.app_settings where key = 'functions_secret';
+  if url is null or secret is null then return; end if;
+  perform net.http_post(
+    url := url || '/social-promote',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || secret),
+    body := '{"action":"collect"}'::jsonb,
+    timeout_milliseconds := 60000);
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."run_social_promotions"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."run_social_promotions"() FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."run_social_promotions"() TO "service_role";
