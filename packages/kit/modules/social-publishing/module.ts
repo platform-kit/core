@@ -17,6 +17,8 @@ export default {
       { name: 'social-automation-recovery', schedule: '* * * * *', command: 'select public.run_social_automation()' },
       /* the paid promotions' spend and results (openspec: social-promotion); a no-op while none is running */
       { name: 'social-promotions', schedule: '*/30 * * * *', command: 'select public.run_social_promotions()' },
+      /* the site's conversions to Meta's Conversions API, and the match data past its window (openspec: meta-conversion-tracking) */
+      { name: 'social-conversions', schedule: '* * * * *', command: 'select public.run_social_conversions()' },
     ],
   },
 } satisfies ModuleDeclaration

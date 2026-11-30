@@ -546,13 +546,15 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - An inbox for messages and notifications; search posts, look up profiles, and follow, block or mute from the connected account.
 - Reply to comments and messages according to each publisher's permissions.
 - Keyword automations that reply publicly or by message, either reviewed first or sent automatically, with a history to review, edit or discard.
+- Promote a published Instagram post as a paid ad: the most it can spend is confirmed first, with spending limits and optional approval; see what each promotion spent and the leads, applications and purchases it brought.
+- Send sign-ups, form leads, applications, bookings, purchases and subscriptions to Meta's Conversions API, so ads can be measured and improved; the Meta Pixel loads only after the visitor agrees.
 
 ## Marketing and measurement
 
 ### Analytics
 
 - A dashboard with tabs: overview, acquisition, audience, content, commerce, usage, events, experiments and explore; ranges of 7, 30, 90 or 365 days, and an "on the site now" count.
-- Headline numbers (visitors, views, sessions, views per visit, bounce rate, session length and goals) compared with the previous period.
+- Headline numbers (visitors, views, sessions, views per visit, bounce rate, session length and goals) compared with the previous period. Goals include sign-ups, purchases, memberships, form leads, applications and bookings.
 - Acquisition: direct, search, social, email, AI and referral channels, with referrers, campaigns, entry pages and exit pages.
 - Audience: new and returning visitors, devices, browsers, systems, time zones, languages, countries, an hour-by-weekday grid, and an 8-week retention grid.
 - Commerce: free and paid members, joins and lapses, monthly recurring revenue, and the content and channels that brought members in.
@@ -562,7 +564,8 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - Show any chart as bars or a line.
 - Reports for forms, funnels, support, experiments and usage where those features are on.
 - Other websites can report into the dashboard with a drop-in script or PostHog's own SDKs.
-- No IP addresses are stored, opt-outs are honoured, and dashboards show totals rather than lists of people; analytics are visible to administrators and analysts only.
+- No IP addresses are stored with analytics, opt-outs are honoured, and dashboards show totals rather than lists of people; analytics are visible to administrators and analysts only.
+- Advertising consent: visitors in the EU, the UK and Switzerland are asked before any advertising tag loads, everyone else gets a "Do not share my personal information" link, and Global Privacy Control is honoured.
 - The site can add its own dashboard panels.
 
 ### Ads and experiments

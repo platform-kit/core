@@ -10,6 +10,8 @@ import CartDrawer from './components/store/CartDrawer.vue'
 import SiteToast from './components/SiteToast.vue'
 import UsagePaymentAlert from './components/UsagePaymentAlert.vue'
 import { SupportWidget } from 'platformkit/modules/support/index.js'
+import { MetaPixel } from 'platformkit/modules/social-publishing/index.js'
+import ConsentBanner from './components/ConsentBanner.vue'
 import { pageview } from 'platformkit/lib/analytics.js'
 import { pageAt, propsOf } from 'platformkit/lib/pages.js'
 /* every page this site shows: core's and each enabled module's, in the order they are tried (openspec: modules-as-packages).
@@ -81,6 +83,12 @@ watch(route, (path) => { applyRouteMeta(path); if (path !== ROUTES.preview) page
   <!-- the launcher appears only where something may: a place of work is not a place to be sold to,
        and that rule is one rule (lib/interrupt.js), asked by the chat and by the ad alike -->
   <SupportWidget v-if="moduleOn('support') && mayInterrupt(route, INTERRUPT_ROUTES)" />
+  <!-- advertising tags (openspec: tracking-consent): the Pixel is the social module's, mounted as the chat is, and loads
+       nothing until the one consent answer is yes; the banner asks where the region asks first. Neither on the admin. -->
+  <template v-if="!route.startsWith(ROUTES.admin) && route !== ROUTES.preview">
+    <MetaPixel v-if="moduleOn('social-publishing')" />
+    <ConsentBanner />
+  </template>
 </template>
 
 <style>

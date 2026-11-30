@@ -126,3 +126,12 @@ export function init() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { pauseReading(); core.flush() } else resumeReading() })
   window.addEventListener('pagehide', () => { endReading(); capture('session_end', {}); core.flush() })
 }
+
+/* the visitor's answer about advertising tags (lib/consent.js), through the same door with an empty batch: the door keeps
+   it with a signed-in person's account and, on a yes, what a network matches a conversion by (openspec: tracking-consent) */
+export function reportConsent(consent: { anon: string; answer: 'yes' | 'no'; region: string; how: string; fbp?: string | null; fbc?: string | null }) {
+  if (typeof window === 'undefined' || IN_PREVIEW || !configured) return
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY
+  const t = (session.value && session.value.access_token) || null
+  try { fetch(door(), { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + (t || key) }, body: JSON.stringify({ batch: [], consent }) }).catch(() => { /* never breaks the page */ }) } catch { /* none */ }
+}

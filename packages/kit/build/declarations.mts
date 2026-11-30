@@ -186,6 +186,11 @@ export const STATE = {
   social_promotions: 'a paid promotion of a published post, from draft to finished, with who confirmed and approved it',
   social_promotion_attempts: 'each call to the network for a promotion and what came back',
   social_promotion_snapshots: 'what a promotion had spent and brought at a point in time',
+  social_tracking_settings: 'the Pixel, the access token\'s Vault reference and which conversions are sent, as an account manager set them',
+  social_conversion_queue: 'a conversion waiting to be sent to Meta, sent, or failed with Meta\'s message',
+  /* advertising consent (openspec: tracking-consent) */
+  tracking_consents: 'a signed-in person\'s answer about advertising tags, each answer its own row',
+  ad_match: 'what a network matches a conversion to a visit by, kept only on a yes and for seven days at most',
   /* the API */
   api_keys: 'a credential is issued, never declared — and only its hash is kept',
   /* THE MATRIX SURFACE'S THREE. A session is an act somebody took in a client; where they have read

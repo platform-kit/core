@@ -17,6 +17,7 @@
 import { admin, getUser, json, preflight, isServiceBearer } from '@pk/core/lib.ts'
 import { SOCIAL_ADAPTERS } from '@pk/core/social/registry.ts'
 import { capPassed, maxSpendOf, perDayOf, type Budgeted } from '@pk/core/social/promotion-rules.mts'
+import { conversionsOf } from '@pk/core/social/meta-conversions.mts'
 
 const STATUS_LIVE = ['active', 'paused']
 const fail = (error: string, code: string, status = 400) => json({ error, code }, status)
@@ -117,7 +118,7 @@ async function collect() {
     try {
       const tokens = await tokensOf(account)
       const r = await promoter.results(tokens.accessToken, ids)
-      await admin.from('social_promotion_snapshots').insert({ promotion_id: p.id, spend: r.spend, impressions: r.impressions, reach: r.reach, clicks: r.clicks, actions: r.actions ?? {} })
+      await admin.from('social_promotion_snapshots').insert({ promotion_id: p.id, spend: r.spend, impressions: r.impressions, reach: r.reach, clicks: r.clicks, actions: r.actions ?? {}, action_values: r.values ?? {} })
       n++
       if (Date.parse(p.ends_at) <= Date.now()) await update(p.id, { status: 'finished' })
     } catch (e: any) { await attempt(p.id, 'collect', 'failed', null, { code: e?.code, message: String(e?.message ?? e) }) }
@@ -207,12 +208,12 @@ Deno.serve(async (req: Request) => {
     const { data, error } = await q
     if (error) return fail(error.message, 'list_failed', 500)
     const ids = (data ?? []).map((p) => p.id)
-    const { data: snaps } = ids.length ? await admin.from('social_promotion_snapshots').select('promotion_id, collected_at, spend, impressions, reach, clicks, actions').in('promotion_id', ids).order('collected_at', { ascending: false }) : { data: [] }
+    const { data: snaps } = ids.length ? await admin.from('social_promotion_snapshots').select('promotion_id, collected_at, spend, impressions, reach, clicks, actions, action_values').in('promotion_id', ids).order('collected_at', { ascending: false }) : { data: [] }
     const latest = new Map<string, any>(); for (const s of snaps ?? []) if (!latest.has(s.promotion_id)) latest.set(s.promotion_id, s)
     const dids = [...new Set((data ?? []).map((p) => p.delivery_id))]
     const { data: ds } = dids.length ? await admin.from('social_deliveries').select('id, post_id').in('id', dids) : { data: [] as any[] }
     const shown = await postsOf(ds ?? [])
-    return json({ promotions: (data ?? []).map((p) => ({ ...p, max_spend_now: maxSpendOf(p), results: latest.get(p.id) ?? null, post: shown.get(p.delivery_id) ?? null })), policy: await policy() })
+    return json({ promotions: (data ?? []).map((p) => ({ ...p, max_spend_now: maxSpendOf(p), results: latest.get(p.id) ? { ...latest.get(p.id), conversions: conversionsOf(latest.get(p.id).actions ?? {}, latest.get(p.id).action_values ?? {}) } : null, post: shown.get(p.delivery_id) ?? null })), policy: await policy() })
   }
 
   if (body.action === 'draft') {

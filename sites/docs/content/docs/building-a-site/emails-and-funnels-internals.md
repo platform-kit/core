@@ -23,7 +23,7 @@ sources:
     packages/kit/supabase/functions/_shared/session-mail.ts,
     packages/kit/supabase/functions/_shared/ics.ts,
   ]
-reviewed: 2026-11-20
+reviewed: 2026-11-29
 ---
 
 > The compile (`build/funnels.mjs`) runs **over the store**, so the same code answers from a checkout on a
@@ -54,7 +54,7 @@ One rule set, `_shared/emails/rules.ts` (plain JavaScript shared by the build, t
 
 ## The runner
 
-`funnels-run`: pg_cron (`email-funnels`, hourly) calls `run_email_funnels()`, which posts to the function over pg_net with the url and key in `app_settings` (the local stack's from the data script; a hosted project's written by the function itself on its first authorised call — the deploy makes one, dry). First it closes, with the reason in `funnel_members.exited`, the membership of whoever has an event a funnel's `exit` names since entering it (the `subscribed` event is the `entitlement_subscribed_event` trigger's, in 40-commerce.sql). For every published funnel it takes the audience now — every funnel's first, so that a person a higher-ranked funnel that is not `parallel` still has an email for waits in a lower one (counted as `waiting`) — each person's place (`funnel_members`), the step due, the cooldowns (the policy's counts over `email_log`, the funnel's own gap) and a person still matching at that moment — sends through `_shared/marketing.ts`, logs, moves them on; who stops matching stays where they are. `email-blast` sends once to the audience less the held and those the log shows it went to. `email-unsubscribe` (`?u=<id>&t=<hmac>&l=<log id>`, the key derived from the service-role key; `l` is the send the link was in, added by `tracked()` since it alone knows the log row) sets `profiles.email_opt_out_at` and stamps `email_log.unsubscribed_at` on that send — only when the row is the person's own, so a swapped id marks nothing.
+`funnels-run`: pg_cron (`email-funnels`, hourly) calls `run_email_funnels()`, which posts to the function over pg_net with the url and key in `app_settings` (the local stack's from the data script; a hosted project's written by the function itself on its first authorised call — the deploy makes one, dry). First it closes, with the reason in `funnel_members.exited`, the membership of whoever has an event a funnel's `exit` names since entering it (the `subscribed` event is the `entitlement_subscribed_event` trigger's, in 40-commerce.sql; a paid purchase writes `purchased` the same way, through `purchase_purchased_event`). For every published funnel it takes the audience now — every funnel's first, so that a person a higher-ranked funnel that is not `parallel` still has an email for waits in a lower one (counted as `waiting`) — each person's place (`funnel_members`), the step due, the cooldowns (the policy's counts over `email_log`, the funnel's own gap) and a person still matching at that moment — sends through `_shared/marketing.ts`, logs, moves them on; who stops matching stays where they are. `email-blast` sends once to the audience less the held and those the log shows it went to. `email-unsubscribe` (`?u=<id>&t=<hmac>&l=<log id>`, the key derived from the service-role key; `l` is the send the link was in, added by `tracked()` since it alone knows the log row) sets `profiles.email_opt_out_at` and stamps `email_log.unsubscribed_at` on that send — only when the row is the person's own, so a swapped id marks nothing.
 
 ## Once, ever — and what came back
 

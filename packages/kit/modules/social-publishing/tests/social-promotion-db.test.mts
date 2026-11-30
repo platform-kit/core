@@ -1,6 +1,6 @@
 /*
  * PROMOTING A POST, against the served social-promote function (openspec: social-promotion). Meta is the module's mock
- * (SOCIAL_PROMOTION_MOCK=1, set on every end-to-end run's functions), so no ad is ever made or paid for; everything on
+ * (META_MOCK=1, set on every end-to-end run's functions), so no ad is ever made or paid for; everything on
  * this side of the network is real: the access rules, the ad account, the draft, the confirmation by amount, the site's
  * limits, approval, pause and resume, the schedule's results and the attempts kept.
  *
@@ -141,6 +141,8 @@ try {
   const listed = await call(admin.token, 'list', { accountId: ig })
   const one = (listed.body?.promotions ?? []).find((p: any) => p.id === p1?.id)
   ok('the results are shown with the promotion: spend, impressions, reach, clicks', one?.results?.spend === 1234 && one?.results?.impressions === 5678 && one?.results?.reach === 4321 && one?.results?.clicks === 89, one)
+  /* what Meta attributes to it (openspec: meta-conversion-tracking): the mock answers 4 leads, 1 application, 2 purchases worth 98.50 */
+  ok('the results carry the leads, applications and purchases Meta attributes to it, with what the purchases came to', one?.results?.conversions?.leads === 4 && one?.results?.conversions?.applications === 1 && one?.results?.conversions?.purchases === 2 && one?.results?.conversions?.purchaseValue === 9850, one?.results)
   ok('and the most it can spend beside them', one?.max_spend_now === 14000, one)
 } catch (e: any) {
   fail++; console.log('  FAIL  ' + (e?.stack ?? e))

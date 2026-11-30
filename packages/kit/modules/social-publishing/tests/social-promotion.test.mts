@@ -93,8 +93,9 @@ calls = []
 await meta.setStatus('tok', ids, 'ACTIVE')
 assert.deepEqual(calls.map((c) => [c.url.replace(/^.*v27\.0/, ''), c.params.get('status')]), [['/id-1', 'ACTIVE'], ['/id-2', 'ACTIVE'], ['/id-4', 'ACTIVE']])
 
-answer = () => ({ data: [{ spend: '12.34', impressions: '5000', reach: '4100', clicks: '77', actions: [{ action_type: 'post_engagement', value: '210' }] }] })
-assert.deepEqual(await meta.results('tok', ids), { spend: 1234, impressions: 5000, reach: 4100, clicks: 77, actions: { post_engagement: 210 } }, 'spend kept in minor units')
+answer = () => ({ data: [{ spend: '12.34', impressions: '5000', reach: '4100', clicks: '77', actions: [{ action_type: 'post_engagement', value: '210' }, { action_type: 'offsite_conversion.fb_pixel_purchase', value: '2' }], action_values: [{ action_type: 'offsite_conversion.fb_pixel_purchase', value: '98.50' }] }] })
+assert.deepEqual(await meta.results('tok', ids), { spend: 1234, impressions: 5000, reach: 4100, clicks: 77, actions: { post_engagement: 210, 'offsite_conversion.fb_pixel_purchase': 2 }, values: { 'offsite_conversion.fb_pixel_purchase': 98.5 } }, 'spend kept in minor units; what the purchases came to beside the actions')
+assert.equal(calls.at(-1)?.params.get('fields'), 'spend,impressions,reach,clicks,actions,action_values', 'action_values are asked for')
 answer = () => ({ boost_eligibility_info: { eligible_to_boost: false, boost_ineligible_reason: 'The post uses copyrighted music.' } })
 assert.deepEqual(await meta.eligibility('tok', 'media-1'), { eligible: false, reason: 'The post uses copyrighted music.' })
 answer = () => ({ data: [{ id: 'ig-1', username: 'me' }] })
@@ -105,10 +106,10 @@ answer = () => ({ error: { code: 200, message: 'raw', error_user_msg: 'The ad ac
 await assert.rejects(meta.create('tok', input), (e: any) => e instanceof meta.MetaError && e.code === '200' && /no payment method/.test(e.message), 'Meta\'s own words for the person')
 
 /* the mock: what the tests and a local stack use, and never a request */
-env.set('SOCIAL_PROMOTION_MOCK', '1'); calls = []
+env.set('META_MOCK', '1'); calls = []
 assert.ok((await meta.create('tok', input)).ad); await meta.setStatus('tok', ids, 'PAUSED'); assert.ok((await meta.results('tok', ids)).spend! > 0)
 assert.equal(calls.length, 0, 'the mock touches nothing')
-env.delete('SOCIAL_PROMOTION_MOCK')
+env.delete('META_MOCK')
 
 /* ---- log in with Facebook ---- */
 const auth = new URL(fb.facebookAuthorizationUrl({ clientId: 'app', redirectUri: 'https://site.test/cb', scopes: [], state: 's' }))

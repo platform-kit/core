@@ -2332,6 +2332,8 @@ CREATE TABLE IF NOT EXISTS "public"."social_promotion_snapshots" (
     "reach" bigint,
     "clicks" bigint,
     "actions" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    -- what the purchases Meta counted came to, by action type, in the account's major units (openspec: meta-conversion-tracking)
+    "action_values" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
     CONSTRAINT "social_promotion_snapshots_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "social_promotion_snapshots_actions_check" CHECK ("jsonb_typeof"("actions") = 'object'::"text"),
     CONSTRAINT "social_promotion_snapshots_promotion_fkey" FOREIGN KEY ("promotion_id") REFERENCES "public"."social_promotions"("id") ON DELETE CASCADE
@@ -2388,3 +2390,118 @@ $$;
 REVOKE ALL ON FUNCTION "public"."run_social_promotions"() FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."run_social_promotions"() FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."run_social_promotions"() TO "service_role";
+
+-- CONVERSIONS TO META (openspec: meta-conversion-tracking). The site's conversions — recorded as events by the modules that
+-- own them — sent to Meta's Conversions API from the server, for each person whose answer about advertising tags is yes.
+-- The settings: the Pixel the events go to, the access token (in Vault, write-only), which conversions are sent and the
+-- test event code. One row, a manager's, through the social-conversions function. Nothing is queued until a Pixel and a
+-- token are both set.
+CREATE TABLE IF NOT EXISTS "public"."social_tracking_settings" (
+    "id" boolean DEFAULT true NOT NULL,
+    "pixel_id" "text",
+    "token_secret_id" "uuid",
+    "events" "text"[] DEFAULT ARRAY['signed_up'::"text", 'form_submitted'::"text", 'applied'::"text", 'booked'::"text", 'purchased'::"text", 'subscribed'::"text"] NOT NULL,
+    "test_event_code" "text",
+    "updated_by" "uuid",
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "social_tracking_settings_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "social_tracking_settings_one_check" CHECK ("id"),
+    CONSTRAINT "social_tracking_settings_pixel_check" CHECK (("pixel_id" IS NULL OR "pixel_id" ~ '^[0-9]{5,20}$')),
+    CONSTRAINT "social_tracking_settings_events_check" CHECK (("events" <@ ARRAY['signed_up'::"text", 'form_submitted'::"text", 'applied'::"text", 'booked'::"text", 'purchased'::"text", 'subscribed'::"text"])),
+    CONSTRAINT "social_tracking_settings_test_check" CHECK (("test_event_code" IS NULL OR "test_event_code" ~ '^[A-Za-z0-9]{1,40}$'))
+);
+
+-- one row a conversion to send. The key is the event id Meta deduplicates by — <type>:<record> — so a conversion is
+-- queued once however often its event is written, and a retry sends the same id. Sent rows keep no person: the
+-- function clears the match data it used. Failed rows keep Meta's message for the Tracking tab.
+CREATE TABLE IF NOT EXISTS "public"."social_conversion_queue" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "event_key" "text" NOT NULL,
+    "event_type" "text" NOT NULL,
+    "meta_event" "text" NOT NULL,
+    "user_id" "uuid",
+    "anon_id" "uuid",
+    "value" bigint,
+    "currency" "text",
+    "occurred_at" timestamp with time zone NOT NULL,
+    "status" "text" DEFAULT 'queued'::"text" NOT NULL,
+    "attempts" integer DEFAULT 0 NOT NULL,
+    "next_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "last_error" "text",
+    "sent_at" timestamp with time zone,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "social_conversion_queue_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "social_conversion_queue_key" UNIQUE ("event_key"),
+    CONSTRAINT "social_conversion_queue_status_check" CHECK (("status" = ANY (ARRAY['queued'::"text", 'sending'::"text", 'sent'::"text", 'failed'::"text"]))),
+    CONSTRAINT "social_conversion_queue_user_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS "social_conversion_queue_due_idx" ON "public"."social_conversion_queue" USING "btree" ("status", "next_at");
+CREATE INDEX IF NOT EXISTS "social_conversion_queue_created_idx" ON "public"."social_conversion_queue" USING "btree" ("created_at" DESC);
+
+ALTER TABLE "public"."social_tracking_settings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "public"."social_conversion_queue" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE "public"."social_tracking_settings", "public"."social_conversion_queue" FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON TABLE "public"."social_tracking_settings" TO "service_role";
+GRANT ALL ON TABLE "public"."social_conversion_queue" TO "service_role";
+
+-- the site's conversion events, as Meta names them
+CREATE OR REPLACE FUNCTION "public"."social_meta_event_of"("p_type" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    AS $$
+  select case p_type when 'signed_up' then 'CompleteRegistration' when 'form_submitted' then 'Lead' when 'applied' then 'SubmitApplication'
+    when 'booked' then 'Schedule' when 'purchased' then 'Purchase' when 'subscribed' then 'Subscribe' else null end
+$$;
+REVOKE ALL ON FUNCTION "public"."social_meta_event_of"("text") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."social_meta_event_of"("text") FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."social_meta_event_of"("text") TO "service_role";
+
+-- a conversion event written: queued for Meta when tracking is set up, the type is one the site sends, and the person
+-- said yes. A server-side event only — a browser cannot make a conversion by sending one.
+CREATE OR REPLACE FUNCTION "public"."social_conversion_enqueue"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  s public.social_tracking_settings;
+  meta text := public.social_meta_event_of(new.type);
+begin
+  if meta is null or new.source is distinct from 'server' then return new; end if;
+  select * into s from public.social_tracking_settings where id;
+  if not found or s.pixel_id is null or s.token_secret_id is null or not (new.type = any (s.events)) then return new; end if;
+  if not public.tracking_consent_yes(new.user_id, new.anon_id) then return new; end if;
+  insert into public.social_conversion_queue (event_key, event_type, meta_event, user_id, anon_id, value, currency, occurred_at)
+    values (new.type || ':' || coalesce(new.props ->> 'record', new.id::text), new.type, meta, new.user_id, new.anon_id,
+            case when new.props ? 'value' then (new.props ->> 'value')::bigint else null end, nullif(new.props ->> 'currency', ''), new.occurred_at)
+    on conflict (event_key) do nothing;
+  return new;
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."social_conversion_enqueue"() FROM PUBLIC, "anon", "authenticated";
+DROP TRIGGER IF EXISTS "events_social_conversion" ON "public"."events";
+CREATE TRIGGER "events_social_conversion" AFTER INSERT ON "public"."events"
+    FOR EACH ROW EXECUTE FUNCTION "public"."social_conversion_enqueue"();
+
+-- every minute: match data past Meta's window goes, and the function is asked to send whatever is due
+CREATE OR REPLACE FUNCTION "public"."run_social_conversions"() RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  url text; secret text;
+begin
+  perform public.ad_match_sweep();
+  update public.social_conversion_queue set status = 'queued' where status = 'sending' and next_at <= now();
+  if not exists (select 1 from public.social_conversion_queue where status = 'queued' and next_at <= now()) then return; end if;
+  select value into url from public.app_settings where key = 'functions_url';
+  select value into secret from public.app_settings where key = 'functions_secret';
+  if url is null or secret is null then return; end if;
+  perform net.http_post(
+    url := url || '/social-conversions',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || secret),
+    body := '{"action":"send"}'::jsonb,
+    timeout_milliseconds := 60000);
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."run_social_conversions"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."run_social_conversions"() FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."run_social_conversions"() TO "service_role";

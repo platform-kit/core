@@ -14,6 +14,8 @@ export const CORE_PAGES: PageContribution[] = [
   { name: 'ContentPage', order: 70, page: 'theme:pages/ContentPage.vue', test: T('docs') },
   { name: 'PreviewPage', order: 80, page: 'theme:pages/PreviewPage.vue', test: T('preview'), cmsOnly: true },
   { name: 'SharePage', order: 90, page: 'theme:pages/SharePage.vue', test: T('share') },
+  /* where a visitor stops or starts sharing with advertising partners (openspec: tracking-consent) */
+  { name: 'PrivacyChoicesPage', order: 95, page: 'theme:pages/PrivacyChoicesPage.vue', test: T('privacyChoices') },
   { name: 'AdminPage', order: 100, page: 'theme:pages/AdminPage.vue', test: T('admin') },
   { name: 'HyperswitchCheckoutPage', order: 160, page: 'theme:pages/HyperswitchCheckoutPage.vue', test: T('hyperswitchCheckout'), keyBy: 'route' },
   { name: 'BillingPortalPage', order: 170, page: 'theme:pages/BillingPortalPage.vue', test: T('billing'), keyBy: 'route' },

@@ -677,3 +677,23 @@ $$;
 REVOKE ALL ON FUNCTION "public"."run_commitment_bookings"() FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."run_commitment_bookings"() FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."run_commitment_bookings"() TO "service_role";
+
+-- A BOOKING, RECORDED AS AN EVENT (openspec: meta-conversion-tracking): `booked`, once per booking, when it is accepted —
+-- written so, or confirmed later. Several booked at once are one run and one booking: the run's first. Only while the
+-- sessions module is on: this file is the module's.
+CREATE OR REPLACE FUNCTION "public"."booking_booked_event"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if new.status = 'accepted' and (tg_op = 'INSERT' or old.status is distinct from 'accepted')
+     and (new.run_of is null or new.run_of = new.uid) then
+    perform public.record_conversion('booked', new.uid, new.user_id, new.user_id, jsonb_build_object('title', new.title));
+  end if;
+  return new;
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."booking_booked_event"() FROM PUBLIC, "anon", "authenticated";
+DROP TRIGGER IF EXISTS "bookings_booked_event" ON "public"."bookings";
+CREATE TRIGGER "bookings_booked_event" AFTER INSERT OR UPDATE OF "status" ON "public"."bookings"
+    FOR EACH ROW EXECUTE FUNCTION "public"."booking_booked_event"();

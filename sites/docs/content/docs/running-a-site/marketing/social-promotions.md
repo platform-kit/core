@@ -1,11 +1,15 @@
 ---
 title: Social promotions
-description: Turn a published Instagram post into a paid ad from the admin, with the most it can spend confirmed first, spending limits and optional approval.
+description: Turn a published Instagram post into a paid ad from the admin, with the most it can spend confirmed first, spending limits and optional approval; send the site's conversions to Meta and see what each promotion brought.
 order: 50.2
 sources:
   [
     packages/kit/modules/social-publishing/ui/admin/SocialPromotions.vue,
     packages/kit/modules/social-publishing/functions/social-promote,
+    packages/kit/modules/social-publishing/functions/social-conversions,
+    packages/kit/supabase/functions/_shared/social/meta-conversions.mts,
+    packages/kit/modules/social-publishing/ui/site/MetaPixel.vue,
+    packages/kit/modules/social-publishing/index.ts,
     packages/kit/supabase/functions/_shared/social/meta-promotion.mts,
     packages/kit/supabase/functions/_shared/social/facebook-login.mts,
     packages/kit/supabase/functions/_shared/social/promotion-rules.mts,
@@ -16,6 +20,8 @@ sources:
     packages/kit/modules/social-publishing/strings/social.md,
     packages/kit/modules/social-publishing/tests/social-promotion.test.mts,
     packages/kit/modules/social-publishing/tests/social-promotion-db.test.mts,
+    packages/kit/modules/social-publishing/tests/meta-conversions.test.mts,
+    packages/kit/modules/social-publishing/tests/meta-conversions-db.test.mts,
     packages/kit/build/deploy-checks.mts,
     packages/kit/build/e2e.mts,
     packages/kit/build/dev.mts,
@@ -65,8 +71,44 @@ Account managers may promote on every account. A publisher may promote only on a
 
 ## Results
 
-The **Promotions** tab lists every promotion with its status, what it has spent against the most it can spend, and its impressions, reach and clicks. A running promotion can be paused and resumed there. Every half hour the schedule (`social-promotions`, `run_social_promotions()`) collects the results of running and paused promotions, and marks a promotion finished once its end has passed. Every call to the network is kept as an attempt.
+The **Promotions** tab lists every promotion with its status, what it has spent against the most it can spend, and its impressions, reach and clicks. Once Meta attributes any to it, a promotion also shows its leads, applications and purchases, and what the purchases came to. Meta attributes these only when the site sends its conversions (see **Tracking** below). A running promotion can be paused and resumed there. Every half hour the schedule (`social-promotions`, `run_social_promotions()`) collects the results of running and paused promotions, and marks a promotion finished once its end has passed. Every call to the network is kept as an attempt.
+
+## Tracking conversions
+
+The **Tracking** tab sends the site's conversions to Meta's Conversions API, so Meta can measure an ad by what people did afterwards and show it to people likely to do the same. Only an account manager sees it.
+
+1. In Meta Events Manager, create a Pixel (a dataset) for the site, or use the one you have. Copy its **Pixel ID**.
+2. In the Pixel's **Settings**, under **Conversions API**, generate an **access token**.
+3. On the Tracking tab, paste both and save. The token is kept in Vault and never shown again. Paste a new one to replace it, or remove it to stop sending.
+
+Then choose which conversions are sent. Each is recorded by the module that owns it and sent under Meta's standard event name:
+
+| Conversion    | Recorded when                                   | Sent to Meta as        |
+| ------------- | ----------------------------------------------- | ---------------------- |
+| Sign-ups      | an account is created                           | `CompleteRegistration` |
+| Form leads    | a form response is finished (the forms module)  | `Lead`                 |
+| Applications  | someone applies to an offer                     | `SubmitApplication`    |
+| Bookings      | a booking is accepted (the sessions module)     | `Schedule`             |
+| Purchases     | a purchase is paid, with its value and currency | `Purchase`             |
+| Subscriptions | a membership starts                             | `Subscribe`            |
+
+A conversion is sent only for a person whose answer about advertising tags is yes (see [Advertising consent](/content/docs/running-a-site/settings/advertising-consent)). That answer is checked again at the moment of sending, so an opt-out stops what was already waiting. Every minute the schedule (`social-conversions`, `run_social_conversions()`) sends what is due, up to 500 events a request. Each event carries:
+
+- an event id made from the record (`purchased:<id>`), so a retry is counted once;
+- the person's email and account id as SHA-256 hashes, never in plain text;
+- the browser ids, address and user agent kept with their consent;
+- for a purchase, its value and currency.
+
+A refused send is retried after 2, 4 and 8 minutes, then marked failed with Meta's message. The tab shows how many were sent and failed in the last seven days, how many are waiting, and the last error.
+
+To check the setup, copy the **Test event code** from Events Manager → **Test events** into the tab. Events then show in Events Manager's test view, which updates live, and do not count towards ads. Empty the field when you are done.
+
+On public pages the Meta Pixel loads only once the visitor's answer is yes, and sends page views only. Meta's automatic advanced matching is off; conversions go from the server alone.
+
+**Your privacy policy must say that you share these events with Meta.** The site's own policy is yours to write. The banner and the footer link point to `/privacy` unless the `privacy` strings say otherwise.
+
+The website-conversion goal (optimising a promotion for a Pixel event) is not offered. Meta's documentation for ads made from an existing Instagram post does not confirm that such an ad can optimise for a Pixel event, so promotions keep the engagement and reach goals.
 
 ## Testing
 
-`SOCIAL_PROMOTION_MOCK=1` answers every Meta call with made-up ids and figures, so no ad is made or paid for. The end-to-end run and `npm run dev` set it unless `.env` sets it. The deploy refuses it in production. `social-promotion.test.mts` covers the contract, the money rules, what is sent to Meta and the Facebook login, under Node. `social-promotion-db.test.mts` covers the served flow against the test stack.
+`META_MOCK=1` answers every Meta call, for promotions and conversions alike, with made-up ids and figures, so no ad is made or paid for and no conversion is sent. A test event code of `MOCKFAIL` makes the mock refuse a send as Meta would. The end-to-end run and `npm run dev` set it unless `.env` sets it. The deploy refuses it in production. `social-promotion.test.mts` covers the contract, the money rules, what is sent to Meta and the Facebook login, under Node. `social-promotion-db.test.mts` covers the served flow against the test stack. `meta-conversions.test.mts` covers what is sent to the Conversions API, under Node. `meta-conversions-db.test.mts` covers the consent the door keeps, the queue, sending, retries and opt-outs against the test stack.
