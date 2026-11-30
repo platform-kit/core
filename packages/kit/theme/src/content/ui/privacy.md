@@ -6,7 +6,7 @@ scope: privacy
 
 ### main
 
-text: We'd like to use Meta's cookies to measure our ads and show them to people who might be interested. Nothing is shared unless you agree.
+text: We'd like to use advertising cookies to measure our ads and show them to people who might be interested. Nothing is shared unless you agree.
 accept: Accept
 decline: Decline
 policy: Privacy policy
@@ -19,7 +19,7 @@ label: Advertising cookies
 
 link: Do not share my personal information
 title: Do not share my personal information
-lead: We won't share what you do on this site with advertising partners such as Meta. This applies to this browser.
+lead: We won't share what you do on this site with advertising partners. This applies to this browser.
 stop: Don't share
 share: Share again
 sharing: You're sharing what you do here with advertising partners.
