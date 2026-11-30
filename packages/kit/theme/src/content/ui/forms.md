@@ -328,6 +328,8 @@ published: Published
 once: One answer per person
 workbook: Workbook form
 workbook-hint: Each reader keeps one response, reopens it to change it, and nobody else reads it unless they share it with a coach.
+lead: Lead form
+lead-hint: Someone asking to hear from you, such as a contact or enquiry form. Each one sent counts as a form lead on the dashboard, and can be sent to Meta as a Lead.
 respond: Who may answer
 respond-anyone: Anyone
 respond-authenticated: Anyone signed in

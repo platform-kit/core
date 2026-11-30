@@ -81,12 +81,12 @@ The **Tracking** tab sends the site's conversions to Meta's Conversions API, so 
 2. In the Pixel's **Settings**, under **Conversions API**, generate an **access token**.
 3. On the Tracking tab, paste both and save. The token is kept in Vault and never shown again. Paste a new one to replace it, or remove it to stop sending.
 
-Then choose which conversions are sent. Each is recorded by the module that owns it and sent under Meta's standard event name:
+Then choose which conversions are sent. A form counts as a lead only if it is marked as a lead form in the form builder, such as a contact form ([Forms](/content/docs/running-a-site/marketing/forms)). Each is recorded by the module that owns it and sent under Meta's standard event name:
 
 | Conversion    | Recorded when                                   | Sent to Meta as        |
 | ------------- | ----------------------------------------------- | ---------------------- |
 | Sign-ups      | an account is created                           | `CompleteRegistration` |
-| Form leads    | a form response is finished (the forms module)  | `Lead`                 |
+| Form leads    | a lead form is sent (the forms module)          | `Lead`                 |
 | Applications  | someone applies to an offer                     | `SubmitApplication`    |
 | Bookings      | a booking is accepted (the sessions module)     | `Schedule`             |
 | Purchases     | a purchase is paid, with its value and currency | `Purchase`             |

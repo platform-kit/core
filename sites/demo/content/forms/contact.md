@@ -3,6 +3,7 @@
 #! page-progress = show
 #! slide-controls = show
 #! autofocus = all-slides
+#! lead = true
 
 ```data
 {

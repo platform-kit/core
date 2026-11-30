@@ -579,8 +579,8 @@ capi-token-remove: Remove the token
 events-to-send: Events to send
 event-signed_up: Sign-ups
 event-signed_up-meta: CompleteRegistration
-event-form_submitted: Form leads
-event-form_submitted-meta: Lead
+event-form_lead: Form leads
+event-form_lead-meta: Lead · forms marked as a lead form
 event-applied: Applications
 event-applied-meta: SubmitApplication
 event-booked: Bookings

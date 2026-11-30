@@ -220,7 +220,7 @@ function showWaiting() { tab.value = 'promotions'; filter.value = 'waiting' }
 function showPromotionOf(deliveryId: string) { tab.value = 'promotions'; filter.value = 'all'; nextTick(() => document.getElementById('spp-p-' + runningFor(deliveryId)?.id)?.scrollIntoView({ block: 'center', behavior: 'smooth' })) }
 
 /* ---- tracking: conversions to Meta (openspec: meta-conversion-tracking) ---- */
-const CONVERSIONS = ['signed_up', 'form_submitted', 'applied', 'booked', 'purchased', 'subscribed'] as const
+const CONVERSIONS = ['signed_up', 'form_lead', 'applied', 'booked', 'purchased', 'subscribed'] as const
 const tracking = reactive<any>({ loaded: false, loading: false, saving: false, pixelId: '', token: '', hasToken: false, testEventCode: '', events: [...CONVERSIONS], status: null })
 const trackingOn = computed(() => !!(tracking.pixelId && tracking.hasToken))
 async function callTracking(action: string, fields: Record<string, unknown> = {}) {

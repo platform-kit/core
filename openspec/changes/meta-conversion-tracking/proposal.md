@@ -6,7 +6,7 @@ Meta never learns which ad viewers later signed up, applied, booked or paid, so 
 
 ## What Changes
 
-- **The site records conversions first.** Sign-ups, form submissions, applications, bookings, purchases and subscriptions each become one event in the site's analytics. The owning module writes it; each is a dashboard goal.
+- **The site records conversions first.** Sign-ups, lead forms sent (a form marked as one, such as a contact form), applications, bookings, purchases and subscriptions each become one event in the site's analytics. The owning module writes it; each is a dashboard goal.
 - **The Conversions API sends them to Meta** from the server, once per record and with a stable event id. It includes the hashed email and the Meta browser ids captured with consent.
 - **The Pixel loads only with consent**, for page views.
 - **Consent by region.** EU and UK visitors see a banner, and nothing loads until they accept. Other visitors get a footer opt-out link, and a browser's Global Privacy Control signal counts as opting out.

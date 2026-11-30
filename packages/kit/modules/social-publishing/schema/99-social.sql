@@ -2400,14 +2400,14 @@ CREATE TABLE IF NOT EXISTS "public"."social_tracking_settings" (
     "id" boolean DEFAULT true NOT NULL,
     "pixel_id" "text",
     "token_secret_id" "uuid",
-    "events" "text"[] DEFAULT ARRAY['signed_up'::"text", 'form_submitted'::"text", 'applied'::"text", 'booked'::"text", 'purchased'::"text", 'subscribed'::"text"] NOT NULL,
+    "events" "text"[] DEFAULT ARRAY['signed_up'::"text", 'form_lead'::"text", 'applied'::"text", 'booked'::"text", 'purchased'::"text", 'subscribed'::"text"] NOT NULL,
     "test_event_code" "text",
     "updated_by" "uuid",
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     CONSTRAINT "social_tracking_settings_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "social_tracking_settings_one_check" CHECK ("id"),
     CONSTRAINT "social_tracking_settings_pixel_check" CHECK (("pixel_id" IS NULL OR "pixel_id" ~ '^[0-9]{5,20}$')),
-    CONSTRAINT "social_tracking_settings_events_check" CHECK (("events" <@ ARRAY['signed_up'::"text", 'form_submitted'::"text", 'applied'::"text", 'booked'::"text", 'purchased'::"text", 'subscribed'::"text"])),
+    CONSTRAINT "social_tracking_settings_events_check" CHECK (("events" <@ ARRAY['signed_up'::"text", 'form_lead'::"text", 'applied'::"text", 'booked'::"text", 'purchased'::"text", 'subscribed'::"text"])),
     CONSTRAINT "social_tracking_settings_test_check" CHECK (("test_event_code" IS NULL OR "test_event_code" ~ '^[A-Za-z0-9]{1,40}$'))
 );
 
@@ -2448,7 +2448,7 @@ GRANT ALL ON TABLE "public"."social_conversion_queue" TO "service_role";
 CREATE OR REPLACE FUNCTION "public"."social_meta_event_of"("p_type" "text") RETURNS "text"
     LANGUAGE "sql" IMMUTABLE
     AS $$
-  select case p_type when 'signed_up' then 'CompleteRegistration' when 'form_submitted' then 'Lead' when 'applied' then 'SubmitApplication'
+  select case p_type when 'signed_up' then 'CompleteRegistration' when 'form_lead' then 'Lead' when 'applied' then 'SubmitApplication'
     when 'booked' then 'Schedule' when 'purchased' then 'Purchase' when 'subscribed' then 'Subscribe' else null end
 $$;
 REVOKE ALL ON FUNCTION "public"."social_meta_event_of"("text") FROM PUBLIC;

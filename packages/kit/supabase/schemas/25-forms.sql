@@ -204,23 +204,3 @@ CREATE POLICY "form_webhooks_staff_select" ON "public"."form_webhooks" FOR SELEC
 GRANT SELECT ON TABLE "public"."form_webhooks" TO "authenticated";
 GRANT ALL ON TABLE "public"."form_webhooks" TO "service_role";
 
--- A SUBMITTED FORM, RECORDED AS AN EVENT (openspec: meta-conversion-tracking): `form_submitted`, once per response, when it is
--- finished — with the form's slug, and the browser's id where a guest filled it, so a conversion can be matched to the
--- visit. Only while the forms module is on: this file is the module's.
-CREATE OR REPLACE FUNCTION "public"."form_response_submitted_event"() RETURNS "trigger"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-declare
-  anon uuid := case when new.anon_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then new.anon_id::uuid else null end;
-begin
-  if new.completed_at is not null and (tg_op = 'INSERT' or old.completed_at is null) then
-    perform public.record_conversion('form_submitted', new.id::text, new.user_id, coalesce(anon, new.user_id), jsonb_build_object('form', new.form));
-  end if;
-  return new;
-end;
-$$;
-REVOKE ALL ON FUNCTION "public"."form_response_submitted_event"() FROM PUBLIC, "anon", "authenticated";
-DROP TRIGGER IF EXISTS "form_responses_submitted_event" ON "public"."form_responses";
-CREATE TRIGGER "form_responses_submitted_event" AFTER INSERT OR UPDATE OF "completed_at" ON "public"."form_responses"
-    FOR EACH ROW EXECUTE FUNCTION "public"."form_response_submitted_event"();

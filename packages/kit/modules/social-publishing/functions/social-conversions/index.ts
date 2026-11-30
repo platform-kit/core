@@ -17,7 +17,7 @@
 import { admin, getUser, json, preflight, isServiceBearer, appUrl } from '@pk/core/lib.ts'
 import { eventOf, send as sendToMeta, retryAt, BATCH, type Conversion } from '@pk/core/social/meta-conversions.mts'
 
-const EVENTS = ['signed_up', 'form_submitted', 'applied', 'booked', 'purchased', 'subscribed']
+const EVENTS = ['signed_up', 'form_lead', 'applied', 'booked', 'purchased', 'subscribed']
 const GEO = ['cf-ipcountry', 'x-vercel-ip-country', 'cloudfront-viewer-country', 'x-country']
 const fail = (error: string, code: string, status = 400) => json({ error, code }, status)
 

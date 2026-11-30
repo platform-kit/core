@@ -35,7 +35,7 @@ import { fresh } from '../_shared/compiled.ts'
 import type { Json } from '../_shared/database.types.ts'   /* the compiled artefacts, re-read within a few seconds of a publish */
 
 type Field = { name: string; kind: string; required: boolean; multiple: boolean; values?: string[]; slide: number }
-type Form = { title: string; fields: Field[]; kit: { published: boolean; once: boolean; respond: string; embedOrigins: string[]; webhook: string; pass: number | null; score: Record<string, string>; paid?: string; ticket?: string; ticketTitle?: string; ticketPriority?: string; workbook?: boolean; onFailure?: string }; settings: { page: string }; api?: any }
+type Form = { title: string; fields: Field[]; kit: { published: boolean; once: boolean; respond: string; embedOrigins: string[]; webhook: string; pass: number | null; score: Record<string, string>; paid?: string; ticket?: string; ticketTitle?: string; ticketPriority?: string; workbook?: boolean; lead?: boolean; onFailure?: string }; settings: { page: string }; api?: any }
 /* the row an answer is about: a line of text, as a list keeps its rows */
 const rowOf = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -285,6 +285,12 @@ Deno.serve(async (req: Request) => {
     if (g.total) Object.assign(patch, { score: g.score, total: g.total, passed: g.passed })
     if (Object.keys(patch).length) await admin.from('form_responses').update(patch).eq('id', id)
     out = { response_id: id, completed: true, score: g.total ? g.score : null, total: g.total || null, passed: g.passed }
+    /* A LEAD, where the form says it is one (#! lead = true): one `form_lead` event for the response, however often it is
+       finished again, which the dashboard counts and the social module may send on (openspec: meta-conversion-tracking) */
+    if (form.kit.lead) {
+      const { error: le } = await admin.rpc('record_conversion', { p_type: 'form_lead', p_record: id, p_user: w.user?.id ?? null, p_anon: w.anon || (w.user?.id ?? null), p_props: { form: slug } })
+      if (le) console.warn('form: the lead was not recorded', le.message)
+    }
     /* THIS ANSWER IS A PIECE OF WORK, where the form says so: a ticket, carrying the response, so
        the desk reads and filters the answers through it and this function never learns what a
        field means. One answer raises one ticket — a retry of the same response raises none. */

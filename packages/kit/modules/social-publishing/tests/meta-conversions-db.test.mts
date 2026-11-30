@@ -81,7 +81,7 @@ try {
   ok('a Pixel ID is digits', (await conv(admin.token, 'save', { pixelId: 'abc' })).body?.code === 'invalid_pixel')
   const saved = await conv(admin.token, 'save', { pixelId: '1234567890', token: 'EAAmocktoken' + 'x'.repeat(30), testEventCode: '' })
   ok('saved: the Pixel and that a token is there — never the token', saved.status === 200 && saved.body?.pixelId === '1234567890' && saved.body?.hasToken === true && !JSON.stringify(saved.body).includes('EAAmocktoken'), saved)
-  ok('every conversion is sent unless chosen otherwise', JSON.stringify(saved.body?.events) === JSON.stringify(['signed_up', 'form_submitted', 'applied', 'booked', 'purchased', 'subscribed']))
+  ok('every conversion is sent unless chosen otherwise', JSON.stringify(saved.body?.events) === JSON.stringify(['signed_up', 'form_lead', 'applied', 'booked', 'purchased', 'subscribed']))
   ok('pages are offered the Pixel ID and nothing else', JSON.stringify(Object.keys((await conv(S.anon, 'config')).body ?? {}).sort()) === '["country","pixel"]' && (await conv(S.anon, 'config')).body?.pixel === '1234567890')
   const kept = await conv(admin.token, 'save', { pixelId: '1234567890', token: '' })
   ok('saving without a token keeps the one saved', kept.body?.hasToken === true)
