@@ -8,11 +8,13 @@ import { isAdmin } from 'platformkit/lib/auth.js'
 import { us } from 'platformkit/lib/strings.js'
 import AdminHead from 'platformkit/theme/components/admin/AdminHead.vue'
 import SocialAutomations from './SocialAutomations.vue'
+import SocialPromotions from './SocialPromotions.vue'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 const gridTheme = useAgGridTheme()
 const W = us('social')
 const AUTOMATIONS = W.automations?.main || {}
+const PROMOTIONS = W.promotions?.main || {}
 const PAGE = W.page?.main || {}
 const POSTS = W.page?.posts || {}
 const COMMENTS = W.page?.comments || {}
@@ -36,6 +38,7 @@ const ACCESS_ACTIONS = [
   ['approve_posts', 'approve-posts'],
   ['publish_now', 'publish-now'],
   ['view_results', 'view-results'],
+  ['promote', 'promote'],
 ]
 const UTC_HERE = (() => {
   try {
@@ -128,6 +131,8 @@ const connectedAccounts = computed(() =>
 const canViewAutomations = computed(() =>
   accounts.value.some((account: any) => account.permissions?.view_results === true),
 )
+/* promotions: shown wherever this person may promote at least one account (openspec: social-promotion) */
+const canPromote = computed(() => accounts.value.some((account: any) => account.permissions?.promote === true))
 const workspaceNavigation = computed(() =>
   [
     {
@@ -156,6 +161,7 @@ const workspaceNavigation = computed(() =>
       items: [
         { key: 'analytics', label: ANALYTICS.title },
         { key: 'explore', label: EXPLORE.title },
+        ...(canPromote.value ? [{ key: 'promotions', label: PROMOTIONS.title }] : []),
       ],
     },
     {
@@ -430,6 +436,7 @@ async function setView(view: any) {
     'settings',
     'approvals',
     'automations',
+    'promotions',
   ]
   if (!allowed.includes(view) || (view === 'settings' && !isAdmin.value)) return
   activeView.value = view
@@ -443,7 +450,8 @@ async function setView(view: any) {
     view === 'drafts' ||
     view === 'accounts' ||
     view === 'settings' ||
-    view === 'automations'
+    view === 'automations' ||
+    view === 'promotions'
   ) return
   if (view === 'approvals') {
     try {
@@ -1375,6 +1383,11 @@ async function disconnect(account: any) {
     busy.value = false
   }
 }
+const selectedProvider = computed(() => providers.value.find((provider: any) => provider.id === providerForm.providerId) || null)
+const redirectCopied = ref(false)
+async function copyRedirect() {
+  try { await navigator.clipboard.writeText(selectedProvider.value?.redirectUri || ''); redirectCopied.value = true; setTimeout(() => { redirectCopied.value = false }, 1600) } catch { /* the field is selectable */ }
+}
 async function saveProvider() {
   busy.value = true
   errorText.value = ''
@@ -1611,6 +1624,7 @@ onMounted(async () => {
           <p v-if="errorText" class="sp-error" role="alert">{{ errorText }}</p>
 
           <SocialAutomations v-if="activeView === 'automations'" :accounts="accounts" />
+          <SocialPromotions v-if="activeView === 'promotions'" :accounts="accounts" />
           <section v-if="activeView === 'calendar'" class="sp-view">
         <div class="sp-top">
           <div class="sp-heading">
@@ -2474,6 +2488,14 @@ onMounted(async () => {
               <p class="sp-empty">{{ ACCOUNT_WORDS['bluesky-provider-setup'] }}</p>
             </template>
             <template v-else>
+              <p v-if="providerForm.providerId === 'instagram-business'" class="sp-provider-note">{{ ACCOUNT_WORDS['facebook-provider-setup'] }}</p>
+              <div v-if="selectedProvider?.redirectUri" class="sp-redirect">
+                <span>{{ ACCOUNT_WORDS['redirect-uri'] }}</span>
+                <div class="sp-redirect-row">
+                  <input :value="selectedProvider.redirectUri" readonly class="ui-mono" @focus="($event.target as HTMLInputElement).select()" />
+                  <button class="sp-secondary" type="button" @click="copyRedirect">{{ redirectCopied ? ACCOUNT_WORDS.copied : ACCOUNT_WORDS.copy }}</button>
+                </div>
+              </div>
               <label
                 >{{ ACCOUNT_WORDS['client-id']
                 }}<input v-model="providerForm.clientId" autocomplete="off" required
@@ -3345,6 +3367,33 @@ onMounted(async () => {
 }
 .sp-form button {
   justify-self: start;
+}
+.sp-provider-note {
+  margin: 0;
+  color: var(--ink2, #77736b);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+.sp-redirect {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--ink2, #77736b);
+  font-size: 0.82rem;
+}
+.sp-redirect-row {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.sp-redirect-row input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.78rem;
+}
+.sp-form .sp-redirect-row button {
+  justify-self: auto;
+  flex: none;
 }
 .sp-invite {
   align-items: end;

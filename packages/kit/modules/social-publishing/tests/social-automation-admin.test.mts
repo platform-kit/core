@@ -16,7 +16,7 @@ const strings = parseGroups(fs.readFileSync(stringsPath, 'utf8')).automations
 assert.match(admin, /canViewAutomations[\s\S]*?permissions\?\.view_results === true/)
 assert.match(admin, /W\.automations\?\.main \|\| \{\}/)
 assert.match(admin, /key: 'automations', label: AUTOMATIONS\.title/)
-assert.match(admin, /'automations',[\s\S]*?view === 'automations'\s*\)\s*return/)
+assert.match(admin, /'automations',[\s\S]*?view === 'automations'(\s*\|\|\s*view === '[a-z]+')*\s*\)\s*return/)
 assert.match(
   admin,
   /<SocialAutomations v-if="activeView === 'automations'" :accounts="accounts" \/>/,

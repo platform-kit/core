@@ -488,6 +488,7 @@ export function checkDeploy(env: any, s: any, modules: any = {}, stepNeeds: Arra
   if (selectedPaymentProvider === 'stripe' && on(env.STRIPE_MOCK)) wrong.push('STRIPE_MOCK is on — the mock completes Stripe purchases without contacting Stripe and is for local development only')
   for (const k of ['PRINT_MOCK', 'LULU_MOCK', 'MIXAM_MOCK', 'BOOKVAULT_MOCK']) if (on(env[k])) wrong.push(`${k} is on — the mock prints nothing and is for local development only`)
   if (on(env.NETWORK_FEDERATE)) wrong.push('NETWORK_FEDERATE is on — it makes a site federate whatever its config says, for a local stack\'s tests only; a site federates by `network.federate` in platformkit.config.js')
+  if (on(env.SOCIAL_PROMOTION_MOCK)) wrong.push('SOCIAL_PROMOTION_MOCK is on — paid promotions would show made-up results and never reach the network; for local development only')
   if (on(env.LIVEKIT_MOCK)) wrong.push('LIVEKIT_MOCK is on — the mock\'s rooms run on a dev server and its films are fixtures; for local development only')
   if (has(env, 'MIXAM_USER') !== has(env, 'MIXAM_PASS')) wrong.push('MIXAM_USER and MIXAM_PASS go together')
 

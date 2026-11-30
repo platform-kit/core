@@ -208,6 +208,10 @@ provider-settings: Provider setup
 provider-settings-description: Add the provider application credentials in Supabase-backed storage. They are never shown again.
 bluesky-provider-setup: Bluesky uses a public OAuth client document served by this Supabase project; no client secret is needed.
 bluesky-login-hint: Enter the Bluesky handle, DID, or server URL to connect:
+facebook-provider-setup: For publishing and paid promotion on Instagram. In Meta for Developers, create a Business app and add Facebook Login for Business. Add the redirect URL below to its Valid OAuth Redirect URIs, then paste the app ID and app secret here. The Instagram account must be a professional account linked to a Facebook Page, and the Page must be in a Meta business portfolio with an ad account that has a payment method.
+redirect-uri: Redirect URL to register with the platform
+copy: Copy
+copied: Copied
 provider: Social platform
 client-id: OAuth client ID
 client-secret: OAuth client secret
@@ -302,6 +306,7 @@ schedule-posts: Schedule posts
 approve-posts: Approve posts
 publish-now: Publish now and recover deliveries
 view-results: Read results and analytics
+promote: Promote posts with paid ads
 no-accounts: No social accounts are connected.
 save-permissions: Save permissions
 permissions-saved: Publisher permissions saved.
@@ -435,3 +440,121 @@ response-text: Response text
 response-history: Recent responses
 empty-text: No response text was generated.
 last-error: Delivery note
+
+## promotions
+
+### main
+
+title: Paid ads
+lead: Turn a post that is doing well into a paid ad. Nothing is spent until you confirm the most it can spend.
+tab-posts: Posts
+tab-promotions: Promotions
+tab-limits: Limits
+summary-running: Running
+summary-waiting: Waiting for approval
+summary-spent: Spent so far
+summary-committed: Most still to spend
+waiting-banner: {count} promotions are waiting for your approval.
+waiting-banner-one: 1 promotion is waiting for your approval.
+review-waiting: Review
+all-accounts: All accounts
+posts-empty-title: No posts to promote yet
+posts-empty: Posts appear here once they are published on an account that can promote. Instagram can, when it is connected with Facebook login under Accounts.
+likes: likes
+comments: comments
+views: views
+most-engagement: Most engagement
+promote: Promote
+view-promotion: View promotion
+ad-account-needed: Choose the ad account that pays for promotions from {account}.
+ad-account-needed-staff: An account manager needs to choose the ad account for {account} before its posts can be promoted.
+ad-account-choose: Choose ad account
+ad-account-pick: Ad account
+ad-account-use: Use this ad account
+ad-account-loading: Finding the ad accounts this login can use…
+ad-account-empty: This login has no ad accounts. Create one in the network's business settings and add a payment method, then reload this page.
+ad-account-paid-by: Paid from {name}
+ad-account-change: Change
+dialog-title: Promote this post
+dialog-close: Close
+section-goal: Goal
+objective-engagement: More engagement
+objective-engagement-hint: Shown to people likely to like, comment, save or share.
+objective-reach: More reach
+objective-reach-hint: Shown to as many people in your audience as possible.
+section-audience: Audience
+countries: Countries
+countries-hint: Two-letter country codes, separated by commas — for example US, CA, GB.
+countries-invalid: Use two-letter country codes, like US or GB.
+age: Ages
+age-to: to
+age-any-max: 65+
+section-budget: Budget and schedule
+budget-daily: Daily budget
+budget-total: Total budget
+amount: Amount
+amount-invalid: Enter an amount of at least 1.
+starts: Starts
+ends: Ends
+duration: Runs for
+days: {n} days
+day-one: 1 day
+dates-invalid: The end date must be after the start date.
+summary-heading: Summary
+summary-budget-daily: {amount} a day for {days}
+summary-budget-total: {amount} over {days}
+summary-dates: {start} to {end}
+summary-most: Most it can spend
+summary-limit-promotion: This site's limit is {amount} per promotion.
+summary-limit-day: This site's limit is {amount} a day across all promotions.
+summary-over-limit: This is more than the site's limit of {amount} per promotion.
+summary-approval: An account manager approves it before it starts.
+summary-billing: Charged by the network to the ad account's own payment method. This site never sees card details.
+review: Review
+reviewing: Checking…
+edit: Edit
+confirm-line: I understand this promotion can spend up to {amount}.
+confirm: Start promotion
+confirm-approval: Send for approval
+confirming: Starting…
+started: The promotion is running.
+sent-for-approval: Sent for approval. It starts once an account manager approves it.
+promotions-empty-title: Nothing promoted yet
+promotions-empty: Promote a post from the Posts tab and it will show here with what it has spent and what it brought.
+filter-all: All
+filter-running: Running
+filter-waiting: Waiting
+filter-ended: Ended
+filter-empty: No promotions here.
+budget-per-day: {amount} a day
+budget-in-total: {amount} total
+spent-of: {spent} of {max}
+not-collected: Results appear within half an hour of starting.
+discard: Discard
+pause: Pause
+resume: Resume
+approve: Approve
+reject: Reject
+reject-confirm: Reject this promotion? It will not run.
+spent: Spent
+impressions: Impressions
+reach: Reach
+clicks: Clicks
+status-draft: Draft
+status-awaiting_approval: Waiting for approval
+status-submitting: Starting
+status-active: Running
+status-paused: Paused
+status-finished: Finished
+status-rejected: Rejected
+status-failed: Failed
+limits-heading: Spending limits
+limits-lead: A promotion that would pass either limit is refused before anything is sent. Leave a limit empty for no limit.
+max-per-promotion: Most one promotion can spend
+max-per-day: Most all promotions together can spend in a day
+no-limit: No limit
+approval-required: An account manager approves every promotion before it starts
+save-limits: Save limits
+saved: Limits saved.
+loading: Loading promotions…
+retry: Try again

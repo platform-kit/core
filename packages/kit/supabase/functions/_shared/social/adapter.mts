@@ -27,6 +27,15 @@
  * @property {(input: { account: SocialAccount, media: SocialMedia, tokens: SocialTokenSet, credentials: Record<string, string>, idempotencyKey: string }) => Promise<{ providerMediaId: string }>} uploadMedia
  * @property {(input: { account: SocialAccount, text: string, media: Array<{ id: string, kind: 'image' | 'video', mimeType: string, fileName: string, size: number, providerMediaId: string }>, tokens: SocialTokenSet, credentials: Record<string, string>, idempotencyKey: string, options?: object }) => Promise<{ outcome: 'accepted' | 'published' | 'failed' | 'unknown', providerPostId?: string, publishedAt?: string, code?: string, message?: string, retryDisposition?: { kind?: string, delayMs?: number } }>} publish
  * @property {(input: { account: SocialAccount, idempotencyKey: string, providerPostId?: string, text: string, submittedAt: string, tokens: SocialTokenSet, credentials: Record<string, string> }) => Promise<SocialReconciliation>} reconcile
+ * @property {SocialPromotion} [promotion]  paid promotion of a published post; a network without it is refused (openspec: social-promotion)
+ *
+ * @typedef {Object} SocialPromotion
+ * @property {(accessToken: string) => Promise<Array<{ externalId: string, name: string, currency: string, status: number }>>} listAdAccounts
+ * @property {(accessToken: string, adAccount: string) => Promise<string[]>} advertisers  the account ids this ad account may advertise as
+ * @property {(accessToken: string, providerPostId: string) => Promise<{ eligible: boolean, reason: string | null }>} eligibility
+ * @property {(accessToken: string, input: object) => Promise<Record<string, string>>} create  everything made paused
+ * @property {(accessToken: string, ids: Record<string, string>, status: 'ACTIVE' | 'PAUSED') => Promise<void>} setStatus
+ * @property {(accessToken: string, ids: Record<string, string>) => Promise<{ spend: number | null, impressions: number | null, reach: number | null, clicks: number | null, actions: Record<string, number> }>} results  spend in minor units
  */
 
 export const SOCIAL_ADAPTER_METHODS = Object.freeze([
@@ -43,6 +52,7 @@ const LEGACY_CONNECTION_METHODS = Object.freeze([
   'listAccounts',
 ])
 const CONNECTION_METHODS = Object.freeze(['start', 'complete', 'refresh'])
+export const SOCIAL_PROMOTION_METHODS = Object.freeze(['listAdAccounts', 'advertisers', 'eligibility', 'create', 'setStatus', 'results'])
 
 const ADAPTER_ID = /^[a-z][a-z0-9-]*$/
 
@@ -85,11 +95,20 @@ export function defineSocialAdapter(adapter: any) {
     if (typeof adapter[method] !== 'function')
       throw new TypeError(`Social adapter "${adapter.id}" must implement ${method}().`)
   }
+  if (adapter.promotion !== undefined) {
+    if (!adapter.promotion || typeof adapter.promotion !== 'object')
+      throw new TypeError(`Social adapter "${adapter.id}" has an invalid promotion capability.`)
+    for (const method of SOCIAL_PROMOTION_METHODS) {
+      if (typeof adapter.promotion[method] !== 'function')
+        throw new TypeError(`Social adapter "${adapter.id}" promotion must implement ${method}().`)
+    }
+  }
   return Object.freeze({
     ...adapter,
     ...(adapter.defaultScopes ? { defaultScopes: Object.freeze([...adapter.defaultScopes]) } : {}),
     ...(adapter.allowedScopes ? { allowedScopes: Object.freeze([...adapter.allowedScopes]) } : {}),
     ...(adapter.connection ? { connection: Object.freeze({ ...adapter.connection }) } : {}),
+    ...(adapter.promotion ? { promotion: Object.freeze({ ...adapter.promotion }) } : {}),
   })
 }
 

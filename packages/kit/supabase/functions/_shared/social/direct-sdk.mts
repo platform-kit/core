@@ -13,9 +13,13 @@ import {
 } from 'npm:@opencoredev/social-sdk@0.5.0/server'
 import { defineSocialAdapter } from './adapter.mts'
 import { completeRedditOAuth, createRedditBackend, redditAuthorizationUrl, redditUserAgent, refreshRedditOAuth } from './reddit-adapter.mts'
+import { FACEBOOK_LOGIN_SCOPES, facebookAuthorizationUrl, completeFacebookLogin, refreshFacebookLogin } from './facebook-login.mts'
+import * as metaPromotion from './meta-promotion.mts'
 
 const scopeSets: any = {
   instagram: ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments'],
+  /* Instagram through Facebook Login: publishing, comments, insights and the ads permissions in one consent (openspec: social-promotion) */
+  'instagram-business': FACEBOOK_LOGIN_SCOPES,
   threads: ['threads_basic', 'threads_content_publish'],
   youtube: ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly'],
   tiktok: ['user.info.basic', 'video.publish', 'video.upload'],
@@ -43,6 +47,11 @@ function backendFor(account: { id: any; providerId: any; name?: any; username?: 
     case 'instagram':
       return instagram({
         auth: { accessToken: tokens.accessToken, accountId: account.id, flavor: 'instagram-login' },
+        ...(webhookSecret ? { webhookSecret } : {}),
+      })
+    case 'instagram-business':
+      return instagram({
+        auth: { accessToken: tokens.accessToken, accountId: account.id, flavor: 'facebook-login' },
         ...(webhookSecret ? { webhookSecret } : {}),
       })
     case 'threads':
@@ -224,6 +233,7 @@ function createAdapter(id: string, displayName: string) {
     },
     connection: {
       async start(input: { credentials: { clientId: any; clientSecret: any }; redirectUri: any; scopes: any[]; state: any; codeChallenge: any; loginHint: any }) {
+        if (id === 'instagram-business') return { authorizationUrl: facebookAuthorizationUrl({ clientId: input.credentials.clientId, redirectUri: input.redirectUri, scopes: input.scopes, state: input.state }) }
         if (id === 'reddit') return { authorizationUrl: redditAuthorizationUrl({
           clientId: input.credentials.clientId,
           redirectUri: input.redirectUri,
@@ -262,6 +272,7 @@ function createAdapter(id: string, displayName: string) {
         })
       },
       async complete({ callbackUrl, attempt, credentials }: any) {
+        if (id === 'instagram-business') return completeFacebookLogin({ callbackUrl, redirectUri: attempt.redirectUri ?? attempt.redirect_uri, credentials, scopes: attempt.scopes })
         if (id === 'reddit') return completeRedditOAuth({
           callbackUrl,
           attempt,
@@ -324,6 +335,7 @@ function createAdapter(id: string, displayName: string) {
         })
       },
       async refresh({ tokens, credentials }: any) {
+        if (id === 'instagram-business') return refreshFacebookLogin({ tokens, credentials })
         if (id === 'reddit') return refreshRedditOAuth({
           tokens,
           credentials,
@@ -361,5 +373,7 @@ export const DIRECT_SOCIAL_ADAPTERS = [
   createAdapter('youtube', 'YouTube'),
   createAdapter('tiktok', 'TikTok'),
   createAdapter('instagram', 'Instagram'),
+  /* the same Instagram publishing, connected by logging in with Facebook, and able to promote a post (openspec: social-promotion) */
+  { ...createAdapter('instagram-business', 'Instagram (Facebook login)'), promotion: metaPromotion },
   createAdapter('linkedin', 'LinkedIn'),
 ]
