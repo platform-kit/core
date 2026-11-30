@@ -66,7 +66,7 @@ On the server, `tracking_consent_yes(user, browser)` reads the person's latest a
 
 ## Wording
 
-The banner and the choices page take their words from the theme's `privacy` strings. A site overrides the ones it changes, including `banner.main.policy-href`, the address of its privacy policy (`/privacy` by default).
+The banner and the choices page take their words from the theme's `privacy` strings. The kit's own words name no advertising network, since the banner serves whichever advertising module is on; a site that wants to name its partner says so in its own strings. A site overrides the ones it changes, including `banner.main.policy-href`, the address of its privacy policy (`/privacy` by default).
 
 ## Testing
 

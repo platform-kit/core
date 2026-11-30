@@ -16,14 +16,14 @@ Meta never learns which ad viewers later signed up, applied, booked or paid, so 
 
 The banner (opt-in regions), two equal choices:
 
-> We'd like to use Meta's cookies to measure our ads and show them to people who might be interested. Nothing is shared unless you agree.
+> We'd like to use advertising cookies to measure our ads and show them to people who might be interested. Nothing is shared unless you agree.
 > **Accept** · **Decline** · Privacy policy
 
 The footer link elsewhere, and its page:
 
 > Do not share my personal information
 
-> We won't share what you do on this site with advertising partners such as Meta. This applies to this browser.
+> We won't share what you do on this site with advertising partners. This applies to this browser.
 > **Don't share** · **Share again**
 
 The admin Tracking tab:
