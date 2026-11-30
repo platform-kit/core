@@ -31,7 +31,7 @@ import { modules } from '#site'
 import AdminHead from './admin/AdminHead.vue'
 import UsageAdmin from './UsageAdmin.vue'
 /* what the site has on decides what the dashboard reports: no store, no store card; no instrument, no diagnostic */
-const STORE_ON = moduleOn('store'), MEMBERS_ON = moduleOn('memberships'), INSTRUMENT_ON = moduleOn('instrument')
+const STORE_ON = moduleOn('store'), MEMBERS_ON = moduleOn('memberships'), INSTRUMENT_ON = moduleOn('instrument'), FORMS_ON = moduleOn('forms'), SESSIONS_ON = moduleOn('sessions')
 
 const T = us('analytics')
 const H = T.page.head
@@ -161,7 +161,9 @@ const goalRows = computed(() => {
   const g: any = goals.value, v = (totals.value as any).visitors || 0, pv = (prev.value as any).visitors || 0
   const row = (key: string, label: any, spark: string) => { const x: any = g[key] || { n: 0, prev: 0, credited: 0 }; return { key, label, n: x.n, prev: x.prev, credited: x.credited, rate: per100(x.n, v), prevRate: per100(x.prev, pv), d: delta(x.n, x.prev), spark } }
   const custom = (g.custom || []).map((c: any) => { const reg = GOALS.find((x: any) => (x as any).key === c.key); return { key: c.key, label: reg ? (reg as any).label : c.key, n: c.n, prev: c.prev, credited: c.n, rate: per100(c.n, v), prevRate: per100(c.prev, pv), d: delta(c.n, c.prev), spark: c.key, value: reg && (reg as any).value ? c.value : null } })
-  return [row('signups', K['goal-signups'], 'signups'), ...(STORE_ON ? [row('purchases', K['goal-purchases'], 'purchases')] : []), ...(MEMBERS_ON ? [row('subscriptions', K['goal-subscriptions'], 'new_members')] : []), ...custom]
+  return [row('signups', K['goal-signups'], 'signups'), ...(STORE_ON ? [row('purchases', K['goal-purchases'], 'purchases')] : []), ...(MEMBERS_ON ? [row('subscriptions', K['goal-subscriptions'], 'new_members')] : []),
+    /* the conversions the modules record: form leads and bookings while their modules are on, applications once an offer has had one */
+    ...(FORMS_ON ? [row('leads', K['goal-leads'], 'leads')] : []), ...(g.applications && (g.applications.n || g.applications.prev) ? [row('applications', K['goal-applications'], 'applications')] : []), ...(SESSIONS_ON ? [row('bookings', K['goal-bookings'], 'bookings')] : []), ...custom]
 })
 /* a spark only when the days have a shape; a flat line at zero says nothing */
 const sparkOn = (key: string|number) => series.value.some((r: any) => (r[key] || 0) > 0)

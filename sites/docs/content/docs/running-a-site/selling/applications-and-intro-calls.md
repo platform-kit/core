@@ -16,7 +16,7 @@ sources:
     packages/kit/theme/src/pages/CheckoutPage.vue,
     packages/kit/theme/src/components/admin/ApplicationsAdmin.vue,
   ]
-reviewed: 2026-11-21
+reviewed: 2026-11-29
 ---
 
 Most offers go straight to checkout. A coaching program, a mentorship or a cohort is often sold another way: the buyer applies first, talks to you first, or both. An offer's `before` block says which.
@@ -70,6 +70,6 @@ The kit sends no reminders of its own. A funnel with `admission: open` in its au
 
 ## Underneath
 
-One row per person per offer in `admissions` (`47-admissions.sql`), moved only along its paths: applied, approved, booked, open, then used, closed, declined or expired. Checkout (`create-checkout-session`) refuses an offer that requires an application or a call unless the buyer's row is open, so a request made by hand is refused as the page is. A purchase, subscription or plan for the offer marks the row used. An hourly job opens rows whose required call has ended and marks rows past an `open-for` deadline expired.
+One row per person per offer in `admissions` (`47-admissions.sql`), moved only along its paths: applied, approved, booked, open, then used, closed, declined or expired. Checkout (`create-checkout-session`) refuses an offer that requires an application or a call unless the buyer's row is open, so a request made by hand is refused as the page is. A purchase, subscription or plan for the offer marks the row used. An hourly job opens rows whose required call has ended and marks rows past an `open-for` deadline expired. A row written or set as applied records one `applied` event, keyed by the row, which the dashboard counts as an application.
 
 All the buyer's words are in the `checkout` strings (`## admission`), and the review screen's in `## review`.

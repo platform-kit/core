@@ -29,6 +29,7 @@ export const billing: PageTest = (r) => r === ROUTES.billing
 export const apply: PageTest = (r) => r.startsWith(ROUTES.apply + '/')
 export const offerCheckout: PageTest = (r) => (r === ROUTES.checkout || r.startsWith(ROUTES.checkout + '/')) && r !== ROUTES.hyperswitchCheckout && !r.startsWith(ROUTES.hyperswitchCheckout + '/')
 export const commentsEmbed: PageTest = (r) => r.startsWith(ROUTES.embed + '/comments')
+export const privacyChoices: PageTest = (r) => r === ROUTES.privacyChoices
 export const award: PageTest = (r) => r.startsWith(ROUTES.awards + '/')
 export const person: PageTest = (r) => (r === ROUTES.account || r.startsWith(ROUTES.people + '/')) && !isPageRoute(r)
 export const landing: PageTest = (r) => isPageRoute(r)

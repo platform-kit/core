@@ -442,7 +442,10 @@ begin
     select g.what, g.at, g.amount, g.at >= since as now_, s.channel, s.utm, s.entry
     from (select 'signup' as what, p.id as user_id, p.created_at as at, 0::bigint as amount from public.profiles p where p.created_at >= before
           union all select 'purchase', pu.user_id, pu.created_at, coalesce(pu.amount_total, 0) from public.purchases pu where pu.status = 'paid' and pu.user_id is not null and pu.created_at >= before
-          union all select 'subscription', su.user_id, su.created_at, 0 from public.subscriptions su where su.created_at >= before) g
+          union all select 'subscription', su.user_id, su.created_at, 0 from public.subscriptions su where su.created_at >= before
+          -- the conversions the modules record (form leads, applications, bookings), each once per record
+          union all select case cv.type when 'form_submitted' then 'lead' when 'applied' then 'application' else 'booking' end, cv.user_id, cv.occurred_at, 0
+            from public.events cv where cv.source = 'server' and cv.type in ('form_submitted', 'applied', 'booked') and cv.occurred_at >= before) g
     left join lateral (select ses.channel, ses.utm, ses.entry from ses join who w on w.anon_id = ses.anon_id and w.user_id = g.user_id
                        where ses.t0 <= g.at + interval '5 minutes' and ses.t1 >= g.at - interval '30 minutes' order by ses.t0 desc limit 1) s on true
     where public.audience_ok(g.user_id, aud)
@@ -510,6 +513,12 @@ begin
                            'credited', (select count(*) from goal where what = 'purchase' and now_ and channel is not null)),
         'subscriptions', jsonb_build_object('n', (select count(*) from goal where what = 'subscription' and now_), 'prev', (select count(*) from goal where what = 'subscription' and not now_),
                            'credited', (select count(*) from goal where what = 'subscription' and now_ and channel is not null)),
+        'leads', jsonb_build_object('n', (select count(*) from goal where what = 'lead' and now_), 'prev', (select count(*) from goal where what = 'lead' and not now_),
+                           'credited', (select count(*) from goal where what = 'lead' and now_ and channel is not null)),
+        'applications', jsonb_build_object('n', (select count(*) from goal where what = 'application' and now_), 'prev', (select count(*) from goal where what = 'application' and not now_),
+                           'credited', (select count(*) from goal where what = 'application' and now_ and channel is not null)),
+        'bookings', jsonb_build_object('n', (select count(*) from goal where what = 'booking' and now_), 'prev', (select count(*) from goal where what = 'booking' and not now_),
+                           'credited', (select count(*) from goal where what = 'booking' and now_ and channel is not null)),
         'custom', (select coalesce(jsonb_agg(jsonb_build_object('key', k.key, 'n', k.n, 'prev', k.prev, 'value', k.val) order by k.n desc), '[]'::jsonb)
                    from (select key, count(*) filter (where now_) as n, count(*) filter (where not now_) as prev, coalesce(sum(val) filter (where now_), 0) as val from cgoal group by key) k))),
 
@@ -1117,3 +1126,111 @@ GRANT ALL ON FUNCTION "public"."session_facts"("since" timestamp with time zone)
 GRANT ALL ON FUNCTION "public"."session_ok"("s" "public"."session_fact", "filters" "jsonb", "audience" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."session_ok"("s" "public"."session_fact", "filters" "jsonb", "audience" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."session_ok"("s" "public"."session_fact", "filters" "jsonb", "audience" "text") TO "service_role";
+
+-- CONVERSIONS, RECORDED WHERE THEY HAPPEN (openspec: meta-conversion-tracking). A sign-up, a submitted form, an application,
+-- a booking and a paid purchase each become one server-side event, written by the module that owns the record, keyed by
+-- that record: `props.record` is the record's id, and the unique index below makes a second write of the same record —
+-- a webhook replayed, a status set twice — a no-op. `subscribed` (40-commerce.sql) is older and carries no record.
+CREATE UNIQUE INDEX IF NOT EXISTS "events_conversion_record_key" ON "public"."events" USING "btree" ("type", (("props" ->> 'record'::"text")))
+    WHERE (("source" = 'server'::"text") AND ("props" ? 'record'::"text"));
+
+CREATE OR REPLACE FUNCTION "public"."record_conversion"("p_type" "text", "p_record" "text", "p_user" "uuid", "p_anon" "uuid", "p_props" "jsonb" DEFAULT '{}'::"jsonb") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if p_record is null then return; end if;
+  insert into public.events (session_id, user_id, anon_id, type, props, occurred_at, source)
+    values (gen_random_uuid(), p_user, coalesce(p_anon, p_user, gen_random_uuid()), p_type,
+            coalesce(p_props, '{}'::jsonb) || jsonb_build_object('record', p_record), now(), 'server')
+    on conflict ("type", (("props" ->> 'record'::"text"))) where (("source" = 'server'::"text") and ("props" ? 'record'::"text")) do nothing;
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."record_conversion"("text", "text", "uuid", "uuid", "jsonb") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."record_conversion"("text", "text", "uuid", "uuid", "jsonb") FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."record_conversion"("text", "text", "uuid", "uuid", "jsonb") TO "service_role";
+
+-- a sign-up: one per account, the account its own record
+CREATE OR REPLACE FUNCTION "public"."profile_signed_up_event"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  perform public.record_conversion('signed_up', new.id::text, new.id, new.id, '{}'::jsonb);
+  return new;
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."profile_signed_up_event"() FROM PUBLIC, "anon", "authenticated";
+DROP TRIGGER IF EXISTS "profiles_signed_up_event" ON "public"."profiles";
+CREATE TRIGGER "profiles_signed_up_event" AFTER INSERT ON "public"."profiles"
+    FOR EACH ROW EXECUTE FUNCTION "public"."profile_signed_up_event"();
+
+-- THE VISITOR'S ANSWER ABOUT ADVERTISING TAGS (openspec: tracking-consent), for a signed-in person: each answer its own row,
+-- the latest the one that counts, written by the ingest door when the browser reports a change. The person's, so deleted
+-- with their account. No browser reads it; the server-side sends do.
+CREATE TABLE IF NOT EXISTS "public"."tracking_consents" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "choice" "text" NOT NULL,
+    -- opt-in (asked before anything loads) or opt-out (offered a way out), as the browser decided it
+    "region" "text" NOT NULL,
+    -- how it was given: the banner, the opt-out page's link, the browser's privacy signal, or the region's default
+    "how" "text" NOT NULL,
+    "at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "tracking_consents_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "tracking_consents_choice_check" CHECK (("choice" = ANY (ARRAY['yes'::"text", 'no'::"text"]))),
+    CONSTRAINT "tracking_consents_region_check" CHECK (("region" = ANY (ARRAY['opt-in'::"text", 'opt-out'::"text"]))),
+    CONSTRAINT "tracking_consents_how_check" CHECK (("how" = ANY (ARRAY['banner'::"text", 'link'::"text", 'gpc'::"text", 'region'::"text"]))),
+    CONSTRAINT "tracking_consents_user_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS "tracking_consents_user_idx" ON "public"."tracking_consents" USING "btree" ("user_id", "at" DESC);
+
+-- WHAT AN ADVERTISING NETWORK NEEDS TO MATCH A CONVERSION TO A VISIT, kept apart from the events record and only for a
+-- browser that said yes: Meta's browser ids, the address and the user agent. One row a browser (and its account once
+-- signed in), replaced on each report, deleted on a no, once its conversions are sent, or after seven days — the
+-- oldest event Meta accepts. The events record itself never holds an address.
+CREATE TABLE IF NOT EXISTS "public"."ad_match" (
+    "anon_id" "uuid" NOT NULL,
+    "user_id" "uuid",
+    "fbp" "text",
+    "fbc" "text",
+    "ip" "text",
+    "ua" "text",
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "ad_match_pkey" PRIMARY KEY ("anon_id"),
+    CONSTRAINT "ad_match_user_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS "ad_match_user_idx" ON "public"."ad_match" USING "btree" ("user_id", "updated_at" DESC);
+CREATE INDEX IF NOT EXISTS "ad_match_updated_idx" ON "public"."ad_match" USING "btree" ("updated_at");
+
+ALTER TABLE "public"."tracking_consents" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "public"."ad_match" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE "public"."tracking_consents", "public"."ad_match" FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON TABLE "public"."tracking_consents" TO "service_role";
+GRANT ALL ON TABLE "public"."ad_match" TO "service_role";
+
+-- the one answer the server reads: the person's latest answer; with none, whether their browser kept match data (it does
+-- only on a yes); with neither, no. A guest is read by their browser's id alone.
+CREATE OR REPLACE FUNCTION "public"."tracking_consent_yes"("p_user" "uuid", "p_anon" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select coalesce(
+    (select c.choice = 'yes' from public.tracking_consents c where p_user is not null and c.user_id = p_user order by c.at desc limit 1),
+    exists (select 1 from public.ad_match m where m.updated_at > now() - interval '7 days'
+             and ((p_user is not null and m.user_id = p_user) or (p_anon is not null and m.anon_id = p_anon))))
+$$;
+REVOKE ALL ON FUNCTION "public"."tracking_consent_yes"("uuid", "uuid") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."tracking_consent_yes"("uuid", "uuid") FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."tracking_consent_yes"("uuid", "uuid") TO "service_role";
+
+-- match data past Meta's window, gone
+CREATE OR REPLACE FUNCTION "public"."ad_match_sweep"() RETURNS integer
+    LANGUAGE "sql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  with gone as (delete from public.ad_match where updated_at < now() - interval '7 days' returning 1) select count(*)::integer from gone
+$$;
+REVOKE ALL ON FUNCTION "public"."ad_match_sweep"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."ad_match_sweep"() FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."ad_match_sweep"() TO "service_role";

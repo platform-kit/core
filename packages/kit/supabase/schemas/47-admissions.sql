@@ -217,3 +217,21 @@ $$;
 REVOKE ALL ON FUNCTION "public"."admissions_expire"() FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."admissions_expire"() FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."admissions_expire"() TO "service_role";
+
+-- AN APPLICATION, RECORDED AS AN EVENT (openspec: meta-conversion-tracking): `applied`, once per admission, when it is
+-- written as applied or set to it — keyed by the admission, so applying again to the same offer is not a second one.
+CREATE OR REPLACE FUNCTION "public"."admission_applied_event"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if new.status = 'applied' and (tg_op = 'INSERT' or old.status is distinct from 'applied') then
+    perform public.record_conversion('applied', new.id::text, new.user_id, new.user_id, jsonb_build_object('sku', new.sku));
+  end if;
+  return new;
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."admission_applied_event"() FROM PUBLIC, "anon", "authenticated";
+DROP TRIGGER IF EXISTS "admissions_applied_event" ON "public"."admissions";
+CREATE TRIGGER "admissions_applied_event" AFTER INSERT OR UPDATE OF "status" ON "public"."admissions"
+    FOR EACH ROW EXECUTE FUNCTION "public"."admission_applied_event"();

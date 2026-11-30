@@ -61,6 +61,36 @@ export type Database = {
         }
         Relationships: []
       }
+      ad_match: {
+        Row: {
+          anon_id: string
+          fbc: string | null
+          fbp: string | null
+          ip: string | null
+          ua: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          anon_id: string
+          fbc?: string | null
+          fbp?: string | null
+          ip?: string | null
+          ua?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          anon_id?: string
+          fbc?: string | null
+          fbp?: string | null
+          ip?: string | null
+          ua?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       admissions: {
         Row: {
           booking_id: string | null
@@ -4993,6 +5023,60 @@ export type Database = {
         }
         Relationships: []
       }
+      social_conversion_queue: {
+        Row: {
+          anon_id: string | null
+          attempts: number
+          created_at: string
+          currency: string | null
+          event_key: string
+          event_type: string
+          id: string
+          last_error: string | null
+          meta_event: string
+          next_at: string
+          occurred_at: string
+          sent_at: string | null
+          status: string
+          user_id: string | null
+          value: number | null
+        }
+        Insert: {
+          anon_id?: string | null
+          attempts?: number
+          created_at?: string
+          currency?: string | null
+          event_key: string
+          event_type: string
+          id?: string
+          last_error?: string | null
+          meta_event: string
+          next_at?: string
+          occurred_at: string
+          sent_at?: string | null
+          status?: string
+          user_id?: string | null
+          value?: number | null
+        }
+        Update: {
+          anon_id?: string | null
+          attempts?: number
+          created_at?: string
+          currency?: string | null
+          event_key?: string
+          event_type?: string
+          id?: string
+          last_error?: string | null
+          meta_event?: string
+          next_at?: string
+          occurred_at?: string
+          sent_at?: string | null
+          status?: string
+          user_id?: string | null
+          value?: number | null
+        }
+        Relationships: []
+      }
       social_deliveries: {
         Row: {
           account_id: string
@@ -5452,6 +5536,7 @@ export type Database = {
       }
       social_promotion_snapshots: {
         Row: {
+          action_values: Json
           actions: Json
           clicks: number | null
           collected_at: string
@@ -5462,6 +5547,7 @@ export type Database = {
           spend: number | null
         }
         Insert: {
+          action_values?: Json
           actions?: Json
           clicks?: number | null
           collected_at?: string
@@ -5472,6 +5558,7 @@ export type Database = {
           spend?: number | null
         }
         Update: {
+          action_values?: Json
           actions?: Json
           clicks?: number | null
           collected_at?: string
@@ -5717,6 +5804,36 @@ export type Database = {
           revoked_at?: string | null
           status?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      social_tracking_settings: {
+        Row: {
+          events: string[]
+          id: boolean
+          pixel_id: string | null
+          test_event_code: string | null
+          token_secret_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          events?: string[]
+          id?: boolean
+          pixel_id?: string | null
+          test_event_code?: string | null
+          token_secret_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          events?: string[]
+          id?: boolean
+          pixel_id?: string | null
+          test_event_code?: string | null
+          token_secret_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -7374,6 +7491,33 @@ export type Database = {
         }
         Relationships: []
       }
+      tracking_consents: {
+        Row: {
+          at: string
+          choice: string
+          how: string
+          id: string
+          region: string
+          user_id: string
+        }
+        Insert: {
+          at?: string
+          choice: string
+          how: string
+          id?: string
+          region: string
+          user_id: string
+        }
+        Update: {
+          at?: string
+          choice?: string
+          how?: string
+          id?: string
+          region?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       trait_rules: {
         Row: {
           event: string
@@ -8038,6 +8182,7 @@ export type Database = {
         Returns: boolean
       }
       achievements_of: { Args: { p_user: string | null }; Returns: Json }
+      ad_match_sweep: { Args: never; Returns: number }
       admin_content: {
         Args: {
           audience?: string | null
@@ -9271,6 +9416,16 @@ export type Database = {
       public_profile: { Args: { p_username: string | null }; Returns: Json }
       purchase_write: { Args: { p: Json | null }; Returns: string }
       push_notify: { Args: { data: Json | null; topic: string | null }; Returns: undefined }
+      record_conversion: {
+        Args: {
+          p_anon: string | null
+          p_props?: Json | null
+          p_record: string | null
+          p_type: string | null
+          p_user: string | null
+        }
+        Returns: undefined
+      }
       refuse_booking: {
         Args: { p_body: string | null; p_reason: string | null; p_uid: string | null }
         Returns: boolean
@@ -9299,6 +9454,7 @@ export type Database = {
       run_session_recordings_retain: { Args: never; Returns: undefined }
       run_session_reminders: { Args: never; Returns: undefined }
       run_social_automation: { Args: never; Returns: undefined }
+      run_social_conversions: { Args: never; Returns: undefined }
       run_social_metrics: { Args: never; Returns: undefined }
       run_social_promotions: { Args: never; Returns: undefined }
       run_social_publishing: { Args: never; Returns: undefined }
@@ -9535,6 +9691,7 @@ export type Database = {
         Returns: boolean
       }
       social_has_access: { Args: never; Returns: boolean }
+      social_meta_event_of: { Args: { p_type: string | null }; Returns: string }
       social_order_attachments: {
         Args: {
           p_actor_id: string | null
@@ -10207,6 +10364,10 @@ export type Database = {
       ticket_raised_with: {
         Args: { p_response: string | null; p_short: boolean | null }
         Returns: Json
+      }
+      tracking_consent_yes: {
+        Args: { p_anon: string | null; p_user: string | null }
+        Returns: boolean
       }
       trait_counts: { Args: never; Returns: Json }
       traits_of: { Args: { p_user: string | null }; Returns: Json }

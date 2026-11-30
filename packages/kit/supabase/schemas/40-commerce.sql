@@ -2276,3 +2276,23 @@ REVOKE ALL ON FUNCTION "public"."entitlement_subscribed_event"() FROM PUBLIC, "a
 DROP TRIGGER IF EXISTS "entitlements_subscribed_event" ON "public"."entitlements";
 CREATE TRIGGER "entitlements_subscribed_event" AFTER INSERT OR UPDATE OF "active", "tier" ON "public"."entitlements"
     FOR EACH ROW EXECUTE FUNCTION "public"."entitlement_subscribed_event"();
+
+-- A PAID PURCHASE, RECORDED AS AN EVENT (openspec: meta-conversion-tracking): `purchased`, once per purchase, with its
+-- value in minor units and its currency, whenever a purchase is paid — written in, or set to paid later. A webhook that
+-- arrives twice finds the event there already (record_conversion, keyed by the purchase).
+CREATE OR REPLACE FUNCTION "public"."purchase_purchased_event"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if new.status = 'paid' and (tg_op = 'INSERT' or old.status is distinct from 'paid') then
+    perform public.record_conversion('purchased', new.id::text, new.user_id, coalesce(new.user_id, new.id),
+      jsonb_build_object('value', coalesce(new.amount_total, 0), 'currency', upper(coalesce(new.currency, 'usd')), 'sku', new.sku));
+  end if;
+  return new;
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."purchase_purchased_event"() FROM PUBLIC, "anon", "authenticated";
+DROP TRIGGER IF EXISTS "purchases_purchased_event" ON "public"."purchases";
+CREATE TRIGGER "purchases_purchased_event" AFTER INSERT OR UPDATE OF "status" ON "public"."purchases"
+    FOR EACH ROW EXECUTE FUNCTION "public"."purchase_purchased_event"();

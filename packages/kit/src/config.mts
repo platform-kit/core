@@ -73,6 +73,8 @@ export interface SiteConfig {
   cloud?: Record<string, unknown>
   coaching?: Record<string, unknown>
   community?: Record<string, unknown>
+  /* advertising tags: whether a visitor is asked first by region (the default) or everybody is (openspec: tracking-consent) */
+  tracking?: { consent?: 'by-region' | 'opt-in' }
   courses?: Record<string, unknown>
   dev?: Record<string, unknown>
   enrichment?: Record<string, unknown>

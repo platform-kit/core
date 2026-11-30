@@ -284,7 +284,7 @@ async function runSite(site: any, reserved: any) {
          key is set; a site's own key, where it has one, is its own */
       ...(siteEnv.CAL_API_KEY ? {} : { CAL_API_KEY: secret('cal_e2e_') }),
       /* paid promotions answer from made-up ids and figures: no test ever creates a real ad (openspec: social-promotion) */
-      SOCIAL_PROMOTION_MOCK: '1',
+      META_MOCK: '1',
     }
     /* the network's wider world, where the site has the module: a directory and an app view the federation test runs
        on a port pair of the site's own, so two sites at once do not meet (NETWORK_FEDERATE is a local stack's only) */

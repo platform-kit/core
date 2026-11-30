@@ -66,6 +66,8 @@ export const ROUTES = {
      /feed fits an activity feed, not a community with a coach, a diagnostic and a desk in it — and
      an old /feed address forwards to it. */
   feed: COMMUNITY_PATH,
+  /* "Do not share my personal information": stop or start sharing with advertising partners (openspec: tracking-consent) */
+  privacyChoices: '/privacy-choices',
   entries: '/c',           /* a content model's pages: /c/<key> the index, /c/<key>/<slug> an entry (the models module) — one prefix, so no key can meet a fixed route */
 }
 export const INTERRUPT_ROUTES = [ROUTES.feed, ROUTES.spaces, ROUTES.people]
@@ -135,7 +137,7 @@ export const coursesRoute = (p: string) => moduleOn('courses') && (p === ROUTES.
 const appCourses = (p: string) => (moduleOn('courses') ? libraryOf(p, ROUTES.diagnostics, ROUTES.courses) : null)
 const KNOWN = [ROUTES.home, ROUTES.diagnostics, ROUTES.admin]
   .concat(DOCS_ONLY ? [ROUTES.docs] : [ROUTES.content])
-  .concat([ROUTES.hyperswitchCheckout, ROUTES.billing])
+  .concat([ROUTES.hyperswitchCheckout, ROUTES.billing, ROUTES.privacyChoices])
   .concat(STORE_ON ? [ROUTES.store] : [])
   .concat(CMS ? [ROUTES.preview] : [])
 

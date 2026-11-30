@@ -94,6 +94,9 @@ const KIT_TESTS = [
   ['identity.test.mts'],
   /* (print-jobs, print-cloud, print-jobs-db, edition-id and print-parity are the print module's own, in its folder) */
   ['analytics.test.mts'],
+  ['tracking-consent-rules.test.mts'],   /* who is asked before an advertising tag loads: the region from a header or a time zone, GPC an opt-out, the one answer (openspec: tracking-consent) */
+  ['tracking-consent.test.mts'],   /* a headless browser at fixed time zones, Meta's hosts recorded: the banner before anything loads, Accept and Decline, the footer opt-out, GPC (openspec: tracking-consent) */
+  ['conversion-events-db.test.mts'],   /* each module records its conversions once per record — a replayed webhook writes none twice — and the dashboard counts them as goals (openspec: meta-conversion-tracking) */
   ['content-api.test.mts'],   /* the content API: the index over the compiled content */
   ['content-json-cloud.test.mts'],   /* cloud mode ships a stub index, not the site's content: a function bundled server-side may not pass 5 MB */
   ['analytics-sdk.test.mts'],   /* the drop-in script: PostHog's declared surface on it, its size, its behaviours in a headless page against the served door */   /* what a session records on arrival; the channel rule, the audience, recirculation and right now against the stack when it is up */

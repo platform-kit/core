@@ -367,7 +367,9 @@ export const recordOf = (c: any) => {
   return kinds.length ? { kinds, keep: keepOf(r.keep, 'instrument.record') } : null
 }
 /* what the browser may know: no paths */
-export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), community: communityOf(c), payments: paymentProviderPublicSettingsOf(c) })
+export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), community: communityOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c) })
+/* whether a visitor is asked before an advertising tag loads by their region, or everybody is (openspec: tracking-consent) */
+export const trackingOf = (c: any) => ({ consent: c && c.tracking && c.tracking.consent === 'opt-in' ? 'opt-in' : 'by-region' })
 /* how the community shows in the site's header. A site whose community is the point of it wants the
    word — "Community", "Forum", "The Guild" — and a site where it is one thing among many wants the
    icon back. The WORD itself is never here: it is nav.spaces in the strings, like every other visible

@@ -104,6 +104,9 @@ goals-subtitle: what the visits turned into — each with its rate per 100 visit
 goal-signups: Sign-ups
 goal-purchases: Purchases
 goal-subscriptions: Memberships
+goal-leads: Form leads
+goal-applications: Applications
+goal-bookings: Bookings
 goal-rate: per 100 visitors
 goal-credited: {n} in a session on record
 joined: Joined

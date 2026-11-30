@@ -21,7 +21,7 @@ defineProps({ accounts: { type: Array as PropType<any[]>, default: () => [] } })
 const W = us('social').promotions?.main || {}
 const t = (k: string, fill: Record<string, string | number> = {}) => String(W[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => String(fill[n] ?? ''))
 
-type Tab = 'posts' | 'promotions' | 'limits'
+type Tab = 'posts' | 'promotions' | 'limits' | 'tracking'
 const tab = ref<Tab>('posts')
 const loading = ref(true), loadError = ref(''), notice = ref(''), error = ref('')
 const posts = ref<any[]>([]), promoAccounts = ref<any[]>([]), promotions = ref<any[]>([])
@@ -219,6 +219,35 @@ async function act(p: any, action: string) {
 function showWaiting() { tab.value = 'promotions'; filter.value = 'waiting' }
 function showPromotionOf(deliveryId: string) { tab.value = 'promotions'; filter.value = 'all'; nextTick(() => document.getElementById('spp-p-' + runningFor(deliveryId)?.id)?.scrollIntoView({ block: 'center', behavior: 'smooth' })) }
 
+/* ---- tracking: conversions to Meta (openspec: meta-conversion-tracking) ---- */
+const CONVERSIONS = ['signed_up', 'form_submitted', 'applied', 'booked', 'purchased', 'subscribed'] as const
+const tracking = reactive<any>({ loaded: false, loading: false, saving: false, pixelId: '', token: '', hasToken: false, testEventCode: '', events: [...CONVERSIONS], status: null })
+const trackingOn = computed(() => !!(tracking.pixelId && tracking.hasToken))
+async function callTracking(action: string, fields: Record<string, unknown> = {}) {
+  const { data, error: e } = await supabase!.functions.invoke('social-conversions', { body: { action, ...fields } })
+  if (e || data?.error) {
+    let message = data?.error || ''
+    const ctx = (e as any)?.context
+    if (!message && ctx && typeof ctx.json === 'function') { try { message = (await ctx.json()).error } catch { /* no body */ } }
+    throw new Error(message || (e as any)?.message || 'Something went wrong.')
+  }
+  return data || {}
+}
+function takeTracking(r: any) { Object.assign(tracking, { loaded: true, pixelId: r.pixelId || '', hasToken: !!r.hasToken, testEventCode: r.testEventCode || '', events: r.events || [...CONVERSIONS], status: r.status || null, token: '' }) }
+async function loadTracking() {
+  if (tracking.loading) return
+  tracking.loading = true
+  try { takeTracking(await callTracking('settings')) } catch (e: any) { error.value = e.message } finally { tracking.loading = false }
+}
+async function saveTracking(extra: Record<string, unknown> = {}) {
+  tracking.saving = true; error.value = ''; notice.value = ''
+  try { takeTracking(await callTracking('save', { pixelId: tracking.pixelId.trim(), token: tracking.token.trim(), testEventCode: tracking.testEventCode.trim(), events: tracking.events, ...extra })); notice.value = t('tracking-saved') }
+  catch (e: any) { error.value = e.message } finally { tracking.saving = false }
+}
+function toggleEvent(key: string) { tracking.events = tracking.events.includes(key) ? tracking.events.filter((e: string) => e !== key) : [...tracking.events, key] }
+watch(tab, (v) => { if (v === 'tracking' && !tracking.loaded) loadTracking() })
+const sinceShort = (iso: string) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+
 /* ---- limits ---- */
 const minorToField = (v: number | null) => (v == null ? '' : String(v / 100))
 const limits = reactive({ maxPerPromotion: '', maxPerDay: '', approvalRequired: false, saving: false })
@@ -254,6 +283,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.b
       <button type="button" role="tab" :aria-selected="tab === 'posts'" :class="{ on: tab === 'posts' }" @click="tab = 'posts'">{{ t('tab-posts') }}<span v-if="posts.length" class="spp-count">{{ posts.length }}</span></button>
       <button type="button" role="tab" :aria-selected="tab === 'promotions'" :class="{ on: tab === 'promotions' }" @click="tab = 'promotions'">{{ t('tab-promotions') }}<span v-if="totals.waiting && canManage" class="spp-count spp-count-alert">{{ totals.waiting }}</span></button>
       <button v-if="canManage" type="button" role="tab" :aria-selected="tab === 'limits'" :class="{ on: tab === 'limits' }" @click="tab = 'limits'">{{ t('tab-limits') }}</button>
+      <button v-if="canManage" type="button" role="tab" :aria-selected="tab === 'tracking'" :class="{ on: tab === 'tracking' }" @click="tab = 'tracking'">{{ t('tab-tracking') }}</button>
     </nav>
 
     <p v-if="notice" class="spp-flash spp-flash-ok" role="status">{{ notice }}</p>
@@ -267,7 +297,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.b
 
     <template v-else>
       <!-- the running totals, above both lists -->
-      <dl v-if="promotions.some((p) => p.status !== 'draft') && tab !== 'limits'" class="spp-stats">
+      <dl v-if="promotions.some((p) => p.status !== 'draft') && tab !== 'limits' && tab !== 'tracking'" class="spp-stats">
         <div><dt>{{ t('summary-running') }}</dt><dd>{{ totals.running }}</dd></div>
         <div><dt>{{ t('summary-waiting') }}</dt><dd>{{ totals.waiting }}</dd></div>
         <div><dt>{{ t('summary-spent') }}</dt><dd>{{ money(totals.spent, currencyOf()) }}</dd></div>
@@ -366,6 +396,10 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.b
                   <div><dt>{{ t('impressions') }}</dt><dd>{{ count(p.results.impressions) }}</dd></div>
                   <div><dt>{{ t('reach') }}</dt><dd>{{ count(p.results.reach) }}</dd></div>
                   <div><dt>{{ t('clicks') }}</dt><dd>{{ count(p.results.clicks) }}</dd></div>
+                  <!-- what Meta attributes to it, once there is any (openspec: meta-conversion-tracking) -->
+                  <div v-if="p.results.conversions?.leads != null"><dt>{{ t('leads') }}</dt><dd>{{ count(p.results.conversions.leads) }}</dd></div>
+                  <div v-if="p.results.conversions?.applications != null"><dt>{{ t('applications') }}</dt><dd>{{ count(p.results.conversions.applications) }}</dd></div>
+                  <div v-if="p.results.conversions?.purchases != null"><dt>{{ t('purchases') }}</dt><dd>{{ count(p.results.conversions.purchases) }}<small v-if="p.results.conversions.purchaseValue != null" class="spp-dd-sub">{{ money(p.results.conversions.purchaseValue, p.currency) }}</small></dd></div>
                 </dl>
                 <p v-else-if="['active', 'paused'].includes(p.status)" class="spp-muted">{{ t('not-collected') }}</p>
                 <p v-if="p.last_error && p.status === 'failed'" class="spp-flash spp-flash-bad">{{ p.last_error }}</p>
@@ -404,6 +438,54 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.b
           <span>{{ t('approval-required') }}</span>
         </label>
         <div><button type="submit" class="spp-btn spp-btn-primary" :disabled="limits.saving">{{ t('save-limits') }}</button></div>
+      </form>
+
+      <!-- TRACKING -->
+      <form v-else-if="tab === 'tracking' && canManage" role="tabpanel" class="spp-limits spp-tracking" @submit.prevent="saveTracking()">
+        <div class="spp-tracking-head">
+          <div class="spp-heading">
+            <h3>{{ t('tracking-heading') }}</h3>
+            <p>{{ t('tracking-lead') }}</p>
+          </div>
+          <span v-if="tracking.loaded" class="spp-status" :data-status="trackingOn ? 'active' : 'draft'">{{ trackingOn ? t('tracking-on') : t('tracking-off') }}</span>
+        </div>
+        <div v-if="!tracking.loaded" class="spp-skeleton spp-skeleton-short" aria-hidden="true"><i v-for="n in 3" :key="n" /></div>
+        <template v-else>
+          <dl v-if="trackingOn || tracking.status?.sent || tracking.status?.failed" class="spp-stats spp-stats-tight">
+            <div><dt>{{ t('tracking-sent') }}</dt><dd>{{ count(tracking.status?.sent ?? 0) }}</dd></div>
+            <div><dt>{{ t('tracking-failed') }}</dt><dd :class="{ 'spp-bad': tracking.status?.failed }">{{ count(tracking.status?.failed ?? 0) }}</dd></div>
+            <div><dt>{{ t('tracking-waiting') }}</dt><dd>{{ count(tracking.status?.queued ?? 0) }}</dd></div>
+          </dl>
+          <p v-if="tracking.status?.lastError" class="spp-flash spp-flash-bad spp-last-error"><b>{{ t('tracking-last-error') }}</b> {{ tracking.status.lastError.message }} <span class="spp-muted">· {{ tracking.status.lastError.event }} · {{ sinceShort(tracking.status.lastError.at) }}</span></p>
+          <div class="spp-limit-fields">
+            <label class="spp-field">
+              <span>{{ t('pixel-id') }}</span>
+              <input v-model="tracking.pixelId" class="spp-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" :placeholder="t('pixel-id-placeholder')" />
+              <small class="spp-help">{{ t('pixel-id-help') }}</small>
+            </label>
+            <label class="spp-field">
+              <span>{{ t('capi-token') }}</span>
+              <input v-model="tracking.token" class="spp-input" type="password" autocomplete="new-password" spellcheck="false" :placeholder="tracking.hasToken ? t('capi-token-saved') : t('capi-token-placeholder')" />
+              <small class="spp-help">{{ t('capi-token-help') }}<template v-if="tracking.hasToken"> · <button type="button" class="spp-link" :disabled="tracking.saving" @click="saveTracking({ clearToken: true })">{{ t('capi-token-remove') }}</button></template></small>
+            </label>
+          </div>
+          <fieldset class="spp-field spp-events">
+            <legend>{{ t('events-to-send') }}</legend>
+            <div class="spp-event-grid">
+              <label v-for="e in CONVERSIONS" :key="e" class="spp-event" :class="{ on: tracking.events.includes(e) }">
+                <input type="checkbox" :checked="tracking.events.includes(e)" @change="toggleEvent(e)" />
+                <span><b>{{ t('event-' + e) }}</b><small>{{ t('event-' + e + '-meta') }}</small></span>
+              </label>
+            </div>
+          </fieldset>
+          <label class="spp-field spp-field-narrow">
+            <span>{{ t('test-event-code') }}</span>
+            <input v-model="tracking.testEventCode" class="spp-input" type="text" autocomplete="off" spellcheck="false" placeholder="TEST12345" />
+            <small class="spp-help">{{ t('test-event-code-help') }}</small>
+          </label>
+          <p class="spp-note">{{ t('tracking-privacy') }}</p>
+          <div><button type="submit" class="spp-btn spp-btn-primary" :disabled="tracking.saving">{{ t('save-tracking') }}</button></div>
+        </template>
       </form>
     </template>
 
@@ -627,6 +709,30 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.b
 /* limits */
 .spp-limits { display: grid; gap: 1.1rem; max-width: 40rem; padding: 1.2rem; border: 1px solid var(--line, #ded9cf); border-radius: 0.9rem; background: var(--paper, #fffefa) }
 .spp-limit-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: end }
+
+/* tracking */
+.spp-tracking { max-width: 46rem }
+.spp-tracking-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem }
+.spp-tracking .spp-limit-fields { align-items: start }
+.spp-help { font-size: 0.78rem; color: var(--ink2, #77736b); line-height: 1.4; font-weight: 400 }
+.spp-link { border: 0; background: none; padding: 0; font: inherit; color: var(--ink, #25241f); text-decoration: underline; text-underline-offset: 2px; cursor: pointer }
+.spp-events { border: 0; margin: 0; padding: 0; min-width: 0 }
+.spp-events legend { padding: 0; margin-bottom: 0.5rem; font-size: 0.86rem; font-weight: 600 }
+.spp-event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.5rem }
+.spp-event { display: flex; gap: 0.55rem; align-items: flex-start; padding: 0.65rem 0.7rem; border: 1px solid var(--line, #ded9cf); border-radius: 0.65rem; cursor: pointer }
+.spp-event.on { border-color: var(--ink, #25241f) }
+.spp-event input { margin-top: 0.15rem; accent-color: var(--ink, #25241f) }
+.spp-event span { display: grid; gap: 0.1rem; min-width: 0 }
+.spp-event b { font-size: 0.88rem }
+.spp-event small { font-size: 0.74rem; color: var(--ink2, #77736b) }
+.spp-field-narrow { max-width: 20rem }
+.spp-note { margin: 0; font-size: 0.82rem; color: var(--ink2, #77736b); line-height: 1.45; padding: 0.7rem 0.8rem; border-radius: 0.6rem; background: color-mix(in srgb, var(--ink, #25241f) 4%, transparent) }
+.spp-stats-tight { margin: 0 }
+.spp-bad { color: var(--bad, #b3261e) }
+.spp-last-error { margin: 0 }
+.spp-dd-sub { display: block; font-size: 0.74rem; font-weight: 500; color: var(--ink2, #77736b) }
+.spp-skeleton-short { min-height: 0 }
+@media (max-width: 720px) { .spp-tracking .spp-limit-fields { grid-template-columns: 1fr } .spp-tracking-head { flex-direction: column } }
 
 /* dialog */
 .spp-scrim { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 14, 12, 0.5); display: grid; place-items: center; padding: 1.5rem; animation: spp-fade 0.14s ease-out }

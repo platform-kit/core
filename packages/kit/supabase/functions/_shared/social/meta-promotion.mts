@@ -12,12 +12,12 @@
  *
  * Budgets are in the ad account's minor units (cents for USD), as Meta takes them. Results come from GET /{ad-id}/insights.
  *
- * SOCIAL_PROMOTION_MOCK=1 answers every call with made-up ids and figures and touches nothing — what the tests and a
+ * META_MOCK=1 answers every call with made-up ids and figures and touches nothing — what the tests and a
  * local stack use, so no promotion is ever paid for by a test.
  */
 const VERSION = 'v27.0'
 const GRAPH = `https://graph.facebook.com/${VERSION}`
-const mock = () => (Deno.env.get('SOCIAL_PROMOTION_MOCK') ?? '') === '1'
+const mock = () => (Deno.env.get('META_MOCK') ?? '') === '1'
 
 export type AdAccount = { externalId: string; name: string; currency: string; status: number }
 export type PromotionInput = {
@@ -34,7 +34,8 @@ export type PromotionInput = {
   name: string
 }
 export type PromotionIds = { campaign: string; adset: string; creative: string; ad: string }
-export type PromotionResults = { spend: number | null; impressions: number | null; reach: number | null; clicks: number | null; actions: Record<string, number> }
+/* actions: what Meta counted, by its action type; values: what the counted purchases came to, in major units (action_values) */
+export type PromotionResults = { spend: number | null; impressions: number | null; reach: number | null; clicks: number | null; actions: Record<string, number>; values: Record<string, number> }
 
 export class MetaError extends Error {
   code: string
@@ -129,13 +130,15 @@ export async function setStatus(token: string, ids: PromotionIds, status: 'ACTIV
 
 /* what it has spent and what it brought, since it started */
 export async function results(token: string, ids: PromotionIds): Promise<PromotionResults> {
-  if (mock()) return { spend: 1234, impressions: 5678, reach: 4321, clicks: 89, actions: { post_engagement: 210 } }
-  const data: any = await graph(token, `/${ids.ad}/insights`, { params: { fields: 'spend,impressions,reach,clicks,actions', date_preset: 'maximum' } })
+  if (mock()) return { spend: 1234, impressions: 5678, reach: 4321, clicks: 89, actions: { post_engagement: 210, lead: 4, submit_application: 1, 'offsite_conversion.fb_pixel_purchase': 2 }, values: { 'offsite_conversion.fb_pixel_purchase': 98.5 } }
+  const data: any = await graph(token, `/${ids.ad}/insights`, { params: { fields: 'spend,impressions,reach,clicks,actions,action_values', date_preset: 'maximum' } })
   const row = (data.data ?? [])[0] ?? {}
   const num = (v: unknown) => (v === undefined || v === null || v === '' ? null : Number(v))
   const actions: Record<string, number> = {}
   for (const a of row.actions ?? []) if (a?.action_type) actions[String(a.action_type)] = Number(a.value ?? 0)
+  const values: Record<string, number> = {}
+  for (const a of row.action_values ?? []) if (a?.action_type) values[String(a.action_type)] = Number(a.value ?? 0)
   /* spend comes back in the account's major units ("12.34"); kept in minor units like every amount here */
   const spend = num(row.spend)
-  return { spend: spend === null ? null : Math.round(spend * 100), impressions: num(row.impressions), reach: num(row.reach), clicks: num(row.clicks), actions }
+  return { spend: spend === null ? null : Math.round(spend * 100), impressions: num(row.impressions), reach: num(row.reach), clicks: num(row.clicks), actions, values }
 }

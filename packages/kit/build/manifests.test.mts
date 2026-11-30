@@ -259,7 +259,9 @@ t('social publishing is backend-only and owns its isolated function doors', () =
   assert.deepEqual(social.owns.functions, [
     'social',
     'social-automation',
+    'social-conversions',
     'social-oauth',
+    'social-promote',
     'social-publish',
     'social-webhook',
   ])
@@ -267,6 +269,8 @@ t('social publishing is backend-only and owns its isolated function doors', () =
     { name: 'social-publishing', schedule: '* * * * *', command: 'select public.run_social_publishing()' },
     { name: 'social-metrics', schedule: '*/10 * * * *', command: 'select public.run_social_metrics()' },
     { name: 'social-automation-recovery', schedule: '* * * * *', command: 'select public.run_social_automation()' },
+    { name: 'social-promotions', schedule: '*/30 * * * *', command: 'select public.run_social_promotions()' },
+    { name: 'social-conversions', schedule: '* * * * *', command: 'select public.run_social_conversions()' },
   ])
   const schema = fileURLToPath(new URL('../modules/social-publishing/schema/99-social.sql', import.meta.url))
   assert.ok(nodeFs.existsSync(schema), 'the social-publishing schema is not declared')

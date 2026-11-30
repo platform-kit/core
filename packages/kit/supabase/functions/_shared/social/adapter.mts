@@ -35,7 +35,7 @@
  * @property {(accessToken: string, providerPostId: string) => Promise<{ eligible: boolean, reason: string | null }>} eligibility
  * @property {(accessToken: string, input: object) => Promise<Record<string, string>>} create  everything made paused
  * @property {(accessToken: string, ids: Record<string, string>, status: 'ACTIVE' | 'PAUSED') => Promise<void>} setStatus
- * @property {(accessToken: string, ids: Record<string, string>) => Promise<{ spend: number | null, impressions: number | null, reach: number | null, clicks: number | null, actions: Record<string, number> }>} results  spend in minor units
+ * @property {(accessToken: string, ids: Record<string, string>) => Promise<{ spend: number | null, impressions: number | null, reach: number | null, clicks: number | null, actions: Record<string, number>, values?: Record<string, number> }>} results  spend in minor units; values what counted purchases came to
  */
 
 export const SOCIAL_ADAPTER_METHODS = Object.freeze([

@@ -450,6 +450,7 @@ lead: Turn a post that is doing well into a paid ad. Nothing is spent until you 
 tab-posts: Posts
 tab-promotions: Promotions
 tab-limits: Limits
+tab-tracking: Tracking
 summary-running: Running
 summary-waiting: Waiting for approval
 summary-spent: Spent so far
@@ -540,6 +541,9 @@ spent: Spent
 impressions: Impressions
 reach: Reach
 clicks: Clicks
+leads: Leads
+applications: Applications
+purchases: Purchases
 status-draft: Draft
 status-awaiting_approval: Waiting for approval
 status-submitting: Starting
@@ -556,5 +560,39 @@ no-limit: No limit
 approval-required: An account manager approves every promotion before it starts
 save-limits: Save limits
 saved: Limits saved.
+tracking-heading: Tracking
+tracking-lead: Send sign-ups, applications, bookings and purchases to Meta so your ads can be measured and improved.
+tracking-on: Sending
+tracking-off: Not set up
+tracking-sent: Sent in the last 7 days
+tracking-failed: Failed
+tracking-waiting: Waiting to send
+tracking-last-error: Last error:
+pixel-id: Pixel ID
+pixel-id-placeholder: 1234567890123456
+pixel-id-help: In Events Manager, under Data sources, the number beside your Pixel.
+capi-token: Conversions API access token
+capi-token-placeholder: Paste the token
+capi-token-saved: Saved — paste a new one to replace it
+capi-token-help: Saved, never shown again. Generate it in Events Manager, in your Pixel's settings.
+capi-token-remove: Remove the token
+events-to-send: Events to send
+event-signed_up: Sign-ups
+event-signed_up-meta: CompleteRegistration
+event-form_submitted: Form leads
+event-form_submitted-meta: Lead
+event-applied: Applications
+event-applied-meta: SubmitApplication
+event-booked: Bookings
+event-booked-meta: Schedule
+event-purchased: Purchases
+event-purchased-meta: Purchase
+event-subscribed: Subscriptions
+event-subscribed-meta: Subscribe
+test-event-code: Test event code
+test-event-code-help: From Events Manager → Test events. Leave it empty normally.
+tracking-privacy: Visitors in the EU, the UK and Switzerland are asked first; everyone else can opt out from the link in your footer. Your privacy policy must say that you share these events with Meta.
+save-tracking: Save tracking
+tracking-saved: Tracking saved.
 loading: Loading promotions…
 retry: Try again

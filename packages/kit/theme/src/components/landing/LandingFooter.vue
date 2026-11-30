@@ -4,6 +4,9 @@ import { md } from './md.js'
 import { site as SITE_RAW } from '#content'
 import SiteMark from '../SiteMark.vue'
 import EmailCapture from './EmailCapture.vue'
+import { advertising } from 'platformkit/lib/consent.js'
+import { ROUTES } from 'platformkit/lib/router.js'
+import { us } from 'platformkit/lib/content.js'
 /*
  * Footer: the foot of the page — the site's mark and a line about it, columns of links, an email
  * field into one of the site's forms, the social links, the legal line and the small links — as
@@ -23,6 +26,7 @@ defineProps({
   small: { type: Array as PropType<any[]>, default: () => [] },       /* [{ label, href }] — privacy, terms */
   call: { type: Object as PropType<any>, default: () => ({}) },     /* mega: { heading, cta, href } */
 })
+const CHOICES = ((us('privacy').choices || {}).main || {}) as Record<string, string>
 const SITE = (Array.isArray(SITE_RAW) ? SITE_RAW[0] : SITE_RAW) || {}
 const NET: any = {
   linkedin: '<path d="M4 8h3v9H4zM5.5 3.5a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM9 8h2.8v1.3c.4-.8 1.4-1.5 2.9-1.5 3 0 3.3 2 3.3 4.4V17h-3v-4.2c0-1.1 0-2.3-1.4-2.3s-1.6 1.1-1.6 2.2V17H9z"/>',
@@ -64,7 +68,9 @@ const net = (label: any) => NET[String(label || '').trim().toLowerCase()] || ''
       <slot name="legal" :legal="legal" :small="small">
         <div class="lpfo-legal lprv lpd2">
           <span v-if="legal" v-html="md(legal.replace('{year}', String(new Date().getFullYear())))"></span>
-          <ul v-if="small.length"><li v-for="(l, i) in small" :key="i"><a :href="l.href" v-html="md(l.label)"></a></li></ul>
+          <ul v-if="small.length || advertising"><li v-for="(l, i) in small" :key="i"><a :href="l.href" v-html="md(l.label)"></a></li>
+            <!-- while a module that uses advertising tags is on: the way out, on every page (openspec: tracking-consent) -->
+            <li v-if="advertising"><a :href="ROUTES.privacyChoices">{{ CHOICES.link }}</a></li></ul>
         </div>
       </slot>
     </div>

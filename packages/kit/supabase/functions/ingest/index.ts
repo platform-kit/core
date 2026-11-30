@@ -11,7 +11,7 @@
  * What the door checks: an event's name is a well-formed one (letters, digits, _ $ : . and spaces, 64 characters), at
  * most 50 rows a batch and 8 KB of props a row, ids that are uuids, a time within a day of now (else now). What it
  * stamps: on a session's first event, the country the host's geo header reports (cf-ipcountry, x-vercel-ip-country,
- * cloudfront-viewer-country, x-country) — none locally, and the reads say unknown; no IP is ever stored. 600 rows a
+ * cloudfront-viewer-country, x-country) — none locally, and the reads say unknown; no IP is ever stored with an event (the advertising match data below is apart, and only on a yes). 600 rows a
  * minute per anonymous id, else 429. Nothing here reads a cookie.
  *
  * The door speaks PostHog's wire protocol too, so any official PostHog SDK pointed at the site (api_host) is a source:
@@ -69,6 +69,41 @@ function country(req: Request) {
   return null
 }
 
+/* THE ANSWER ABOUT ADVERTISING TAGS (openspec: tracking-consent, meta-conversion-tracking). The browser reports { anon, answer,
+   region, how, fbp?, fbc? } when it changes and, on a yes, once a session. For a signed-in person a changed answer is a
+   new tracking_consents row. On a yes the match data an advertising network needs is kept apart from the events, with
+   the request's address and user agent — the one place an address is ever kept, and for seven days at most; on a no
+   it is deleted. Nothing is kept for a no. */
+const HOW = ['banner', 'link', 'gpc', 'region']
+const META_ID = /^fb\.[0-9]\.[0-9]{10,16}\.[A-Za-z0-9_.-]{1,500}$/
+function clientIp(req: Request) {
+  const f = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim()
+  return f || (req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip') ?? '').trim() || null
+}
+async function consentFrom(req: Request, c: Record<string, unknown>) {
+  const anon = String(c?.anon ?? ''), answer = String(c?.answer ?? ''), region = String(c?.region ?? ''), how = String(c?.how ?? '')
+  if (!UUID.test(anon) || !['yes', 'no'].includes(answer) || !['opt-in', 'opt-out'].includes(region) || !HOW.includes(how)) return { error: 'consent', message: 'consent is { anon, answer, region, how }' }
+  if ((await throughDoor(req, 'analytics')).over) return { error: 'rate' }
+  const user = await getUser(req)
+  const userId = user?.id ?? null
+  if (userId) {
+    const { data: last } = await admin.from('tracking_consents').select('choice, how').eq('user_id', userId).order('at', { ascending: false }).limit(1).maybeSingle()
+    /* a region's default never overrides an answer the person gave */
+    const given = last && last.how !== 'region'
+    if ((!last || last.choice !== answer) && !(how === 'region' && given)) await admin.from('tracking_consents').insert({ user_id: userId, choice: answer, region, how })
+  }
+  if (answer === 'no') {
+    await admin.from('ad_match').delete().eq('anon_id', anon)
+    if (userId) await admin.from('ad_match').delete().eq('user_id', userId)
+    return null
+  }
+  const id = (v: unknown) => { const t = String(v ?? '').trim(); return META_ID.test(t) ? t : null }
+  await admin.from('ad_match').upsert({ anon_id: anon, user_id: userId, fbp: id(c.fbp), fbc: id(c.fbc), ip: clientIp(req), ua: (req.headers.get('user-agent') ?? '').slice(0, 512) || null, updated_at: new Date().toISOString() }, { onConflict: 'anon_id' })
+  /* now and then, what is past Meta's window goes — the social module's schedule does it every minute while it is on */
+  if (Math.random() < 0.02) await admin.rpc('ad_match_sweep')
+  return null
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('origin') ?? ''
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsFor(origin) })
@@ -95,6 +130,11 @@ Deno.serve(async (req: Request) => {
     posthog = true
   } else {
     try { body = await req.json() } catch { return reply({ error: 'json' }, 400, origin) }
+  }
+  /* the visitor's answer about advertising tags, from the site's own browser alone (openspec: tracking-consent) */
+  if (!posthog && !body.key && (body as any).consent) {
+    const r = await consentFrom(req, (body as any).consent)
+    if (r) return reply(r, 400, origin)
   }
   const batch = Array.isArray(body?.batch) ? body.batch : []
   if (!batch.length) return reply({ ok: true, n: 0 }, 200, origin)
