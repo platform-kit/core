@@ -9,7 +9,7 @@ import type { PropType } from 'vue'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import FmLabel from './FmLabel.vue'
 import FmCopy from './FmCopy.vue'
-const props = defineProps({ field: { type: Object as PropType<any>, required: true }, modelValue: { default: false }, ctx: { type: Object as PropType<any>, default: () => ({}) }, words: { type: Object as PropType<any>, default: () => ({}) }, error: { type: String, default: '' }, autofocus: { type: Boolean, default: false } })
+const props = defineProps({ field: { type: Object as PropType<any>, required: true }, modelValue: { type: [Boolean, String] as PropType<boolean | string>, default: false }, ctx: { type: Object as PropType<any>, default: () => ({}) }, words: { type: Object as PropType<any>, default: () => ({}) }, error: { type: String, default: '' }, autofocus: { type: Boolean, default: false } })
 const emit = defineEmits(['update:modelValue', 'enter'])
 const p = props.field.params || {}
 const id = 'f_' + props.field.name
