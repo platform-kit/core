@@ -26,7 +26,7 @@ sources:
     packages/kit/build/e2e.mts,
     packages/kit/build/dev.mts,
   ]
-reviewed: 2026-11-29
+reviewed: 2026-11-30
 ---
 
 When a post does well, staff can put money behind it from **Social → Insights → Paid ads**. The post runs as an ad on the network, paid from the network's own ad account. The site never handles card details: the network charges the ad account's payment method.

@@ -68,7 +68,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 
 ### The admin workspace
 
-- One admin for the whole site, grouped into Dashboard, Content, Store, Sales, Marketing, Forms, Community, People, Social and Settings, showing only the enabled modules.
+- One admin for the whole site, grouped into Dashboard, Content, Store, Sales, Marketing, Forms, Community, Users, Social and Settings, showing only the enabled modules.
 - Each staff role sees only its own areas and opens on a sensible home view:
   - **Administrator:** everything.
   - **Editor:** content.
@@ -76,7 +76,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
   - **Support:** the support desk only.
   - **Provider** (a coach or similar, renamed by the site): their own conversations, hours, bookings and page.
 - A person can hold several roles; the last administrator can't be removed.
-- In the repository-and-backend shape, the live admin is the live-data desks (dashboards, notifications, support, comments, orders, bookings, social, network, payments and people); content is edited in the local admin.
+- In the repository-and-backend shape, the live admin is the live-data desks (dashboards, notifications, support, comments, orders, bookings, social, network, payments and the Users page); content is edited in the local admin.
 - The admin side menu can be folded to icons, and starts folded on a phone.
 - On a local machine, administrators get a link to the local database console.
 
@@ -107,7 +107,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - Search Unsplash from the picker when the site has a key; a chosen photo is copied into the library with the photographer's credit.
 - Resize, crop, reframe, convert and round the corners of any library picture through its address.
 
-### People
+### Users
 
 - See every account, searchable and narrowed to staff, providers, members, buyers or unconfirmed addresses.
 - Open a person to see their roles, purchases, subscription, bookings, invoices and what the site has noticed about them (traits, visible to staff only).
@@ -657,4 +657,4 @@ For the project's objectives and intended audience, see [PURPOSE.md](./PURPOSE.m
 ---
 
 **Sources:** `openspec/specs`, `packages/kit/build/modules/kit.mts`, `packages/kit/build/modes.mts`, `packages/kit/build`, `packages/kit/supabase`, `packages/kit/src/lib`, `packages/kit/src/payment-provider.mts`, `packages/kit/src/payment-provider.d.ts`, `packages/kit/theme/src`, `sites/demo/platformkit.config.ts`
-**Reviewed:** 2026-11-25
+**Reviewed:** 2026-11-30

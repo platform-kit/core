@@ -93,7 +93,7 @@ Every server function starts through `serve()` in `_shared/serve.ts`, which is w
 
 ## A lost phone
 
-An administrator opens the person in **People** and chooses **Reset two-step sign-in**. This removes every app they set up, signs them out everywhere, and is recorded with who did it and when (`two_factor_resets`). Nobody can reset their own; another administrator does.
+An administrator opens the person in **Users** and chooses **Reset two-step sign-in**. This removes every app they set up, signs them out everywhere, and is recorded with who did it and when (`two_factor_resets`). Nobody can reset their own; another administrator does.
 
 If you require it of every administrator, keep at least two administrators, so one can always reset the other.
 

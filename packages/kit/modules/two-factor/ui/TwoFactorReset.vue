@@ -62,7 +62,7 @@ async function reset() {
 </template>
 
 <style>
-/* a panel among the person's others in People */
+/* a panel among the person's others in Users */
 .tfr { background: var(--card); border: 1px solid var(--hair); border-radius: 13px; padding: 15px 17px; display: grid; gap: 10px; justify-items: start; }
 .tfr-title { margin: 0; font-family: var(--m); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
 .tfr-line { margin: 0; font-size: 14px; color: var(--ink); }

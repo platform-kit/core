@@ -6,7 +6,7 @@ scope: people
 
 ### main
 
-title: People
+title: Users
 line: Who runs this site, and what each of them may do. A person may hold several of these at once.
 find: Search by name or address
 person: Person
