@@ -17,14 +17,14 @@ Paid by hand, nothing SHALL be sent until an administrator sends it. Paid automa
 - **WHEN** John is paid by hand and Susie automatically after 30 days, and each has a session paid for 31 days ago
 - **THEN** the schedule sends Susie hers and leaves John's payable until an administrator sends it
 
-Verified by: `payouts-db.test.mts` (the schedule run directly, the payment provider mocked)
+Verified by: `payout-arrangements-db.test.mts` (the schedule run directly, the payment provider mocked)
 
 #### Scenario: an account not ready
 
 - **WHEN** a person paid automatically has something payable and an account the processor has not finished with
 - **THEN** nothing is sent, and it is sent on the first run after the account is ready
 
-Verified by: `payouts-db.test.mts`
+Verified by: `payout-arrangements-db.test.mts`
 
 ### Requirement: A person's own hold
 
@@ -35,7 +35,7 @@ A person's hold, when set, SHALL decide when their earnings become payable, in p
 - **WHEN** Susie's hold is 7 days on a site whose hold is 30, and she runs a paid session
 - **THEN** her line is payable 7 days after the money came in, and a colleague's on the same day 30
 
-Verified by: `payouts-db.test.mts`
+Verified by: `payout-arrangements-db.test.mts`
 
 #### Scenario: the screens, seen
 

@@ -391,6 +391,48 @@ GRANT ALL ON TABLE "public"."payout_accounts" TO "service_role";
 -- the sweep that fires the rules, and the refund that reverses them
 -- ---------------------------------------------------------------------------------------------
 
+-- HOW A PERSON IS PAID (openspec: payouts-per-person): by hand — an administrator sends what is payable, as always — or
+-- automatically, as soon as it is payable and their account is ready; and how long their earnings are held after the money
+-- comes in, where it differs from the site's. The site's decision about one person, set by an administrator, so its own row
+-- beside their pay rules, never columns on the account they connected. No row is by hand on the site's hold.
+CREATE TABLE IF NOT EXISTS "public"."payout_arrangements" (
+    "user_id" "uuid" NOT NULL,
+    "mode" "text" DEFAULT 'manual'::"text" NOT NULL,
+    -- minutes; null is the site's hold (payout_delay)
+    "hold_minutes" integer,
+    "set_by" "uuid",
+    "set_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "payout_arrangements_pkey" PRIMARY KEY ("user_id"),
+    CONSTRAINT "payout_arrangements_mode_check" CHECK (("mode" = ANY (ARRAY['manual'::"text", 'automatic'::"text"]))),
+    CONSTRAINT "payout_arrangements_hold_check" CHECK (("hold_minutes" IS NULL OR ("hold_minutes" >= 0 AND "hold_minutes" <= 525600))),
+    CONSTRAINT "payout_arrangements_not_self" CHECK (("set_by" IS NULL OR "set_by" <> "user_id")),
+    CONSTRAINT "payout_arrangements_user_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE CASCADE,
+    CONSTRAINT "payout_arrangements_by_fkey" FOREIGN KEY ("set_by") REFERENCES "public"."profiles"("id") ON DELETE SET NULL
+);
+
+-- EVERY AUTOMATIC SEND, as it went: what was sent, or why not, in the processor's words. A failure is tried again on the
+-- next run; the row is what the person and the administrator read meanwhile.
+CREATE TABLE IF NOT EXISTS "public"."payout_send_attempts" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "outcome" "text" NOT NULL,
+    "amount" integer DEFAULT 0 NOT NULL,
+    "currency" "text",
+    "payout_ref" "text",
+    "message" "text",
+    "at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "payout_send_attempts_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "payout_send_attempts_outcome_check" CHECK (("outcome" = ANY (ARRAY['sent'::"text", 'failed'::"text", 'skipped'::"text"]))),
+    CONSTRAINT "payout_send_attempts_user_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS "payout_send_attempts_user_idx" ON "public"."payout_send_attempts" USING "btree" ("user_id", "at" DESC);
+
+ALTER TABLE "public"."payout_arrangements" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "public"."payout_send_attempts" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE "public"."payout_arrangements", "public"."payout_send_attempts" FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON TABLE "public"."payout_arrangements" TO "service_role";
+GRANT ALL ON TABLE "public"."payout_send_attempts" TO "service_role";
+
 -- how long the money is held, in minutes, as the policy said it
 CREATE OR REPLACE FUNCTION "public"."payout_delay"() RETURNS integer
     LANGUAGE "sql" STABLE SECURITY DEFINER
@@ -420,8 +462,10 @@ begin
          r.currency,
          coalesce(b.title, coalesce(b.type, b.event)) || ' · ' || to_char(b.end_at, 'DD Mon YYYY'),
          b.uid, pay.id, b.end_at,
-         coalesce(pay.at, b.end_at) + make_interval(mins => wait)
+         -- the person's own hold where they have one, else the site's; a changed hold applies to lines written after it
+         coalesce(pay.at, b.end_at) + make_interval(mins => coalesce(pa.hold_minutes, wait))
     from public.payout_rules r
+    left join public.payout_arrangements pa on pa.user_id = r.user_id
     join public.bookings b
       on coalesce(b.type, b.event) = r.booking_type
      and b.provider_id = r.user_id
@@ -499,6 +543,33 @@ $$;
 REVOKE ALL ON FUNCTION "public"."payout_delay"() FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."payout_delay"() FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."payout_delay"() TO "service_role";
+-- EVERY HOUR, WHAT IS PAYABLE TO SOMEBODY PAID AUTOMATICALLY GOES (openspec: payouts-per-person): the payouts function is
+-- asked to send it, through the same sendDue an administrator's Send uses, which claims each line before it moves money,
+-- so two runs cannot pay twice. Nothing is asked while nobody paid automatically has anything payable.
+CREATE OR REPLACE FUNCTION "public"."run_payouts_send"() RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  url text; secret text;
+begin
+  if not exists (
+    select 1 from public.payout_lines l join public.payout_arrangements a on a.user_id = l.user_id and a.mode = 'automatic'
+     where l.paid_at is null and l.payable_at <= now()) then return; end if;
+  select value into url from public.app_settings where key = 'functions_url';
+  select value into secret from public.app_settings where key = 'functions_secret';
+  if url is null or secret is null then return; end if;
+  perform net.http_post(
+    url := url || '/payouts',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || secret),
+    body := '{"action":"send_automatic"}'::jsonb,
+    timeout_milliseconds := 60000);
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."run_payouts_send"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."run_payouts_send"() FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."run_payouts_send"() TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."payouts_sweep"() FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."payouts_sweep"() FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."payouts_sweep"() TO "service_role";

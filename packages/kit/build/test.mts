@@ -94,7 +94,8 @@ const KIT_TESTS = [
   ['identity.test.mts'],
   /* (print-jobs, print-cloud, print-jobs-db, edition-id and print-parity are the print module's own, in its folder) */
   ['analytics.test.mts'],
-  ['serve-everywhere.test.mts'],   /* every function starts through serve(), so the caller check two-step sign-in rests on cannot be stepped round (openspec: two-factor-auth) */
+  ['serve-everywhere.test.mts'],
+  on('sessions') && ['payout-arrangements-db.test.mts'],   /* each person paid by hand or automatically, on their own hold or the site's (openspec: payouts-per-person) */   /* every function starts through serve(), so the caller check two-step sign-in rests on cannot be stepped round (openspec: two-factor-auth) */
   ['tracking-consent-rules.test.mts'],   /* who is asked before an advertising tag loads: the region from a header or a time zone, GPC an opt-out, the one answer (openspec: tracking-consent) */
   ['tracking-consent.test.mts'],   /* a headless browser at fixed time zones, Meta's hosts recorded: the banner before anything loads, Accept and Decline, the footer opt-out, GPC (openspec: tracking-consent) */
   ['conversion-events-db.test.mts'],   /* each module records its conversions once per record — a replayed webhook writes none twice — and the dashboard counts them as goals (openspec: meta-conversion-tracking) */

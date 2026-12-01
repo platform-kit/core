@@ -339,7 +339,8 @@ earned: Earned
 payable: Payable now
 waiting: Held
 sent: Sent
-waiting-note: Held for {days} days after the money is collected, so a refund can be put right without anybody asking you for it back.
+paid-auto: Paid automatically, {days} days after the money for each session comes in. The hold lets a refund be put right without anybody asking you for it back.
+paid-hand: Paid by the site's administrators. Earnings become payable {days} days after the money comes in, so a refund can be put right without anybody asking you for it back.
 connect: Connect an account to be paid
 connecting: Opening…
 connect-note: You connect it yourself and this site never sees your bank details.

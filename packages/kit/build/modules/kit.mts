@@ -91,6 +91,8 @@ const LISTED: Array<ModuleDeclaration | string> = [
       cron: [
         /* the providers' ledger (57-providers.sql) paid out, hourly */
         { name: 'payouts-sweep', schedule: '15 * * * *', command: 'select public.payouts_sweep()' },
+        /* what is payable to somebody paid automatically, sent (openspec: payouts-per-person) */
+        { name: 'payouts-send', schedule: '25 * * * *', command: 'select public.run_payouts_send()' },
         { name: 'session-recordings', schedule: '*/10 * * * *', command: 'select public.run_session_recordings()' },
         { name: 'session-recordings-retain', schedule: '40 4 * * *', command: 'select public.run_session_recordings_retain()' },
         { name: 'session-reminders', schedule: '*/5 * * * *', command: 'select public.run_session_reminders()' },
