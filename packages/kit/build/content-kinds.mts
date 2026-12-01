@@ -62,6 +62,7 @@ export const KINDS = {
   'content/comments.md':       { model: 'comment-policy' },
   'content/community.md':      { model: 'community' },
   'content/providers.md':      { model: 'providers' },
+  'content/two-factor.md':     { model: 'two-factor' },
   'content/traits.md':         { model: 'traits' },
   'content/tags.md':           { model: 'tags' },
   'content/events':            { model: 'events', collection: 'events' },
