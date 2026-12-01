@@ -7,9 +7,9 @@
  *
  *   npx platformkit test --e2e --only demo --run packages/kit/modules/two-factor/tests/two-factor-db.test.mts
  */
-import { createHmac } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { requireStack, moduleOn, notHere } from '../../../build/test-stack.mjs'
+import { totp } from './totp.mjs'
 
 const S: any = requireStack('two-factor-db')
 if (!(await moduleOn('two-factor'))) { notHere('two-factor-db', 'the two-factor module is off'); process.exit(0) }
@@ -17,21 +17,6 @@ let pass = 0, fail = 0
 const ok = (msg: string, cond: unknown, detail: unknown = '') => { if (cond) pass++; else { fail++; console.log('  FAIL  ' + msg + (detail ? ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 500) : '')) } }
 const db: any = createClient(S.api, S.service, { auth: { persistSession: false, autoRefreshToken: false } })
 console.log('\nTWO-STEP SIGN-IN\n')
-
-/* ---- a phone, in a few lines: RFC 6238 over the base32 secret the platform hands back ---- */
-function base32(s: string) {
-  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  let bits = '', out: number[] = []
-  for (const c of s.replace(/=+$/, '').toUpperCase()) { const v = A.indexOf(c); if (v >= 0) bits += v.toString(2).padStart(5, '0') }
-  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2))
-  return Buffer.from(out)
-}
-function totp(secret: string, at = Date.now()) {
-  const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(Math.floor(at / 30000)))
-  const h = createHmac('sha1', base32(secret)).update(counter).digest()
-  const o = h[h.length - 1] & 0xf
-  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000)).padStart(6, '0')
-}
 
 const client = () => createClient(S.api, S.anon, { auth: { persistSession: false, autoRefreshToken: false } })
 async function signIn(email: string) {
@@ -116,7 +101,7 @@ try {
   ok('a member turned it on', (await appsOf(memberUser.id)).some((f: any) => f.status === 'verified'))
   const { data: s2 } = await admin2.c.auth.getSession()
   const self = await fn('two-factor', s2.session!.access_token, { action: 'reset', user: admin2.id })
-  ok('nobody resets their own from People', self.status === 400 && self.body?.code === 'self', self)
+  ok('nobody resets their own from Users', self.status === 400 && self.body?.code === 'self', self)
   const byCoach = await fn('two-factor', coachUser.token, { action: 'reset', user: memberUser.id })
   ok('a coach cannot reset anybody', byCoach.status === 403, byCoach)
   const reset = await fn('two-factor', s2.session!.access_token, { action: 'reset', user: memberUser.id })

@@ -26,7 +26,7 @@ sources:
 reviewed: 2026-11-30
 ---
 
-Use **People → People** to find an account, review its purchases and bookings, and assign staff roles. A reader's access to paid content is separate from staff permissions; do not grant a staff role just to unlock a purchase.
+Use **Users → Users** to find an account, review its purchases and bookings, and assign staff roles. A reader's access to paid content is separate from staff permissions; do not grant a staff role just to unlock a purchase.
 
 ## Who can do what, checked
 
@@ -75,7 +75,7 @@ Roles are additive. A person may hold more than one:
 
 A social publisher's invitation is not a staff role. Accepting it grants access to the Social area only; an administrator separately assigns that publisher's actions for each connected account.
 
-## People → People is every account, not only the staff
+## Users → Users is every account, not only the staff
 
 Search by name, email, or username. Filter the list to all accounts, staff, providers, members, purchasers, or unconfirmed email addresses. The list is paginated. Open a person to review:
 
@@ -90,7 +90,7 @@ Search by name, email, or username. Filter the list to all accounts, staff, prov
 | Invoices        | A link to that customer's Stripe record when a Stripe billing id is available.                                                   |
 | Traits          | The traits configured for staff review.                                                                                          |
 
-Use the role switches on this page to assign or remove staff roles. People is read-only for profile, membership, and purchase data; it does not expose payment-card or bank details. The last administrator cannot be demoted or removed.
+Use the role switches on this page to assign or remove staff roles. Users is read-only for profile, membership, and purchase data; it does not expose payment-card or bank details. The last administrator cannot be demoted or removed.
 
 ### What each of them sees of the admin
 

@@ -31,6 +31,7 @@
 import { execSync } from 'node:child_process'
 import { launch, context as browserContext, WAIT, fillHeld } from './browser.mjs'
 import { statusOf, leave, stackOf } from './test-stack.mjs'
+import { totp } from '../modules/two-factor/tests/totp.mjs'
 
 let pass = 0, fail = 0
 const ok = (name: string, cond: boolean, detail?: string|undefined) => { if (cond) { pass++; console.log('  ✔ ' + name) } else { fail++; console.log('  ✖ ' + name + (detail ? '\n      ' + detail : '')) } }
@@ -67,6 +68,15 @@ const ready = async (page: any, path: string) => {
   await page.goto(BASE + path, { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(() => (document as any).querySelector('#app')?.children.length > 0, { timeout: WAIT })
 }
+const completeRequiredTwoFactor = async (page: any) => {
+  const gate = page.locator('.tfg')
+  if (!(await gate.isVisible().catch(() => false))) return
+  const key = page.locator('.tfg .tfs-key code')
+  await key.waitFor({ state: 'visible', timeout: WAIT }).catch(() => {})
+  if (!(await key.isVisible())) throw new Error('the test account needs a pre-enrolled authenticator to satisfy required two-step sign-in')
+  await page.locator('.tfg .tfc-input').fill(totp((await key.innerText()).replace(/\s/g, '')))
+  await gate.waitFor({ state: 'hidden', timeout: WAIT })
+}
 const signIn = async (page: any, email: string) => {
   await page.evaluate(() => (window as any).DLauth && (window as any).DLauth.open({}))
   await page.locator('input[type="password"]').first().waitFor({ state: 'visible', timeout: WAIT })
@@ -84,12 +94,14 @@ const landed = async (page: any, path: string) => {
   await ready(page, path)
   await page.waitForFunction(() => /Back to site/.test(document.body.innerText), { timeout: WAIT }).catch(() => {})
   await page.waitForTimeout(2600)
+  await completeRequiredTwoFactor(page)
+  await page.waitForTimeout(300)
   return page.evaluate(() => {
     const t = document.body.innerText.replace(/\s+/g, ' ')
     if (/not on the staff|for the team only/i.test(t)) return 'refused'
     const m = t.match(/Back to site\s+(.{0,40})/)
     const head = (m ? m[1] : '').trim()
-    for (const s of ['Support', 'Content analytics', 'Analytics', 'Articles', 'People', 'Pages', 'Notifications'])
+    for (const s of ['Support', 'Content analytics', 'Analytics', 'Articles', 'Users', 'Pages', 'Notifications'])
       if (head.startsWith(s)) return s === 'Content analytics' ? 'Analytics' : s
     return 'unknown:' + head.slice(0, 24)
   })
@@ -115,7 +127,7 @@ const PEOPLE = [
   { who: 'support', email: 'support@example.com', sees: ['Support', 'Notifications'],
     does: { at: '/admin/support', find: '.su-list', least: 1, what: 'the people who have written in' },
     why: 'the desk is theirs; the figures and the writing are not' },
-  { who: 'admin', email: 'admin@example.com', sees: ['Support', 'Analytics', 'Articles', 'People', 'Notifications'],
+  { who: 'admin', email: 'admin@example.com', sees: ['Support', 'Analytics', 'Articles', 'Users', 'Notifications'],
     does: { at: '/admin/support', find: '.su-list', least: 1, what: 'the desk, like anybody on it' },
     why: 'an administrator reaches every section' },
 ]
@@ -165,7 +177,7 @@ for (const p of PEOPLE) {
   try {
     const got = []
     for (const s of SECTIONS) got.push(await landed(page, s))
-    ok('guest: the admin shows nobody a section', ![...new Set(got)].some((x) => /^(Support|Analytics|Articles|People|Notifications)$/.test(x)),
+    ok('guest: the admin shows nobody a section', ![...new Set(got)].some((x) => /^(Support|Analytics|Articles|Users|Notifications)$/.test(x)),
       [...new Set(got)].join(' · '))
     await ready(page, '/content')
     await page.waitForFunction(() => /Everything/i.test(document.body.innerText), { timeout: WAIT }).catch(() => {})

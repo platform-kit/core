@@ -261,7 +261,7 @@ async function runSite(site: any, reserved: any) {
       SUPABASE_URL: st.API_URL, VITE_SUPABASE_URL: st.API_URL, SUPABASE_ANON_KEY: st.ANON_KEY, VITE_SUPABASE_ANON_KEY: st.ANON_KEY,
       SUPABASE_SERVICE_ROLE_KEY: st.SERVICE_ROLE_KEY, APP_URL: appUrl, VITE_APP_URL: appUrl,
     }
-    const seeded = await runSeedSteps({ cwd: site.directory, env: { ...process.env, ...parseEnv(base), ...stackEnv }, stdio: 'pipe' })
+    const seeded = await runSeedSteps({ cwd: site.directory, env: { ...process.env, ...parseEnv(base), ...stackEnv }, stdio: 'pipe', skip: ['dev-account.mjs'] })
     if (!seeded.ok) throw new Error(`the seed step ${seeded.step} failed:\n${seeded.output}`)
     /* a site whose content is rows has them filled from its files, as its deploy does (build/content-export.mjs) */
     if (site.config.deployment && site.config.deployment.content === 'rows') {
@@ -301,7 +301,9 @@ async function runSite(site: any, reserved: any) {
     /* every function booted once before a test asks: a first boot of a large one (admin) takes longer than a test's probe
        allows, and a function that cannot boot at all is named here rather than as a test's mystery 503 */
     const cold: any = []
-    await Promise.all(fnDirs.map(async (f) => { for (let i = 0; i < 30; i++) { const c = await answers(`${st.API_URL}/functions/v1/${f}`, { method: 'OPTIONS' }); if (c > 0 && c !== 503 && c !== 502) return; await new Promise((r) => setTimeout(r, 2000)) } cold.push(f) }))
+    for (let i = 0; i < fnDirs.length; i += 4) {
+      await Promise.all(fnDirs.slice(i, i + 4).map(async (f) => { for (let attempt = 0; attempt < 30; attempt++) { const c = await answers(`${st.API_URL}/functions/v1/${f}`, { method: 'OPTIONS' }); if (c > 0 && c !== 503 && c !== 502) return; await new Promise((r) => setTimeout(r, 2000)) } cold.push(f) }))
+    }
     if (cold.length) throw new Error(`these functions did not boot: ${cold.join(', ')} (the run's functions log names why)`)
     /* AND THE DATABASE REACHES THEM. A database's call to a function (a webhook's delivery, a cron's run) goes by the
        gateway's name on the stack's network, and pg_net's resolver keeps an answer for a while, a failed one included: asked

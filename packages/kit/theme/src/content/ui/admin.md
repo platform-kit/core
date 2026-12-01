@@ -7,7 +7,7 @@ The words of the admin's own chrome: the rail's groups and the name of every pag
 were literals in AdminPage.vue, which meant the one surface a shop's team lives in was the one
 surface they could not reword.
 
-A page whose own strings file already names it — People, Payouts, Media, Publishing — keeps that
+A page whose own strings file already names it — Users, Payouts, Media, Publishing — keeps that
 name and is not repeated here: one name, one place.
 
 ## chrome
@@ -93,7 +93,7 @@ marketing: Marketing
 forms: Forms
 courses: Courses
 community: Community
-people: People
+people: Users
 settings: Settings
 developers: Developers
 other: Other
@@ -167,7 +167,7 @@ providers: Providers
 payouts: Payouts
 payments: Payments
 two-factor: Two-step sign-in
-people: People
+people: Users
 media: Media
 publishing: Publishing
 studio: Supabase Studio

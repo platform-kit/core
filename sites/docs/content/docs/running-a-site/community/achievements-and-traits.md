@@ -73,4 +73,4 @@ Three rules about them, and they are in the code and not only here:
 
 **Who may look is part of the declaration**, not a role name buried in SQL: `visible` is projected into `app_settings`, and `may_see_traits()` reads it. An administrator always may.
 
-They are shown in the admin on **People → People**, opened one person at a time — it is a note for whoever is about to talk to them, not a column to sort by.
+They are shown in the admin on **Users → Users**, opened one person at a time — it is a note for whoever is about to talk to them, not a column to sort by.

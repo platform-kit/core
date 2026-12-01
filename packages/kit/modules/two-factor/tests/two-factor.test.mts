@@ -7,10 +7,10 @@
  *
  *   npx platformkit test --e2e --only demo --run packages/kit/modules/two-factor/tests/two-factor.test.mts
  */
-import { createHmac } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { requireStack, moduleOn, notHere, leave } from '../../../build/test-stack.mjs'
 import { launch, context as browserContext, WAIT } from '../../../build/browser.mjs'
+import { totp } from './totp.mjs'
 
 const S: any = requireStack('two-factor')
 if (!(await moduleOn('two-factor'))) { notHere('two-factor', 'the two-factor module is off'); process.exit(0) }
@@ -20,19 +20,6 @@ const ok = (msg: string, cond: unknown, detail: unknown = '') => { if (cond) pas
 const db: any = createClient(S.api, S.service, { auth: { persistSession: false, autoRefreshToken: false } })
 console.log('\nTWO-STEP SIGN-IN IN A BROWSER\n')
 
-function base32(s: string) {
-  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  let bits = ''; const out: number[] = []
-  for (const c of s.replace(/[=\s]+/g, '').toUpperCase()) { const v = A.indexOf(c); if (v >= 0) bits += v.toString(2).padStart(5, '0') }
-  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2))
-  return Buffer.from(out)
-}
-function totp(secret: string) {
-  const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
-  const h = createHmac('sha1', base32(secret)).update(counter).digest()
-  const o = h[h.length - 1] & 0xf
-  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000)).padStart(6, '0')
-}
 async function signIn(email: string) {
   const c = createClient(S.api, S.anon, { auth: { persistSession: false, autoRefreshToken: false } })
   const { data, error } = await c.auth.signInWithPassword({ email, password: 'password123' })
