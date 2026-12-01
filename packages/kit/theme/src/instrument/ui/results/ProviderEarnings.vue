@@ -30,7 +30,9 @@ const bal = computed(() => (state.value && state.value.balance) || balanceOf(lin
 const account = computed(() => (state.value && state.value.account) || null)
 const currency = computed(() => (bal.value && (bal.value as any).currency) || 'usd')
 const money = (c: any) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: String(currency.value).toUpperCase() }).format((Number(c) || 0) / 100) } catch (e) { return String(c) } }
-const days = computed(() => Math.round(((state.value && state.value.delay) || 0) / 1440))
+/* their own hold where an administrator set one, else the site's (openspec: payouts-per-person) */
+const days = computed(() => { const own = state.value?.arrangement?.holdMinutes; return Math.round(((own ?? (state.value && state.value.delay)) || 0) / 1440) })
+const automatic = computed(() => state.value?.arrangement?.mode === 'automatic')
 const when = (d: any) => { try { return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(new Date(d)) } catch (e) { return '' } }
 /* INFINITY is what a refund inside the window leaves behind: the line never becomes payable. It is
    not a date and must never be drawn as one. */
@@ -87,7 +89,8 @@ async function refresh() {
         <li><b>{{ money(bal.waiting) }}</b><span>{{ E.waiting }}</span></li>
         <li><b>{{ money(bal.sent) }}</b><span>{{ E.sent }}</span></li>
       </ul>
-      <p v-if="days" class="pe-note">{{ fill(E['waiting-note'], { days }) }}</p>
+      <!-- how they are paid, and how long it is held, in one sentence -->
+      <p class="pe-note">{{ fill(automatic ? E['paid-auto'] : E['paid-hand'], { days }) }}</p>
 
       <!-- EARNING AND BEING PAID ARE TWO STATES, and which one they are in is said plainly -->
       <div class="pe-acct">

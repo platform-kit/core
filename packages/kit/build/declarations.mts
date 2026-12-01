@@ -189,6 +189,9 @@ export const STATE = {
   social_tracking_settings: 'the Pixel, the access token\'s Vault reference and which conversions are sent, as an account manager set them',
   social_conversion_queue: 'a conversion waiting to be sent to Meta, sent, or failed with Meta\'s message',
   /* two-step sign-in (openspec: two-factor-auth) */
+  /* paying people (openspec: payouts-per-person) */
+  payout_arrangements: 'how an administrator chose to pay one person: by hand or automatically, and their own hold',
+  payout_send_attempts: 'each automatic send to a person, and what came of it',
   two_factor_resets: 'an administrator removed somebody\'s authenticator apps: whose, by whom, when',
   /* advertising consent (openspec: tracking-consent) */
   tracking_consents: 'a signed-in person\'s answer about advertising tags, each answer its own row',

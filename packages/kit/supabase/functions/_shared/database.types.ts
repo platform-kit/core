@@ -3633,6 +3633,45 @@ export type Database = {
           },
         ]
       }
+      payout_arrangements: {
+        Row: {
+          hold_minutes: number | null
+          mode: string
+          set_at: string
+          set_by: string | null
+          user_id: string
+        }
+        Insert: {
+          hold_minutes?: number | null
+          mode?: string
+          set_at?: string
+          set_by?: string | null
+          user_id: string
+        }
+        Update: {
+          hold_minutes?: number | null
+          mode?: string
+          set_at?: string
+          set_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_arrangements_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payout_arrangements_user_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payout_lines: {
         Row: {
           about: string
@@ -3756,6 +3795,47 @@ export type Database = {
           },
           {
             foreignKeyName: "payout_rules_user_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payout_send_attempts: {
+        Row: {
+          amount: number
+          at: string
+          currency: string | null
+          id: string
+          message: string | null
+          outcome: string
+          payout_ref: string | null
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          at?: string
+          currency?: string | null
+          id?: string
+          message?: string | null
+          outcome: string
+          payout_ref?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          at?: string
+          currency?: string | null
+          id?: string
+          message?: string | null
+          outcome?: string
+          payout_ref?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_send_attempts_user_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -9464,6 +9544,7 @@ export type Database = {
       run_hyperswitch_subscription_renewal: { Args: never; Returns: undefined }
       run_network_crawl: { Args: never; Returns: undefined }
       run_network_project: { Args: never; Returns: undefined }
+      run_payouts_send: { Args: never; Returns: undefined }
       run_print_jobs: { Args: never; Returns: undefined }
       run_recordings_due: {
         Args: never

@@ -158,7 +158,8 @@ export async function sendDue(userId: string) {
   if ((acct.provider ?? 'stripe') !== provider.id) {
     throw new Error(`connected payout account belongs to provider "${acct.provider}", not "${provider.id}"`)
   }
-  const live = providerIsLive(provider.id)
+  /* an account the mock connected is never sent to the processor, as refreshAccount never asks it about one */
+  const live = providerIsLive(provider.id) && !String(acct.account_id).startsWith('acct_mock_')
   const currency = payoutRows[0].currency ?? 'usd'
   const ref = existingRef ?? (live ? 'po_' : 'po_mock_') + crypto.randomUUID().replace(/-/g, '').slice(0, 16)
   const ids = payoutRows.map((line) => line.id)
@@ -223,4 +224,74 @@ export async function sendDue(userId: string) {
     }
     return { sent: 0, amount, reason: 'the transfer was refused: ' + String((e as Error).message ?? e) }
   }
+}
+
+/*
+ * HOW A PERSON IS PAID (openspec: payouts-per-person): by hand (an administrator's Send, as always) or automatically, and
+ * their own hold where it differs from the site's. No row is by hand on the site's hold.
+ */
+export type Arrangement = { mode: 'manual' | 'automatic'; holdMinutes: number | null; setAt: string | null }
+export async function arrangementOf(userId: string): Promise<Arrangement> {
+  const { data } = await admin.from('payout_arrangements').select('mode, hold_minutes, set_at').eq('user_id', userId).maybeSingle()
+  return { mode: data?.mode === 'automatic' ? 'automatic' : 'manual', holdMinutes: data?.hold_minutes ?? null, setAt: data?.set_at ?? null }
+}
+export async function lastAutomaticSend(userId: string) {
+  const { data } = await admin.from('payout_send_attempts').select('outcome, amount, currency, message, at').eq('user_id', userId).order('at', { ascending: false }).limit(1).maybeSingle()
+  return data ?? null
+}
+
+/*
+ * THE SCHEDULE'S SEND (run_payouts_send, hourly): everybody paid automatically who has something payable, each through
+ * the same sendDue an administrator's Send uses — which claims the lines before moving money, so a run that overlaps
+ * another sends nothing twice. An account the processor has not finished with is left until it has; every send, and
+ * every refusal in the processor's words, is kept, and a refused send is simply tried again next hour.
+ */
+export async function sendAutomatic() {
+  const { data: auto } = await admin.from('payout_arrangements').select('user_id').eq('mode', 'automatic')
+  const ids = (auto ?? []).map((a) => a.user_id)
+  if (!ids.length) return { people: 0, sent: 0, results: [] as any[] }
+  const due = (await whatIsDue()).filter((d) => ids.includes(d.user_id))
+  const results: any[] = []
+  for (const d of due) {
+    if (!d.sendable) { results.push({ user: d.user_id, outcome: 'skipped', reason: d.why }); continue }
+    let r: any
+    try { r = await sendDue(d.user_id) } catch (e: any) { r = { sent: 0, amount: d.amount, reason: String(e?.message ?? e) } }
+    const outcome = r.sent > 0 ? 'sent' : 'failed'
+    await admin.from('payout_send_attempts').insert({ user_id: d.user_id, outcome, amount: Number(r.amount ?? d.amount) || 0, currency: r.currency ?? d.currency ?? null, payout_ref: r.ref ?? null, message: outcome === 'sent' ? null : String(r.reason ?? '').slice(0, 500) })
+    results.push({ user: d.user_id, outcome, amount: r.amount, reason: r.reason ?? null })
+  }
+  return { people: due.length, sent: results.filter((r) => r.outcome === 'sent').length, results }
+}
+
+/*
+ * EVERYBODY THE SITE PAYS, OR MIGHT (openspec: payouts-per-person): the staff (anybody holding a role), and anybody with a
+ * pay rule, an arrangement or a line — each with what is payable now (often nothing yet), what stands in the way, and how
+ * they are paid. The desk lists people from here, so somebody owed nothing yet can still be given rules and an arrangement.
+ */
+export async function everybodyPaid() {
+  const [{ data: staff }, { data: rules }, { data: arr }, due] = await Promise.all([
+    admin.from('profiles').select('id').not('roles', 'eq', '{}'),
+    admin.from('payout_rules').select('user_id').eq('active', true),
+    admin.from('payout_arrangements').select('user_id, mode, hold_minutes'),
+    whatIsDue(),
+  ])
+  const ids = [...new Set([...(staff ?? []).map((p) => p.id), ...(rules ?? []).map((r) => r.user_id), ...(arr ?? []).map((a) => a.user_id), ...due.map((d) => d.user_id)])]
+  if (!ids.length) return []
+  const [{ data: people }, { data: accts }] = await Promise.all([
+    admin.from('profiles').select('id, display_name, first_name, username, email').in('id', ids),
+    admin.from('payout_accounts').select('user_id, ready').in('user_id', ids),
+  ])
+  const ruled = new Set((rules ?? []).map((r) => r.user_id))
+  return ids.map((id) => {
+    const d = due.find((x) => x.user_id === id)
+    const p = (people ?? []).find((x) => x.id === id)
+    const a = (accts ?? []).find((x) => x.user_id === id)
+    const g = (arr ?? []).find((x) => x.user_id === id)
+    return {
+      user_id: id, amount: d?.amount ?? 0, currency: d?.currency ?? 'usd',
+      name: p?.display_name || p?.first_name || (p?.username ? '@' + p.username : null), email: p?.email ?? null,
+      connected: !!a, ready: !!a?.ready, sendable: !!d?.sendable, why: d?.why ?? null, rules: ruled.has(id),
+      arrangement: { mode: g?.mode === 'automatic' ? 'automatic' : 'manual', holdMinutes: g?.hold_minutes ?? null },
+    }
+  }).sort((x, y) => (y.amount - x.amount) || String(x.name || x.email || '').localeCompare(String(y.name || y.email || '')))
 }
