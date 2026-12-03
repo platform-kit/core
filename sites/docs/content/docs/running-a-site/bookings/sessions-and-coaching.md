@@ -45,7 +45,7 @@ sources:
     packages/kit/theme/src/content/ui/library.md,
     packages/kit/src/lib/call,
   ]
-reviewed: 2026-11-21
+reviewed: 2026-12-03
 ---
 
 This guide covers booking setup, provider availability, and the coaching chat. A provider has the `provider` role; older accounts with the `coach` role are still recognized. Administrators can manage bookings and assign provider roles. The booking rules below apply whether a type is scheduled by the site or by cal.com.
@@ -313,7 +313,7 @@ somebody has already been promised; cancel the ones you mean to, one at a time.
 
 ## Connect the scheduling API
 
-The sessions are also served to anything written for **cal.com's API** — the same event types, open times, bookings and webhooks at `https://<domain>/api/scheduling/v2/…` under a key of kind Scheduling from Settings → API, every booking judged as the app judges it — and a booking page at `/book/<slug>` shows the booker on its own, which cal.com's own embed can place on another site (see [the Scheduling API](/content/docs/building-a-site/scheduling-api)).
+The sessions are also served to anything written for **cal.com's API** — the same event types, open times, bookings and webhooks at `https://<domain>/api/scheduling/v2/…` under a key of kind Scheduling from Settings → API, every booking judged as the app judges it — and a booking page at `/book/<slug>` shows the booker in the site's own layout, booking that type even when it is kept off every list (an offer's intro call, a hidden type); cal.com's own embed can place the same page, without the site's header, on another site (see [the Scheduling API](/content/docs/building-a-site/scheduling-api)).
 
 ## Review bookings
 

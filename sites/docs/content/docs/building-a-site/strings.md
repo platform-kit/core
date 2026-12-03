@@ -10,10 +10,12 @@ sources:
     packages/kit/src/lib/strings.ts,
     packages/kit/build/strings-admin.mts,
   ]
-reviewed: 2026-11-30
+reviewed: 2026-12-03
 ---
 
 Use the UI strings files for text shown in the app: headings, labels, prompts, button text, empty states, placeholders, and visible accessibility labels. Do not hardcode reader-facing copy in Vue or JavaScript components.
+
+Some words are reserved. A theme string may say `{provider}`, `{providers}`, `{a-provider}`, `{your-provider}`, `{provider-lower}`, `{work}` or `{session}`, and the build fills each one from the site's `people` → `role` → `provider` record before any page reads the string, so a site that calls its people Therapists changes one record. A string's own slot, filled by its component at run time, uses any other name: `Book {title}`, never `Book {session}`, which the build would already have turned into the site's word for a session.
 
 ## Where strings live
 
