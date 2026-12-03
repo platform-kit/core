@@ -235,7 +235,7 @@ chat-line: Between sessions, write whenever something comes up — by text or vo
 
 ### book-page
 
-title: Book {session}
+title: Book {title}
 none: There is no such session to book.
 signin: Sign in to book this session.
 signin-button: Sign in

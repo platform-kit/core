@@ -13,7 +13,7 @@ sources:
     packages/kit/theme/src/pages/BookPage.vue,
     packages/kit/build/scheduling-api.test.mts,
   ]
-reviewed: 2026-11-20
+reviewed: 2026-12-03
 ---
 
 ## What it is
@@ -44,7 +44,7 @@ An **event type** is a session type as cal.com describes one: `id` a stable posi
 
 ## cal.com's embed
 
-The booking page at `/book/<slug>` is the booker the Coaching tab shows, on its own with no site chrome, the site's sign-in where the person has none (every booking is an account's). Opened by cal.com's embed (`?embed=<namespace>&embedType=…&theme=…`) it speaks the embed's messages (`__iframeReady`, `__dimensionChanged`, `linkReady`, `bookingSuccessfulV2`, `rescheduleBookingSuccessfulV2`, `bookingCancelled`; `lib/cal-embed.js`), so cal.com's own library shows the site's booker on an outside page and its callbacks fire:
+The booking page at `/book/<slug>` is the booker the Coaching tab shows, in the site's own layout like every other page, with the site's sign-in where the person has none (every booking is an account's). It books the type its address names even when that type is off every list (a hidden type, or an offer's intro call before its checkout), behind the type's own rules. Its title is library.md's `coaching.book-page.title`, where `{title}` is the type's name. Opened by cal.com's embed (`?embed=<namespace>&embedType=…&theme=…`) it shows the booker alone, without the site's header and footer, and speaks the embed's messages (`__iframeReady`, `__dimensionChanged`, `linkReady`, `bookingSuccessfulV2`, `rescheduleBookingSuccessfulV2`, `bookingCancelled`; `lib/cal-embed.js`), so cal.com's own library shows the site's booker on an outside page and its callbacks fire:
 
 ```html
 <div id="my-cal"></div>
