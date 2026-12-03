@@ -105,6 +105,35 @@ onMounted(() => {
   io.observe(root.value)
 })
 onBeforeUnmount(() => io?.disconnect())
+
+/* THE CENTRE PLAY BUTTON IN THE CONTROL BAR'S GLASS. The skin fills it with the accent colour, forced (!important) inside
+   its own shadow root, where the page's styles never reach; a solid disc then hides whatever the poster says behind it.
+   So one sheet is added to that shadow root, after the skin's own, giving the button the bar's surface: white at 10%, a
+   16px blur, the same hairline ring. The skin's rules sit in cascade layers, where its !important outranks any unlayered
+   one, so the sheet sets the two colours the button reads (--media-primary and its foreground) on the button itself. */
+const skinEl = ref<any>(null)
+let GLASS: CSSStyleSheet | null = null
+function glassOf() {
+  if (GLASS || typeof CSSStyleSheet === 'undefined') return GLASS
+  try {
+    GLASS = new CSSStyleSheet()
+    GLASS.replaceSync(`.video-controls-center-play {
+  --media-primary: rgb(255 255 255 / .1); --media-primary-foreground: #fff;
+  -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 1px 3px rgb(0 0 0 / .15), 0 8px 24px -8px rgb(0 0 0 / .35);
+}
+@media (hover: hover) { .video-controls-center-play:hover { --media-primary: rgb(255 255 255 / .2) } }`)
+  } catch { GLASS = null }
+  return GLASS
+}
+watch(skinEl, async (el) => {
+  if (!el || typeof customElements === 'undefined') return
+  await customElements.whenDefined('video-skin')
+  requestAnimationFrame(() => {
+    const sr = el.shadowRoot, sheet = glassOf()
+    if (sr && sheet && !sr.adoptedStyleSheets.includes(sheet)) sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, sheet]
+  })
+})
 const loomSrc = computed(() => media.value?.src + (props.autoplay ? '?autoplay=1' : ''))
 </script>
 
@@ -119,7 +148,7 @@ const loomSrc = computed(() => media.value?.src + (props.autoplay ? '?autoplay=1
       <iframe :src="loomSrc" :title="title" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
     <video-player v-else-if="ready" :key="media.src">
-      <video-skin class="vp-skin vp-frame">
+      <video-skin ref="skinEl" class="vp-skin vp-frame">
         <img v-if="posterSrc" slot="poster" :src="posterSrc" :alt="title" decoding="async" @error="posterMissing" />
         <youtube-video v-if="provider === 'youtube'" ref="embedEl" :src="media.src" preload="none" playsinline :autoplay="autoplay || null" @play="onPlay" @pause="onPause" @ended="onEnd"></youtube-video>
         <div v-if="covered" class="vp-cover" :style="posterSrc ? { backgroundImage: 'url(' + posterSrc + ')' } : null" aria-hidden="true"></div>
