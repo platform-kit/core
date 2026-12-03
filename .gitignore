@@ -101,3 +101,8 @@ packages/kit/.compiled.json
 
 # the tests' copies of a site, outside node_modules so Node strips their TypeScript
 /.cache/
+
+# Local design work: section backups, design briefs and reference screenshots (never shipped)
+.claude/backups/
+.claude/design-briefs/
+.claude/design-references/
