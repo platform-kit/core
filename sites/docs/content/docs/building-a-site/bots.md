@@ -53,7 +53,7 @@ sources:
     packages/kit/modules/social-publishing/tests/social-automation-admin.test.mts,
     packages/kit/modules/social-publishing/ui/admin,
   ]
-reviewed: 2026-11-25
+reviewed: 2026-11-30
 ---
 
 A bot here is not a chat window bolted to a model. It is an **agent**: it can look things up, call
@@ -188,7 +188,7 @@ A bot may also name a usage offer by its stable key with `billing`. The same ser
 
 Social is an inbound bot surface, but its automations are **staff tools**, not a public bot chat. An authorized Social publisher creates an account-specific rule from the Automations view in Social. The bot must be published for the Social surface and eligible to answer an anonymous provider author; a platform handle is never treated as an app account. Rules match a case-insensitive whole word or phrase in one selected event type. Provider webhook signature verification and declared read/write capabilities determine which comment and DM routes can be selected; unsupported routes are not polled or guessed.
 
-Each destination is its own response. A public comment reply is visible to everyone on that social platform. A direct message is visible only to its recipient, and an inbound DM can only be answered privately. The UI keeps these labels beside rules, review drafts and delivery history; both remain private to authorized staff inside the app. See [Social automations](/content/docs/running-a-site/marketing/social-automations) for setup and delivery behavior.
+Each destination is its own response. A public comment reply is visible to everyone on that social platform. A direct message is visible only to its recipient, and an inbound DM can only be answered privately. The UI keeps these labels beside rules, review drafts and delivery history; both remain private to authorized staff inside the app. See [Social automations](/content/docs/running-a-site/marketing/social-automations) for setup and delivery behavior. Scheduled-image branding is covered in [Social publishing](/content/docs/running-a-site/marketing/social-publishing).
 
 New rules wait as drafts for review. Automatic delivery must be explicitly enabled, sends only to the destinations selected by the rule and rechecks the authorizing publisher’s active Social access and current account permissions before each send. Losing that authority pauses the rule. A publisher needs **View results** to inspect the account’s rules and history, and **Publish now** to change rules or send a reviewed reply. The bot receives only the triggering provider interaction and bounded history from that same comment thread or DM conversation; the model cannot select an account, recipient or destination.
 
@@ -318,6 +318,7 @@ puts it:
 
 - **Did that help?** → _Yes, thanks_ · _Talk to a person_
 - **Anything else I can help you with?** → _Yes, one more thing_ (the box takes focus) · _No, that is
+
   everything_ (their thread is marked sorted, and writing again reopens it, as any message on a
   resolved thread always has)
 
@@ -556,9 +557,12 @@ choosing one is the conversation.
 One shape, two providers, chosen the way the video rooms already choose one:
 
 - **`browser`** — the kit's own Supertonic engine, in the page. The same worker, cached weights and
+
   mp3 writer this project already ships for the audiobooks, asked for one sentence at a time
   instead of a chapter. **No account, no key, no audio leaving the machine.** The default.
+
 - **`endpoint`** — an OpenAI-shaped `/v1/audio/speech` the site names, for a better or a
+
   particular voice. **The key never reaches the browser**: the site names the endpoint and the
   platform's own function calls it, which is the only reason this is a provider rather than a url
   in the config.
@@ -754,12 +758,17 @@ each rule to be got wrong.
 Three things the loop's existing door cannot do, which is the whole reason this one exists:
 
 - **Shape.** A voice front end speaks OpenAI chat-completions and nothing else without custom code;
+
   the loop is invoked by a database RPC and has no HTTP shape at all.
+
 - **Caller.** `agent_summon` begins `if auth.uid() is null` — a person. Here the caller is a worker
+
   outside the deployment holding a grant, so it comes through the service-role door
   `copilot_turn`, exactly as enrichment comes through `agent_job`. That function makes every check
   `agent_summon` makes, against the subject the grant names rather than against the caller.
+
 - **Answer.** `post()` writes an answer _into_ a surface's table and the client reads the row.
+
   Nothing returns one on the response, and a spoken turn needs one.
 
 A client may send `system`, `tools`, `model`, `max_tokens` and `temperature`; all of them are
@@ -826,8 +835,11 @@ browser never writes a memory, and forgetting it removes it from the next recall
 - `none` — the question and nothing else.
 - `thread` — the conversation it is in, which is what the surface hands it. The default.
 - `person` — and what this **subject** has asked before, across conversations, oldest first so the
+
   live conversation sits nearest the question.
+
 - `person+recall` — and what they have **told** this bot, across every conversation, found by
+
   meaning rather than by recency. The only setting that writes anything down, which is why it is
   its own word rather than a flag on `person`: remembering somebody is something a file asks for
   on purpose, and something they can ask to have deleted.

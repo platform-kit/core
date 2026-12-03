@@ -1319,26 +1319,35 @@ p.lplead {
 }
 
 /* ---------- hero ---------- */
+/* the header stands over the page (absolute), so the hero's top clears its height and then
+   leaves room — a fixed 78px put the headline ten pixels under a 68px header */
 .lphero {
   display: grid;
   grid-template-columns: 1.03fr 0.97fr;
   gap: 56px;
   align-items: center;
-  padding: 78px 0 70px;
+  padding: calc(var(--headh, 68px) + 52px) 0 70px;
   position: relative;
 }
 /* under an announcement bar the header has come down by the bar's height, so the hero makes room for it */
 .lpann + .lphero-sec .lphero {
-  padding-top: 112px;
+  padding-top: calc(var(--headh, 68px) + 86px);
+}
+/* a transparent header already has the page padded by its height */
+.sitehead.ontop + .lpsectionfull .lphero {
+  padding-top: 52px;
 }
 @media (max-width: 980px) {
   .lphero {
     grid-template-columns: 1fr;
-    gap: 56px;
-    padding: 54px 0 44px;
+    gap: 44px;
+    padding: calc(var(--headh, 68px) + 32px) 0 44px;
   }
   .lpann + .lphero-sec .lphero {
-    padding-top: 84px;
+    padding-top: calc(var(--headh, 68px) + 62px);
+  }
+  .sitehead.ontop + .lpsectionfull .lphero {
+    padding-top: 32px;
   }
 }
 .lphero h1 {

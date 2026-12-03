@@ -11,7 +11,7 @@ sources:
     packages/kit/build/webhooks-push.mts,
     packages/kit/modules/api/tests/webhooks.test.mts,
   ]
-reviewed: 2026-11-20
+reviewed: 2026-11-30
 ---
 
 Use this rule to decide whether information belongs in a content file or in the database:
@@ -90,7 +90,7 @@ files or the classification lists.
 | Sessions   | the types, and the hours they are bookable at by default                                                          | bookings, paid-Checkout fulfillment claims (the private `booking_checkout_fulfilments` table), a coach's own hours and overrides                              |
 | Emails     | designs, funnels, blasts, the policy                                                                              | the log, the links, the events, a person's place in a funnel                                                                                                  |
 | Support    | the desk's prompts, canned replies, the policy                                                                    | contacts, conversations, messages                                                                                                                             |
-| Social     | provider applications, connections, posts and account-scoped automations                                          | publisher grants, verified inbound events, response deliveries and their outcomes                                                                             |
+| Social     | provider applications, connections, posts, site branding policy and account-scoped automations                    | publisher grants, per-post logo preferences, verified inbound events, response deliveries and their outcomes                                                  |
 | Spaces     | spaces, channels, roles, grants, what a room hears, whether a space is discoverable, its headings and its welcome | memberships, roles held, messages, counters, a grant given to one person, an invitation and who used it, every act of moderation, what the desk finished with |
 | Network    | nothing — no file declares a post, a follow or somebody's page                                                    | posts, likes, reposts, follows, blocks, mutes, pinned spaces, every act of moderation, an identity on the wider network, app passwords and sessions           |
 | Courses    | a course, its sections and lessons, its cohorts and how it is released                                            | enrollments, lessons finished, what each person was told, certificates                                                                                        |
@@ -103,6 +103,10 @@ Social automations are state rather than content declarations: `social_automatio
 publisher's rule for one connected account, `social_inbound_events` records verified provider
 activity, and `social_automation_responses` keeps each public reply or private message and its
 delivery outcome separate.
+
+Social image branding is also state: `social_branding` stores the site's private logo path and
+required-or-optional policy, while `social_posts.include_logo` keeps an optional choice with each
+post. The source image remains an attachment; only the bytes prepared for delivery are branded.
 
 ## Two things a deployment declares rather than clicks
 

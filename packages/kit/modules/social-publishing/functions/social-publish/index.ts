@@ -6,6 +6,10 @@ import {
   normalizePostMetrics,
 } from '@pk/core/social/metrics.mts'
 import {
+  brandSocialAttachment,
+  shouldBrandSocialImage,
+} from '@pk/core/social/image-branding.mts'
+import {
   connectedAccountRef,
   createManagedSocial,
   hasManagedBackend,
@@ -338,7 +342,18 @@ async function deliverManaged(
     return
   }
 
-  const { media } = await getPayload(delivery)
+  let payload: Awaited<ReturnType<typeof getPayload>>
+  try {
+    payload = await getPayload(delivery)
+  } catch (error) {
+    await finishManaged(delivery, attemptNumber, {
+      status: 'failed',
+      errorCode: safeCode((error as { code?: unknown })?.code),
+      error: safeMessage(error instanceof Error ? error.message : ''),
+    })
+    return
+  }
+  const { media } = payload
   const contentMedia = await managedMedia(media)
   const capabilities = client.capabilities()
   const manifest = Object.values(capabilities).find((item: any) =>
@@ -450,7 +465,7 @@ async function finishClaimed(delivery: Delivery, status: 'failed' | 'blocked', c
 
 async function getPayload(delivery: Delivery) {
   const { data: post, error: postError } = await admin.from('social_posts')
-    .select('id, body').eq('id', delivery.post_id).maybeSingle()
+    .select('id, body, include_logo').eq('id', delivery.post_id).maybeSingle()
   if (postError) throw new Error(`Could not load social post (${postError.code}).`)
   if (!post) throw Object.assign(new Error('The scheduled post no longer exists.'), { code: 'post_missing' })
 
@@ -458,17 +473,45 @@ async function getPayload(delivery: Delivery) {
     .select('id, object_path, kind, mime_type, file_name, byte_size, position')
     .eq('post_id', delivery.post_id).order('position')
   if (attachmentError) throw new Error(`Could not load social media (${attachmentError.code}).`)
+  const hasImages = (attachments || []).some((attachment) => attachment.kind === 'image')
+  const { data: branding, error: brandingError } = await admin.from('social_branding')
+    .select('logo_path, logo_mime_type, required').eq('id', 1).maybeSingle()
+  if (brandingError)
+    throw Object.assign(new Error('Could not load social branding settings.'), { code: 'branding_settings_unavailable' })
+  if (hasImages && branding?.required && !branding.logo_path)
+    throw Object.assign(new Error('Required social branding has no configured logo.'), { code: 'branding_logo_missing' })
+  const applyBranding = hasImages && shouldBrandSocialImage(
+    branding?.required === true,
+    post.include_logo === true,
+    Boolean(branding?.logo_path),
+  )
+  let logoBytes: Uint8Array | null = null
+  if (applyBranding) {
+    if (!branding?.logo_path || !branding.logo_mime_type)
+      throw Object.assign(new Error('The configured social branding logo is incomplete.'), { code: 'branding_logo_missing' })
+    const { data: logo, error: logoError } = await admin.storage.from('social').download(branding.logo_path)
+    if (logoError || !logo)
+      throw Object.assign(new Error('Could not read the configured social branding logo.'), { code: 'branding_logo_read_failed' })
+    logoBytes = new Uint8Array(await logo.arrayBuffer())
+  }
   const media = []
   for (const attachment of attachments || []) {
     const { data, error } = await admin.storage.from('social').download(attachment.object_path)
     if (error || !data) throw new Error(`Could not read social media (${error?.message || 'storage_error'}).`)
+    const bytes = await brandSocialAttachment(
+      new Uint8Array(await data.arrayBuffer()),
+      attachment.kind,
+      attachment.mime_type,
+      applyBranding,
+      logoBytes,
+    )
     media.push({
       id: attachment.id,
       kind: attachment.kind,
-      bytes: new Uint8Array(await data.arrayBuffer()),
+      bytes,
       mimeType: attachment.mime_type,
       fileName: attachment.file_name,
-      size: attachment.byte_size,
+      size: bytes.byteLength,
     })
   }
   return { post, media }

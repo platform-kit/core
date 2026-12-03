@@ -1,5 +1,6 @@
 import { admin, appUrl, getUser, json, preflight, staffHeld } from '@pk/core/lib.ts'
 import { SOCIAL_ADAPTERS } from '@pk/core/social/registry.ts'
+import { validateSocialLogo } from '@pk/core/social/image-branding.mts'
 import {
   createManagedSocial,
   invokeManagedNative,
@@ -38,11 +39,19 @@ const IMAGE_MIMES = new Set(['image/jpeg', 'image/png'])
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024
 
-function databaseFailure(error: { code?: unknown }, code: string, message: string) {
+function databaseFailure(error: unknown, code: string, message: string) {
+  const errorCodes =
+    error && typeof error === 'object'
+      ? [
+          'code' in error ? error.code : undefined,
+          'statusCode' in error ? error.statusCode : undefined,
+        ]
+      : []
   const databaseCode =
-    typeof error.code === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(error.code)
-      ? error.code
-      : 'unknown'
+    errorCodes.find(
+      (value): value is string =>
+        typeof value === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(value),
+    ) || 'unknown'
   console.error(`social ${code}: database request failed`, databaseCode)
   return json({ error: message, code, databaseCode }, 500)
 }
@@ -1203,7 +1212,36 @@ async function savePublisherPermissions(body: Record<string, unknown>, userId: s
   return json({ saved: true })
 }
 
+async function brandingForResponse() {
+  const { data, error } = await admin
+    .from('social_branding')
+    .select('logo_path, required')
+    .eq('id', 1)
+    .maybeSingle()
+  if (error) return { error }
+  let logoUrl: string | null = null
+  if (data?.logo_path) {
+    const signed = await admin.storage.from('social').createSignedUrl(data.logo_path, 3600)
+    if (signed.error) return { error: signed.error }
+    logoUrl = signed.data.signedUrl
+  }
+  return {
+    branding: {
+      logoConfigured: Boolean(data?.logo_path),
+      logoUrl,
+      required: data?.required === true,
+    },
+  }
+}
+
 async function listDrafts(userId: string) {
+  const brandingResult = await brandingForResponse()
+  if (brandingResult.error)
+    return databaseFailure(
+      brandingResult.error,
+      'social_branding_read_failed',
+      'Could not load social branding settings.',
+    )
   const { data: accessiblePostIds, error: permissionError } = await admin.rpc(
     'social_user_post_ids',
     { p_user_id: userId },
@@ -1215,17 +1253,17 @@ async function listDrafts(userId: string) {
       'Could not check social draft access.',
     )
   if (!Array.isArray(accessiblePostIds) || accessiblePostIds.length === 0)
-    return json({ posts: [] })
+    return json({ posts: [], branding: brandingResult.branding })
   const { data: posts, error: postError } = await admin
     .from('social_posts')
-    .select('id, body, timezone, created_by, created_at, updated_at')
+    .select('id, body, timezone, include_logo, created_by, created_at, updated_at')
     .in('id', accessiblePostIds)
     .order('updated_at', { ascending: false })
     .limit(200)
   if (postError)
     return databaseFailure(postError, 'social_post_list_failed', 'Could not load social drafts.')
   const ids = (posts || []).map((post) => post.id)
-  if (!ids.length) return json({ posts: [] })
+  if (!ids.length) return json({ posts: [], branding: brandingResult.branding })
   const [attachments, deliveries] = await Promise.all([
     admin
       .from('social_attachments')
@@ -1267,6 +1305,7 @@ async function listDrafts(userId: string) {
     ]),
   )
   return json({
+    branding: brandingResult.branding,
     posts: (posts || []).map((post) => ({
       ...post,
       attachments: (attachments.data || []).filter((item) => item.post_id === post.id),
@@ -1294,6 +1333,9 @@ async function saveDraft(body: Record<string, unknown>, userId: string) {
   const postId = typeof body.postId === 'string' ? body.postId : ''
   const text = typeof body.text === 'string' ? body.text : ''
   const timezone = typeof body.timezone === 'string' ? body.timezone.trim() : 'UTC'
+  if (body.includeLogo !== undefined && typeof body.includeLogo !== 'boolean')
+    return json({ error: 'Choose whether this post includes the logo.', code: 'branding_choice_invalid' }, 400)
+  const includeLogo = body.includeLogo === true
   if (postId && !UUID.test(postId))
     return json({ error: 'A valid post id is required.', code: 'post_id_invalid' }, 400)
   if (text.length > 25_000)
@@ -1324,6 +1366,7 @@ async function saveDraft(body: Record<string, unknown>, userId: string) {
       p_body: text,
       p_timezone: timezone,
       p_actor_id: userId,
+      p_include_logo: includeLogo,
     })
     if (error) {
       if (/already started|recovery/i.test(error.message))
@@ -1345,8 +1388,8 @@ async function saveDraft(body: Record<string, unknown>, userId: string) {
   }
   const { data, error } = await admin
     .from('social_posts')
-    .insert({ body: text, timezone, created_by: userId })
-    .select('id, body, timezone, created_by, created_at, updated_at')
+    .insert({ body: text, timezone, include_logo: includeLogo, created_by: userId })
+    .select('id, body, timezone, include_logo, created_by, created_at, updated_at')
     .single()
   if (error)
     return databaseFailure(error, 'social_post_write_failed', 'Could not create the social draft.')
@@ -1377,6 +1420,118 @@ function validMediaSignature(kind: 'image' | 'video', type: string, bytes: Uint8
     bytes.length >= 12 &&
     String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp'
   )
+}
+
+async function saveBranding(body: Record<string, unknown>, userId: string) {
+  const rawRequired = body.required
+  if (
+    rawRequired !== undefined &&
+    rawRequired !== true &&
+    rawRequired !== false &&
+    rawRequired !== 'true' &&
+    rawRequired !== 'false'
+  )
+    return json({ error: 'Choose whether the logo is required.', code: 'branding_setting_invalid' }, 400)
+  const file = body.file instanceof File ? body.file : null
+  if (body.file != null && !file)
+    return json({ error: 'Choose a JPEG or PNG logo file.', code: 'branding_file_invalid' }, 400)
+  const removeLogo = body.removeLogo === true || body.removeLogo === 'true'
+  if (removeLogo && file)
+    return json({ error: 'Upload a logo or remove the current logo, not both.', code: 'branding_request_invalid' }, 400)
+
+  const { data: current, error: currentError } = await admin
+    .from('social_branding')
+    .select('logo_path, logo_mime_type, required')
+    .eq('id', 1)
+    .maybeSingle()
+  if (currentError)
+    return databaseFailure(currentError, 'social_branding_read_failed', 'Could not load social branding settings.')
+
+  const required =
+    rawRequired === undefined
+      ? current?.required === true
+      : rawRequired === true || rawRequired === 'true'
+  const oldPath = current?.logo_path || null
+  let logoPath = removeLogo ? null : oldPath
+  let logoMimeType = removeLogo ? null : current?.logo_mime_type || null
+  let uploadedPath: string | null = null
+
+  if (file) {
+    const type = file.type.toLowerCase()
+    if (!IMAGE_MIMES.has(type) || file.size <= 0 || file.size > MAX_IMAGE_BYTES)
+      return json(
+        { error: 'Use a JPEG or PNG logo up to 5 MiB.', code: 'branding_file_unsupported' },
+        415,
+      )
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    if (!validMediaSignature('image', type, bytes))
+      return json(
+        { error: 'The file contents do not match the logo image type.', code: 'branding_file_invalid' },
+        415,
+      )
+    try {
+      await validateSocialLogo(bytes)
+    } catch (error) {
+      return json(
+        {
+          error: error instanceof Error ? error.message : 'The branding logo could not be decoded.',
+          code: 'branding_logo_invalid',
+        },
+        415,
+      )
+    }
+    uploadedPath = `branding/${crypto.randomUUID()}.${type === 'image/png' ? 'png' : 'jpg'}`
+    const { error: uploadError } = await admin.storage.from('social').upload(uploadedPath, bytes, {
+      contentType: type,
+      upsert: false,
+    })
+    if (uploadError)
+      return json({ error: 'Could not save the branding logo.', code: 'social_branding_upload_failed' }, 500)
+    logoPath = uploadedPath
+    logoMimeType = type
+  }
+
+  if (required && !logoPath) {
+    if (uploadedPath) {
+      const { error: cleanupError } = await admin.storage.from('social').remove([uploadedPath])
+      if (cleanupError) console.error('social branding: could not remove rejected logo upload', cleanupError.message)
+    }
+    return json({ error: 'Upload a logo before requiring it.', code: 'branding_logo_required' }, 400)
+  }
+
+  const { error: writeError } = await admin.from('social_branding').upsert(
+    {
+      id: 1,
+      logo_path: logoPath,
+      logo_mime_type: logoMimeType,
+      required,
+      updated_by: userId,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' },
+  )
+  if (writeError) {
+    if (uploadedPath) {
+      const { error: cleanupError } = await admin.storage.from('social').remove([uploadedPath])
+      if (cleanupError) console.error('social branding: could not remove uncommitted logo upload', cleanupError.message)
+    }
+    return databaseFailure(writeError, 'social_branding_write_failed', 'Could not save social branding settings.')
+  }
+
+  if (oldPath && oldPath !== logoPath) {
+    const { error: removeError } = await admin.storage.from('social').remove([oldPath])
+    if (removeError) {
+      console.error('social branding: settings saved but old logo cleanup failed', removeError.message)
+      return json(
+        { error: 'Branding was saved, but the previous logo could not be removed.', code: 'social_branding_cleanup_failed' },
+        500,
+      )
+    }
+  }
+  const result = await brandingForResponse()
+  if (result.error)
+    return databaseFailure(result.error, 'social_branding_read_failed', 'Branding was saved, but its preview could not be loaded.')
+  return json({ branding: result.branding })
 }
 
 async function uploadAttachment(postId: string, file: File, userId: string, replaceId?: string) {
@@ -2525,6 +2680,8 @@ serve(async (req: Request) => {
         action: form.get('action'),
         postId: form.get('postId'),
         attachmentId: form.get('attachmentId'),
+        required: form.get('required'),
+        removeLogo: form.get('removeLogo'),
         file: form.get('file'),
       }
     } else {
@@ -2576,6 +2733,7 @@ serve(async (req: Request) => {
     body.action === 'save_permissions' ||
     body.action === 'save_provider' ||
     body.action === 'save_backend' ||
+    body.action === 'save_branding' ||
     body.action === 'publishers'
   ) {
     const check = await isAdmin(user.id)
@@ -2586,7 +2744,13 @@ serve(async (req: Request) => {
       )
     if (!check.allowed)
       return json(
-        { error: 'Only an administrator may manage publisher access.', code: 'admin_required' },
+        {
+          error:
+            body.action === 'save_branding'
+              ? 'Only an administrator may manage social branding.'
+              : 'Only an administrator may manage publisher access.',
+          code: 'admin_required',
+        },
         403,
       )
     if (body.action === 'publishers') return listPublishers()
@@ -2606,6 +2770,7 @@ serve(async (req: Request) => {
         typeof body.apiKey === 'string' ? body.apiKey : '',
         typeof body.webhookSecret === 'string' ? body.webhookSecret : '',
       )
+    if (body.action === 'save_branding') return saveBranding(body, user.id)
     const providerId = typeof body.providerId === 'string' ? body.providerId : 'x'
     const adapter = SOCIAL_ADAPTERS.has(providerId) ? SOCIAL_ADAPTERS.get(providerId) : null
     const scopes: string[] =

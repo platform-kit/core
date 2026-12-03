@@ -3,6 +3,7 @@ import type { PropType } from 'vue'
 import { computed } from 'vue'
 import { md } from './md.js'
 import { embedOf, loopSrc } from '../../lib/embed.js'
+import MediaPlayer from '../media/MediaPlayer.vue'
 import { STAGES } from '#site/landing'   /* the site's stages for the visual (platformkit.config.js landing.stages) */
 import { site as SITE_RAW } from '#content'
 import EmailCapture from './EmailCapture.vue'
@@ -35,7 +36,7 @@ const props = defineProps({
   cta2: { type: String, default: '' },
   href2: { type: String, default: '' },
   fine: { type: String, default: '' },
-  visual: { type: Object as PropType<any>, default: () => ({ kind: 'none' }) },   /* { kind: none | image | video | frame | <stage>, image, alt, video, poster } */
+  visual: { type: Object as PropType<any>, default: () => ({ kind: 'none' }) },   /* { kind: none | image | video (a muted loop) | player (a video to play) | frame | phone | laptop | <stage>, image, alt, video, poster } */
   stage: { type: Object as PropType<any>, default: () => ({}) },                   /* the chosen stage's own words */
   avatars: { type: Object as PropType<any>, default: () => ({}) },                 /* { items: [{ image, name }], line } */
   rating: { type: Object as PropType<any>, default: () => ({}) },                  /* { stars, line } */
@@ -49,7 +50,7 @@ const props = defineProps({
   arrow: { type: Boolean, default: false },                       /* a scroll arrow at the foot */
 })
 const W = (us('sections').hero || {}).cue || {}
-const KIT = ['image', 'video', 'frame', 'phone', 'laptop']
+const KIT = ['image', 'video', 'player', 'frame', 'phone', 'laptop']
 const stageComp = computed(() => (props.visual && STAGES[props.visual.kind]) || null)
 /* the kind drawn: a stage the site no longer has, or a kit kind with nothing to show, leaves the words on their own */
 const kind = computed(() => {
@@ -57,6 +58,7 @@ const kind = computed(() => {
   if (stageComp.value) return 'stage'
   if (!KIT.includes(v.kind)) return 'none'
   if (v.kind === 'video') return embedOf(v.video) ? 'video' : 'none'
+  if (v.kind === 'player') return v.video ? 'player' : 'none'
   return v.image ? v.kind : 'none'
 })
 const embed = computed<any>(() => (kind.value === 'video' ? embedOf(props.visual.video) : null))
@@ -77,7 +79,7 @@ function scrollDown() { const el = document.querySelector('.lphero-sec'); const 
       <span class="lph-scrim"></span>
     </div>
     <div class="lpwrap">
-      <div class="lphero" :class="{ lpsolo: mode !== 'split' }">
+      <div class="lphero" :class="{ lpsolo: mode !== 'split', 'lph-k-player': kind === 'player' && mode === 'split' }">
         <!--
           BEHIND THE WORDS — empty in the theme, and a slot so a site can put something there.
 
@@ -125,6 +127,8 @@ function scrollDown() { const el = document.querySelector('.lphero-sec'); const 
           <component v-if="kind === 'stage'" :is="stageComp" v-bind="stage" />
           <figure v-else-if="kind === 'image'" class="lpcard lph-img"><img :src="visual.image" :alt="visual.alt || ''" decoding="async" /></figure>
           <Device v-else-if="kind === 'frame' || kind === 'phone' || kind === 'laptop'" :kind="kind === 'frame' ? 'browser' : kind" :image="visual.image" :alt="visual.alt || ''" :video="visual.video" class="lph-device" />
+          <!-- a video the reader plays, with sound and controls, in the site's player -->
+          <MediaPlayer v-else-if="kind === 'player'" class="lph-player" :src="visual.video" :poster="visual.poster || ''" :title="visual.alt || ''" />
           <div v-else-if="kind === 'video'" class="lpcard lph-video">
             <video v-if="embed.kind === 'file'" :src="embed.src" :poster="visual.poster || undefined" autoplay muted loop playsinline></video>
             <iframe v-else :src="loopSrc(embed)" :title="visual.alt || ''" allow="autoplay; fullscreen; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -200,6 +204,12 @@ function scrollDown() { const el = document.querySelector('.lphero-sec'); const 
 .lph-frame { position: relative; z-index: 2 }
 .lph-frame img { display: block; width: 100%; height: auto }
 .lph-addr { flex: 1; margin-left: 8px; padding: 4px 10px; border-radius: 6px; background: var(--card); border: 1px solid var(--hair); font-family: var(--m); font-size: 10.5px; color: var(--ink3); letter-spacing: .02em }
+.lph-player { position: relative; z-index: 2 }
+/* a video to watch beside the words: the video gets the wider column and the headline keeps the lines
+   as written (one line each, not cut at 14ch), sized to share the row instead of towering over it */
+.lphero.lph-k-player { grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); gap: 56px }
+.lphero.lph-k-player h1 { max-width: none; font-size: clamp(30px, 3vw, 42px); line-height: 1.08 }
+@media (max-width: 980px) { .lphero.lph-k-player { grid-template-columns: 1fr; gap: 36px } .lphero.lph-k-player h1 { font-size: clamp(32px, 8.4vw, 44px) } }
 .lph-video { overflow: hidden; position: relative; z-index: 2; aspect-ratio: 16 / 10; padding: 0 }
 .lph-video video, .lph-video iframe { display: block; width: 100%; height: 100%; object-fit: cover; border: 0 }
 /* the floating card */

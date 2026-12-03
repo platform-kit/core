@@ -85,6 +85,14 @@ defineProps({
 .lpft-c2 { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .lpft-c3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .lpft-c4 { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+/* three across with a short last row (five cards, say): the leftover cards sit centred under the row
+   above instead of leaving a hole at the right — a six-track grid, each card two tracks wide */
+@media (min-width: 981px) {
+  .lpfeat-cards .lpft-c3, .lpfeat-plain .lpft-c3 { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .lpfeat-cards .lpft-c3 > *, .lpfeat-plain .lpft-c3 > * { grid-column: span 2 }
+  .lpfeat-cards .lpft-c3 > :last-child:nth-child(3n + 1), .lpfeat-plain .lpft-c3 > :last-child:nth-child(3n + 1) { grid-column: 3 / span 2 }
+  .lpfeat-cards .lpft-c3 > :nth-last-child(2):nth-child(3n + 1), .lpfeat-plain .lpft-c3 > :nth-last-child(2):nth-child(3n + 1) { grid-column: 2 / span 2 }
+}
 .lpft { display: flex; flex-direction: column; color: inherit; text-decoration: none; min-width: 0; overflow: hidden }
 .lpft-body { display: flex; flex-direction: column; gap: 10px; flex: 1 }
 .lpfeat-cards .lpft-body { padding: 26px 24px 24px }

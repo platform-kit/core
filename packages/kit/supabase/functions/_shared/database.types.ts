@@ -5519,12 +5519,40 @@ export type Database = {
         }
         Relationships: []
       }
+      social_branding: {
+        Row: {
+          id: number
+          logo_mime_type: string | null
+          logo_path: string | null
+          required: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: number
+          logo_mime_type?: string | null
+          logo_path?: string | null
+          required?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          logo_mime_type?: string | null
+          logo_path?: string | null
+          required?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       social_posts: {
         Row: {
           body: string
           created_at: string
           created_by: string
           id: string
+          include_logo: boolean
           timezone: string
           updated_at: string
         }
@@ -5533,6 +5561,7 @@ export type Database = {
           created_at?: string
           created_by: string
           id?: string
+          include_logo?: boolean
           timezone?: string
           updated_at?: string
         }
@@ -5541,6 +5570,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
+          include_logo?: boolean
           timezone?: string
           updated_at?: string
         }
@@ -9892,6 +9922,7 @@ export type Database = {
         Args: {
           p_actor_id: string | null
           p_body: string | null
+          p_include_logo: boolean | null
           p_post_id: string | null
           p_timezone: string | null
         }
@@ -9900,6 +9931,7 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
+          include_logo: boolean
           timezone: string
           updated_at: string
         }

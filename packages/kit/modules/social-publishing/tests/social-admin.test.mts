@@ -58,6 +58,12 @@ assert.match(
   'the time-zone preference is available in Social Settings and still drives the calendar',
 )
 assert.match(socialAdmin, /ACCESS\['calendar-settings-tab'\]/)
+assert.match(socialAdmin, /settingsPane === 'branding'[\s\S]*?ACCESS\['branding-title'\][\s\S]*?saveBranding/)
+assert.match(socialAdmin, /ACCESS\['branding-settings-tab'\][\s\S]*?value="branding"/)
+assert.match(socialAdmin, /async function saveBranding\(\)[\s\S]*?body\.set\('action', 'save_branding'\)[\s\S]*?brandingRequired\.value/)
+assert.match(socialAdmin, /v-if="branding\.required"[\s\S]*?EDITOR\['logo-required'\][\s\S]*?v-else-if="branding\.logoConfigured"[\s\S]*?form\.includeLogo/)
+assert.match(socialWords, /^branding-required: Require this logo on every published image\.$/m)
+assert.match(socialWords, /^include-logo: Include logo on images$/m)
 assert.match(
   socialAdmin,
   /v-if="\['calendar', 'drafts', 'posts'\]\.includes\(activeView\)"[\s\S]*?class="sp-primary sp-create"/,
