@@ -411,6 +411,8 @@ export const COLLECTIONS: any = {
       price: z.number().min(0).meta({ label: 'Price', grid: true, help: 'in dollars — 10 or 10.00; Stripe gets cents' }),
       currency: z.string().meta({ label: 'Currency', help: 'usd unless said otherwise' }).optional(),
       sessions: z.array(z.object({ type: z.string(), weekly: z.number().int().optional(), monthly: z.number().int().optional() })).meta({ label: 'Sessions included', widget: 'rows', kind: 'list', of: 'group', fields: [{ key: 'type', label: 'Booking type', kind: 'reference', options: 'sessions' }, { key: 'weekly', label: 'A week', kind: 'number' }, { key: 'monthly', label: 'A month', kind: 'number' }], help: 'what this tier may book, with how many a week and a month (0 is no limit): a listed type is the tier\'s under these counts whatever the type\'s own rules say, a paid one included', shown: { field: 'kind', is: 'is', value: 'membership' } }).optional(),
+      /* ONE EACH (openspec: offer-once-per-person): the server refuses a second purchase by the same account */
+      once: z.boolean().meta({ label: 'Once per person', help: 'a buyer may buy this only once, such as a trial or an introductory session. Checked at checkout, against the buyer\'s account', shown: { field: 'billing', is: 'is-not', value: 'subscription' } }).optional(),
       'chat-hours': z.number().int().min(1).meta({ label: 'Chat reply within (hours)', help: 'what this offer promises: a coach replies within this many hours — the inbox shows a coach what is due' }).optional(),
       /* WHAT STRIPE ALREADY DOES, as fields. Each is a control that fits what it is — days as a
          number, the methods from the one list, the bounds as numbers — and never a placeholder

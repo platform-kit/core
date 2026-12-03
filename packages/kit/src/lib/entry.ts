@@ -24,7 +24,7 @@ const KEYS: any = {
   wiki: ['published', 'title', 'description', 'order', 'tags', 'cover', 'author', 'date', 'updated', 'related', 'media', 'canAccess', 'comments'],
   docs: ['published', 'title', 'description', 'order', 'tags', 'cover', 'author', 'date', 'updated', 'related', 'media', 'canAccess', 'comments'],
   ads: ['published', 'title', 'button', 'href', 'headline', 'image', 'media', 'placement', 'priority', 'audience', 'topics', 'concepts', 'match', 'minTopicViews', 'cooldownHours'],
-  products: ['published', 'title', 'subtitle', 'sku', 'key', 'kind', 'billing', 'period', 'price', 'currency', 'trial', 'payments', 'chat-hours', 'sessions', 'book', 'tier', 'rank', 'image', 'gallery', 'collections', 'sizes', 'options', 'variants', 'unsold', 'tracked', 'backorder', 'badge', 'compare', 'rating', 'reviews', 'featured', 'order', 'tags', 'comments'],
+  products: ['published', 'title', 'subtitle', 'sku', 'key', 'kind', 'billing', 'period', 'price', 'currency', 'trial', 'once', 'payments', 'chat-hours', 'sessions', 'book', 'tier', 'rank', 'image', 'gallery', 'collections', 'sizes', 'options', 'variants', 'unsold', 'tracked', 'backorder', 'badge', 'compare', 'rating', 'reviews', 'featured', 'order', 'tags', 'comments'],
   prices: ['published', 'title', 'kind', 'status', 'currency', 'starts', 'ends', 'priority', 'rules', 'prices'],
   promotions: ['published', 'title', 'kind', 'status', 'method', 'value', 'target', 'allocation', 'max_quantity', 'applies', 'starts', 'ends', 'rules', 'budget'],
   pages: ['published', 'title', 'route', 'seoTitle', 'description', 'image', 'sections', 'progress', 'footer', 'owner'],

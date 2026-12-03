@@ -302,6 +302,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - Clear outcomes after checkout: paid, cancelled ("no charge was made"), still processing, or couldn't be confirmed; a practice mode when payment keys are missing.
 - Guest checkout for print and file purchases; a guest who later signs up with the same email finds their order and files once they confirm that address by its emailed link or a sign-in provider, so nobody can claim another person's order by typing their email.
 - One order holds one choice of each product; a second size or colour of the same thing is checked out on its own.
+- An offer can be limited to one purchase per person, such as an introductory session: the checkout refuses a second purchase by the same account, and its checkout page says it has been used.
 - Receipt, "your files are ready" and "shipped" emails with tracking.
 - A refund removes the access it bought.
 - Fulfilment through Printify print-on-demand, through the shop's own packing room (staff mark orders sent), by download, or by book printers (see `print`).

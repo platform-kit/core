@@ -13,7 +13,7 @@ sources:
     packages/kit/theme/src/components/landing/LandingPricing.vue,
     packages/kit/src/lib/auth.ts,
   ]
-reviewed: 2026-11-20
+reviewed: 2026-12-03
 ---
 
 A **membership** is a tier — a level — and any number of offers may belong to it: `group-coaching-weekly` and `group-coaching-monthly` are two product files with the same **tier** slug. A higher **rank** includes everything below it. Never assume one membership product.
@@ -60,6 +60,12 @@ A person holds one subscription. The pricing page marks their rung **Subscribed*
 A member partway through a fixed term switches as the membership's `changes` policy says: an upgrade and a downgrade each any time, only at the end of the term (the change is kept and made after the term's last payment), or never. Another term can't be started over one with payments still to make. [Payment plans and fixed terms](/docs/running-a-site/selling/payment-plans) describes terms.
 
 Checkout returns to the app with a toast saying what happened; the purchase is theirs on landing whether or not the provider's webhook has arrived yet.
+
+## Once per person
+
+An offer bought once rather than held, such as a first session at an introductory price, can be limited to one purchase per account with `once: true` on its product file. The checkout refuses a second purchase by an account that already has a paid or suspended one of it; a refunded purchase does not count, so refunding a trial gives the person their allowance back. The limit belongs to the account, so the offer is never sold to a guest, including as a paid session booked without signing in, and only one can be bought at a time. The offer's checkout page tells someone who has already bought it, in place of the ways to pay (the `used-heading` and `used-cta` strings in `content/ui/checkout.md`).
+
+The limit is per account: someone who signs up again with another email can buy it again. Two checkouts opened at the same moment, before either is paid, are both allowed; refund the second by hand if it happens. A subscription can't be marked once per person.
 
 ## Coaching sessions and memberships
 

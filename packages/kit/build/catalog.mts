@@ -234,6 +234,13 @@ for (const { file, data: d } of files('content/store/products')) {
      none of them has a record byte-identical to the one it had before any of this existed, which
      is what the test asserts rather than hopes. */
   if (billing === 'subscription' && d.trial != null) offers[sku].trial = Number(d.trial)
+  /* ONE EACH (openspec: offer-once-per-person): carried only where a file set it, so an unmarked offer's record is
+     unchanged; a subscription is held, not bought again, so it is refused there */
+  if (d.once != null) {
+    if (typeof d.once !== 'boolean') err(`${file}: once "${d.once}" — write true or false`)
+    else if (d.once && billing === 'subscription') err(`${file}: once is for something bought once; a subscription is held, not bought again`)
+    else if (d.once) offers[sku].once = true
+  }
   /* WHAT A PRICE CHANGE DOES TO WHOEVER ALREADY PAYS IT (openspec: payment-plans). Kept on their price,
      as a provider does by itself (the default, which writes nothing), or moved to the new one at a renewal
      after `notice` — the memberships module's repricings job does the telling and the moving. */

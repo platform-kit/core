@@ -78,6 +78,10 @@ const priceLine = computed(() => {
   return fill(W.value['pay-once'], { amount })
 })
 
+/* AN OFFER SOLD ONCE PER PERSON that this account has bought (openspec: offer-once-per-person): said in place of the
+   ways to pay; the server refuses it anyway */
+const used = computed(() => !!(offer.value && offer.value.once === true && owned.value))
+
 /* paying: signed in first, then the provider; a sign-in started here carries on to the payment */
 const busy = ref(false)
 const fault = ref('')
@@ -125,6 +129,10 @@ const payOne = () => {
               <h2 class="co-h2">{{ W['paid-heading'] }}</h2>
               <p>{{ W['paid-body'] }}</p>
               <a class="co-cta" href="/">{{ W['paid-cta'] }}</a>
+            </div>
+            <div v-else-if="used" class="co-done">
+              <h2 class="co-h2">{{ W['used-heading'] }}</h2>
+              <a class="co-cta" href="/pricing">{{ W['used-cta'] }}</a>
             </div>
             <div v-else-if="owned" class="co-done">
               <h2 class="co-h2">{{ W['owned-heading'] }}</h2>
