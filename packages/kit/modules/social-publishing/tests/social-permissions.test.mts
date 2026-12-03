@@ -185,6 +185,7 @@ try {
     p_body: 'Edited after approval',
     p_timezone: 'UTC',
     p_actor_id: userId,
+    p_include_logo: false,
   }))
   assert.equal(editedPost.body, 'Edited after approval')
   const invalidatedApproval = expectNoError('read approval after content edit', await service.from('social_deliveries')

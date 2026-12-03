@@ -25,14 +25,14 @@ sources:
     packages/kit/modules/social-publishing/functions/social-oauth,
     packages/kit/modules/social-publishing/functions/social-publish,
   ]
-reviewed: 2026-11-22
+reviewed: 2026-11-30
 ---
 
 Social automations let authorized staff use a published bot to respond to supported incoming comments and direct messages. They are configured in **Social → Engage → Automations**, not in Spaces, and are never exposed to general app users. Both the records and the conversations stay behind Social's account-scoped staff permissions inside the application. The same Social area also connects external accounts and schedules posts to them.
 
 ## Connect accounts and publish posts
 
-A publisher connects a supported account through the provider's authorization flow; the site keeps the credentials out of the browser and uses them only to manage that connected account. In the publishing calendar, staff can prepare a post for one or more eligible accounts and choose when it should go out. The available destinations and post options depend on what each provider supports.
+A publisher connects a supported account through the provider's authorization flow; the site keeps the credentials out of the browser and uses them only to manage that connected account. In the publishing calendar, staff can prepare a post for one or more eligible accounts and choose when it should go out. The available destinations and post options depend on what each provider supports. Administrators can also set a required site logo or let publishers opt in per post; see [Social publishing](/content/docs/running-a-site/marketing/social-publishing).
 
 A delivery is tracked for each account. The calendar distinguishes a post that was published, accepted for a provider-side schedule, waiting to retry, or blocked. Uncertain outcomes are not blindly resent: staff can see that the provider may already have accepted the post and resolve it without creating a duplicate.
 

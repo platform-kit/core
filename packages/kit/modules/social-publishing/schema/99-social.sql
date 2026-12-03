@@ -147,16 +147,34 @@ CREATE TABLE IF NOT EXISTS "public"."social_posts" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "body" "text" DEFAULT ''::"text" NOT NULL,
     "timezone" "text" DEFAULT 'UTC'::"text" NOT NULL,
+    "include_logo" boolean DEFAULT false NOT NULL,
     "created_by" "uuid" NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     CONSTRAINT "social_posts_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "social_posts_timezone_check" CHECK (("timezone" <> ''))
 );
+ALTER TABLE "public"."social_posts"
+    ADD COLUMN IF NOT EXISTS "include_logo" boolean DEFAULT false NOT NULL;
 CREATE INDEX IF NOT EXISTS "social_posts_updated_idx"
     ON "public"."social_posts" USING "btree" ("updated_at" DESC);
 ALTER TABLE ONLY "public"."social_posts"
     ADD CONSTRAINT "social_posts_author_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE RESTRICT;
+
+CREATE TABLE IF NOT EXISTS "public"."social_branding" (
+    "id" smallint DEFAULT 1 NOT NULL,
+    "logo_path" "text",
+    "logo_mime_type" "text",
+    "required" boolean DEFAULT false NOT NULL,
+    "updated_by" "uuid",
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "social_branding_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "social_branding_singleton_check" CHECK (("id" = 1)),
+    CONSTRAINT "social_branding_logo_pair_check" CHECK ((("logo_path" IS NULL) = ("logo_mime_type" IS NULL))),
+    CONSTRAINT "social_branding_required_logo_check" CHECK ((NOT "required" OR "logo_path" IS NOT NULL))
+);
+ALTER TABLE ONLY "public"."social_branding"
+    ADD CONSTRAINT "social_branding_editor_fkey" FOREIGN KEY ("updated_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 CREATE TABLE IF NOT EXISTS "public"."social_attachments" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
@@ -665,11 +683,13 @@ begin
 end;
 $$;
 
+DROP FUNCTION IF EXISTS "public"."social_save_draft"("uuid", "text", "text", "uuid");
 CREATE OR REPLACE FUNCTION "public"."social_save_draft"(
     "p_post_id" "uuid",
     "p_body" "text",
     "p_timezone" "text",
-    "p_actor_id" "uuid"
+    "p_actor_id" "uuid",
+    "p_include_logo" boolean
 )
 RETURNS "public"."social_posts"
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -691,7 +711,7 @@ begin
        and d.status in ('claimed', 'publishing', 'remote_scheduled', 'published', 'review_required')
   ) then raise exception 'a delivery has already started or needs recovery'; end if;
   update public.social_posts
-     set body = p_body, timezone = p_timezone, updated_at = now()
+     set body = p_body, timezone = p_timezone, include_logo = p_include_logo, updated_at = now()
    where id = p_post_id
    returning * into saved;
   update public.social_deliveries d
@@ -2035,9 +2055,9 @@ GRANT EXECUTE ON FUNCTION "public"."social_finish_metrics"("uuid", "uuid", "text
 REVOKE ALL ON FUNCTION "public"."social_schedule_post"("uuid", "text", "text", "uuid"[], timestamp with time zone, timestamp with time zone, "jsonb", "uuid", boolean) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."social_schedule_post"("uuid", "text", "text", "uuid"[], timestamp with time zone, timestamp with time zone, "jsonb", "uuid", boolean) FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."social_schedule_post"("uuid", "text", "text", "uuid"[], timestamp with time zone, timestamp with time zone, "jsonb", "uuid", boolean) TO "service_role";
-REVOKE ALL ON FUNCTION "public"."social_save_draft"("uuid", "text", "text", "uuid") FROM PUBLIC;
-REVOKE ALL ON FUNCTION "public"."social_save_draft"("uuid", "text", "text", "uuid") FROM "anon", "authenticated";
-GRANT EXECUTE ON FUNCTION "public"."social_save_draft"("uuid", "text", "text", "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."social_save_draft"("uuid", "text", "text", "uuid", boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."social_save_draft"("uuid", "text", "text", "uuid", boolean) FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."social_save_draft"("uuid", "text", "text", "uuid", boolean) TO "service_role";
 REVOKE ALL ON FUNCTION "public"."social_order_attachments"("uuid", "uuid"[], "uuid") FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."social_order_attachments"("uuid", "uuid"[], "uuid") FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."social_order_attachments"("uuid", "uuid"[], "uuid") TO "service_role";
@@ -2142,6 +2162,7 @@ ALTER TABLE "public"."social_backend_configs" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."social_accounts" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."social_oauth_states" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."social_posts" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "public"."social_branding" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."social_attachments" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."social_deliveries" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."social_metrics_snapshots" ENABLE ROW LEVEL SECURITY;
@@ -2210,6 +2231,7 @@ GRANT ALL ON TABLE "public"."social_backend_configs" TO "service_role";
 GRANT ALL ON TABLE "public"."social_accounts" TO "service_role";
 GRANT ALL ON TABLE "public"."social_oauth_states" TO "service_role";
 GRANT ALL ON TABLE "public"."social_posts" TO "service_role";
+GRANT ALL ON TABLE "public"."social_branding" TO "service_role";
 GRANT ALL ON TABLE "public"."social_attachments" TO "service_role";
 GRANT ALL ON TABLE "public"."social_deliveries" TO "service_role";
 GRANT ALL ON TABLE "public"."social_metrics_snapshots" TO "service_role";

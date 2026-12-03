@@ -1,23 +1,18 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import 'vidstack/styles/defaults.css'
-import 'vidstack/styles/community-skin/video.css'
-import 'vidstack/styles/community-skin/audio.css'
-import { defineCustomElements } from 'vidstack/elements'
 import { us } from 'platformkit/lib/content.js'
+import MediaPlayer from '../media/MediaPlayer.vue'
 
 /*
  * The featured media on an article, wiki or docs page: one track or a playlist,
- * audio or video. Hosted files play through vidstack; a YouTube or Vimeo URL
- * renders as a responsive iframe embed (vidstack 0.6 has no provider for them).
+ * audio or video. Every track plays in the site's player (MediaPlayer: a hosted
+ * file, a YouTube or a Vimeo address in the player's own skin).
  * `media` is the frontmatter — { type, src, title?, poster? } or an array of those.
  * In a playlist, a track that finishes rolls into the next one; a reader can turn
  * that off.
  */
 const props = defineProps({ media: { type: [Object, Array], required: true } })
 const M = us('library').media.playlist
-
-defineCustomElements()
 
 const tracks = computed(() => (Array.isArray(props.media) ? props.media : [props.media]))
 const at = ref(0)
@@ -29,50 +24,19 @@ function selectTrack(i: number) { autostart.value = true; at.value = i }
 function onEnded() {
   if (autoplay.value && at.value < tracks.value.length - 1) { autostart.value = true; at.value += 1 }
 }
-
-/* youtube / vimeo → an embeddable player URL, or null for a hosted file */
-function embedUrl(src: any) {
-  const yt = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/))([\w-]{11})/.exec(src || '')
-  if (yt) return 'https://www.youtube.com/embed/' + yt[1]
-  const vm = /vimeo\.com\/(?:video\/)?(\d+)/.exec(src || '')
-  if (vm) return 'https://player.vimeo.com/video/' + vm[1]
-  return null
-}
-const curEmbed = computed(() => {
-  const u = embedUrl(cur.value.src)
-  if (!u) return null
-  /* a track reached by ending/selecting should start playing; embeds have no
-     end event, so they can't auto-advance, but they honour the intent to start */
-  return autostart.value ? u + (u.includes('?') ? '&' : '?') + 'autoplay=1' : u
-})
 </script>
 
 <template>
   <figure class="media-block">
-    <!-- YouTube / Vimeo: a responsive iframe embed -->
-    <div v-if="curEmbed" class="media-embed">
-      <iframe :key="at" :src="curEmbed" :title="cur.title || ''" loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowfullscreen referrerpolicy="strict-origin-when-cross-origin" />
-    </div>
-    <!-- a hosted file: vidstack -->
-    <media-player
-      v-else
+    <MediaPlayer
       :key="at"
       :src="cur.src"
-      :poster="cur.poster || null"
+      :poster="cur.poster || ''"
       :title="cur.title || ''"
-      :view-type="cur.type === 'audio' ? 'audio' : 'video'"
-      :autoplay="autostart || null"
-      playsinline
+      :audio="cur.type === 'audio'"
+      :autoplay="autostart"
       @ended="onEnded"
-    >
-      <media-outlet />
-      <!-- the video's own thumbnail (its poster), shown until playback starts;
-           distinct from the article's cover image -->
-      <media-poster v-if="cur.type !== 'audio'" :alt="cur.title || ''" />
-      <media-community-skin />
-    </media-player>
+    />
 
     <figcaption v-if="tracks.length > 1" class="playlist">
       <div class="playlist-bar">
@@ -100,10 +64,6 @@ const curEmbed = computed(() => {
 
 <style scoped>
 .media-block { margin: 0 0 40px }
-.media-embed { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--hair); background: #000 }
-.media-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block }
-media-player { border-radius: 16px; overflow: hidden; border: 1px solid var(--hair) }
-media-player[view-type='audio'] { border-radius: 12px }
 .playlist { margin-top: 10px; border: 1px solid var(--hair); border-radius: 14px; overflow: hidden }
 .playlist-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 16px; background: var(--wash); border-bottom: 1px solid var(--hair) }

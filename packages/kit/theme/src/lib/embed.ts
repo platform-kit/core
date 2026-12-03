@@ -31,3 +31,24 @@ export function loopSrc(e: any) {
   if (e.provider === 'loom') return `${e.src}?autoplay=1&hide_owner=true&hide_share=true&hide_title=true&hideEmbedTopBar=true`
   return e.src
 }
+
+/*
+ * A video for the site's player (components/media/MediaPlayer.vue): a file, a YouTube or a Vimeo
+ * address plays inside the player's own skin; a Loom address keeps Loom's embed, since the player
+ * has no Loom media; any other web address is a file for a media element.
+ * `thumb` is the provider's still for a poster when the page gives none (YouTube's
+ * largest, then its 4:3 one, whose letterbox a 16:9 frame crops away). Null when empty or not a web address.
+ */
+export function playerOf(url: any) {
+  const u = String(url || '').trim()
+  if (!u) return null
+  let m
+  if ((m = u.match(YT))) return { provider: 'youtube', src: `https://www.youtube.com/watch?v=${m[1]}`, thumb: [`https://i.ytimg.com/vi/${m[1]}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`] }
+  if ((m = u.match(VIMEO))) return { provider: 'vimeo', src: `https://vimeo.com/${m[1]}`, thumb: [] }
+  if ((m = u.match(LOOM))) return { provider: 'loom', src: `https://www.loom.com/embed/${m[1]}`, thumb: [] }
+  /* a file: a <video> or <audio> element plays whatever web address it is given, so no list of
+     extensions gates it — but only a web address (http, https or a path on the site), never a
+     javascript: or data: one */
+  if (!/^(https?:\/\/|\/)/i.test(u)) return null
+  return { provider: 'file', src: u, thumb: [] }
+}

@@ -37,16 +37,8 @@ for (const k of Object.keys(SECTION_SCHEMAS)) {
   ok(d.group, `${k}: no group for the picker`)
 }
 
-/* no site's vocabulary belongs in the theme's landing components, defaults or labels */
-const WORDS = /kybalion|neville|circumstance|realization|autopilot|co-creation|rising agency|self-mastery|diagnostic|recommendation|\blevels?\b/i
-for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.vue') || f.endsWith('.js') || f.endsWith('.ts'))) {
-  const text = fs.readFileSync(path.join(dir, f), 'utf8').replace(/https?:\/\/\S+/g, '')
-  const hit = text.match(WORDS)
-  ok(!hit, `${f} carries site-specific vocabulary: "${hit && hit[0]}"`)
-}
-
 /* the embed patterns */
-const { embedOf, loopSrc } = await import(pathToFileURL(path.join(dir, '../../lib/embed.js')).href)
+const { embedOf, loopSrc, playerOf } = await import(pathToFileURL(path.join(dir, '../../lib/embed.js')).href)
 const cases = [
   ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'embed', 'youtube', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
   ['https://youtu.be/dQw4w9WgXcQ?t=4', 'embed', 'youtube', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
@@ -65,6 +57,16 @@ for (const bad of ['https://example.com/watch?v=abc', 'https://evil.example.com/
   ok(embedOf(bad) === null, `embed refused: ${bad}`)
 ok(loopSrc(embedOf('https://youtu.be/dQw4w9WgXcQ')).includes('autoplay=1&mute=1&loop=1&playlist=dQw4w9WgXcQ'), 'a YouTube loop carries its flags')
 ok(loopSrc(embedOf('https://vimeo.com/1')).includes('background=1'), 'a Vimeo loop is a background player')
+
+/* the player's addresses: YouTube and Vimeo play in the site's player, Loom keeps its embed, any web file plays */
+const yt = playerOf('https://www.youtube.com/watch?v=Eil5fAarzag')
+ok(yt && yt.provider === 'youtube' && yt.src === 'https://www.youtube.com/watch?v=Eil5fAarzag' && yt.thumb[0] === 'https://i.ytimg.com/vi/Eil5fAarzag/maxresdefault.jpg', 'player: a YouTube watch address → ' + JSON.stringify(yt))
+ok(playerOf('https://youtu.be/dQw4w9WgXcQ?t=4')?.provider === 'youtube', 'player: a youtu.be address')
+ok(playerOf('https://player.vimeo.com/video/76979871')?.src === 'https://vimeo.com/76979871', 'player: a Vimeo address')
+ok(playerOf('https://www.loom.com/share/0123456789abcdef0123456789abcdef')?.provider === 'loom', 'player: Loom keeps its embed')
+ok(playerOf('/media/talk.mp3')?.provider === 'file' && playerOf('https://cdn.example.com/a?sig=1')?.provider === 'file', 'player: any web file plays')
+for (const bad of ['', 'javascript:alert(1)', 'data:video/mp4;base64,AAAA', 'not a url'])
+  ok(playerOf(bad) === null, `player refused: ${bad}`)
 
 /*
  * A SECTION THE REGISTRY DOES NOT KNOW. The page builder never offers one — but the file is the

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
+import { deflateSync } from 'node:zlib'
 import { createClient } from '@supabase/supabase-js'
 import { localStack, serviceKey, supabaseUrl } from '../../../build/supabase-env.mjs'
 import { leave } from '../../../build/test-stack.mjs'
@@ -81,6 +82,37 @@ const requireData = (label: any, result: any) => {
   return result.data
 }
 const wait = (ms: number|undefined) => new Promise((resolve) => setTimeout(resolve, ms))
+function pngChunk(type: string, data: Buffer) {
+  const name = Buffer.from(type)
+  let checksum = 0xffffffff
+  for (const byte of Buffer.concat([name, data])) {
+    checksum ^= byte
+    for (let bit = 0; bit < 8; bit++)
+      checksum = (checksum >>> 1) ^ ((checksum & 1) ? 0xedb88320 : 0)
+  }
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(data.length)
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE((checksum ^ 0xffffffff) >>> 0)
+  return Buffer.concat([length, name, data, crc])
+}
+function logoFixture() {
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(2, 0)
+  header.writeUInt32BE(2, 4)
+  header[8] = 8
+  header[9] = 6
+  const pixels = Buffer.from([
+    0, 0, 0, 255, 0, 255, 0, 255, 255,
+    0, 255, 0, 255, 0, 0, 255, 255, 255,
+  ])
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(pixels)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ])
+}
 
 async function authUserByEmail(email: string|undefined) {
   for (let page = 1; page <= 20; page++) {
@@ -138,6 +170,18 @@ let redditAccountId
 let redditCredentialId
 const testDeliveryAccountIds: any = []
 const grantedAccountIds: any = []
+const previousBrandingResult = await service.from('social_branding')
+  .select('*').eq('id', 1).maybeSingle()
+if (previousBrandingResult.error)
+  throw new Error(`load prior social branding settings: ${previousBrandingResult.error.message}`)
+const previousBranding = previousBrandingResult.data
+let previousLogoBytes: Uint8Array | null = null
+if (previousBranding?.logo_path) {
+  const { data, error } = await service.storage.from('social').download(previousBranding.logo_path)
+  if (error || !data) throw new Error(`download prior social branding logo: ${error?.message || 'missing object'}`)
+  previousLogoBytes = new Uint8Array(await data.arrayBuffer())
+}
+let testBrandingPath: string | null = null
 let failure
 const cleanupErrors = []
 
@@ -253,6 +297,49 @@ try {
   assert.equal((await invitee.rpc('social_has_access')).data, true,
     'Social access begins only after the administrator explicitly grants an account capability')
 
+  const missingLogo = await invokeMultipart(adminLogin.sb, {
+    action: 'save_branding',
+    required: 'true',
+    removeLogo: 'true',
+  })
+  assert.equal(missingLogo.status, 400, 'required branding cannot be enabled without a logo')
+  const unauthorizedBranding = await invokeMultipart(invitee, {
+    action: 'save_branding',
+    required: 'false',
+  })
+  assert.equal(unauthorizedBranding.status, 403, 'social publishers cannot change site branding')
+
+  const savedBranding: any = await invokeMultipart(adminLogin.sb, {
+    action: 'save_branding',
+    required: 'true',
+    file: new File([logoFixture()], 'site-logo.png', { type: 'image/png' }),
+  })
+  assert.equal(savedBranding.status, 200, JSON.stringify(savedBranding))
+  assert.equal(savedBranding.branding.logoConfigured, true)
+  assert.equal(savedBranding.branding.required, true)
+  assert.ok(savedBranding.branding.logoUrl, 'the configured private logo has a signed editor preview')
+  const { data: currentBranding, error: currentBrandingError } = await service
+    .from('social_branding').select('logo_path, required').eq('id', 1).single()
+  assert.equal(currentBrandingError, null, String(currentBrandingError?.message))
+  if (!currentBranding.logo_path?.startsWith('branding/')) throw new Error('configured branding logo path is missing')
+  testBrandingPath = currentBranding.logo_path
+
+  const requiredStatus: any = await invoke(invitee, { action: 'drafts' })
+  assert.equal(requiredStatus.status, 200, JSON.stringify(requiredStatus))
+  assert.equal(requiredStatus.branding.required, true, 'publishers can see the required logo policy')
+  const requiredWithoutLogo = await invokeMultipart(adminLogin.sb, {
+    action: 'save_branding',
+    required: 'true',
+    removeLogo: 'true',
+  })
+  assert.equal(requiredWithoutLogo.status, 400, 'removing the logo cannot leave required branding enabled')
+  const optionalBranding: any = await invokeMultipart(adminLogin.sb, {
+    action: 'save_branding',
+    required: 'false',
+  })
+  assert.equal(optionalBranding.status, 200, JSON.stringify(optionalBranding))
+  assert.equal(optionalBranding.branding.required, false)
+
   const savedDraft: any = await invoke(invitee, {
     action: 'save_draft',
     text: 'Draft text with image and video media.',
@@ -262,6 +349,16 @@ try {
   testPostId = savedDraft.post.id
   assert.equal(savedDraft.post.body, 'Draft text with image and video media.')
   assert.equal(savedDraft.post.timezone, 'America/New_York')
+  assert.equal(savedDraft.post.include_logo, false, 'new drafts default to no optional logo')
+  const optedInDraft: any = await invoke(invitee, {
+    action: 'save_draft',
+    postId: testPostId,
+    text: savedDraft.post.body,
+    timezone: savedDraft.post.timezone,
+    includeLogo: true,
+  })
+  assert.equal(optedInDraft.status, 200, JSON.stringify(optedInDraft))
+  assert.equal(optedInDraft.post.include_logo, true, 'the optional logo choice is saved with the draft')
 
   const unauthorizedUpload = await invokeMultipart(readerLogin.sb, {
     action: 'upload_attachment',
@@ -305,9 +402,23 @@ try {
   assert.equal(persistedDrafts.status, 200, JSON.stringify(persistedDrafts))
   const persistedPost = persistedDrafts.posts.find((post: any) => post.id === testPostId)
   assert.equal(persistedPost.body, 'Draft text with image and video media.')
+  assert.equal(persistedPost.include_logo, true, 'the optional logo choice survives a reload')
+  assert.equal(persistedDrafts.branding.required, false)
   assert.deepEqual(persistedPost.attachments.map((item: any) => item.id), [video.attachment.id, image.attachment.id])
   assert.deepEqual(persistedPost.attachments.map((item: any) => item.position), [0, 1])
   assert.equal(persistedPost.attachments[1].file_name, 'cover.jpg')
+
+  const removedBranding: any = await invokeMultipart(adminLogin.sb, {
+    action: 'save_branding',
+    required: 'false',
+    removeLogo: 'true',
+  })
+  assert.equal(removedBranding.status, 200, JSON.stringify(removedBranding))
+  assert.equal(removedBranding.branding.logoConfigured, false)
+  assert.ok(testBrandingPath)
+  const removedLogoObject = await service.storage.from('social').download(testBrandingPath)
+  assert.ok(removedLogoObject.error, 'removing the configured logo deletes its private object')
+  testBrandingPath = null
 
   const removed = await invoke(invitee, { action: 'remove_attachment', attachmentId: video.attachment.id })
   assert.equal(removed.status, 200, JSON.stringify(removed))
@@ -570,6 +681,34 @@ try {
 } catch (error) {
   failure = error
 } finally {
+  const { data: currentBrandingForCleanup, error: brandingCleanupReadError } = await service
+    .from('social_branding').select('logo_path').eq('id', 1).maybeSingle()
+  if (brandingCleanupReadError)
+    cleanupErrors.push(`load branding for cleanup: ${brandingCleanupReadError.message}`)
+  const brandingPathsToRemove = [
+    testBrandingPath,
+    currentBrandingForCleanup?.logo_path || null,
+  ].filter((path): path is string => Boolean(path) && path !== previousBranding?.logo_path)
+  if (previousBranding) {
+    if (previousBranding.logo_path && previousLogoBytes) {
+      const { error } = await service.storage.from('social').upload(
+        previousBranding.logo_path,
+        previousLogoBytes,
+        { contentType: previousBranding.logo_mime_type || 'image/png', upsert: true },
+      )
+      if (error) cleanupErrors.push(`restore prior social branding logo: ${error.message}`)
+    }
+    const { error } = await service.from('social_branding')
+      .upsert(previousBranding, { onConflict: 'id' })
+    if (error) cleanupErrors.push(`restore prior social branding settings: ${error.message}`)
+  } else {
+    const { error } = await service.from('social_branding').delete().eq('id', 1)
+    if (error) cleanupErrors.push(`delete test social branding settings: ${error.message}`)
+  }
+  if (brandingPathsToRemove.length) {
+    const { error } = await service.storage.from('social').remove([...new Set(brandingPathsToRemove)])
+    if (error) cleanupErrors.push(`remove test social branding logo: ${error.message}`)
+  }
   if (!invitationMailId) {
     try {
       const message = (await mailMessages()).find((item: any) =>

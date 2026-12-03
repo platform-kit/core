@@ -49,7 +49,10 @@ onIdentity(() => { fallback.value = null })
    it away — once per session, a moment after they arrive, never over a pop-up */
 export const nudge = ref<any>(null)
 const NUDGE_KEY = 'dl.support.nudge'
-const NUDGE_AFTER_MS = 4000
+/* the nudge waits until the reader has settled in: half a minute on the site, or two fifths of the page read —
+   whichever comes first. Sooner, it interrupts a page the reader has not looked at yet. */
+const NUDGE_AFTER_MS = 30000
+const NUDGE_AFTER_SCROLL = 0.4
 const nudged = () => { try { return !!sessionStorage.getItem(NUDGE_KEY) } catch (e) { return false } }
 export function quietNudge() { nudge.value = null; try { sessionStorage.setItem(NUDGE_KEY, '1') } catch (e) { /* private mode */ } }
 async function offerNudge() {
@@ -129,7 +132,15 @@ export function startPrompts() {
   begin()
   watch(route, (p) => { pageStart = Date.now(); newPageView(p) }, { immediate: true })
   ticker = setInterval(() => { if (document.visibilityState === 'visible') tick() }, 1000)
-  setTimeout(offerNudge, NUDGE_AFTER_MS)
+  armNudge()
+}
+/* the nudge's two triggers: the time, or how far down the page the reader has come; the first one wins */
+function armNudge() {
+  let done = false
+  const fire = () => { if (done) return; done = true; clearTimeout(timer); window.removeEventListener('scroll', onScroll); offerNudge() }
+  const onScroll = () => { const el = document.documentElement; const span = el.scrollHeight - window.innerHeight; if (span > 0 && window.scrollY / span >= NUDGE_AFTER_SCROLL) fire() }
+  const timer = setTimeout(fire, NUDGE_AFTER_MS)
+  window.addEventListener('scroll', onScroll, { passive: true })
 }
 export function dismiss() { teaser.value = null; releaseCorner('chat') }
 /* the reader answers: the panel opens on a thread that begins with the prompt's line */

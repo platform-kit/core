@@ -638,8 +638,11 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
     adminServer(),
     uploads(),
     wasm(),
-    /* the .schema and .expr blocks are white-space:pre; vidstack ships web components */
-    vue({ template: { compilerOptions: { whitespace: 'preserve', isCustomElement: (tag) => tag.startsWith('media-') } } }),
+    /* the .schema and .expr blocks are white-space:pre; the player (Video.js) is custom elements, named
+       one by one as its docs ask, since a prefix rule would hide a misspelled Vue component */
+    vue({ template: { compilerOptions: { whitespace: 'preserve', isCustomElement: (tag) => VIDEOJS_TAGS.has(tag) } } }),
   ]
 }
+/* the Video.js elements the theme's player (components/media/MediaPlayer.vue) writes in its template */
+const VIDEOJS_TAGS = new Set(['video-player', 'video-skin', 'audio-player', 'audio-skin', 'youtube-video', 'vimeo-video'])
 export default platformkit

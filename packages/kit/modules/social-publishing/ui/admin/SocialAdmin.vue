@@ -64,6 +64,9 @@ const notice = ref('')
 const accounts = ref<any>([])
 const providers = ref<any>([])
 const backends = ref<any>([])
+const branding = ref({ logoConfigured: false, logoUrl: '', required: false })
+const brandingRequired = ref(false)
+const brandingFile = ref<File | null>(null)
 const managedProfiles = ref<any>([])
 const publishers = ref<any>([])
 const pendingApprovals = ref<any>([])
@@ -86,6 +89,7 @@ const form = reactive<any>({
   text: '',
   timezone: UTC_HERE,
   scheduledLocal: '',
+  includeLogo: false,
   accountIds: [],
   targetOptions: {},
   attachments: [],
@@ -320,6 +324,8 @@ async function load() {
     ])
     accounts.value = accountResult.accounts || []
     canManageSocialAccounts.value = accountResult.canManageAccounts === true
+    branding.value = postResult.branding || { logoConfigured: false, logoUrl: '', required: false }
+    brandingRequired.value = branding.value.required
     providers.value = providerResult.providers || []
     backends.value = providerResult.backends || []
     if (!providers.value.some((provider: any) => provider.id === providerForm.providerId))
@@ -1123,6 +1129,7 @@ function resetForm() {
   form.text = ''
   form.timezone = timezone.value
   form.scheduledLocal = ''
+  form.includeLogo = false
   form.accountIds = []
   form.targetOptions = {}
   form.attachments = []
@@ -1139,6 +1146,7 @@ function editPost(post: any) {
   form.id = post.id
   form.text = post.body
   form.timezone = post.timezone || timezone.value
+  form.includeLogo = post.include_logo === true
   const firstDelivery = (post.deliveries || []).find((delivery: any) => delivery.status !== 'cancelled')
   if (firstDelivery) {
     form.scheduledLocal = localInputOf(firstDelivery.scheduled_at, form.timezone)
@@ -1162,6 +1170,7 @@ async function savePost() {
       postId: form.id || undefined,
       text: form.text,
       timezone: form.timezone,
+      includeLogo: form.includeLogo,
     })
     form.id = result.post.id
     notice.value = PAGE['draft-saved']
@@ -1243,9 +1252,19 @@ async function schedulePost() {
     const scheduledAt = zonedInputToIso(form.scheduledLocal, form.timezone)
     if (!scheduledAt) throw new Error(EDITOR['time-invalid'])
     if (!form.id) {
-      const saved = await social('save_draft', { text: form.text, timezone: form.timezone })
+      const saved = await social('save_draft', {
+        text: form.text,
+        timezone: form.timezone,
+        includeLogo: form.includeLogo,
+      })
       form.id = saved.post.id
-    } else await social('save_draft', { postId: form.id, text: form.text, timezone: form.timezone })
+    } else
+      await social('save_draft', {
+        postId: form.id,
+        text: form.text,
+        timezone: form.timezone,
+        includeLogo: form.includeLogo,
+      })
     await social('schedule', {
       postId: form.id,
       text: form.text,
@@ -1421,6 +1440,49 @@ async function saveBackend() {
     await load()
     await selectManagedBackend()
     notice.value = ACCOUNT_WORDS['backend-saved']
+  } catch (error) {
+    errorText.value = error instanceof Error ? error.message : PAGE['request-failed']
+  } finally {
+    busy.value = false
+  }
+}
+function selectBrandingFile(event: any) {
+  brandingFile.value = event.target.files?.[0] || null
+  event.target.value = ''
+}
+async function saveBranding() {
+  busy.value = true
+  errorText.value = ''
+  try {
+    const body = new FormData()
+    body.set('action', 'save_branding')
+    body.set('required', String(brandingRequired.value))
+    if (brandingFile.value) body.set('file', brandingFile.value)
+    const result = await invoke('social', body)
+    branding.value = result.branding
+    brandingRequired.value = result.branding.required
+    brandingFile.value = null
+    notice.value = ACCESS['branding-saved']
+  } catch (error) {
+    errorText.value = error instanceof Error ? error.message : PAGE['request-failed']
+  } finally {
+    busy.value = false
+  }
+}
+async function removeBranding() {
+  if (!window.confirm(ACCESS['branding-remove-confirm'])) return
+  busy.value = true
+  errorText.value = ''
+  try {
+    const body = new FormData()
+    body.set('action', 'save_branding')
+    body.set('required', 'false')
+    body.set('removeLogo', 'true')
+    const result = await invoke('social', body)
+    branding.value = result.branding
+    brandingRequired.value = false
+    brandingFile.value = null
+    notice.value = ACCESS['branding-removed']
   } catch (error) {
     errorText.value = error instanceof Error ? error.message : PAGE['request-failed']
   } finally {
@@ -2445,6 +2507,14 @@ onMounted(async () => {
           >
             {{ ACCESS['calendar-settings-tab'] }}
           </button>
+          <button
+            type="button"
+            :class="{ on: settingsPane === 'branding' }"
+            :aria-pressed="settingsPane === 'branding'"
+            @click="settingsPane = 'branding'"
+          >
+            {{ ACCESS['branding-settings-tab'] }}
+          </button>
         </nav>
         <label class="sp-settings-mobile-nav">
           <span>{{ ACCESS['settings-navigation'] }}</span>
@@ -2452,8 +2522,56 @@ onMounted(async () => {
             <option value="providers">{{ ACCESS['provider-settings-tab'] }}</option>
             <option value="access">{{ ACCESS['publisher-access-tab'] }}</option>
             <option value="calendar">{{ ACCESS['calendar-settings-tab'] }}</option>
+            <option value="branding">{{ ACCESS['branding-settings-tab'] }}</option>
           </select>
         </label>
+        <section v-if="settingsPane === 'branding'" class="sp-panel">
+          <header class="sp-panel-head">
+            <div>
+              <h3>{{ ACCESS['branding-title'] }}</h3>
+              <p>{{ ACCESS['branding-description'] }}</p>
+            </div>
+          </header>
+          <div v-if="branding.logoConfigured" class="sp-branding-preview">
+            <img :src="branding.logoUrl" :alt="ACCESS['branding-logo-alt']" />
+            <span>{{ ACCESS['branding-configured'] }}</span>
+          </div>
+          <p v-else class="sp-empty">{{ ACCESS['branding-not-configured'] }}</p>
+          <form class="sp-form" @submit.prevent="saveBranding">
+            <label class="sp-file"
+              >{{ ACCESS['branding-upload'] }}
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                :disabled="busy"
+                @change="selectBrandingFile"
+              />
+            </label>
+            <small v-if="brandingFile" class="sp-muted">{{ brandingFile.name }}</small>
+            <label class="sp-branding-required">
+              <input
+                v-model="brandingRequired"
+                type="checkbox"
+                :disabled="busy || (!branding.logoConfigured && !brandingFile)"
+              />
+              <span>{{ ACCESS['branding-required'] }}</span>
+            </label>
+            <div class="sp-settings-actions">
+              <button class="sp-primary" type="submit" :disabled="busy">
+                {{ ACCESS['save-branding'] }}
+              </button>
+              <button
+                v-if="branding.logoConfigured"
+                class="sp-subtle"
+                type="button"
+                :disabled="busy"
+                @click="removeBranding"
+              >
+                {{ ACCESS['remove-branding'] }}
+              </button>
+            </div>
+          </form>
+        </section>
         <section v-if="settingsPane === 'calendar'" class="sp-panel">
           <header class="sp-panel-head">
             <div>
@@ -2806,6 +2924,11 @@ onMounted(async () => {
               maxlength="25000"
               :readonly="lockedPost"
             ></textarea>
+          </label>
+          <p v-if="branding.required" class="sp-message">{{ EDITOR['logo-required'] }}</p>
+          <label v-else-if="branding.logoConfigured" class="sp-branding-toggle">
+            <input v-model="form.includeLogo" type="checkbox" :disabled="busy || lockedPost" />
+            <span>{{ EDITOR['include-logo'] }}</span>
           </label>
           <div class="sp-media">
             <div class="sp-media-head">
@@ -5396,5 +5519,60 @@ onMounted(async () => {
   .sp-approval-row {
     align-items: flex-start;
   }
+}
+.sp-settings-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.sp-settings .sp-form .sp-file input {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
+.sp-branding-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 1rem;
+  color: var(--ink2, #77736b);
+}
+.sp-branding-preview img {
+  width: auto;
+  max-width: 10rem;
+  max-height: 5rem;
+  object-fit: contain;
+  border: 1px solid var(--line, #ded9cf);
+  border-radius: 0.5rem;
+  padding: 0.35rem;
+}
+.sp-branding-toggle,
+.sp-settings .sp-form .sp-branding-required {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  color: var(--ink, #25241f);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.sp-settings .sp-form .sp-branding-required input {
+  width: auto;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+}
+.sp-branding-toggle {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line, #ded9cf);
+  border-radius: 0.65rem;
+  background: var(--paper, #fffefa);
 }
 </style>

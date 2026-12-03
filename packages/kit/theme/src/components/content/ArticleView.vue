@@ -322,7 +322,7 @@ const badge = computed(() => {
   margin: -66px auto 54px;
   padding: 0 24px;
 }
-.art-media :deep(media-player) {
+.art-media :deep(.vp-skin) {
   box-shadow:
     0 0 0 1px #ffffff2b,
     0 34px 74px -26px #00000099,

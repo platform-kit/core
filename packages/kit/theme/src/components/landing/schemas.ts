@@ -30,7 +30,7 @@ const glyph = (label: string) => z.string().describe(label).default('spark')
 /* the hero's visual: the kit's kinds, then the site's stages (landing.stages), each a component the hero mounts with `stage` as its props */
 const STAGE_KEYS = Object.keys(STAGE_SCHEMAS || {})
 /* zod's enum wants at least one member, which this always has */
-const VISUAL_KINDS = ['none', 'image', 'video', 'frame', 'phone', 'laptop', ...STAGE_KEYS] as [string, ...string[]]
+const VISUAL_KINDS = ['none', 'image', 'video', 'player', 'frame', 'phone', 'laptop', ...STAGE_KEYS] as [string, ...string[]]
 
 /* the forms by slug, for the Form section's choice; with none (or the module off) the section is not offered */
 const FORM_SLUGS = (FORMS || []).map((f: any) => f.slug)
@@ -95,8 +95,8 @@ export const SECTION_SCHEMAS: any = {
         kind: z.enum(VISUAL_KINDS).describe('What stands beside the words'),
         image: opt('Picture (for an image or a frame)'),
         alt: opt('What the picture shows, for a screen reader'),
-        video: opt('Video — a file, or a YouTube, Vimeo or Loom address (plays muted, looping)'),
-        poster: opt('Poster — a still shown before a file plays'),
+        video: opt('Video — a file, or a YouTube, Vimeo or Loom address (a muted loop; to play, a file, YouTube or Vimeo)'),
+        poster: opt('Poster — a still shown before it plays'),
       }).describe('The visual').optional(),
       avatars: z.object({ items: z.array(z.object({ image: pic('Face'), name: opt('Name') })).describe('The faces').optional(), line: opt('The line beside them') }).describe('Faces and a line, above the headline').optional(),
       rating: z.object({ stars: z.number().min(0).max(5).describe('Stars, 0 to 5').optional(), line: opt('The line beside the stars') }).describe('A rating, under the buttons').optional(),
@@ -118,11 +118,11 @@ export const SECTION_SCHEMAS: any = {
       cta2: { half: true }, href2: { half: true, placeholder: '/pricing' },
       fine: { description: 'The small line beside the button' },
       visual: { fields: {
-        kind: { labels: { none: 'Nothing', image: 'A picture', video: 'A video', frame: 'In a browser', phone: 'In a phone', laptop: 'On a laptop', ...Object.fromEntries(STAGE_KEYS.map((k) => [k, STAGE_SCHEMAS[k].label || k])) } },
+        kind: { labels: { none: 'Nothing', image: 'A picture', video: 'A video (a muted loop)', player: 'A video to play', frame: 'In a browser', phone: 'In a phone', laptop: 'On a laptop', ...Object.fromEntries(STAGE_KEYS.map((k) => [k, STAGE_SCHEMAS[k].label || k])) } },
         image: { component: 'image', when: (v: { kind: string }) => ['image', 'frame', 'phone', 'laptop'].includes(v.kind) },
         alt: { when: (v: { kind: string }) => ['image', 'frame', 'phone', 'laptop'].includes(v.kind) },
-        video: { when: (v: { kind: string }) => ['video', 'phone', 'laptop'].includes(v.kind), placeholder: 'https://www.youtube.com/watch?v=…' },
-        poster: { component: 'image', when: (v: { kind: string }) => v.kind === 'video' },
+        video: { when: (v: { kind: string }) => ['video', 'player', 'phone', 'laptop'].includes(v.kind), placeholder: 'https://www.youtube.com/watch?v=…' },
+        poster: { component: 'image', when: (v: { kind: string }) => v.kind === 'video' || v.kind === 'player' },
       } },
       avatars: { fields: { items: { item: 'face', fields: { image: { component: 'image' }, name: { half: true } } } } },
       rating: { fields: { stars: { half: true }, line: { half: true } } },
@@ -583,9 +583,9 @@ const CATALOGUE2 = {
     description: 'Features told one at a time with a picture each — the pictures stay while the features scroll past, or as tabs, or as flip cards',
     summary: (p: any) => p.heading || (p.items || []).map((x: any) => x.title).slice(0, 3).join(' · '),
     defaults: { badge: '', eyebrow: 'A closer look', heading: 'Everything in its place.', lead: '', layout: 'scroll', device: 'browser', side: 'right', hover: true, items: [{ icon: 'book', title: 'Read', body: 'Chapter by chapter, your place kept.', image: '' }, { icon: 'pen', title: 'Keep', body: 'Highlights and notes, yours for good.', image: '' }, { icon: 'headphones', title: 'Listen', body: 'Every chapter, spoken.', image: '' }] },
-    schema: z.object({ ...head, layout: z.enum(['scroll', 'tabs', 'flip']).describe('Layout').default('scroll'), device: z.enum(['none', 'browser', 'phone', 'laptop']).describe('The pictures in a device').default('none'), side: z.enum(['left', 'right']).describe('The pictures\' side').default('right'), hover: z.boolean().describe('Tabs switch on hover').default(true),
+    schema: z.object({ ...head, layout: z.enum(['scroll', 'tabs', 'flip', 'stage']).describe('Layout').default('scroll'), device: z.enum(['none', 'browser', 'phone', 'laptop']).describe('The pictures in a device').default('none'), side: z.enum(['left', 'right']).describe('The pictures\' side').default('right'), hover: z.boolean().describe('Tabs switch on hover').default(true),
       items: z.array(z.object({ icon: glyph('Glyph'), title: line('Title'), body: opt('The passage (markdown)'), image: pic('Picture'), video: opt('Or a video file (a muted loop)') })).describe('The features').optional() }),
-    fieldConfig: { ...headCfg, layout: { labels: { scroll: 'Scroll (the picture stays)', tabs: 'Tabs', flip: 'Flip cards' } }, device: { half: true, labels: { none: 'None', browser: 'Browser', phone: 'Phone', laptop: 'Laptop' } }, side: { half: true, labels: { left: 'Left', right: 'Right' } }, hover: { when: (v: { layout: string }) => v.layout === 'tabs' }, items: { item: 'feature', fields: { icon: { component: 'glyph' }, title: { half: true }, video: { half: true }, body: { component: 'textarea' }, image: { component: 'image' } } } },
+    fieldConfig: { ...headCfg, layout: { labels: { scroll: 'Scroll (the picture stays)', tabs: 'Tabs', flip: 'Flip cards', stage: 'Tabs above a large picture' } }, device: { half: true, labels: { none: 'None', browser: 'Browser', phone: 'Phone', laptop: 'Laptop' } }, side: { half: true, labels: { left: 'Left', right: 'Right' } }, hover: { when: (v: { layout: string }) => v.layout === 'tabs' || v.layout === 'stage' }, items: { item: 'feature', fields: { icon: { component: 'glyph' }, title: { half: true }, video: { half: true }, body: { component: 'textarea' }, image: { component: 'image' } } } },
   },
   Carousel: {
     group: 'Content', label: 'Carousel', sketch: 'Carousel',

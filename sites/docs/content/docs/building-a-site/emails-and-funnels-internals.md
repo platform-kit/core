@@ -23,11 +23,11 @@ sources:
     packages/kit/supabase/functions/_shared/session-mail.ts,
     packages/kit/supabase/functions/_shared/ics.ts,
   ]
-reviewed: 2026-11-29
+reviewed: 2026-11-30
 ---
 
 > The compile (`build/funnels.mjs`) runs **over the store**, so the same code answers from a checkout on a
-> machine and from the rows in an Edge Function — which is what lets a publish make this artefact
+>
 > where the deployment will never build again ([cloud mode](/content/docs/running-a-site/settings/cloud-mode)).
 
 ## Designs: built in the admin, compiled at build, filled at send

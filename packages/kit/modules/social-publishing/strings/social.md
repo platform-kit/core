@@ -1,4 +1,5 @@
 ---
+
 scope: social
 title: Social publishing
 ---
@@ -292,6 +293,19 @@ settings-navigation: Social settings sections
 provider-settings-tab: Provider setup
 publisher-access-tab: Publisher access
 calendar-settings-tab: Calendar
+branding-settings-tab: Branding
+branding-title: Social image branding
+branding-description: Set a site logo to overlay on images sent to social networks.
+branding-logo-alt: Social publishing logo
+branding-configured: Logo configured
+branding-not-configured: No social publishing logo is configured.
+branding-upload: Upload a JPEG or PNG logo (up to 5 MiB)
+branding-required: Require this logo on every published image.
+save-branding: Save branding
+remove-branding: Remove logo
+branding-remove-confirm: Remove the social publishing logo?
+branding-saved: Social branding settings saved.
+branding-removed: Social publishing logo removed.
 configured-accounts: Permissions configured for {count} accounts
 not-configured: No account permissions assigned
 permissions-for: Permissions for
@@ -362,6 +376,8 @@ save-draft: Save draft
 schedule: Schedule post
 cancel-schedule: Cancel pending targets
 delivery-locked: A target is being delivered, has finished, or needs recovery. Resolve its delivery before changing the post.
+include-logo: Include logo on images
+logo-required: The site administrator requires the configured logo on every published image.
 
 ## automations
 
