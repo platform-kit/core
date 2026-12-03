@@ -38,6 +38,8 @@ export type Offer = {
   plans?: { payments: number; each: number; sku: string }[]
   terms?: { months: number; then: 'end' | 'monthly' | 'renew'; full?: { sku: string; amount: number }; monthly?: { sku: string; amount: number } }[]
   terms_only?: boolean
+  /* one purchase per account (openspec: offer-once-per-person); set only where the file marked it */
+  once?: boolean
   /* a price change moves existing subscribers, told this many days ahead (repricings) */
   existing?: 'move'
   notice_days?: number

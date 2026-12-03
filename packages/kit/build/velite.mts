@@ -294,6 +294,7 @@ export async function kitConfig(): Promise<any> {
         price: s.number().min(0).optional(),
         currency: s.string().default('usd'),
         'chat-hours': s.number().optional(),      /* what the offer promises: a coach's reply within this many hours */
+        once: s.boolean().optional(),             /* one purchase per account (openspec: offer-once-per-person) */
         /* WHAT STRIPE ALREADY DOES, AND THIS NEVER PASSED. Four fields, each a parameter rather
            than a mechanism — and each refused at compile where the provider would refuse it at the
            till, because a fault at the build is worth more than a fault in front of a buyer.

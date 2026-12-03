@@ -191,6 +191,22 @@ serve(async (req: Request) => {
     return !o || (o.kind !== 'print' && o.kind !== 'download' && !(guestSessionBooking && o.kind === 'session'))
   })) return json({ error: 'sign in to buy', code: 'signin' }, 401)
   /*
+   * AN OFFER SOLD ONCE PER PERSON (openspec: offer-once-per-person). Read from the catalogue, never the request; the
+   * limit is the account's, so a guest is asked to sign in (the guest paid-session path included); one unit at a
+   * time; and an account already holding a paid or suspended purchase of the offer's key is refused. A refunded one
+   * does not count. Every way of paying for an offer comes through here, so this is the one check.
+   */
+  for (const sku of merged.keys()) {
+    const o = offerOf(sku)
+    if (!o || o.once !== true) continue
+    if (!user) return json({ error: 'Sign in to buy this — it can be bought once per person.', code: 'signin', sku }, 401)
+    const asked = items.filter((it) => String(it.sku ?? '') === sku).reduce((n, it) => n + Math.max(1, Number(it.quantity) || 1), 0)
+    if (asked > 1) return json({ error: 'This can be bought once per person — one at a time.', code: 'once_quantity', sku }, 400)
+    const { data: had, error: hadErr } = await admin.from('purchases').select('id').eq('user_id', user.id).eq('key', o.key).in('status', ['paid', 'suspended']).limit(1)
+    if (hadErr) return json({ error: 'checkout could not be opened — try again in a moment' }, 500)
+    if (had && had.length) return json({ error: 'This can be bought once per person, and this account already has.', code: 'once', sku }, 409)
+  }
+  /*
    * A PLAN OR A TERM IS A COMMITMENT (openspec: payment-plans): bought on its own, and only once the
    * buyer has said yes to all of it — the page shows the payments, that they can't be stopped
    * part-way, what a missed one does and what follows. A membership sold in terms alone is bought

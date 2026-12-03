@@ -15,6 +15,8 @@ pay-weekly: Join for {amount} a week
 owned-heading: You're already in
 owned-body: This is part of what you have. Manage your plan, cards and invoices from billing.
 owned-cta: Go to billing
+used-heading: You've had this one
+used-cta: See the options
 paid-heading: Payment received
 paid-body: You're in. A receipt is on its way to your email.
 paid-cta: Continue
