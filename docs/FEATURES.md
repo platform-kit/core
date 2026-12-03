@@ -380,7 +380,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - Video rooms with no setup (browser to browser, up to five people, not recorded), or recorded rooms with a LiveKit account, or cal.com's video for cal.com bookings.
 - A call page with a camera and microphone check, screen sharing, "end for everyone", opening 15 minutes early, and a recording notice.
 - Recordings and transcripts attached to the booking, kept for a set time, with download.
-- A booking page for each type that cal.com's embed can show on other websites, and a cal.com-compatible booking API with webhooks.
+- A booking page for each type, in the site's own layout, that books that type even when it is kept off every list (a hidden type, an offer's intro call); cal.com's embed can show the same page on other websites, and a cal.com-compatible booking API with webhooks.
 
 ### Events (`events`)
 
