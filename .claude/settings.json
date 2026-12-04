@@ -16,6 +16,17 @@
             "command": "node .claude/hooks/docs.mjs touched"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || DO_NOT_TRACK=1 IMPECCABLE_HOOK_HARNESS=claude sh \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -40,6 +51,15 @@
             "command": "node .claude/hooks/design.mjs"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/copy.mjs"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -54,6 +74,16 @@
             "command": "node .claude/hooks/format.mjs stop"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || DO_NOT_TRACK=1 IMPECCABLE_HOOK_HARNESS=claude sh \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 30,
+            "statusMessage": "Design deep pass"
+          }
+        ]
       }
     ],
     "SessionStart": [
@@ -62,6 +92,26 @@
           {
             "type": "command",
             "command": "node .claude/hooks/docs.mjs session"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.claude/skills/impeccable/scripts/impeccable\" ] || DO_NOT_TRACK=1 IMPECCABLE_HOOK_HARNESS=claude sh \"$HOME/.claude/skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5,
+            "statusMessage": "Preparing build session"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/copy.mjs prompt"
           }
         ]
       }

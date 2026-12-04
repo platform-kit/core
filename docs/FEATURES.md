@@ -121,7 +121,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 
 ### Page builder
 
-- Build landing pages from a catalogue of ready-made sections instead of writing layout code; drag to reorder, insert between sections, duplicate, move and remove.
+- Build landing pages from a catalogue of ready-made sections instead of writing layout code; drag to reorder, insert between sections, duplicate, move and remove, or hide a section for a while without removing it.
 - Pick sections from a searchable catalogue with a sketch of each, and edit each one through a simple form.
 - Section types:
   - **Openers:** announcement strip (dismissible, optionally sticky, with a copy-code button), hero, marquee.

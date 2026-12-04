@@ -1050,7 +1050,10 @@ footer {
   font-size: 17px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  /* clip, never a scroll box: with `hidden`, a jump to an anchor inside (`#ladder`) scrolls this box as well as the
+     window, sliding the whole page up inside it and leaving that much blank at the foot */
   overflow: hidden;
+  overflow: clip;
   border-radius: 20px;
   margin: 8px 0 40px;
 }

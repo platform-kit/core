@@ -10,29 +10,7 @@ import ArticleCta from '../ArticleCta.vue'
 import { can, entrySubject } from 'platformkit/lib/auth.js'
 import SiteClose from '../SiteClose.vue'
 import CommentThread from './CommentThread.vue'
-/* the date as a person would say it: September 14th, 2024 */
-function longDate(d: any) {
-  const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (!m) return d
-  const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])),
-    n = dt.getUTCDate()
-  const suf =
-    n % 10 === 1 && n !== 11
-      ? 'st'
-      : n % 10 === 2 && n !== 12
-        ? 'nd'
-        : n % 10 === 3 && n !== 13
-          ? 'rd'
-          : 'th'
-  return (
-    dt.toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }) +
-    ' ' +
-    n +
-    suf +
-    ', ' +
-    dt.getUTCFullYear()
-  )
-}
+import { mediaBadge, longDate } from './meta'
 import { allowedBy, requiredBy } from 'platformkit/lib/access.js'
 import { useGatedPage } from 'platformkit/lib/gated.js'
 import { us } from 'platformkit/lib/content.js'
@@ -68,17 +46,13 @@ const img = computed(
         : a.value.data.media?.poster) ||
       null),
 )
-const badge = computed(() => {
-  const m = a.value && a.value.data.media
-  if (!m) return null
-  return Array.isArray(m) ? 'Playlist' : m.type === 'audio' ? 'Audio' : 'Video'
-})
+const badge = computed(() => mediaBadge(a.value && a.value.data.media))
 </script>
 
 <template>
   <template v-if="a">
     <!-- full-bleed image hero when the piece has one; a soft gradient otherwise -->
-    <div class="art-hero" :class="{ 'has-img': img }">
+    <div class="art-hero" :class="{ 'has-img': img, 'art-hero-audio': badge === 'Audio' }">
       <img v-if="img" class="art-img" :src="img" alt="" />
       <div class="art-scrim" v-if="img" />
       <div class="wrapwide art-hero-in">
@@ -105,7 +79,7 @@ const badge = computed(() => {
     </div>
 
     <div class="art-body">
-      <div v-if="a.data.media && allowed" class="art-media">
+      <div v-if="a.data.media && allowed" class="art-media" :class="{ 'art-media-audio': badge === 'Audio' }">
         <MediaBlock :media="a.data.media" />
       </div>
       <div class="art-col">
@@ -166,17 +140,21 @@ const badge = computed(() => {
   height: 100%;
   object-fit: cover;
 }
-/* the scrim over the cover, the same in both themes, three layers: the page's paper
-   fading in over the bottom edge (on top), the dark deepening toward the foot where the
-   words sit, and a flat 15% of black over the whole picture so white type reads on a
-   light image */
+/* the scrim over the cover, the same in both themes, and only where words or the player sit: the picture keeps its
+   colour everywhere else. The cover ends on a clean edge rather than fading into the paper (a dark picture faded into
+   a light page passes through a muddy grey), and the player lifts across that edge.
+   - a soft shade under the floating header, so the nav reads on any picture
+   - a deep, wide shade from the bottom left, where the crumb, title and meta sit, and a side shade across the words
+     so a bright picture (a white halftone) never shows through the subtitle
+   - a gentle deepening at the foot, under the lifted player */
 .art-scrim {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, transparent 80%, var(--paper) 100%),
-    linear-gradient(180deg, #0a0d0b1f 0%, #0a0d0b66 0%, #050505c4 60%),
-    #00000026;
+    linear-gradient(180deg, #06060a8c 0%, #06060a40 9%, #06060a00 22%),
+    radial-gradient(150% 105% at 10% 100%, #06060aeb 0%, #06060ac2 32%, #06060a6b 60%, #06060a00 86%),
+    linear-gradient(90deg, #06060a99 0%, #06060a66 38%, #06060a1f 66%, #06060a00 82%),
+    linear-gradient(180deg, #06060a00 52%, #06060a26 76%, #06060a80 100%);
 }
 /* the hero's column is the media's: the same measure and inset as .art-media, so the
    title, subtitle and meta line up on the player's edges */
@@ -256,6 +234,16 @@ const badge = computed(() => {
 .art-meta > * {
   margin:5px;
 }
+/* the smoked-glass pill is for a meta line over a cover; with no cover the line is plain words on the page's ground */
+.art-hero:not(.has-img) .art-meta {
+  display: inline-flex;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+.art-hero:not(.has-img) .art-meta > * {
+  margin: 0;
+}
 .has-img .art-meta {
   color: #e6ebe4;
   font-size: 14px;
@@ -321,6 +309,21 @@ const badge = computed(() => {
   max-width: 912px;
   margin: -66px auto 54px;
   padding: 0 24px;
+}
+/* with no cover there is no dark foot to float over: the player sits under the meta line instead of lifting into it */
+.art-hero:not(.has-img) + .art-body .art-media {
+  margin-top: 28px;
+}
+/* one recording under a cover sits exactly on the cover's edge, half on the picture and half on the page
+   (translated by half its own height, so it stays centred whatever its size) */
+/* the cover keeps room under its words for the half of the player that rises into it */
+@media (max-width: 700px) {
+  .art-hero.has-img.art-hero-audio { padding-bottom: 120px }
+}
+.art-hero.has-img + .art-body .art-media-audio {
+  margin-top: 0;
+  margin-bottom: 8px;
+  translate: 0 -50%;
 }
 .art-media :deep(.vp-skin) {
   box-shadow:

@@ -172,7 +172,7 @@
     "vue-echarts": "^8.3.0",
     "vuedraggable": "^4.1.0",
     "vuefinder": "^4.7.6",
-    "wavesurfer.js": "^7.12.12",
+    "wavesurfer.js": "^8.1.1",
     "yaml": "^2.9.0",
     "zod": "^4.5.4"
   },

@@ -23,7 +23,8 @@ const preview = inject<any>('dl-preview', null)
 const page = computed(() => (preview ? preview.value : choosePage(PAGES.filter((p: { route: string }) => p.route === props.path))))
 /* each section as the current look renders it; the key carries the look so a
    change of look remounts the sections (and restarts the effects below) */
-const sections = computed(() => ((page.value && page.value.sections) || []).map((s: any, i: string) => {
+/* a section marked `hidden: true` stays in the page file and off the page (the admin preview included) */
+const sections = computed(() => ((page.value && page.value.sections) || []).filter((s: any) => !(s && s.hidden)).map((s: any, i: string) => {
   const comp = resolve(s.component, look.value)
   if (!SECTIONS[s.component] && import.meta.env.DEV) console.warn('[pages] unknown section', s.component)
   /* a section's tone and anchor are the page's to set and the ground's to draw: stamped on the section's root, never handed to it as props */

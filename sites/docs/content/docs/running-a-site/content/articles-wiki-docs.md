@@ -2,7 +2,7 @@
 title: Articles, wiki and docs
 description: The three prose collections — a magazine, a canon, and a manual — and how each is arranged.
 order: 13
-reviewed: 2026-11-10
+reviewed: 2026-12-04
 sources:
   [
     packages/kit/theme/src/components/content/TreeSection.vue,
@@ -17,6 +17,8 @@ Three collections hold prose, and they differ in how they are read.
 ## Articles
 
 The magazine: dated pieces, newest first, at `/content/articles`. An article has a title, a description, a date, an author, tags, an optional **hero image** (a web address, an uploaded file or one chosen from the [library](/content/docs/running-a-site/content/media) — with one, the image runs to the top of the page and the header floats over it), an optional **share image**, an optional **media** track (a video or audio, one or a playlist, shown as a block), and an **access level**.
+
+The index leads with the newest piece and offers **All** and **Audio and video** filters; the media-only view is also available at `/content/articles?media`. Audio plays in an in-page waveform player. If a track has an access level, a reader below it can hear a 10-second preview before the player asks them to sign in or open the store.
 
 At the foot of every article is the site's **close** — a question and a button — worded by a footer ad when one is published, else by the site's own words. Ads may also appear inline in an article's body when their audience and topics match; see [Ads and experiments](/content/docs/running-a-site/marketing/ads-and-experiments).
 

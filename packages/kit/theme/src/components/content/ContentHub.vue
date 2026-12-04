@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import Book3D from '../Book3D.vue'
+import { mediaBadge, longDate } from './meta'
 import { articleIndex, docTree, contentCorpus, forYou, embedText, warmEmbedder, concepts, booksForConcept, bookShelf, bookProgress, dropFinished, coverTint, us } from 'platformkit/lib/content.js'
 import { profileText } from 'platformkit/lib/rank.js'
 import { interests, forgetInterests, seenKey, EMPTY as NO_INTERESTS } from 'platformkit/lib/interests.js'
@@ -177,7 +178,7 @@ const offIdentity = onIdentity(async (id: any) => {
   show('foryou', false)
 })
 onBeforeUnmount(offIdentity)
-const badge = (a: { data: { media: { type: string } } }) => a.data.media ? (Array.isArray(a.data.media) ? 'Playlist' : (a.data.media.type === 'audio' ? 'Audio' : 'Video')) : null
+const badge = (a: { data: { media: any } }) => mediaBadge(a.data.media)
 /* an article's cover: its own hero image, or the poster off its media */
 const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.media.find((m: any) => m.poster)?.poster : a.data.media?.poster) || null
 </script>
@@ -243,7 +244,7 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
           <span class="art-cardbody">
             <h3>{{ a.title }}</h3>
             <p>{{ a.description }}</p>
-            <span class="art-date" v-if="a.date">{{ a.date }}</span>
+            <span class="art-date" v-if="a.date">{{ longDate(a.date) }}</span>
           </span>
         </a>
       </div>
@@ -333,7 +334,7 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
 /* the cover: an article's hero image (or a soft placeholder when it has none) */
 .art-cardimg { position: relative; display: block; aspect-ratio: 16 / 9; flex: none;
   background: linear-gradient(150deg, var(--accentbg), var(--wash)) }
-.art-cardimg img { width: 100%; height: 100%; object-fit: cover; display: block }
+.art-cardimg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block }
 .art-cardbody { display: block; padding: 18px 20px 16px }
 .art-badge { font-family: var(--m); font-size: 9.5px; letter-spacing: .13em; text-transform: uppercase;
   color: var(--accent2); border: 1px solid var(--hair); border-radius: 999px; padding: 3px 9px;

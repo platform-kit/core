@@ -33,7 +33,7 @@ sources:
     packages/kit/build/velite.mts,
     packages/kit/supabase/schemas/55-sessions.sql,
   ]
-reviewed: 2026-11-25
+reviewed: 2026-12-04
 ---
 
 The store sells book unlocks, printed books and downloads, memberships, and goods. It is enabled by the `store` module; when the module is off, store pages, checkout, and store administration are unavailable. For membership offers and tiers, see [Memberships and pricing](/content/docs/running-a-site/selling/memberships-and-pricing). For prepaid allowances and metered assistant services, see [Usage billing](/content/docs/running-a-site/selling/usage-billing).
@@ -120,11 +120,10 @@ it simply says the price.
 For size-only products, use `sizes: [S, M, L]`; it creates a single Size option.
 
 > **Two things worth knowing before you reorder options.** The order you write them in is part of
-> each shape's identity, so moving Colour above Size renames every shape and anything already in
+>
 > somebody's basket stops being recognised — the editor asks before it lets you, and says how many
-> settings it would carry. Renaming a _value_ is free, on the other hand: a sale keeps the words it
+>
 > was made with, so a purchase from last year still reads "Leather · Lined" after you have
-> reworded it to "Full-grain leather".
 
 ## Track inventory
 
@@ -174,9 +173,8 @@ Under it the bag says your discounts are already applied and Stripe accepts **on
 at the checkout, which is Stripe’s limit rather than ours.
 
 > **A line in the bag holds the price before any discount.** The discount is worked out over the
-> whole bag, because it can depend on the whole bag — a threshold discount is not a property of
+>
 > any one line. Storing the discounted price instead meant the bag discounted it a second time,
-> which is the kind of error that costs money and shows nothing.
 
 ## Sync offers with the payment provider
 

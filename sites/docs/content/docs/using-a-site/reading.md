@@ -12,7 +12,7 @@ sources:
     packages/kit/src/lib/records.ts,
     packages/kit/theme/src/pages/DiagnosticsPage.vue,
   ]
-reviewed: 2026-11-20
+reviewed: 2026-12-04
 ---
 
 For anyone helping a reader, or writing the words a reader sees — this is what the reading side of a site does.
@@ -33,7 +33,7 @@ A book opens on its cover page — the title, the author, the description, the c
 
 ## An article, a wiki page, a doc
 
-An article is a dated piece with a cover; at its foot, the site's close. A wiki page and a doc have a tree of pages down the side and an on-this-page rail. A page above the reader's access level shows its head and a gate.
+An article is a dated piece with a cover; audio and video play on the page, and the index can be filtered to media. A gated recording offers a 10-second preview before asking for access. At the article's foot is the site's close. A wiki page and a doc have a tree of pages down the side and an on-this-page rail. A page above the reader's access level shows its head and a gate.
 
 ## A diagnostic
 

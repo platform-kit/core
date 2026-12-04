@@ -58,13 +58,14 @@ const PATHS = /[\w./~-]*(?:components\/landing\/[\w./-]+\.(?:vue|css|ts|js)|src\
 export function shellTargets(cmd, read = (p) => { try { return fs.readFileSync(p, 'utf8') } catch { return '' } }) {
   let text = cmd
   for (const m of cmd.matchAll(/node(?:\s+-\S+)*\s+([^\s;&|]+\.(?:c?js|mjs))/g)) text += '\n' + read(m[1].replace(/^~/, process.env.HOME || '~'))
-  const writes = /(^|[^2&])>{1,2}\s*[^\s&]|\bsed\s+-i|\btee\b|\bcp\b|\bmv\b|\brm\b|writeFileSync|appendFileSync/.test(text)
+  /* a redirect, never an arrow (=>) or a comparison inside a script */
+  const writes = /(^|[^2&=\-<>])>{1,2}\s*[^\s&=]|\bsed\s+-i|\btee\b|\bcp\b|\bmv\b|\brm\b|writeFileSync|appendFileSync/.test(text)
   if (!writes) return []
   return [...new Set((text.match(PATHS) || []).filter(gated))]
 }
 
 /* since the user's latest prompt, was the Taste Skill's own material opened? (the transcript is the session's JSONL) */
-export function skillConsulted(lines) {
+export function skillConsulted(lines, dir = SKILL_DIR, skill = 'design-taste-frontend') {
   let consulted = false
   for (const raw of lines) {
     let e; try { e = JSON.parse(raw) } catch { continue }
@@ -78,8 +79,8 @@ export function skillConsulted(lines) {
     for (const u of c) {
       if (u.type !== 'tool_use') continue
       const i = u.input || {}
-      if (u.name === 'Skill' && String(i.skill || '').includes('design-taste-frontend')) consulted = true
-      if (JSON.stringify(i).includes(SKILL_DIR)) consulted = true
+      if (u.name === 'Skill' && String(i.skill || '').includes(skill)) consulted = true
+      if (JSON.stringify(i).includes(dir)) consulted = true
     }
   }
   return consulted
@@ -113,6 +114,13 @@ if (process.argv[2] !== 'test' && targets.length && !SKILL_INSTALLED) {
 }
 if (process.argv[2] !== 'test' && targets.length && input.transcript_path && fs.existsSync(input.transcript_path)) {
   const lines = fs.readFileSync(input.transcript_path, 'utf8').split('\n')
+  /* Impeccable (impeccable.style, James 2026-12-03: "install this and enforce it") is required beside the Taste Skill */
+  if (!skillConsulted(lines, 'skills/impeccable', 'impeccable')) {
+    process.stderr.write(
+      `Design gate: ${targets.map((t) => path.relative(ROOT, path.resolve(ROOT, t))).join(', ')} draws a landing section, and Impeccable has not been opened since the user's latest ask.\n` +
+      `Impeccable (impeccable.style, ~/.claude/skills/impeccable) is required beside the Taste Skill: open its SKILL.md or the reference for what you are doing (reference/polish.md, critique.md, craft.md …), or invoke the skill, then design.\n`)
+    process.exit(2)
+  }
   if (!skillConsulted(lines)) {
     process.stderr.write(
       `Design gate: ${targets.map((t) => path.relative(ROOT, path.resolve(ROOT, t))).join(', ')} draws a landing section, and the Taste Skill has not been opened since the user's latest ask.\n` +
