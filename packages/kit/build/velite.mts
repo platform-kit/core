@@ -417,7 +417,8 @@ export async function kitConfig(): Promise<any> {
         seoTitle: s.string().optional(),       /* the browser-tab / search title; blank = the site name */
         description: s.string().optional(),    /* the search / share description */
         image: s.string().optional(),          /* the share image; unset, the generated default card */
-        sections: s.array(s.object({ component: s.string(), props: s.any().optional() })).default([]),
+        /* `hidden: true` keeps a section in the file (and the admin) but off the built page, its search words and its share card */
+        sections: s.array(s.object({ component: s.string(), props: s.any().optional(), hidden: s.boolean().optional() })).default([]).transform((xs) => xs.filter((x) => !x.hidden)),
         progress: s.boolean().default(false),  /* a thin bar at the top that fills as the page is read */
         /* WHOSE PAGE IT IS, by their username. A coach builds their own page with the same builder
            the site's landing pages are built with, and it stands at /p/<username> — so the page is

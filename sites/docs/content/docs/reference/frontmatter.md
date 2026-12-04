@@ -11,7 +11,7 @@ sources:
     packages/kit/build/statement-keys.mts,
     packages/kit/build/docs-check.mts,
   ]
-reviewed: 2026-11-25
+reviewed: 2026-12-03
 ---
 
 Every shared record is a markdown file with a frontmatter block; the admin edits the fields as a form. `published` (boolean, default true) is on every collection and is omitted below. A field marked _build_ is written by the build, not by a person. Site-defined model records use the keys declared by that model's `fields` list; those vary by site and are not shared collection fields. This page covers shared content fields; the repository-level purpose and feature overviews are tracked separately and do not define a site's content models.
@@ -234,7 +234,7 @@ What comes off, and of what:
 
 ## Pages — `content/pages/*.md`
 
-`title`, `route` (`/`), `seoTitle`, `description`, `image`, `progress` (a thin reading-progress bar along the top of the page), `owner` (a username: a coach's own page, which stands at `/p/<that username>` and which only they may edit — see [A person's own page](/content/docs/running-a-site/community/people-and-profiles)), `footer` (default true — false where the last thing on the page IS the end, as on a landing whose close is the ground the whole page has been walking toward), `sections[] { component, props }`; a body is optional and rare. A Hero's props carry `visual { kind: none | image | video | frame | phone | laptop | <a stage the site registers>, image, alt, video, poster }` and, for a stage, its words under `stage`. Every section's props take the look fields — `tone`, `glow`, `ground`, `spacing`, `width`, `reveal`, `anchor` — besides its own, which are its schema's (the [catalogue](/content/docs/running-a-site/content/pages)).
+`title`, `route` (`/`), `seoTitle`, `description`, `image`, `progress` (a thin reading-progress bar along the top of the page), `owner` (a username: a coach's own page, which stands at `/p/<that username>` and which only they may edit — see [A person's own page](/content/docs/running-a-site/community/people-and-profiles)), `footer` (default true — false where the last thing on the page IS the end, as on a landing whose close is the ground the whole page has been walking toward), `sections[] { component, props, hidden }` (`hidden: true` keeps a section in the file and the page builder but off the page, its search words and its share card, until it is switched back); a body is optional and rare. A Hero's props carry `visual { kind: none | image | video | frame | phone | laptop | <a stage the site registers>, image, alt, video, poster }` and, for a stage, its words under `stage`. Every section's props take the look fields — `tone`, `glow`, `ground`, `spacing`, `width`, `reveal`, `anchor` — besides its own, which are its schema's (the [catalogue](/content/docs/running-a-site/content/pages)).
 
 ## Achievements — `content/achievements/*.md`
 

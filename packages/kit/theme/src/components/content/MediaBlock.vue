@@ -2,6 +2,8 @@
 import { ref, computed } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import MediaPlayer from '../media/MediaPlayer.vue'
+import { userClass } from 'platformkit/lib/auth.js'
+import { allowedBy, requiredBy } from 'platformkit/lib/access.js'
 
 /*
  * The featured media on an article, wiki or docs page: one track or a playlist,
@@ -13,6 +15,23 @@ import MediaPlayer from '../media/MediaPlayer.vue'
  */
 const props = defineProps({ media: { type: [Object, Array], required: true } })
 const M = us('library').media.playlist
+
+/* A TRACK'S OWN BAR: `canAccess` on a track (the article's ladder: authenticated, paid, subscribed). A reader
+   below it still sees the track and hears its first PREVIEW seconds; then it fades, stops and asks them up
+   (WaveAudio). The page around it stays open: its bar, if any, is the article's own. */
+const PREVIEW = 10
+const need = computed(() => requiredBy(cur.value && cur.value.canAccess))
+const open = computed(() => allowedBy(cur.value && cur.value.canAccess, userClass.value))
+const lock = computed(() => {
+  const G = us('gate') as any
+  const L = (G.media && G.media.lock) || G.doc.lock
+  const v = need.value === 'subscribed' ? 'sub' : need.value === 'paid' ? 'paid' : 'signin'
+  return { heading: L['heading-' + v] || G.doc.lock['heading-' + v], subtitle: L['subtitle-' + v] || G.doc.lock['subtitle-' + v], cta: L['cta-' + (v === 'paid' ? 'buy' : v)] || G.doc.lock['cta-' + (v === 'paid' ? 'buy' : v)] }
+})
+function unlock() {
+  if (need.value === 'authenticated') { const a = (window as any).DLauth; if (a) a.open() }
+  else location.href = '/store'
+}
 
 const tracks = computed(() => (Array.isArray(props.media) ? props.media : [props.media]))
 const at = ref(0)
@@ -35,7 +54,10 @@ function onEnded() {
       :title="cur.title || ''"
       :audio="cur.type === 'audio'"
       :autoplay="autostart"
+      :preview="open ? 0 : PREVIEW"
+      :lock="lock"
       @ended="onEnded"
+      @unlock="unlock"
     />
 
     <figcaption v-if="tracks.length > 1" class="playlist">

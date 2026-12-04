@@ -129,7 +129,7 @@ export function toEntry(collection: string, row: any, ctx: any) {
       })
     }
     case 'pages': {
-      const e = { ...document(d, { access: false }), route: d.route || '/', sections: arr(d.sections), progress: bool(d.progress, false), footer: bool(d.footer, true), ...(d.owner ? { owner: String(d.owner) } : {}), path, body: (md || '').trim() ? ctx.render(md) : '', raw: md, id: id(path, 'pages') }
+      const e = { ...document(d, { access: false }), route: d.route || '/', sections: arr(d.sections).filter((x: any) => !(x && x.hidden)), progress: bool(d.progress, false), footer: bool(d.footer, true), ...(d.owner ? { owner: String(d.owner) } : {}), path, body: (md || '').trim() ? ctx.render(md) : '', raw: md, id: id(path, 'pages') }
       delete e.tags; delete e.canAccess; return opt(e)
     }
     case 'achievements': {

@@ -2,9 +2,8 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import '@videojs/html/video/player'
 import '@videojs/html/video/skin'
-import '@videojs/html/audio/player'
-import '@videojs/html/audio/skin'
 import { playerOf } from '../../lib/embed.js'
+import WaveAudio from './WaveAudio.vue'
 
 /*
  * THE SITE'S PLAYER: every video or recording the theme shows a reader to play — an article's,
@@ -17,7 +16,8 @@ import { playerOf } from '../../lib/embed.js'
  * screen and the page is idle, or at once when the pointer or focus reaches it — built on the click
  * instead, the press waited ~5s for the provider's script and frame. Until then nothing is fetched
  * from the provider but the poster (the page's, else its still). YouTube plays from youtube.com, not
- * its privacy-enhanced domain, which refuses some videos (error 151). `audio` draws the audio skin.
+ * its privacy-enhanced domain, which refuses some videos (error 151). `audio` draws the recording as its waveform
+ * (WaveAudio.vue, wavesurfer.js) on a solid card.
  */
 const props = defineProps({
   src: { type: String, required: true },
@@ -25,8 +25,10 @@ const props = defineProps({
   title: { type: String, default: '' },
   audio: { type: Boolean, default: false },
   autoplay: { type: Boolean, default: false },
+  preview: { type: Number, default: 0 },          /* a recording: seconds a reader below its bar may hear (WaveAudio) */
+  lock: { type: Object, default: () => ({}) },    /* the words of its lock: { heading, subtitle, cta } */
 })
-const emit = defineEmits(['ended'])
+const emit = defineEmits(['ended', 'unlock'])
 
 const media = computed(() => playerOf(props.src))
 const provider = computed(() => media.value?.provider || '')
@@ -139,11 +141,7 @@ const loomSrc = computed(() => media.value?.src + (props.autoplay ? '?autoplay=1
 
 <template>
   <div v-if="media" ref="root" class="vp" :class="{ 'vp-audio': audio, 'vp-keyed': keyed }" @pointerenter="warmUp" @focusin="onFocusIn" @focusout="keyed = false" @touchstart.passive="warmUp">
-    <audio-player v-if="audio">
-      <audio-skin class="vp-skin">
-        <audio :src="media.src" :autoplay="autoplay || null" preload="metadata" @ended="emit('ended')"></audio>
-      </audio-skin>
-    </audio-player>
+    <WaveAudio v-if="audio" :src="media.src" :title="title" :autoplay="autoplay" :preview="preview" :lock="lock" @ended="emit('ended')" @unlock="emit('unlock')" />
     <div v-else-if="provider === 'loom'" class="vp-frame">
       <iframe :src="loomSrc" :title="title" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
@@ -169,5 +167,5 @@ const loomSrc = computed(() => media.value?.src + (props.autoplay ? '?autoplay=1
 .vp-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block }
 .vp-frame img[slot='poster'] { width: 100%; height: 100%; object-fit: cover }
 .vp-cover { position: absolute; inset: 0; background: #000 center / cover no-repeat; pointer-events: none }
-video-skin:not(:defined), audio-skin:not(:defined) { visibility: hidden }
+video-skin:not(:defined) { visibility: hidden }
 </style>
