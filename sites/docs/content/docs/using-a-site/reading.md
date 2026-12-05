@@ -33,7 +33,7 @@ A book opens on its cover page — the title, the author, the description, the c
 
 ## An article, a wiki page, a doc
 
-An article is a dated piece with a cover; audio and video play on the page, and the index can be filtered to media. A gated recording offers a 10-second preview before asking for access. At the article's foot is the site's close. A wiki page and a doc have a tree of pages down the side and an on-this-page rail. A page above the reader's access level shows its head and a gate.
+An article is a dated piece with a cover; audio and video play on the page, and the index can be filtered to media. Audio uses a seek bar by default; a standalone native recording can opt into its real waveform, while playlists keep a consistent seek bar across tracks. YouTube or Vimeo recordings marked `audioOnly: true` use the same audio-style player without a visible video frame. A gated recording offers a 10-second preview before asking for access. At the article's foot is the site's close. A wiki page and a doc have a tree of pages down the side and an on-this-page rail. A page above the reader's access level shows its head and a gate.
 
 ## A diagnostic
 

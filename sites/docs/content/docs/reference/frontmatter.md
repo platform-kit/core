@@ -10,25 +10,35 @@ sources:
     packages/kit/build/models/core/agents.mts,
     packages/kit/build/statement-keys.mts,
     packages/kit/build/docs-check.mts,
+    packages/kit/theme/src/pages/AdminPage.vue,
+    packages/kit/theme/src/lib/media-track.ts,
+    packages/kit/theme/src/components/content/MediaBlock.vue,
+    packages/kit/theme/src/components/media/MediaPlayer.vue,
+    packages/kit/theme/src/components/media/WaveAudio.vue,
+    packages/kit/theme/src/components/media/ProviderAudio.vue,
+    packages/kit/theme/src/components/media/AudioPlayerCard.vue,
+    packages/kit/theme/src/components/media/AudioProgress.vue,
   ]
-reviewed: 2026-12-03
+reviewed: 2026-12-04
 ---
 
 Every shared record is a markdown file with a frontmatter block; the admin edits the fields as a form. `published` (boolean, default true) is on every collection and is omitted below. A field marked _build_ is written by the build, not by a person. Site-defined model records use the keys declared by that model's `fields` list; those vary by site and are not shared collection fields. This page covers shared content fields; the repository-level purpose and feature overviews are tracked separately and do not define a site's content models.
 
 ## Articles — `content/articles/**/*.md`
 
-| Field         | Type                                              | Notes                                         |
-| ------------- | ------------------------------------------------- | --------------------------------------------- |
-| `title`       | string                                            | required                                      |
-| `description` | string                                            | search and share                              |
-| `date`        | date                                              | ordering, newest first                        |
-| `author`      | string                                            |                                               |
-| `image`       | url or `/static` path                             | the hero; with one, the header floats over it |
-| `share`       | path                                              | the share image, when not the generated card  |
-| `media`       | one track or a playlist                           | `{ src, poster?, title? }`                    |
-| `canAccess`   | list of guest · authenticated · paid · subscribed | the access level                              |
-| `tags`        | string[]                                          |                                               |
+| Field         | Type                                              | Notes                                                   |
+| ------------- | ------------------------------------------------- | ------------------------------------------------------- |
+| `title`       | string                                            | required                                                |
+| `description` | string                                            | search and share                                        |
+| `date`        | date                                              | ordering, newest first                                  |
+| `author`      | string                                            |                                                         |
+| `image`       | url or `/static` path                             | the hero; with one, the header floats over it           |
+| `share`       | path                                              | the share image, when not the generated card            |
+| `media`       | one track or a playlist                           | `{ type, src, poster?, title?, audioOnly?, waveform? }` |
+| `canAccess`   | list of guest · authenticated · paid · subscribed | the access level                                        |
+| `tags`        | string[]                                          |                                                         |
+
+For YouTube or Vimeo tracks, `audioOnly: true` presents the provider-backed track in the audio player. Audio uses a seek bar by default; `waveform: true` opts a single native-audio track into its real waveform. Playlists always use seek bars for a consistent control layout.
 
 ## Wiki and docs — `content/wiki/**/*.md`, `content/docs/**/*.md`
 

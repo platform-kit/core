@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import MediaPlayer from '../media/MediaPlayer.vue'
+import { isAudioOnlySource } from '../../lib/media-track.js'
 import { userClass } from 'platformkit/lib/auth.js'
 import { allowedBy, requiredBy } from 'platformkit/lib/access.js'
 
@@ -36,6 +37,7 @@ function unlock() {
 const tracks = computed(() => (Array.isArray(props.media) ? props.media : [props.media]))
 const at = ref(0)
 const cur = computed(() => tracks.value[at.value])
+const curIsAudioOnly = computed(() => cur.value.audioOnly === true && isAudioOnlySource(cur.value.src))
 
 const autoplay = ref(true)     /* auto-advance the playlist (reader can switch it off) */
 const autostart = ref(false)   /* whether the mounting track should begin playing itself */
@@ -53,6 +55,8 @@ function onEnded() {
       :poster="cur.poster || ''"
       :title="cur.title || ''"
       :audio="cur.type === 'audio'"
+      :audio-only="curIsAudioOnly"
+      :waveform="tracks.length === 1 && cur.type === 'audio' && cur.waveform === true"
       :autoplay="autostart"
       :preview="open ? 0 : PREVIEW"
       :lock="lock"
@@ -78,7 +82,7 @@ function onEnded() {
       >
         <span class="track-n">{{ String(i + 1).padStart(2, '0') }}</span>
         <span class="track-t">{{ t.title || M.track + ' ' + (i + 1) }}</span>
-        <span class="track-k">{{ t.type === 'audio' ? M.audio : M.video }}</span>
+        <span class="track-k">{{ t.type === 'audio' || (t.audioOnly === true && isAudioOnlySource(t.src)) ? M.audio : M.video }}</span>
       </button>
     </figcaption>
   </figure>
