@@ -13,6 +13,8 @@ sources:
     packages/kit/theme/src/pages/AdminPage.vue,
     packages/kit/theme/src/lib/media-track.ts,
     packages/kit/theme/src/components/content/MediaBlock.vue,
+    packages/kit/supabase/functions/_shared/media-duration.ts,
+    packages/kit/supabase/functions/media-durations/index.ts,
     packages/kit/theme/src/components/media/MediaPlayer.vue,
     packages/kit/theme/src/components/media/WaveAudio.vue,
     packages/kit/theme/src/components/media/ProviderAudio.vue,
@@ -26,19 +28,23 @@ Every shared record is a markdown file with a frontmatter block; the admin edits
 
 ## Articles — `content/articles/**/*.md`
 
-| Field         | Type                                              | Notes                                                   |
-| ------------- | ------------------------------------------------- | ------------------------------------------------------- |
-| `title`       | string                                            | required                                                |
-| `description` | string                                            | search and share                                        |
-| `date`        | date                                              | ordering, newest first                                  |
-| `author`      | string                                            |                                                         |
-| `image`       | url or `/static` path                             | the hero; with one, the header floats over it           |
-| `share`       | path                                              | the share image, when not the generated card            |
-| `media`       | one track or a playlist                           | `{ type, src, poster?, title?, audioOnly?, waveform? }` |
-| `canAccess`   | list of guest · authenticated · paid · subscribed | the access level                                        |
-| `tags`        | string[]                                          |                                                         |
+| Field         | Type                                              | Notes                                                                                         |
+| ------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `title`       | string                                            | required                                                                                      |
+| `description` | string                                            | search and share                                                                              |
+| `date`        | date                                              | ordering, newest first                                                                        |
+| `author`      | string                                            |                                                                                               |
+| `image`       | url or `/static` path                             | the hero; with one, the header floats over it                                                 |
+| `share`       | path                                              | the share image, when not the generated card                                                  |
+| `media`       | one track or a playlist                           | `{ type, src, poster?, title?, length?, canAccess?, previewSeconds?, audioOnly?, waveform? }` |
+| `canAccess`   | list of guest · authenticated · paid · subscribed | the access level                                                                              |
+| `tags`        | string[]                                          |                                                                                               |
 
 For YouTube or Vimeo tracks, `audioOnly: true` presents the provider-backed track in the audio player. Audio uses a seek bar by default; `waveform: true` opts a single native-audio track into its real waveform. Playlists always use seek bars for a consistent control layout.
+
+`canAccess` can gate an individual media track. On a gated audio or standard video track, `previewSeconds` sets the preview for readers without access; it must be a finite number above zero and defaults to 10 seconds. Standard video keeps its visible frame while the audio fades and the player locks at the boundary. Readers who have access receive full playback.
+
+An authored track `length` such as `5:50` is authoritative and is shown as written. For YouTube and Vimeo tracks without `length`, playlist rows resolve and cache provider runtimes dynamically, without loading inactive player embeds or rebuilding the site. The first lookup may take a moment. If provider metadata is unavailable and no `length` is authored, the audio/video label remains visible. YouTube lookup needs the server-side `YOUTUBE_DATA_API_KEY` secret; see [environment variables](/content/docs/reference/environment-variables).
 
 ## Wiki and docs — `content/wiki/**/*.md`, `content/docs/**/*.md`
 

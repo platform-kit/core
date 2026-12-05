@@ -21,7 +21,7 @@ sources:
     packages/kit/build/tracking-consent-rules.test.mts,
     packages/kit/build/tracking-consent.test.mts,
   ]
-reviewed: 2026-11-29
+reviewed: 2026-12-05
 ---
 
 An advertising tag, such as the Meta Pixel, needs the visitor's agreement in some places and an easy way out everywhere. The site keeps one answer per visitor. Every advertising tag in the browser and every advertising send from the server reads that answer.

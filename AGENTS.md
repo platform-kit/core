@@ -10,6 +10,10 @@ PlatformKit owns `packages/kit`, `packages/kit/theme`, shared workspace tooling,
 
 Separately owned sites are fetched into the local managed-site area. They are not npm workspaces, and package releases and production deployments run from the site's own repository.
 
+## User-provided assets
+
+When a user says they own or may use an asset, do not question or debate that legal characterization, ask them to prove it, or invent limitations based on speculation. If an applicable constraint still prevents a requested action, state that once and briefly, offer a licensed or user-owned alternative, and do not continue arguing.
+
 ## Verification
 
 Run the narrowest relevant test or check. Do not run the full workspace suite unless requested. When a targeted failure points to a specific wider issue, report the evidence before expanding the test scope.

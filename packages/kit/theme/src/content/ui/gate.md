@@ -35,7 +35,7 @@ progress: You've read {n} of {total} chapters
 
 ### lock
 
-heading-signin: Sign in to read this
+heading-signin: Sign in to view this
 heading-paid: For anyone who has bought in
 heading-sub: For members
 subtitle-signin: A free account opens this page and keeps your place in it.

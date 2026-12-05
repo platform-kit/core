@@ -22,6 +22,10 @@ const ok = (msg: string, cond: boolean, detail?: string|undefined) => { if (cond
 
 /* { rule key: [ a record it must refuse, a record it must accept ] } */
 const FIXTURES: any = {
+  'media-preview-seconds': [
+    [{ slug: 'x', media: { previewSeconds: 0 } }, { slug: 'x', media: [{ previewSeconds: -1 }, { previewSeconds: '30' }] }, { slug: 'x', media: [{ previewSeconds: Number.NaN }] }],
+    [{ slug: 'x', media: { previewSeconds: 30 } }, { slug: 'x', media: [{ src: '/audio/a.mp3' }] }, { slug: 'x' }],
+  ],
   'session-one-scheduler': [
     [{ slug: 'x', scheduler: 'native', url: 'https://cal.com/me/a-call' },
      { slug: 'x', url: 'https://cal.com/me/a-call', seats: 12 },
@@ -99,6 +103,10 @@ for (const rule of all) {
   ok('a site switches a kit rule off by key', off.length === 0, JSON.stringify(off))
   const on = checkContent({ sessions: [{ slug: 'x', scheduler: 'native', url: 'https://cal.com/me/a' }] }, {})
   ok('and with it on, the same record is refused', on.length === 1)
+
+  const invalidMedia = checkContent({ articles: [{ path: 'articles/bad.md', media: [{ previewSeconds: 0 }] }] }, {})
+  ok('a bad media preview is rejected for a content record', invalidMedia.length === 1 && invalidMedia[0].key === 'media-preview-seconds')
+  ok('the media preview refusal names its track', invalidMedia[0]?.said.includes('track 1'))
 
   ok('a rule that throws is reported, not swallowed',
     checkContent({ sessions: [{ slug: 'x' }] }, { rules: { sessions: [{ key: 'boom', why: 'x', test: () => { throw new Error('bang') } }] } })[0].said.includes('bang'))

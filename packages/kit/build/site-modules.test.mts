@@ -27,6 +27,7 @@ for (const id of ids) {
   const code = typeof served === 'string' ? served : (served && served.code) || ''
   const disk = fs.readFileSync(file, 'utf8')
   ok(`${id}: the file is what the plugin serves`, code === disk)
+  if (id === '#site/recommendations') ok('#site/recommendations: exports the optional hubBooks contract', /\bhubBooks\s*=/.test(code))
   const absolute = [...disk.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)(["'])(\/[^"']*)\1/g)].map((m) => m[2])
   ok(`${id}: imports the site's files relatively (absolute: ${absolute.join(', ')})`, !absolute.length)
 }

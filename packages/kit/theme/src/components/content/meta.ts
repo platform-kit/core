@@ -21,3 +21,10 @@ export function longDate(d: any): string {
   const suf = n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'
   return dt.toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }) + ' ' + n + suf + ', ' + dt.getUTCFullYear()
 }
+
+export function shortDate(d: any): string {
+  const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!m) return d
+  const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+}

@@ -10,7 +10,7 @@ import ArticleCta from '../ArticleCta.vue'
 import { can, entrySubject } from 'platformkit/lib/auth.js'
 import SiteClose from '../SiteClose.vue'
 import CommentThread from './CommentThread.vue'
-import { mediaBadge, longDate } from './meta'
+import { mediaBadge, longDate, shortDate } from './meta'
 import { allowedBy, requiredBy } from 'platformkit/lib/access.js'
 import { useGatedPage } from 'platformkit/lib/gated.js'
 import { us } from 'platformkit/lib/content.js'
@@ -65,14 +65,10 @@ const badge = computed(() => mediaBadge(a.value && a.value.data.media))
           <span v-if="badge" class="art-badge">{{ badge }}</span>
           <!-- the date in words; no byline — everything here is the site's -->
           <template v-if="a.date"
-            ><span v-if="badge" class="sep" aria-hidden="true" /><span>{{
-              longDate(a.date)
-            }}</span></template
+            ><span class="art-meta-item"><span class="art-date-long">{{ longDate(a.date) }}</span><span class="art-date-short">{{ shortDate(a.date) }}</span></span></template
           >
           <template v-if="a.readingTime"
-            ><span class="sep" aria-hidden="true" /><span
-              >{{ a.readingTime }} min read</span
-            ></template
+            ><span class="art-meta-item">{{ a.readingTime }} min read</span></template
           >
         </div>
       </div>
@@ -99,7 +95,7 @@ const badge = computed(() => mediaBadge(a.value && a.value.data.media))
     <div class="art-comments"><CommentThread kind="article" :subject="id" rule /></div>
 
     <!-- and the site's close: the landing's own section, worded by the footer ad (SiteClose.vue) -->
-    <SiteClose :topics="a.data.tags || []" />
+    <SiteClose :topics="a.data.tags || []" compact />
   </template>
 
   <div v-else class="wrap">
@@ -218,31 +214,32 @@ const badge = computed(() => mediaBadge(a.value && a.value.data.media))
   color: #dfe4dc;
 }
 
-.art-meta {  
+.art-meta {
+  display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 11px;
   margin-top: 24px;
   font-size: 13.5px;
   color: var(--ink3);
-  padding: 10px;
-  width: auto;
-  display: inline-block;
+  padding: 10px 16px 10px 10px;
+  max-width: 100%;
+  box-sizing: border-box;
   border-radius: 50px;
   background: linear-gradient(-90deg, #222 0%, #444 100%);
-  text-align: center;
 }
-.art-meta > * {
-  margin:5px;
+.art-meta-item {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
+.art-date-short { display: none }
 /* the smoked-glass pill is for a meta line over a cover; with no cover the line is plain words on the page's ground */
 .art-hero:not(.has-img) .art-meta {
-  display: inline-flex;
   padding: 0;
   background: none;
   border-radius: 0;
-}
-.art-hero:not(.has-img) .art-meta > * {
-  margin: 0;
 }
 .has-img .art-meta {
   color: #e6ebe4;
@@ -250,10 +247,12 @@ const badge = computed(() => mediaBadge(a.value && a.value.data.media))
   text-shadow: 0 1px 12px #00000080;
 }
 .art-badge {
+  flex: 0 0 auto;
   font-family: var(--m);
   font-size: 9.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--accent2);
   border: 1px solid var(--hair);
   border-radius: 999px;
@@ -263,13 +262,6 @@ const badge = computed(() => mediaBadge(a.value && a.value.data.media))
   color: #fff;
   border-color: #ffffff44;
   background: #ffffff1a;
-}
-.sep {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.45;
 }
 
 /* ===================== body ===================== */
@@ -291,6 +283,10 @@ const badge = computed(() => mediaBadge(a.value && a.value.data.media))
    hairline reads as the page having ended twice */
 .art-body:has(+ .art-comments) .art-col {
   padding-bottom: 64px;
+}
+/* With media, keep the close the same distance from the last body line as the body's first line is from the playlist. */
+.art-body:has(.art-media) .art-col {
+  padding-bottom: 16px;
 }
 /* the thread is placed at the page's root here, so this is where its gutter comes from — the same
    one the reading column has, so the two line up at every width */
@@ -384,10 +380,22 @@ const badge = computed(() => mediaBadge(a.value && a.value.data.media))
 }
 
 @media (max-width: 640px) {
+  .art-body:has(.art-media) .art-col {
+    padding-bottom: 0;
+  }
   .art-hero.has-img {
     padding: 128px 0 84px;
     min-height: min(520px, 74vh);
   }
+  .art-meta {
+    display: flex;
+    width: fit-content;
+    justify-content: center;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .art-date-long { display: none }
+  .art-date-short { display: inline }
   .art-media {
     margin-top: -44px;
     margin-bottom: 40px;

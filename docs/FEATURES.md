@@ -168,6 +168,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - A "For You" view of personal recommendations, shown only when there is something to recommend.
 - "Find your book": a reader describes their problem in their own words and gets three matching books.
 - Articles, wiki and docs pages can carry featured audio or video, a single track or a playlist, including YouTube and Vimeo.
+- Gate audio and standard video tracks with a configurable preview duration; fade audio into the gate, stop playback when the boundary is reached or sought past, and show the limit on the video timeline. Adjust audio volume with the player's vertical popover control.
 - Access rules decide who sees what, by visitor class: guest, signed-in reader, buyer or member.
 - Gated text is never sent to someone who may not read it: published pages carry only titles, descriptions, free chapters and a short opening, and a reader with access is sent the rest after the server checks their account. A static site doesn't publish gated text at all.
 
@@ -659,4 +660,4 @@ For the project's objectives and intended audience, see [PURPOSE.md](./PURPOSE.m
 ---
 
 **Sources:** `openspec/specs`, `packages/kit/build/modules/kit.mts`, `packages/kit/build/modes.mts`, `packages/kit/build`, `packages/kit/supabase`, `packages/kit/src/lib`, `packages/kit/src/payment-provider.mts`, `packages/kit/src/payment-provider.d.ts`, `packages/kit/theme/src`, `sites/demo/platformkit.config.ts`
-**Reviewed:** 2026-11-30
+**Reviewed:** 2026-12-05

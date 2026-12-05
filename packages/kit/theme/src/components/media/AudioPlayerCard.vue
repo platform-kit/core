@@ -1,11 +1,17 @@
 <script setup lang="ts">
-defineProps<{
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { us } from 'platformkit/lib/content.js'
+
+const M = us('library').media.playlist
+
+const props = defineProps<{
   title: string
   now: number
   total: number
   playing: boolean
   ready: boolean
   rate: number
+  volume: number
   locked: boolean
   preview: number
   error: string
@@ -14,9 +20,53 @@ defineProps<{
 const emit = defineEmits<{
   toggle: []
   stepRate: []
+  volumeChange: [value: number]
   unlock: []
   keyDown: [event: KeyboardEvent]
 }>()
+
+const volumeOpen = ref(false)
+const volumeRoot = ref<HTMLDivElement | null>(null)
+const volumeButton = ref<HTMLButtonElement | null>(null)
+let volumeCloseTimer: number | null = null
+
+function clearVolumeClose() {
+  if (volumeCloseTimer === null) return
+  window.clearTimeout(volumeCloseTimer)
+  volumeCloseTimer = null
+}
+function openVolume() {
+  clearVolumeClose()
+  volumeOpen.value = true
+}
+function closeVolume() {
+  clearVolumeClose()
+  volumeOpen.value = false
+}
+function scheduleVolumeClose() {
+  clearVolumeClose()
+  volumeCloseTimer = window.setTimeout(() => {
+    volumeOpen.value = false
+    volumeCloseTimer = null
+  }, 140)
+}
+function onVolumeFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget
+  if (next instanceof Node && volumeRoot.value?.contains(next)) return
+  closeVolume()
+}
+function onVolumeKeyDown(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  event.preventDefault()
+  closeVolume()
+  volumeButton.value?.focus()
+}
+function setVolume(event: Event) {
+  emit('volumeChange', Number((event.target as HTMLInputElement).value))
+}
+
+watch(() => props.locked, (locked) => { if (locked) closeVolume() })
+onBeforeUnmount(clearVolumeClose)
 
 const clock = (s: number) => {
   if (!isFinite(s) || s < 0) s = 0
@@ -43,7 +93,44 @@ const clock = (s: number) => {
         </div>
         <div v-if="error" class="wa-error" role="alert">{{ error }}</div>
       </div>
-      <button type="button" class="wa-rate" :aria-label="'Playback speed ' + rate + 'x'" @click="emit('stepRate')">{{ rate }}×</button>
+      <div class="wa-actions">
+        <div
+          ref="volumeRoot"
+          class="wa-volume-control"
+          @pointerenter="openVolume"
+          @pointerleave="scheduleVolumeClose"
+          @focusin="openVolume"
+          @focusout="onVolumeFocusOut"
+          @keydown="onVolumeKeyDown"
+        >
+          <button
+            ref="volumeButton"
+            type="button"
+            class="wa-rate wa-volume-toggle"
+            :aria-label="M.volume || 'Volume'"
+            :aria-expanded="volumeOpen"
+            @click="openVolume"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z" /><path v-if="volume > 0" d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11" /><path v-else d="m16 9 5 6m0-6-5 6" /></svg>
+          </button>
+          <div v-if="volumeOpen" class="wa-volume-popover" role="group" :aria-label="M.volume || 'Volume'">
+            <input
+              class="wa-volume-slider"
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              :value="volume"
+              :disabled="!ready || locked"
+              :aria-label="M.volume || 'Volume'"
+              :aria-valuetext="Math.round(volume * 100) + '%'"
+              :style="{ '--volume': Math.round(volume * 100) + '%' }"
+              @input="setVolume"
+            />
+          </div>
+        </div>
+        <button type="button" class="wa-rate" :aria-label="'Playback speed ' + rate + 'x'" @click="emit('stepRate')">{{ rate }}×</button>
+      </div>
     </div>
     <transition name="wa-lock">
       <div v-if="locked" class="wa-lock" role="dialog" aria-live="polite" :aria-label="lock.heading">
@@ -62,7 +149,7 @@ const clock = (s: number) => {
 
 <style scoped>
 .wa {
-  position: relative; display: grid; overflow: hidden; isolation: isolate; border-radius: 24px;
+  position: relative; display: grid; overflow: visible; isolation: isolate; border-radius: 24px;
   background: var(--paper); color: var(--ink); border: 1px solid var(--hair);
   box-shadow: 0 1px 2px #0000000f, 0 22px 48px -24px #00000066; outline: none;
 }
@@ -83,6 +170,7 @@ const clock = (s: number) => {
 .wa-lock {
   z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
   gap: 18px; padding: 20px 24px 20px 22px;
+  border-radius: inherit;
   background: radial-gradient(120% 140% at 0% 50%, color-mix(in srgb, var(--accent) 14%, transparent) 0%, transparent 60%),
     linear-gradient(90deg, color-mix(in srgb, var(--paper) 70%, transparent), color-mix(in srgb, var(--paper) 88%, transparent));
 }
@@ -121,6 +209,25 @@ const clock = (s: number) => {
 .wa-play:active { transform: translateY(1px) scale(.97) }
 .wa-play:focus-visible { outline: 2px solid var(--accent2, var(--accent)); outline-offset: 3px }
 .wa-main { min-width: 0 }
+.wa-main-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; margin-top: 2px }
+.wa-actions { display: flex; flex-direction: column; align-items: center; gap: 8px }
+.wa-volume-control { position: relative; display: grid; place-items: center }
+.wa-volume-toggle { display: grid; place-items: center; padding: 0; width: 48px }
+.wa-volume-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.wa-volume-popover {
+  position: absolute; z-index: 5; left: 50%; bottom: calc(100% + 8px); display: grid; place-items: center;
+  width: 44px; height: 132px; padding: 10px 12px; transform: translateX(-50%);
+  border: 1px solid var(--hair); border-radius: 999px; background: var(--paper);
+  box-shadow: 0 8px 24px -10px #0008;
+}
+.wa-volume-slider { appearance: none; writing-mode: vertical-lr; direction: rtl; width: 20px; height: 108px; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-x }
+.wa-volume-slider::-webkit-slider-runnable-track { width: 4px; border-radius: 999px; background: linear-gradient(to top, var(--accent) var(--volume), color-mix(in srgb, var(--ink) 22%, var(--paper)) var(--volume)) }
+.wa-volume-slider::-moz-range-track { width: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 22%, var(--paper)) }
+.wa-volume-slider::-moz-range-progress { width: 4px; border-radius: 999px; background: var(--accent) }
+.wa-volume-slider::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-left: -4px; border: 2px solid var(--paper); border-radius: 50%; background: var(--accent2, var(--accent)); box-shadow: 0 1px 4px #0005 }
+.wa-volume-slider::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid var(--paper); border-radius: 50%; background: var(--accent2, var(--accent)); box-shadow: 0 1px 4px #0005 }
+.wa-volume-slider:focus-visible { outline: 2px solid var(--accent2, var(--accent)); outline-offset: 3px; border-radius: 999px }
+.wa-volume-slider:disabled { cursor: default; opacity: .55 }
 .wa-top { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-width: 0 }
 .wa-title { font-family: var(--fd); font-weight: 600; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .wa-time { flex: none; display: inline-flex; gap: 6px; font-family: var(--m); font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums }
@@ -145,6 +252,7 @@ const clock = (s: number) => {
   .wa-lock-cta { grid-column: 1 / -1; padding: 12px 20px }
   .wa-play { width: 50px; height: 50px }
   .wa-rate { min-width: 40px; height: 30px; padding: 0 8px; font-size: 11px }
+  .wa-volume-toggle { width: 40px }
   .wa-title { font-size: 15px }
   .wa-wavebox { min-height: 48px }
   :slotted(.wa-wave) { min-height: 48px }

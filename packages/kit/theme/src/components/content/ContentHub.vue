@@ -4,8 +4,9 @@ import Book3D from '../Book3D.vue'
 import { mediaBadge, longDate } from './meta'
 import { articleIndex, docTree, contentCorpus, forYou, embedText, warmEmbedder, concepts, booksForConcept, bookShelf, bookProgress, dropFinished, coverTint, us } from 'platformkit/lib/content.js'
 import { profileText } from 'platformkit/lib/rank.js'
+import { hubBooksOf, recommendedHubBooks } from '../../lib/content-hub.js'
 import { interests, forgetInterests, seenKey, EMPTY as NO_INTERESTS } from 'platformkit/lib/interests.js'
-import { signals, invites } from '#site/recommendations'   /* what the site knows of the reader, or the kit's default (nothing) */
+import * as siteRecommendations from '#site/recommendations'   /* what the site knows of the reader, or the kit's default (nothing) */
 import { sessionRev, initRecords, hydrate } from 'platformkit/lib/records.js'
 import { isSignedIn, onIdentity } from 'platformkit/lib/auth.js'
 
@@ -31,7 +32,11 @@ const flatten = (node: any, out: any[] = []): any[] => {
 }
 const wiki: any = flatten(docTree('wiki')).length >= LANE_MIN ? flatten(docTree('wiki')).slice(0, 6) : []
 const docs: any = flatten(docTree('docs')).length >= LANE_MIN ? flatten(docTree('docs')).slice(0, 6) : []
-const hasBooks = bookShelf().length > 0
+const allBooks = bookShelf()
+const hasBooks = allBooks.length > 0
+const BOOK_ROW = 7
+const configuredShelf = typeof siteRecommendations.hubBooks === 'function' ? siteRecommendations.hubBooks() : null
+const everythingShelf = hubBooksOf(allBooks, configuredShelf)
 
 /* ---- discovery ---- */
 /* WHAT THIS READER IS, AND IT IS NOT FIXED AT SETUP. A reader who signs in on this page has a
@@ -39,7 +44,7 @@ const hasBooks = bookShelf().length > 0
    same revision counter the finding below reads. Called once at setup it froze the page in the
    state it was built in: the reader signed in, the hub still offered them nothing of their own,
    and only a reload put it right. */
-const sig = computed(() => { void sessionRev.value; return signals() })
+const sig = computed(() => { void sessionRev.value; return siteRecommendations.signals() })
 
 /* the engine is loaded here as on the sheet, and the session rebuilt from the account's rows the
    same way (hydrate), so the lane is right on a page opened before they landed: it is read again on
@@ -69,7 +74,7 @@ const canRecommend = computed(() => { void sessionRev.value; return !!((sig.valu
  * empty: it carries the invitation to earn them. The kit's answer is no, so a generic site hides
  * the control until it means something rather than showing one that leads nowhere.
  */
-const offerForYou = computed(() => canRecommend.value || invites())
+const offerForYou = computed(() => canRecommend.value || siteRecommendations.invites())
 
 /* The Everything / Recommended For You toggle is the recommended-vs-fallback
    switch; it governs the books and the article/wiki/doc lanes alike. */
@@ -93,13 +98,12 @@ const ranked = ref<any>(null)
    choice where the site can offer recommendations, before Everything and the themes: choosing it ranks the books
    against this reader. Everything shows the whole shelf up to one row, so a reader with no profile lands on real
    books rather than an arbitrary theme. */
-const BOOK_ROW = 7
 const concept = ref('all')
 const mode = computed(() => (concept.value === 'foryou' ? 'foryou' : 'all'))
 const conceptOptions = computed(() => (offerForYou.value ? [{ slug: 'foryou', name: HUB.toggle.foryou }] : []).concat([{ slug: 'all', name: HUB.browse['all-books'] }], concepts()))
 const conceptBooks = computed(() => {
   if (concept.value === 'foryou') return recBooks.value
-  const list = concept.value === 'all' ? bookShelf() : booksForConcept(concept.value)
+  const list = concept.value === 'all' ? everythingShelf : booksForConcept(concept.value)
   return dropFinished(list).slice(0, BOOK_ROW).map((b: any) => ({ ...b, prog: bookProgress(b.slug) }))
 })
 function picked() { chose = true; if (concept.value === 'foryou') rank() }
@@ -148,8 +152,8 @@ const byKind = (k: string, n: number) => (ranked.value || []).filter((r: any) =>
    Finished books drop out while enough unfinished remain, so the lane keeps offering something new. */
 const recBooks = computed(() => { void sessionRev.value
   const by = Object.fromEntries(bookShelf().map((b: any) => [b.slug, b]))
-  return dropFinished(byKind('book', 12).map((r: any) => by[(r as any).id]).filter(Boolean))
-    .slice(0, BOOK_ROW).map((b: any) => ({ ...b, prog: bookProgress(b.slug) })) })
+  return recommendedHubBooks(dropFinished(byKind('book', 12).map((r: any) => by[(r as any).id]).filter(Boolean)))
+    .map((b: any) => ({ ...b, prog: bookProgress(b.slug) })) })
 /* lead with the recommendations when there are any; that view needs the model,
    so load it. Otherwise stay in browse and just warm it in case they toggle. */
 onMounted(async () => {

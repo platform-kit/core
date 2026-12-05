@@ -256,6 +256,9 @@ const KIT_TESTS = [
   ['site-modules.test.mts'],   /* the #site/* modules are files the dependency scan follows: a package only the site imports is pre-bundled at startup, not found mid-request */
   ['sections.test.mts'],   /* the landing catalogue: registry ↔ schemas, defaults valid, no one site's vocabulary, the embed patterns */
   ['media-playback.test.mts'],
+  ['media-durations.test.mts'],
+  ['playlist-controls.test.mts'],
+  ['content-hub.test.mts'],
   ['site-nav.test.mts'],   /* who the community link is for: shown to a visitor when there is a room to walk into, a word while it is a way in */
   ['icons.mjs', '--check'],   /* every glyph a page names is one something can draw: an unknown name used to be skipped in silence and drew a hole */
   ['yaml-keep.test.mts'],   /* a save keeps the file's own comments, and moves no line it did not change — over every self-documenting record this grammar writes */

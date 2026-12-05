@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { us } from 'platformkit/lib/content.js'
+import { supabase } from 'platformkit/lib/supabase.js'
 import MediaPlayer from '../media/MediaPlayer.vue'
-import { isAudioOnlySource } from '../../lib/media-track.js'
+import { isAudioOnlySource, previewSecondsFor, runtimeLabelOf, runtimeSourceOf } from '../../lib/media-track.js'
+import { createPlaylistOrder, nextTrackIndex, previousTrackIndex, trackAfterEnd, type RepeatMode } from '../../lib/playlist-controls.js'
 import { userClass } from 'platformkit/lib/auth.js'
 import { allowedBy, requiredBy } from 'platformkit/lib/access.js'
 
@@ -18,11 +20,11 @@ const props = defineProps({ media: { type: [Object, Array], required: true } })
 const M = us('library').media.playlist
 
 /* A TRACK'S OWN BAR: `canAccess` on a track (the article's ladder: authenticated, paid, subscribed). A reader
-   below it still sees the track and hears its first PREVIEW seconds; then it fades, stops and asks them up
-   (WaveAudio). The page around it stays open: its bar, if any, is the article's own. */
-const PREVIEW = 10
+   below it still sees the track and hears its preview; then it fades, stops and asks them up (WaveAudio or ProviderAudio).
+   The page around it stays open: its bar, if any, is the article's own. */
 const need = computed(() => requiredBy(cur.value && cur.value.canAccess))
 const open = computed(() => allowedBy(cur.value && cur.value.canAccess, userClass.value))
+const preview = computed(() => previewSecondsFor(cur.value, open.value))
 const lock = computed(() => {
   const G = us('gate') as any
   const L = (G.media && G.media.lock) || G.doc.lock
@@ -35,22 +37,93 @@ function unlock() {
 }
 
 const tracks = computed(() => (Array.isArray(props.media) ? props.media : [props.media]))
+const runtimeLabels = ref<Record<string, string>>({})
 const at = ref(0)
 const cur = computed(() => tracks.value[at.value])
 const curIsAudioOnly = computed(() => cur.value.audioOnly === true && isAudioOnlySource(cur.value.src))
 
 const autoplay = ref(true)     /* auto-advance the playlist (reader can switch it off) */
 const autostart = ref(false)   /* whether the mounting track should begin playing itself */
-function selectTrack(i: number) { autostart.value = true; at.value = i }
+const repeat = ref<RepeatMode>('off')
+const shuffle = ref(false)
+const order = ref(tracks.value.map((_, index) => index))
+const playerKey = ref(0)
+const canGoNext = computed(() => nextTrackIndex(order.value, at.value, repeat.value) !== null)
+const repeatLabel = computed(() => M['repeat-' + repeat.value])
+
+async function loadRuntimeLabels() {
+  const sources: string[] = []
+  for (const track of tracks.value) {
+    const src = runtimeSourceOf(track)
+    if (src && !sources.includes(src)) sources.push(src)
+  }
+  if (tracks.value.length < 2 || !sources.length) return
+  if (!supabase) {
+    console.error('Playlist runtime lookup is unavailable because Supabase is not configured.')
+    return
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('media-durations', { body: { sources } })
+    if (error) throw error
+    if (!data || !Array.isArray(data.items) || !Array.isArray(data.errors)) throw new TypeError('The media-durations function returned an invalid response.')
+    const labels: Record<string, string> = {}
+    for (const item of data.items) {
+      if (typeof item.src === 'string' && typeof item.label === 'string' && Number.isFinite(item.durationSeconds) && item.durationSeconds > 0) {
+        labels[item.src] = item.label
+      }
+    }
+    runtimeLabels.value = labels
+    for (const failure of data.errors) {
+      console.error('Playlist runtime lookup failed for source:', failure.src, failure.error)
+    }
+  } catch (reason) {
+    console.error('Playlist runtime lookup failed:', reason)
+  }
+}
+
+onMounted(loadRuntimeLabels)
+
+function restartTrack() {
+  autostart.value = true
+  playerKey.value += 1
+}
+function playTrack(index: number, resetShuffleOrder = false) {
+  if (resetShuffleOrder && shuffle.value) order.value = createPlaylistOrder(tracks.value.length, index, true)
+  at.value = index
+  restartTrack()
+}
+function selectTrack(index: number) {
+  if (index === at.value) restartTrack()
+  else playTrack(index, true)
+}
+function previous() {
+  const index = previousTrackIndex(order.value, at.value)
+  if (index === at.value) restartTrack()
+  else playTrack(index)
+}
+function next() {
+  const index = nextTrackIndex(order.value, at.value, repeat.value)
+  if (index !== null) playTrack(index)
+}
+function cycleRepeat() {
+  repeat.value = repeat.value === 'off' ? 'all' : repeat.value === 'all' ? 'one' : 'off'
+}
+function toggleShuffle() {
+  shuffle.value = !shuffle.value
+  order.value = createPlaylistOrder(tracks.value.length, at.value, shuffle.value)
+}
 function onEnded() {
-  if (autoplay.value && at.value < tracks.value.length - 1) { autostart.value = true; at.value += 1 }
+  const index = trackAfterEnd(order.value, at.value, autoplay.value, repeat.value)
+  if (index === null) return
+  if (index === at.value) restartTrack()
+  else playTrack(index)
 }
 </script>
 
 <template>
   <figure class="media-block">
     <MediaPlayer
-      :key="at"
+      :key="playerKey"
       :src="cur.src"
       :poster="cur.poster || ''"
       :title="cur.title || ''"
@@ -58,7 +131,7 @@ function onEnded() {
       :audio-only="curIsAudioOnly"
       :waveform="tracks.length === 1 && cur.type === 'audio' && cur.waveform === true"
       :autoplay="autostart"
-      :preview="open ? 0 : PREVIEW"
+      :preview="preview"
       :lock="lock"
       @ended="onEnded"
       @unlock="unlock"
@@ -67,9 +140,27 @@ function onEnded() {
     <figcaption v-if="tracks.length > 1" class="playlist">
       <div class="playlist-bar">
         <span class="playlist-count">{{ tracks.length }} {{ M.count }}</span>
+        <div class="playlist-controls" role="group" :aria-label="M.controls">
+          <button type="button" class="playlist-control" :aria-label="M.shuffle" :title="M.shuffle" :aria-pressed="shuffle" @click="toggleShuffle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4M18 2l4 4-4 4M2 18h2.5c1.1 0 2.1-.5 2.7-1.4l8.6-12.2C16.4 3.5 17.3 3 18.4 3H22M2 6h2.5c1.1 0 2.1.5 2.7 1.4l8.6 12.2c.6.9 1.6 1.4 2.7 1.4H22" /></svg>
+          </button>
+          <button type="button" class="playlist-control" :aria-label="M.previous" :title="M.previous" @click="previous">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14" /><path d="M19 5 9 12l10 7Z" fill="currentColor" stroke="none" /></svg>
+          </button>
+          <button type="button" class="playlist-control" :aria-label="M.next" :title="M.next" :disabled="!canGoNext" @click="next">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14" /><path d="m5 5 10 7-10 7Z" fill="currentColor" stroke="none" /></svg>
+          </button>
+          <button type="button" class="playlist-control playlist-repeat" :aria-label="repeatLabel" :title="repeatLabel" :aria-pressed="repeat !== 'off'" @click="cycleRepeat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" /></svg>
+            <span v-if="repeat === 'one'" class="playlist-repeat-one" aria-hidden="true">1</span>
+          </button>
+        </div>
         <label class="playlist-auto">
-          <input type="checkbox" v-model="autoplay" />
           <span>{{ M.autoplay }}</span>
+          <span class="playlist-switch">
+            <input type="checkbox" role="switch" v-model="autoplay" />
+            <span class="playlist-switch-track" aria-hidden="true"></span>
+          </span>
         </label>
       </div>
       <button
@@ -82,7 +173,7 @@ function onEnded() {
       >
         <span class="track-n">{{ String(i + 1).padStart(2, '0') }}</span>
         <span class="track-t">{{ t.title || M.track + ' ' + (i + 1) }}</span>
-        <span class="track-k">{{ t.type === 'audio' || (t.audioOnly === true && isAudioOnlySource(t.src)) ? M.audio : M.video }}</span>
+        <span class="track-k">{{ runtimeLabelOf(t, runtimeLabels[t.src], { audio: M.audio, video: M.video }) }}</span>
       </button>
     </figcaption>
   </figure>
@@ -91,11 +182,34 @@ function onEnded() {
 <style scoped>
 .media-block { margin: 0 0 40px }
 .playlist { margin-top: 10px; border: 1px solid var(--hair); border-radius: 14px; overflow: hidden }
-.playlist-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+.playlist-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
   padding: 10px 16px; background: var(--wash); border-bottom: 1px solid var(--hair) }
 .playlist-count { font-family: var(--m); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3) }
-.playlist-auto { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink2); cursor: pointer; user-select: none }
-.playlist-auto input { width: 15px; height: 15px; accent-color: var(--accent2); cursor: pointer; margin: 0 }
+.playlist-controls { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 3px;
+  border: 1px solid var(--hair); border-radius: 999px; background: color-mix(in srgb, var(--paper) 35%, transparent) }
+.playlist-control { position: relative; display: grid; place-items: center; flex: none; width: 36px; height: 36px;
+  padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--ink3); cursor: pointer;
+  transition: color .16s, background .16s, border-color .16s, transform .16s }
+.playlist-control svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.playlist-control:hover:not(:disabled) { color: var(--ink); background: var(--card) }
+.playlist-control:active:not(:disabled) { transform: scale(.92) }
+.playlist-control:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px }
+.playlist-control:disabled { opacity: .38; cursor: not-allowed }
+.playlist-control[aria-pressed='true'] { color: var(--accent2); border-color: color-mix(in srgb, var(--accent2) 38%, transparent);
+  background: color-mix(in srgb, var(--accent2) 15%, var(--paper)) }
+.playlist-repeat-one { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 12px; height: 12px;
+  border: 1px solid var(--wash); border-radius: 50%; background: var(--accent2); color: var(--paper); font: 700 8px/1 var(--m) }
+.playlist-auto { display: inline-flex; align-items: center; gap: 10px; justify-self: end; font-size: 12.5px; color: var(--ink2); cursor: pointer; user-select: none }
+.playlist-switch { position: relative; display: inline-flex; flex: none; width: 38px; height: 22px }
+.playlist-switch input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.playlist-switch-track { position: absolute; inset: 0; border: 1px solid var(--hair); border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper)); transition: background .18s, border-color .18s }
+.playlist-switch-track::before { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--ink3); box-shadow: 0 1px 2px #0003; transition: transform .18s, background .18s }
+.playlist-switch input:checked + .playlist-switch-track { border-color: color-mix(in srgb, var(--accent2) 52%, var(--hair)); background: color-mix(in srgb, var(--accent2) 18%, var(--paper)) }
+.playlist-switch input:checked + .playlist-switch-track::before { transform: translateX(16px); background: var(--accent2) }
+.playlist-switch input:focus-visible + .playlist-switch-track { outline: 2px solid var(--accent2); outline-offset: 2px }
+.playlist-auto:hover .playlist-switch-track { border-color: var(--ink3) }
 .track { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center;
   width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--hair);
   font: inherit; padding: 12px 16px; cursor: pointer; color: var(--ink2) }
@@ -106,4 +220,10 @@ function onEnded() {
 .track-n { font-family: var(--m); font-size: 11px; color: var(--accent2) }
 .track-t { font-size: 14.5px }
 .track-k { font-family: var(--m); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3) }
+@media (max-width: 560px) {
+  .playlist-bar { grid-template-columns: 1fr 1fr; row-gap: 8px }
+  .playlist-count { grid-column: 1; grid-row: 1 }
+  .playlist-auto { grid-column: 2; grid-row: 1 }
+  .playlist-controls { grid-column: 1 / -1; grid-row: 2 }
+}
 </style>

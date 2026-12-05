@@ -62,7 +62,26 @@ export const NATIVE_ONLY = ['seats', 'hosts', 'repeats', 'team', 'buffer', 'page
 
 /* a rule: its key (what a site names to switch it off), why it exists, and the test, which answers what is wrong or null */
 export interface ContentRule { key: string, why: string, test: (r: any, context?: { collection: string, records: any[], collections: any }) => string | null }
+const mediaPreviewRules: ContentRule[] = [{
+  key: 'media-preview-seconds',
+  why: 'a gated media preview duration must be a finite number greater than zero',
+  test: (r: any) => {
+    const tracks = Array.isArray(r.media) ? r.media : r.media == null ? [] : [r.media]
+    const invalid = tracks.findIndex((track: any) => {
+      if (!track || typeof track !== 'object' || !Object.prototype.hasOwnProperty.call(track, 'previewSeconds')) return false
+      return typeof track.previewSeconds !== 'number' || !Number.isFinite(track.previewSeconds) || track.previewSeconds <= 0
+    })
+    if (invalid < 0) return null
+    return `its media track ${invalid + 1} has an invalid \`previewSeconds\` value; use a finite number greater than zero.`
+  },
+}]
 export const RULES: Record<string, ContentRule[]> = {
+  articles: mediaPreviewRules,
+  wiki: mediaPreviewRules,
+  docs: mediaPreviewRules,
+  ads: mediaPreviewRules,
+  achievements: mediaPreviewRules,
+
   sessions: [
     {
       key: 'session-one-scheduler',

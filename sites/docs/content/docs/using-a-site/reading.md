@@ -11,6 +11,8 @@ sources:
     packages/kit/src/lib/rank.ts,
     packages/kit/src/lib/records.ts,
     packages/kit/theme/src/pages/DiagnosticsPage.vue,
+    packages/kit/theme/src/components/content/ContentHub.vue,
+    packages/kit/theme/src/lib/content-hub.ts,
   ]
 reviewed: 2026-12-04
 ---
@@ -19,7 +21,7 @@ For anyone helping a reader, or writing the words a reader sees — this is what
 
 ## The library
 
-`/content` is the hub: books on a shelf, articles, the wiki and the docs, and a search (⌘K or the search button) across all of them — and, where the site has its social network, across the people with a page you may see, listed under People. The shelf is one view with one dropdown: **Recommended For You** first, arranged around what you have been reading and what you have bought, then **Everything**, the same shelf for everybody, then each theme (the site's _concepts_). Recommended For You is chosen for a signed-in reader it has something for, and is offered once there is something to go on; a site with a diagnostic or a survey of its own offers it sooner, with the invitation to take one. The site works out the tags you keep coming back to from the pieces themselves as they are tagged **now**, so a piece re-tagged after you read it changes what you are shown, and nothing you have read to the end is offered back to you — a piece you only skimmed still is, since that is the one you probably meant to come back to, and a book you have started and not finished stays on the shelf until you do.
+`/content` is the hub: books on a shelf, articles, the wiki and the docs, and a search (⌘K or the search button) across all of them — and, where the site has its social network, across the people with a page you may see, listed under People. The shelf is one view with one dropdown: **Recommended For You** first, arranged around what you have been reading and what you have bought (up to four books), then **Everything**, the same shelf for everybody, then each theme (the site's _concepts_). A site may curate the Everything view through `hubBooks()` in its recommendation module; the full-library link still opens every published book. Recommended For You is chosen for a signed-in reader it has something for, and is offered once there is something to go on; a site with a diagnostic or a survey of its own offers it sooner, with the invitation to take one. The site works out the tags you keep coming back to from the pieces themselves as they are tagged **now**, so a piece re-tagged after you read it changes what you are shown, and nothing you have read to the end is offered back to you — a piece you only skimmed still is, since that is the one you probably meant to come back to, and a book you have started and not finished stays on the shelf until you do.
 
 ## A book
 
@@ -33,7 +35,7 @@ A book opens on its cover page — the title, the author, the description, the c
 
 ## An article, a wiki page, a doc
 
-An article is a dated piece with a cover; audio and video play on the page, and the index can be filtered to media. Audio uses a seek bar by default; a standalone native recording can opt into its real waveform, while playlists keep a consistent seek bar across tracks. YouTube or Vimeo recordings marked `audioOnly: true` use the same audio-style player without a visible video frame. A gated recording offers a 10-second preview before asking for access. At the article's foot is the site's close. A wiki page and a doc have a tree of pages down the side and an on-this-page rail. A page above the reader's access level shows its head and a gate.
+An article is a dated piece with a cover; audio and video play on the page, and the index can be filtered to media. Audio uses a seek bar and volume slider by default; a standalone native recording can opt into its real waveform, while playlists keep a consistent seek bar across tracks. YouTube or Vimeo recordings marked `audioOnly: true` use the same audio-style player without a visible video frame. A gated audio or video track offers its configured preview (10 seconds by default) before showing the access gate. Standard video keeps its frame visible while the player pauses at the preview boundary, with the limit marked on its seek timeline. At the article's foot is the site's close. A wiki page and a doc have a tree of pages down the side and an on-this-page rail. A page above the reader's access level shows its head and a gate.
 
 ## A diagnostic
 
