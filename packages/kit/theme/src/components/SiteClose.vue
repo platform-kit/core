@@ -16,7 +16,10 @@ import { pickAd, markDismissed } from 'platformkit/lib/ads.js'
 import { capture } from 'platformkit/lib/analytics.js'
 import { expose } from 'platformkit/lib/experiments.js'
 
-const props = defineProps({ topics: { type: Array as PropType<any[]>, default: () => [] } })
+const props = defineProps({
+  topics: { type: Array as PropType<any[]>, default: () => [] },
+  compact: { type: Boolean, default: false },
+})
 const D = (us('library').article || {}).close || {}
 const ad = ref<any>(null)
 const comp = computed(() => resolve('Close', look.value))
@@ -39,7 +42,7 @@ function onClick(e: any) {
 </script>
 
 <template>
-  <div v-if="comp && words.heading" class="lproot siteclose" @click="onClick">
+  <div v-if="comp && words.heading" class="lproot siteclose" :class="{ 'siteclose-compact': compact }" @click="onClick">
     <component :is="comp" :key="ad ? ad.id : 'default'" :heading="words.heading" :cta="words.cta" :href="words.href" />
   </div>
 </template>
@@ -53,12 +56,8 @@ function onClick(e: any) {
  * except the landing's own root, which is the whole page, so both spills are soft and the section
  * reads as the ground the page ends on.
  *
- * At the foot of the store and of an article this component is that same section, so it must give
- * it the same room. Two things were taking it away:
- *
- *   the padding. This file used to override the section's 150/120 to 90/90, which makes it 456px
- *   and moves the light's centre up relative to the words. It does not any more: the section sets
- *   its own proportions, as it does on the landing.
+ * At the foot of the store and an article this keeps the landing's section by default; ArticleView
+ * opts into a compact top edge so its close follows the reading without a long blank gap.
  *
  *   the clip. overflow: hidden cut the light at its brightest point, drawing a hard line across the
  *   foot of the page; an inset clip freeing only the bottom then cut the TOP of the sun instead,
@@ -80,5 +79,13 @@ function onClick(e: any) {
   overflow-x: clip;
   overflow-y: visible;
   clip-path: inset(-100vh 0 -100vh 0);
+}
+.siteclose :deep(.lpbtn),
+.siteclose :deep(.lpbtn:hover) { text-decoration: none }
+/* ArticleView opts into this compact top edge; landing and store closes keep their default spacing. */
+.siteclose-compact { margin-top: 0 }
+.siteclose-compact :deep(.lpwrap > section) { padding-top: 24px }
+@media (max-width: 640px) {
+  .siteclose-compact :deep(.lpwrap > section) { padding-top: 22px }
 }
 </style>

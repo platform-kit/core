@@ -40,7 +40,7 @@ export const CORE: { schema: string[], functions: string[] } = {
     '30-analytics.sql', '40-commerce.sql', '44-commitments.sql', '45-repricings.sql', '46-checkouts.sql', '47-admissions.sql', '87-api-rate.sql', '97-comments.sql', '98-achievements.sql', '99-reactions.sql',
   ],
   functions: [
-    'admin', 'admissions', 'confirm-checkout', 'content', 'create-checkout-session', 'images', 'ingest', 'payment-provider-webhook',
+    'admin', 'admissions', 'confirm-checkout', 'content', 'create-checkout-session', 'images', 'ingest', 'media-durations', 'payment-provider-webhook',
     'push-catalog', 'reader-content', 'share-image', 'stripe-webhook',
   ],
 }

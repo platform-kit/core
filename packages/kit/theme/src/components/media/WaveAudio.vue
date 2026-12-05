@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import WaveSurfer from 'wavesurfer.js'
+import { previewVolumeAt, previewVolumeFor } from '../../lib/media-track.js'
 import AudioPlayerCard from './AudioPlayerCard.vue'
 import AudioProgress from './AudioProgress.vue'
 
@@ -13,7 +14,6 @@ const props = defineProps({
   lock: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits(['ended', 'unlock'])
-const FADE = 2.5
 const locked = ref(false)
 const waveEl = ref<HTMLElement | null>(null)
 const playing = ref(false)
@@ -21,6 +21,7 @@ const ready = ref(false)
 const error = ref('')
 const now = ref(0)
 const total = ref(0)
+const volume = ref(1)
 const RATES = [1, 1.25, 1.5, 2]
 const rate = ref(1)
 let ws: WaveSurfer | null = null
@@ -50,8 +51,10 @@ function build() {
   audio = new Audio()
   audio.preload = 'metadata'
   audio.src = props.src
+  audio.volume = volume.value
   audio.addEventListener('loadedmetadata', onMetadata)
   audio.addEventListener('durationchange', onMetadata)
+  audio.addEventListener('volumechange', onVolumeChange)
   audio.addEventListener('error', onAudioError)
   if (props.waveform && waveEl.value) {
     ws = WaveSurfer.create({
@@ -84,7 +87,12 @@ function build() {
 }
 function destroy() {
   if (ws) { ws.destroy(); ws = null }
-  if (audio) { audio.pause(); audio.removeAttribute('src'); audio = null }
+  if (audio) {
+    audio.pause()
+    audio.removeEventListener('volumechange', onVolumeChange)
+    audio.removeAttribute('src')
+    audio = null
+  }
   playing.value = false; ready.value = false; error.value = ''; now.value = 0; total.value = 0
 }
 
@@ -97,6 +105,17 @@ function onTimeUpdate() {
   if (!audio) return
   now.value = audio.currentTime
   hold(now.value)
+}
+function onVolumeChange() {
+  if (!audio || locked.value) return
+  const gain = previewVolumeAt(audio.currentTime, props.preview)
+  if (gain > 0) volume.value = Math.max(0, Math.min(1, audio.volume / gain))
+}
+function setVolume(value: number) {
+  volume.value = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0))
+  if (!audio) return
+  const gain = previewVolumeAt(audio.currentTime, props.preview)
+  audio.volume = volume.value * gain
 }
 function onPlay() {
   if (props.preview && audio && audio.currentTime >= props.preview - 0.05) {
@@ -133,9 +152,10 @@ function setTime(value: number) {
 }
 function hold(t: number) {
   if (!audio) return
-  if (!props.preview) { if (audio.volume !== 1) audio.volume = 1; return }
+  if (!props.preview) { if (audio.volume !== volume.value) audio.volume = volume.value; return }
   const left = props.preview - t
-  audio.volume = Math.max(0, Math.min(1, left / FADE))
+  const targetVolume = previewVolumeFor(volume.value, t, props.preview)
+  if (Math.abs(audio.volume - targetVolume) > 0.01) audio.volume = targetVolume
   if (left <= 0) {
     if (ws) ws.pause()
     else audio.pause()
@@ -146,7 +166,7 @@ function hold(t: number) {
 watch(() => props.preview, (p, was) => {
   if (p) return
   locked.value = false
-  if (audio) audio.volume = 1
+  if (audio) audio.volume = volume.value
   const time = ws?.getCurrentTime() ?? audio?.currentTime ?? 0
   if (was && time >= was - 0.05) play()
 })
@@ -200,12 +220,14 @@ onBeforeUnmount(() => {
     :playing="playing"
     :ready="ready"
     :rate="rate"
+    :volume="volume"
     :locked="locked"
     :preview="preview"
     :error="error"
     :lock="lock"
     @toggle="toggle"
     @step-rate="stepRate"
+    @volume-change="setVolume"
     @unlock="emit('unlock')"
     @key-down="onKey"
   >

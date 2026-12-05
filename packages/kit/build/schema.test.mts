@@ -406,9 +406,11 @@ try {
   ok('the Social storage policies and auth trigger are there',
     requiredStoragePolicies.every((name) => storagePolicies.has(name))
       && authTriggers.some((trigger: { tgname: string }) => trigger.tgname === 'trg_on_auth_user_created'))
-  const bucketIds = new Set((await rows('select id from storage.buckets')).map((row: { id: any }) => row.id))
-  const requiredBuckets = ['audio', 'models', 'chat', 'spaces', 'print', 'support', 'social', 'forms', 'avatars', 'recordings', 'content-assets']
+  const buckets = new Map((await rows('select id, public from storage.buckets')).map((row: { id: string; public: boolean }) => [row.id, row.public]))
+  const requiredBuckets = ['audio', 'models', 'chat', 'spaces', 'print', 'support', 'social', 'forms', 'avatars', 'recordings', 'content-assets', 'media-duration-cache']
+  const bucketIds = new Set(buckets.keys())
   ok('the data landed: required buckets are present', requiredBuckets.every((id) => bucketIds.has(id)))
+  ok('the media duration cache bucket is private', buckets.get('media-duration-cache') === false)
   /* the platform's default privileges grant every new function to anon and authenticated as it is made, after the
      diff's revokes were computed against nothing: the apply's settling pass holds those revokes alone (grants and
      revokes, never a structural statement) and applies them in the same run, so the plan after is empty at once */

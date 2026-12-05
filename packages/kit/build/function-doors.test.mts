@@ -30,6 +30,66 @@ const member = await tokenOf('member@example.com'), admin = await tokenOf('admin
 if (!member || !admin) { console.log('function-doors: the seed\'s member@ or admin@ does not sign in'); process.exit(1) }
 const service = S.service
 
+/* a row published after the content export is available to the resolver in cloud mode, without a rebuild */
+if (process.env.CONTENT_STORE === 'cloud') {
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 11)
+  const src = `https://www.youtube.com/watch?v=${id}`
+  const rowPath = `content/articles/media-duration-${id}.md`
+  const cacheObject = `media-durations/youtube/${id}.json`
+  const client = createClient<Database>(S.api, service, O)
+  const inserted = await client.from('content').insert({
+    path: rowPath,
+    collection: 'articles',
+    slug: `media-duration-${id}`,
+    published: true,
+    data: { published: true, media: [{ src }] },
+    text: 'Published runtime fixture.',
+    published_at: new Date().toISOString(),
+  })
+  ok('media-durations test row can be published in the live content store', !inserted.error, inserted.error?.message)
+  if (!inserted.error) {
+    const cache = client.storage.from('media-duration-cache')
+    const cached = await cache.upload(cacheObject, new Blob([JSON.stringify({
+      provider: 'youtube', id, durationSeconds: 123, fetchedAt: new Date().toISOString(),
+    })], { type: 'application/json' }), { contentType: 'application/json', upsert: true })
+    ok('media-durations test cache accepts a fresh runtime', !cached.error, cached.error?.message)
+    if (!cached.error) {
+      const resolved = await call('media-durations', { sources: [src] })
+      ok('media-durations resolves a cached source published after content export',
+        resolved.status === 200 && resolved.data?.items?.some((item: any) => item.src === src && item.label === '2:03') && !resolved.data?.errors?.length,
+        resolved.status + ' ' + resolved.text)
+      const removed = await cache.remove([cacheObject])
+      ok('media-durations test cache is removed', !removed.error, removed.error?.message)
+    }
+    const removed = await client.from('content').delete().eq('path', rowPath)
+    ok('media-durations test row is removed', !removed.error, removed.error?.message)
+  }
+}
+
+/* the metadata function is public only for provider URLs the live content index publishes */
+{
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 11)
+  const r = await call('media-durations', { sources: [`https://www.youtube.com/watch?v=${id}`] })
+  ok('media-durations refuses an unlisted provider id before lookup', r.status === 200 && r.data?.errors?.[0]?.error === 'source_not_published' && !(r.data?.items || []).length, r.status + ' ' + r.text)
+}
+
+/* the runtime cache is a private object bucket: only the service role may reach it */
+{
+  const path = `probe/${crypto.randomUUID()}.json`
+  const serviceClient = createClient<Database>(S.api, service, O)
+  const anonymousClient = createClient<Database>(S.api, S.anon, O)
+  const cache = serviceClient.storage.from('media-duration-cache')
+  const written = await cache.upload(path, new Blob(['{}'], { type: 'application/json' }), { contentType: 'application/json' })
+  ok('media-duration cache accepts service-role writes', !written.error, written.error?.message)
+  if (!written.error) {
+    const read = await anonymousClient.storage.from('media-duration-cache').download(path)
+    ok('anonymous readers cannot download runtime cache objects', !!read.error, read.error?.message)
+    const write = await anonymousClient.storage.from('media-duration-cache').upload(path + '-anon', new Blob(['{}'], { type: 'application/json' }), { contentType: 'application/json' })
+    ok('anonymous readers cannot write runtime cache objects', !!write.error, write.error?.message)
+    await cache.remove([path, path + '-anon'])
+  }
+}
+
 /* ─── a member's own: they are asked as themselves ─── */
 {
   const n = await call('chat-notify', { message_id: '00000000-0000-0000-0000-000000000000' })

@@ -81,7 +81,7 @@ sources:
     deploy/prerender,
     deploy/relay,
   ]
-reviewed: 2026-11-30
+reviewed: 2026-12-05
 ---
 
 ## Restarting development

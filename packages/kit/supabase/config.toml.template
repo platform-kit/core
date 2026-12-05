@@ -508,6 +508,9 @@ verify_jwt = false   # the content API (Contentful's Delivery, Preview, GraphQL,
 [functions.images]
 verify_jwt = false   # the Images API on the content API's assets: public pictures, transformed and cached
 
+[functions.media-durations]
+verify_jwt = false   # published YouTube/Vimeo durations only, source-checked and rate-limited inside
+
 [functions.forms-api]
 verify_jwt = false   # the Forms API (Typeform's Create read, Responses, Webhooks, Insights): a key of kind forms, checked inside
 

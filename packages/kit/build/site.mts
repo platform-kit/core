@@ -156,7 +156,7 @@ export const INSTRUMENT = { Instrument: 'null', TYPEN: '{}', DOMAINS: '[]', LEVE
  * because the ranking needed a sentence about the reader and the kit had none to write. It writes
  * its own now (lib/rank.js, profileText), out of the reader's own tags.
  */
-export const RECOMMENDATIONS = { signals: '() => null', readerSignals: '() => null', topicByKey: '() => null', invites: '() => false' }
+export const RECOMMENDATIONS = { signals: '() => null', readerSignals: '() => null', topicByKey: '() => null', invites: '() => false', hubBooks: '() => null' }
 /* the member card's private-half panels, under Node: none (the card is drawn in a browser). In the app they are the
    kit's Working, Read and Bought where their modules are on, then the site's own (vite's #site/member, src/lib/member-panels.js). */
 export const MEMBER = { panels: '[]' }

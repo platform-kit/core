@@ -7,6 +7,8 @@ export interface MediaTrackDraft {
   poster: string
   audioOnly: boolean
   waveform: boolean
+  length?: string
+  previewSeconds?: number
 }
 
 export interface SerializedMediaTrack {
@@ -16,6 +18,8 @@ export interface SerializedMediaTrack {
   poster?: string
   audioOnly?: true
   waveform?: true
+  length?: string
+  previewSeconds?: number
 }
 
 const AUDIO_RE = /\.(mp3|m4a|wav|aac|ogg|oga|flac)(\?|#|$)/i
@@ -27,9 +31,52 @@ export function isAudioOnlySource(src: string) {
   return provider === 'youtube' || provider === 'vimeo'
 }
 
+export function runtimeSourceOf(value: unknown) {
+  const track = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {}
+  if (typeof track.length === 'string' && track.length.trim()) return null
+  const src = stringValue(track.src)
+  return src && isAudioOnlySource(src) ? src : null
+}
+
+export function runtimeLabelOf(value: unknown, resolved: string | undefined, labels: { audio: string; video: string }) {
+  const track = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {}
+  const length = stringValue(track.length).trim()
+  if (length) return length
+  if (resolved) return resolved
+  const src = stringValue(track.src)
+  return track.type === 'audio' || (track.audioOnly === true && isAudioOnlySource(src)) ? labels.audio : labels.video
+}
+
 export function detectMediaType(src: string) {
   if (isAudioOnlySource(src)) return 'video'
   return AUDIO_RE.test(src) ? 'audio' : 'video'
+}
+
+export function previewSecondsFor(value: unknown, hasAccess: boolean) {
+  const track = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {}
+  const preview = track.previewSeconds
+  if (preview !== undefined && (typeof preview !== 'number' || !Number.isFinite(preview) || preview <= 0)) {
+    throw new TypeError('previewSeconds must be a finite number greater than zero.')
+  }
+  return hasAccess ? 0 : preview ?? 10
+}
+
+export const PREVIEW_FADE_SECONDS = 2.5
+
+export function previewVolumeAt(time: number, preview: number) {
+  if (!Number.isFinite(preview) || preview <= 0) return 1
+  return Math.max(0, Math.min(1, (preview - time) / PREVIEW_FADE_SECONDS))
+}
+
+export function previewVolumeFor(volume: number, time: number, preview: number) {
+  const base = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0
+  return base * previewVolumeAt(time, preview)
+}
+
+export function previewPositionFor(value: number, duration: number, preview: number) {
+  const end = Number.isFinite(duration) && duration > 0 ? duration : 0
+  const limit = Number.isFinite(preview) && preview > 0 ? Math.min(end, preview) : end
+  return Math.max(0, Math.min(Number.isFinite(value) ? value : 0, limit))
 }
 
 export function toMediaTrackDraft(value: unknown): MediaTrackDraft {
@@ -39,7 +86,7 @@ export function toMediaTrackDraft(value: unknown): MediaTrackDraft {
   const src = typeof value === 'string' ? value : stringValue(track.src)
   const type = stringValue(track.type) || detectMediaType(src)
 
-  return {
+  const draft: MediaTrackDraft = {
     src,
     type,
     title: stringValue(track.title),
@@ -47,6 +94,9 @@ export function toMediaTrackDraft(value: unknown): MediaTrackDraft {
     audioOnly: track.audioOnly === true && isAudioOnlySource(src),
     waveform: track.waveform === true && type === 'audio' && !isAudioOnlySource(src),
   }
+  if (typeof track.length === 'string') draft.length = track.length
+  if (typeof track.previewSeconds === 'number') draft.previewSeconds = track.previewSeconds
+  return draft
 }
 
 export function serializeMediaTrack(
@@ -63,6 +113,8 @@ export function serializeMediaTrack(
   if (track.poster.trim()) serialized.poster = track.poster.trim()
   if (track.audioOnly && isAudioOnlySource(src)) serialized.audioOnly = true
   if (allowWaveform && track.waveform && serialized.type === 'audio' && !isAudioOnlySource(src)) serialized.waveform = true
+  if (track.length?.trim()) serialized.length = track.length.trim()
+  if (track.previewSeconds !== undefined) serialized.previewSeconds = track.previewSeconds
 
   return serialized
 }

@@ -171,11 +171,19 @@ vote-down: This was not
 
 ### playlist
 
-autoplay: Autoplay next
+autoplay: Autoplay
 count: tracks
 track: Track
 audio: audio
 video: video
+controls: Playlist controls
+previous: Previous track
+next: Next track
+repeat-off: Repeat off
+repeat-all: Repeat all
+repeat-one: Repeat one
+shuffle: Shuffle
+volume: Volume
 
 ## books
 

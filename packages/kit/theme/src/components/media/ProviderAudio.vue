@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { nudgeCuedYouTubePlayback, warmProviderMedia, type ProviderMediaElement } from '../../lib/provider-media.js'
+import { previewPositionFor, previewVolumeAt, previewVolumeFor } from '../../lib/media-track.js'
 import AudioPlayerCard from './AudioPlayerCard.vue'
 import AudioProgress from './AudioProgress.vue'
 
 interface AudioProviderElement extends ProviderMediaElement {
   currentTime: number
   duration: number
+  error: { message?: string } | null
   paused: boolean
   volume: number
   playbackRate: number
@@ -31,9 +33,10 @@ const locked = ref(false)
 const error = ref('')
 const now = ref(0)
 const total = ref(0)
+const volume = ref(1)
 const RATES = [1, 1.25, 1.5, 2]
 const rate = ref(1)
-const FADE = 2.5
+let previewSeekPending = false
 
 function updateMetadata() {
   const media = mediaEl.value
@@ -44,24 +47,30 @@ function updateMetadata() {
 function updateTime() {
   const media = mediaEl.value
   if (!media) return
-  now.value = Number.isFinite(media.currentTime) ? media.currentTime : 0
-  hold(now.value)
+  const time = Number.isFinite(media.currentTime) ? media.currentTime : 0
+  now.value = locked.value && props.preview ? props.preview : time
+  if (!locked.value) hold(time)
 }
 function onPlay() {
   if (props.preview && mediaEl.value && mediaEl.value.currentTime >= props.preview - 0.05) {
-    mediaEl.value.pause()
-    locked.value = true
+    previewSeekPending = false
+    lockAtPreview()
     return
   }
   playing.value = true
   if (props.provider === 'youtube') nudgeCuedYouTubePlayback(mediaEl.value)
 }
 function onPause() { playing.value = false }
-function onEnded() { playing.value = false; emit('ended') }
+function onEnded() {
+  if (mediaEl.value?.error) { onError(); return }
+  playing.value = false
+  emit('ended')
+}
 function onError() {
-  const providerError = mediaEl.value && (mediaEl.value as ProviderMediaElement & { error?: { message?: string } }).error
+  const providerError = mediaEl.value?.error
   error.value = providerError?.message || 'This audio could not be loaded.'
   console.error('Provider audio playback failed:', providerError || props.provider)
+  playing.value = false
   ready.value = true
 }
 function attach(media: AudioProviderElement | null) {
@@ -70,6 +79,7 @@ function attach(media: AudioProviderElement | null) {
   media.addEventListener('durationchange', updateMetadata)
   media.addEventListener('canplay', updateMetadata)
   media.addEventListener('timeupdate', updateTime)
+  media.addEventListener('volumechange', onVolumeChange)
   media.addEventListener('play', onPlay)
   media.addEventListener('pause', onPause)
   media.addEventListener('ended', onEnded)
@@ -84,6 +94,7 @@ function detach(media: AudioProviderElement | null) {
   media.removeEventListener('durationchange', updateMetadata)
   media.removeEventListener('canplay', updateMetadata)
   media.removeEventListener('timeupdate', updateTime)
+  media.removeEventListener('volumechange', onVolumeChange)
   media.removeEventListener('play', onPlay)
   media.removeEventListener('pause', onPause)
   media.removeEventListener('ended', onEnded)
@@ -113,14 +124,20 @@ function toggle() {
 function seek(value: number) {
   const media = mediaEl.value
   if (!media) return
-  const position = Math.min(Math.max(0, value), total.value)
+  if (props.preview && value >= props.preview) {
+    previewSeekPending = media.currentTime < props.preview - 0.05
+    lockAtPreview()
+    return
+  }
+  previewSeekPending = false
+  const position = previewPositionFor(value, total.value, props.preview)
   media.currentTime = position
   now.value = position
 }
 function skip(seconds: number) {
   const media = mediaEl.value
   if (!media) return
-  media.currentTime = Math.min(Math.max(0, media.currentTime + seconds), total.value)
+  seek(media.currentTime + seconds)
 }
 function stepRate() {
   rate.value = RATES[(RATES.indexOf(rate.value) + 1) % RATES.length]
@@ -132,6 +149,18 @@ function stepRate() {
     console.error('Provider playback-rate change failed:', reason)
   }
 }
+function onVolumeChange() {
+  const media = mediaEl.value
+  if (!media || locked.value) return
+  const gain = previewVolumeAt(media.currentTime, props.preview)
+  if (gain > 0) volume.value = Math.max(0, Math.min(1, media.volume / gain))
+}
+function setVolume(value: number) {
+  volume.value = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0))
+  const media = mediaEl.value
+  if (!media) return
+  media.volume = previewVolumeFor(volume.value, media.currentTime, props.preview)
+}
 function onKey(event: KeyboardEvent) {
   if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLInputElement) return
   if (event.key === ' ') { event.preventDefault(); toggle() }
@@ -140,22 +169,37 @@ function onKey(event: KeyboardEvent) {
 }
 function hold(time: number) {
   const media = mediaEl.value
-  if (!media) return
-  if (!props.preview) { if (media.volume !== 1) media.volume = 1; return }
+  if (!media || locked.value) return
+  if (!props.preview) { if (media.volume !== volume.value) media.volume = volume.value; return }
   const left = props.preview - time
-  media.volume = Math.max(0, Math.min(1, left / FADE))
-  if (left <= 0) {
-    media.pause()
-    if (time > props.preview + 0.25) media.currentTime = props.preview
-    locked.value = true
-  }
+  const targetVolume = previewVolumeFor(volume.value, time, props.preview)
+  if (Math.abs(media.volume - targetVolume) > 0.01) media.volume = targetVolume
+  if (left <= 0) { previewSeekPending = false; lockAtPreview() }
+}
+function lockAtPreview() {
+  const media = mediaEl.value
+  if (!media || !props.preview) return
+  if (!media.paused && !media.error) media.pause()
+  now.value = props.preview
+  playing.value = false
+  locked.value = true
 }
 
 watch(() => props.preview, (preview, previous) => {
-  if (preview) return
+  if (preview) { hold(now.value); return }
   locked.value = false
-  if (mediaEl.value) mediaEl.value.volume = 1
-  if (previous && now.value >= previous - 0.05) play()
+  const media = mediaEl.value
+  if (media) media.volume = volume.value
+  if (previous && now.value >= previous - 0.05) {
+    if (previewSeekPending && media && media.currentTime < previous - 0.05) {
+      previewSeekPending = false
+      media.addEventListener('seeked', play, { once: true })
+      media.currentTime = previous
+    } else {
+      previewSeekPending = false
+      play()
+    }
+  }
 })
 onMounted(() => attach(mediaEl.value))
 onBeforeUnmount(() => detach(mediaEl.value))
@@ -179,12 +223,14 @@ onBeforeUnmount(() => detach(mediaEl.value))
       :playing="playing"
       :ready="ready"
       :rate="rate"
+      :volume="volume"
       :locked="locked"
       :preview="preview"
       :error="error"
       :lock="lock"
       @toggle="toggle"
       @step-rate="stepRate"
+      @volume-change="setVolume"
       @unlock="emit('unlock')"
       @key-down="onKey"
     >
@@ -196,7 +242,7 @@ onBeforeUnmount(() => detach(mediaEl.value))
 </template>
 
 <style scoped>
-.provider-audio { position: relative; isolation: isolate; overflow: hidden }
+.provider-audio { position: relative; isolation: isolate }
 .provider-audio-source {
   position: absolute; z-index: 0; top: 50%; left: 50%; width: 200px; height: 200px;
   overflow: hidden; opacity: 0; pointer-events: none; transform: translate(-50%, -50%);

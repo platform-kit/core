@@ -2,7 +2,7 @@
 title: Landing pages and the page builder
 description: The home page, the pricing page, the about page and any other page built from sections.
 order: 12
-reviewed: 2026-12-03
+reviewed: 2026-12-05
 sources:
   [
     packages/kit/src/lib/chrome.ts,

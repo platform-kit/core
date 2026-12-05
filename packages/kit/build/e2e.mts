@@ -46,7 +46,7 @@ if (RUN && !fs.existsSync(RUN)) { console.error(`--run names ${RUN}, which is no
 /* ---- THE RUN'S OWN CONTAINER: on the host, the run builds its image from the project's files and runs this script
    inside it (build/e2e-container.mjs), and nothing below runs here; inside, it carries on. ---- */
 await runInContainer(fileURLToPath(import.meta.url), args)
-const { loadSite } = await import('./site.mjs')
+const { loadSite, deploymentShape, contentStoreMode } = await import('./site.mjs')
 const { prepareRuntimeProject, findFreePort } = await import('./dev-workspace.mjs')
 const { runSeedSteps } = await import('./reset-seed.mjs')
 const { moduleSet } = await import('./steps.mjs')
@@ -196,6 +196,7 @@ async function runSite(site: any, reserved: any) {
   try {
     /* 0. the site's own settings may hold nothing live */
     const base = readEnv(path.join(site.directory, '.env'))
+    const contentStore = contentStoreMode(deploymentShape(site.config, parseEnv(base)))
     const live = base.split('\n').find((l) => LIVE.test(l))
     if (live) throw new Error(`its .env holds a live payment key (${live.split('=')[0]}) — the end-to-end run never starts with one`)
     /* Stripe's test mode, where the site takes payments through Stripe: its checkout tests run against it, so a test key
@@ -264,7 +265,7 @@ async function runSite(site: any, reserved: any) {
     const seeded = await runSeedSteps({ cwd: site.directory, env: { ...process.env, ...parseEnv(base), ...stackEnv }, stdio: 'pipe', skip: ['dev-account.mjs'] })
     if (!seeded.ok) throw new Error(`the seed step ${seeded.step} failed:\n${seeded.output}`)
     /* a site whose content is rows has them filled from its files, as its deploy does (build/content-export.mjs) */
-    if (site.config.deployment && site.config.deployment.content === 'rows') {
+    if (contentStore === 'cloud') {
       const ex = spawnSync(process.execPath, [path.join(HERE, 'content-export.mjs')], { cwd: site.directory, env: { ...process.env, ...parseEnv(base), ...stackEnv, CONTENT_STORE: 'cloud' }, encoding: 'utf8' })
       if (ex.status !== 0) throw new Error('the content rows could not be filled:\n' + ((ex.stdout || '') + (ex.stderr || '')).trim().split('\n').slice(-8).join('\n'))
     }
@@ -292,7 +293,8 @@ async function runSite(site: any, reserved: any) {
     const plcPort = network ? await findFreePort(PORT_START + 950, reserved) : 0
     if (network) { reserved.add(plcPort + 1); Object.assign(secrets, { NETWORK_FEDERATE: '1', NETWORK_PLC_URL: `http://host.docker.internal:${plcPort}`, NETWORK_PLC_ROTATION_KEY: crypto.randomBytes(32).toString('hex'), NETWORK_APPVIEW_URL: `http://host.docker.internal:${plcPort + 1}`, NETWORK_APPVIEW_DID: 'did:web:appview.test' }) }
     const envFile = path.join(runtimeRoot, '.env.e2e')
-    fs.writeFileSync(envFile, `${base.replace(STRIP, '').trim()}\n\n# written by build/e2e.mjs for this run — not for editing\n${Object.entries({ ...stackEnv, ...secrets }).map(([k, v]) => `${k}=${v}`).join('\n')}\n`)
+    const functionEnv = { ...stackEnv, ...secrets, CONTENT_STORE: contentStore }
+    fs.writeFileSync(envFile, `${base.replace(STRIP, '').replace(/^\s*CONTENT_STORE\s*=.*$/gm, '').trim()}\n\n# written by build/e2e.mjs for this run — not for editing\n${Object.entries(functionEnv).map(([k, v]) => `${k}=${v}`).join('\n')}\n`)
     background('functions', 'npx', ['supabase', 'functions', 'serve', '--env-file', envFile, '--workdir', runtimeRoot], { cwd: runtimeRoot, env: process.env, log: logs })
     /* a function every site with a backend has, and one that boots on its own (not admin, which needs its import map) */
     const fnDirs = fs.readdirSync(path.join(runtimeRoot, 'supabase', 'functions'), { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('_')).map((d) => d.name)
@@ -344,7 +346,7 @@ async function runSite(site: any, reserved: any) {
 
     /* 6. the site's stack tests, where a skip is a failure */
     const testEnv = {
-      ...process.env, ...parseEnv(base), ...stackEnv, ...secrets,
+      ...process.env, ...parseEnv(base), ...stackEnv, ...secrets, CONTENT_STORE: contentStore,
       /* two sites' suites share the machine, and a page's first visit compiles it cold: the browser floor (browser.mjs,
          BROWSER_WAIT_MS, meant for a slow machine) is doubled for the run, unless it was set */
       BROWSER_WAIT_MS: process.env.BROWSER_WAIT_MS || '120000',
