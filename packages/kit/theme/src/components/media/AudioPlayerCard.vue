@@ -1,0 +1,152 @@
+<script setup lang="ts">
+defineProps<{
+  title: string
+  now: number
+  total: number
+  playing: boolean
+  ready: boolean
+  rate: number
+  locked: boolean
+  preview: number
+  error: string
+  lock: { heading?: string; subtitle?: string; cta?: string }
+}>()
+const emit = defineEmits<{
+  toggle: []
+  stepRate: []
+  unlock: []
+  keyDown: [event: KeyboardEvent]
+}>()
+
+const clock = (s: number) => {
+  if (!isFinite(s) || s < 0) s = 0
+  const m = Math.floor(s / 60), r = Math.floor(s % 60)
+  return m + ':' + String(r).padStart(2, '0')
+}
+</script>
+
+<template>
+  <div class="wa" :class="{ 'wa-on': playing, 'wa-wait': !ready, 'wa-locked': locked, 'wa-preview': preview > 0 }" tabindex="0" role="group" :aria-label="title || 'Audio'" @keydown="emit('keyDown', $event)">
+    <div class="wa-row" :inert="locked || undefined">
+      <div class="wa-top">
+        <b v-if="title" class="wa-title">{{ title }}</b>
+        <span class="wa-time"><span>{{ clock(now) }}</span><span class="wa-sep">/</span><span>{{ clock(total) }}</span></span>
+      </div>
+      <button type="button" class="wa-play" :aria-label="playing ? 'Pause' : 'Play'" @click="emit('toggle')">
+        <svg v-if="!playing" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
+        <svg v-else viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>
+      </button>
+      <div class="wa-main">
+        <div class="wa-wavebox">
+          <slot name="timeline" />
+          <span v-if="preview > 0 && total > 0" class="wa-veil" :style="{ left: Math.min(100, (preview / total) * 100) + '%' }" aria-hidden="true" />
+        </div>
+        <div v-if="error" class="wa-error" role="alert">{{ error }}</div>
+      </div>
+      <button type="button" class="wa-rate" :aria-label="'Playback speed ' + rate + 'x'" @click="emit('stepRate')">{{ rate }}×</button>
+    </div>
+    <transition name="wa-lock">
+      <div v-if="locked" class="wa-lock" role="dialog" aria-live="polite" :aria-label="lock.heading">
+        <span class="wa-lock-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7.5a4 4 0 0 1 8 0V11" /></svg>
+        </span>
+        <div class="wa-lock-text">
+          <b class="wa-lock-h">{{ lock.heading }}</b>
+          <span class="wa-lock-sub">{{ lock.subtitle }}</span>
+        </div>
+        <button type="button" class="wa-lock-cta" @click="emit('unlock')">{{ lock.cta }}</button>
+      </div>
+    </transition>
+  </div>
+</template>
+
+<style scoped>
+.wa {
+  position: relative; display: grid; overflow: hidden; isolation: isolate; border-radius: 24px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--hair);
+  box-shadow: 0 1px 2px #0000000f, 0 22px 48px -24px #00000066; outline: none;
+}
+.wa:focus-visible { box-shadow: 0 0 0 2px var(--accent2, var(--accent)), 0 22px 48px -24px #00000066 }
+.wa-row, .wa-lock { grid-area: 1 / 1 }
+.wa-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 16px 22px; padding: 20px 24px 22px 22px;
+  transition: opacity 420ms ease, filter 420ms ease, scale 420ms cubic-bezier(.2, .7, .2, 1);
+}
+.wa-locked .wa-row { opacity: .14; filter: blur(3px) saturate(.6); scale: .985 }
+.wa-wavebox { position: relative; display: flex; align-items: center; min-height: 64px }
+.wa-veil {
+  position: absolute; z-index: 3; top: -2px; bottom: -2px; right: 0;
+  background: color-mix(in srgb, var(--paper) 62%, transparent);
+  border-left: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); pointer-events: none;
+}
+.wa-lock {
+  z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 18px; padding: 20px 24px 20px 22px;
+  background: radial-gradient(120% 140% at 0% 50%, color-mix(in srgb, var(--accent) 14%, transparent) 0%, transparent 60%),
+    linear-gradient(90deg, color-mix(in srgb, var(--paper) 70%, transparent), color-mix(in srgb, var(--paper) 88%, transparent));
+}
+.wa-lock-icon {
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--paper));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.wa-lock-text { display: grid; gap: 4px; min-width: 0 }
+.wa-lock-h { font-family: var(--fd); font-weight: 600; font-size: 19px; letter-spacing: -.015em; line-height: 1.2; color: var(--ink) }
+.wa-lock-sub { font-family: var(--f); font-size: 14.5px; line-height: 1.45; color: var(--ink2) }
+.wa-lock-cta {
+  font: inherit; font-family: var(--f); font-size: 15px; font-weight: 600; padding: 13px 26px; border-radius: 999px;
+  border: 0; cursor: pointer; color: var(--paper);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 82%, var(--paper)), var(--ink));
+  box-shadow: 0 1px 0 #ffffff26 inset, 0 10px 22px -12px #000000a6;
+  transition: transform 150ms ease, box-shadow 200ms ease;
+}
+.wa-lock-cta:hover { transform: translateY(-1px); box-shadow: 0 1px 0 #ffffff26 inset, 0 14px 26px -12px #000000b3 }
+.wa-lock-cta:active { transform: translateY(1px) scale(.98) }
+.wa-lock-cta:focus-visible { outline: 2px solid var(--accent2, var(--accent)); outline-offset: 3px }
+.wa-lock-enter-active { transition: opacity 520ms ease, transform 620ms cubic-bezier(.2, .8, .2, 1) }
+.wa-lock-enter-active .wa-lock-icon { transition: transform 700ms cubic-bezier(.3, 1.4, .5, 1) 120ms }
+.wa-lock-enter-from { opacity: 0; transform: translateY(14px) }
+.wa-lock-enter-from .wa-lock-icon { transform: scale(.6) }
+.wa-lock-leave-active { transition: opacity 260ms ease }
+.wa-lock-leave-to { opacity: 0 }
+@media (prefers-reduced-motion: reduce) { .wa-row, .wa-lock-enter-active, .wa-lock-enter-active .wa-lock-icon { transition: none } }
+.wa-play {
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; border: 0; padding: 0 0 0 2px;
+  background: var(--ink); color: var(--paper); cursor: pointer; box-shadow: 0 8px 20px -10px #00000080;
+  transition: transform 150ms ease, box-shadow 200ms ease;
+}
+.wa-on .wa-play { padding: 0 }
+.wa-play:hover { transform: translateY(-1px); box-shadow: 0 12px 24px -10px #00000099 }
+.wa-play:active { transform: translateY(1px) scale(.97) }
+.wa-play:focus-visible { outline: 2px solid var(--accent2, var(--accent)); outline-offset: 3px }
+.wa-main { min-width: 0 }
+.wa-top { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-width: 0 }
+.wa-title { font-family: var(--fd); font-weight: 600; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.wa-time { flex: none; display: inline-flex; gap: 6px; font-family: var(--m); font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums }
+.wa-sep { opacity: .5 }
+:slotted(.wa-wave) { width: 100%; min-height: 64px; cursor: pointer }
+.wa-wait :slotted(.wa-wave) { background: linear-gradient(var(--hair), var(--hair)) 0 50% / 100% 2px no-repeat; border-radius: 2px }
+.wa-error { margin-top: 6px; color: var(--danger, #b42318); font-family: var(--f); font-size: 13px }
+.wa-rate {
+  min-width: 48px; height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--hair);
+  background: none; color: var(--ink2); font-family: var(--m); font-size: 12px; cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.wa-rate:hover { border-color: var(--ink3); color: var(--ink) }
+.wa-rate:focus-visible { outline: 2px solid var(--accent2, var(--accent)); outline-offset: 2px }
+@media (max-width: 600px) {
+  .wa { border-radius: 20px }
+  .wa-row { gap: 14px; padding: 16px 16px 16px 14px }
+  .wa-lock { grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; padding: 16px }
+  .wa-lock-icon { width: 44px; height: 44px }
+  .wa-lock-h { font-size: 16.5px }
+  .wa-lock-sub { font-size: 13.5px }
+  .wa-lock-cta { grid-column: 1 / -1; padding: 12px 20px }
+  .wa-play { width: 50px; height: 50px }
+  .wa-rate { min-width: 40px; height: 30px; padding: 0 8px; font-size: 11px }
+  .wa-title { font-size: 15px }
+  .wa-wavebox { min-height: 48px }
+  :slotted(.wa-wave) { min-height: 48px }
+}
+</style>

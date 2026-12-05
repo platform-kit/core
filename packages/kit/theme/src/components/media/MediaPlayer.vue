@@ -3,7 +3,9 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import '@videojs/html/video/player'
 import '@videojs/html/video/skin'
 import { playerOf } from '../../lib/embed.js'
+import { nudgeCuedYouTubePlayback, warmProviderMedia, type ProviderMediaElement } from '../../lib/provider-media.js'
 import WaveAudio from './WaveAudio.vue'
+import ProviderAudio from './ProviderAudio.vue'
 
 /*
  * THE SITE'S PLAYER: every video or recording the theme shows a reader to play — an article's,
@@ -16,14 +18,16 @@ import WaveAudio from './WaveAudio.vue'
  * screen and the page is idle, or at once when the pointer or focus reaches it — built on the click
  * instead, the press waited ~5s for the provider's script and frame. Until then nothing is fetched
  * from the provider but the poster (the page's, else its still). YouTube plays from youtube.com, not
- * its privacy-enhanced domain, which refuses some videos (error 151). `audio` draws the recording as its waveform
- * (WaveAudio.vue, wavesurfer.js) on a solid card.
+ * its privacy-enhanced domain, which refuses some videos (error 151). Native audio is shown in a solid card with a
+ * seek bar by default; a standalone track may opt into its wavesurfer waveform.
  */
 const props = defineProps({
   src: { type: String, required: true },
   poster: { type: String, default: '' },
   title: { type: String, default: '' },
   audio: { type: Boolean, default: false },
+  audioOnly: { type: Boolean, default: false },
+  waveform: { type: Boolean, default: false },
   autoplay: { type: Boolean, default: false },
   preview: { type: Number, default: 0 },          /* a recording: seconds a reader below its bar may hear (WaveAudio) */
   lock: { type: Object, default: () => ({}) },    /* the words of its lock: { heading, subtitle, cta } */
@@ -60,15 +64,7 @@ function onPlay() {
   /* a press that lands while the warm-up is still building a YouTube embed reaches it before it can take
      it: the embed sits cued (state 5), the player says playing, and the clock never moves. Until it
      moves, a cued embed is told to play through its own API. */
-  const el = embedEl.value
-  if (provider.value !== 'youtube' || !el || el.currentTime > 0) return
-  const until = Date.now() + 10000
-  const nudge = () => {
-    if (el.paused || el.currentTime > 0 || Date.now() > until) return
-    if (el.engine && el.engine.getPlayerState?.() === 5) el.engine.playVideo()
-    setTimeout(nudge, 200)
-  }
-  setTimeout(nudge, 200)
+  if (provider.value === 'youtube') nudgeCuedYouTubePlayback(embedEl.value)
 }
 function onPause() { paused.value = true }
 function onEnd() { paused.value = true; emit('ended') }
@@ -76,7 +72,7 @@ const covered = computed(() => provider.value === 'youtube' && started.value && 
 /* the warm-up: the provider's element starts with preload "none" and is built in place — preload
    "metadata" and its load() — never replaced, since a replaced element loses a press already made on it */
 const root = ref<HTMLElement | null>(null)
-const embedEl = ref<any>(null)
+const embedEl = ref<ProviderMediaElement | null>(null)
 const warm = ref(false)
 /* a ring while the keyboard is in the player. Its focus sits inside the skin's shadow root, where the page's own
    :focus-visible never reaches, so the innermost focused element is asked instead */
@@ -96,7 +92,7 @@ function warmUp() {
 }
 function build() {
   const el = embedEl.value
-  if (warm.value && el && el.paused && !started.value && el.preload !== 'metadata') { el.preload = 'metadata'; el.load?.() }
+  if (warm.value && el && !started.value) warmProviderMedia(el)
 }
 /* the element mounts once its provider's script is in, which may be after the warm-up asked */
 watch(embedEl, build)
@@ -141,17 +137,29 @@ const loomSrc = computed(() => media.value?.src + (props.autoplay ? '?autoplay=1
 
 <template>
   <div v-if="media" ref="root" class="vp" :class="{ 'vp-audio': audio, 'vp-keyed': keyed }" @pointerenter="warmUp" @focusin="onFocusIn" @focusout="keyed = false" @touchstart.passive="warmUp">
-    <WaveAudio v-if="audio" :src="media.src" :title="title" :autoplay="autoplay" :preview="preview" :lock="lock" @ended="emit('ended')" @unlock="emit('unlock')" />
+    <WaveAudio v-if="audio" :src="media.src" :title="title" :autoplay="autoplay" :waveform="waveform" :preview="preview" :lock="lock" @ended="emit('ended')" @unlock="emit('unlock')" />
+    <ProviderAudio
+      v-else-if="audioOnly && (provider === 'youtube' || provider === 'vimeo') && ready"
+      :key="media.src"
+      :src="media.src"
+      :provider="provider"
+      :title="title"
+      :autoplay="autoplay"
+      :preview="preview"
+      :lock="lock"
+      @ended="emit('ended')"
+      @unlock="emit('unlock')"
+    />
     <div v-else-if="provider === 'loom'" class="vp-frame">
       <iframe :src="loomSrc" :title="title" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
     <video-player v-else-if="ready" :key="media.src">
       <video-skin ref="skinEl" class="vp-skin vp-frame">
         <img v-if="posterSrc" slot="poster" :src="posterSrc" :alt="title" decoding="async" @error="posterMissing" />
-        <youtube-video v-if="provider === 'youtube'" ref="embedEl" :src="media.src" preload="none" playsinline :autoplay="autoplay || null" @play="onPlay" @pause="onPause" @ended="onEnd"></youtube-video>
+        <youtube-video v-if="provider === 'youtube'" ref="embedEl" :src="media.src" preload="none" playsinline :autoplay="autoplay" @play="onPlay" @pause="onPause" @ended="onEnd"></youtube-video>
         <div v-if="covered" class="vp-cover" :style="posterSrc ? { backgroundImage: 'url(' + posterSrc + ')' } : null" aria-hidden="true"></div>
-        <vimeo-video v-else-if="provider === 'vimeo'" ref="embedEl" :src="media.src" preload="none" playsinline :autoplay="autoplay || null" @play="onPlay" @pause="onPause" @ended="onEnd"></vimeo-video>
-        <video v-else :src="media.src" preload="metadata" playsinline :autoplay="autoplay || null" @ended="emit('ended')"></video>
+        <vimeo-video v-else-if="provider === 'vimeo'" ref="embedEl" :src="media.src" preload="none" playsinline :autoplay="autoplay" @play="onPlay" @pause="onPause" @ended="onEnd"></vimeo-video>
+        <video v-else :src="media.src" preload="metadata" playsinline :autoplay="autoplay" @ended="emit('ended')"></video>
       </video-skin>
     </video-player>
     <div v-else class="vp-frame vp-wait"></div>

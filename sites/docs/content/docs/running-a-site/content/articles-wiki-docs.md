@@ -8,6 +8,12 @@ sources:
     packages/kit/theme/src/components/content/TreeSection.vue,
     packages/kit/theme/src/components/content/ArticleView.vue,
     packages/kit/theme/src/components/content/ArticleIndex.vue,
+    packages/kit/theme/src/components/content/MediaBlock.vue,
+    packages/kit/theme/src/components/media/MediaPlayer.vue,
+    packages/kit/theme/src/components/media/WaveAudio.vue,
+    packages/kit/theme/src/components/media/ProviderAudio.vue,
+    packages/kit/theme/src/components/media/AudioPlayerCard.vue,
+    packages/kit/theme/src/components/media/AudioProgress.vue,
     packages/kit/theme/src/pages/ContentPage.vue,
   ]
 ---
@@ -18,7 +24,7 @@ Three collections hold prose, and they differ in how they are read.
 
 The magazine: dated pieces, newest first, at `/content/articles`. An article has a title, a description, a date, an author, tags, an optional **hero image** (a web address, an uploaded file or one chosen from the [library](/content/docs/running-a-site/content/media) — with one, the image runs to the top of the page and the header floats over it), an optional **share image**, an optional **media** track (a video or audio, one or a playlist, shown as a block), and an **access level**.
 
-The index leads with the newest piece and offers **All** and **Audio and video** filters; the media-only view is also available at `/content/articles?media`. Audio plays in an in-page waveform player. If a track has an access level, a reader below it can hear a 10-second preview before the player asks them to sign in or open the store.
+The index leads with the newest piece and offers **All** and **Audio and video** filters; the media-only view is also available at `/content/articles?media`. Audio plays in the in-page player with a seek bar by default. A standalone native-audio track can opt into its real waveform; playlists always use seek bars for consistent controls across mixed media. YouTube and Vimeo tracks marked `audioOnly: true` use the audio-style player without showing the video frame. If an audio track has an access level, a reader below it can hear a 10-second preview before the player asks them to sign in or open the store.
 
 At the foot of every article is the site's **close** — a question and a button — worded by a footer ad when one is published, else by the site's own words. Ads may also appear inline in an article's body when their audience and topics match; see [Ads and experiments](/content/docs/running-a-site/marketing/ads-and-experiments).
 

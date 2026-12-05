@@ -87,6 +87,7 @@ import { us, ug } from 'platformkit/lib/strings.js'
 import FormResponses from '../components/admin/FormResponses.vue'
 import { editionOf } from 'platformkit/lib/storefront.js'
 import { printSpec, formatPrice, FORMATS } from 'platformkit/lib/print-offers.js'
+import { detectMediaType, isAudioOnlySource, serializeMediaTrack, toMediaTrackDraft } from '../lib/media-track.js'
 
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
@@ -912,17 +913,13 @@ function toYMD(d: any) { if (!d) return ''; const p = (n: any) => String(n).padS
 
 /* media (articles): a list of tracks. One track plays inline; two or more become a
    playlist. Frontmatter is a single object for one, an array for several. */
-const mediaRows = ref<any>([])
-const AUDIO_RE = /\.(mp3|m4a|wav|aac|ogg|oga|flac)(\?|#|$)/i
+const mediaRows = ref<any[]>([])
+const singleMediaTrack = computed(() => mediaRows.value.filter((track: any) => (track.src || '').trim()).length === 1)
 const YT_RE = /(?:youtube\.com|youtu\.be)/i
 const VIMEO_RE = /vimeo\.com/i
 const isEmbed = (src: any) => YT_RE.test(src || '') || VIMEO_RE.test(src || '')
-/* YouTube/Vimeo are video; otherwise fall back to the file extension */
-const detectType = (src: any) => (isEmbed(src) ? 'video' : (AUDIO_RE.test(src || '') ? 'audio' : 'video'))
 const providerLabel = (src: any, type: any) => (YT_RE.test(src || '') ? 'YouTube' : VIMEO_RE.test(src || '') ? 'Vimeo' : type === 'audio' ? 'audio' : 'video')
-const toRow = (t: any) => (typeof t === 'string'
-  ? { src: t, type: detectType(t), title: '', poster: '' }
-  : { src: t.src || '', type: t.type || detectType(t.src), title: t.title || '', poster: t.poster || '' })
+const toRow = (t: any) => toMediaTrackDraft(t)
 function initMedia() {
   const m = form.data.media
   mediaRows.value = Array.isArray(m) ? m.map(toRow) : (m ? [toRow(m)] : [])
@@ -932,19 +929,24 @@ function initMedia() {
 const editing = ref(-1)
 const isEd = (i: any) => editing.value === i || !(mediaRows.value[i] && (mediaRows.value[i].src || '').trim())
 function editTrack(i: any) { editing.value = editing.value === i ? -1 : i }
-function addTrack() { mediaRows.value.push({ src: '', type: 'video', title: '', poster: '' }); editing.value = mediaRows.value.length - 1 }
+function addTrack() { mediaRows.value.push({ src: '', type: 'video', title: '', poster: '', audioOnly: false, waveform: false }); editing.value = mediaRows.value.length - 1 }
 function removeTrack(i: any) { mediaRows.value.splice(i, 1); if (editing.value >= i) editing.value = -1 }
+function onMediaSourceInput(track: any) {
+  track.type = detectMediaType(track.src)
+  if (!isAudioOnlySource(track.src)) track.audioOnly = false
+  if (track.type !== 'audio' || isAudioOnlySource(track.src)) track.waveform = false
+}
+function toggleMediaType(track: any) {
+  track.type = track.type === 'audio' ? 'video' : 'audio'
+  if (track.type !== 'audio') track.waveform = false
+}
 /* the poster shown on a collapsed item: an explicit poster, else a YouTube thumb */
 function ytId(src: any) { const m = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/))([\w-]{11})/.exec(src || ''); return m ? m[1] : '' }
 function posterFor(t: any) { if (t.poster && t.poster.trim()) return t.poster.trim(); const id = ytId(t.src); return id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : '' }
 function trackLabel(t: any) { if (t.title && t.title.trim()) return t.title.trim(); const s = (t.src || '').split(/[?#]/)[0].split('/').pop(); return s || 'Untitled track' }
 function serializeMedia() {
-  const tracks = mediaRows.value.filter((r: any) => r.src.trim()).map((r: any) => {
-    const t = { type: r.type || detectType(r.src), src: r.src.trim() }
-    if (r.title.trim()) (t as any).title = r.title.trim()
-    if (r.poster.trim()) (t as any).poster = r.poster.trim()
-    return t
-  })
+  const rows = mediaRows.value.filter((r: any) => r.src.trim())
+  const tracks = rows.map((track: any) => serializeMediaTrack(track, { allowWaveform: rows.length === 1 }))
   if (!tracks.length) delete form.data.media
   else form.data.media = tracks.length === 1 ? tracks[0] : tracks
 }
@@ -1391,15 +1393,23 @@ onMounted(async () => {
                 <div v-if="isEd(i)" class="ad-medit">
                   <div class="ad-medit-f">
                     <label>Source URL</label>
-                    <input v-model="t.src" type="text" placeholder="https://…  file, YouTube or Vimeo URL" @input="t.type = detectType(t.src)" />
+                    <input v-model="t.src" type="text" placeholder="https://…  file, YouTube or Vimeo URL" @input="onMediaSourceInput(t)" />
                   </div>
                   <div class="ad-medit-2">
                     <div class="ad-medit-f"><label>Title</label><input v-model="t.title" type="text" placeholder="optional" /></div>
                     <div class="ad-medit-f"><label>Poster image</label><input v-model="t.poster" type="text" placeholder="optional URL" /></div>
                   </div>
+                  <label v-if="isAudioOnlySource(t.src)" class="ad-medit-audio">
+                    <ToggleSwitch v-model="t.audioOnly" />
+                    <span>Display as audio</span>
+                  </label>
+                  <label v-if="singleMediaTrack && t.type === 'audio' && !isAudioOnlySource(t.src)" class="ad-medit-audio">
+                    <ToggleSwitch v-model="t.waveform" />
+                    <span>Show waveform</span>
+                  </label>
                   <div class="ad-medit-foot">
                     <button v-if="!isEmbed(t.src)" type="button" class="ad-tracktype" :class="'is-' + t.type" title="Switch audio / video"
-                            @click="t.type = t.type === 'audio' ? 'video' : 'audio'">{{ t.type }}</button>
+                            @click="toggleMediaType(t)">{{ t.type }}</button>
                     <span v-else class="ad-tracktype is-embed">{{ providerLabel(t.src, t.type) }}</span>
                     <button type="button" class="ad-mdone" :disabled="!(t.src || '').trim()" @click="editing = -1">Done</button>
                   </div>
@@ -1730,6 +1740,7 @@ onMounted(async () => {
 /* edit panel */
 .ad-medit { display: flex; flex-direction: column; gap: 9px; padding: 2px 12px 12px; border-top: 1px solid var(--hair) }
 .ad-medit-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px }
+.ad-medit-audio { display: flex; align-items: center; gap: 8px; width: fit-content; color: var(--ink2); font-size: 12.5px; cursor: pointer }
 .ad-medit-f label { display: block; font-family: var(--m); font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink3); margin: 0 0 4px }
 .ad-medit input { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; color: var(--ink);
   background: var(--paper); border: 1px solid var(--hair); border-radius: 8px; padding: 8px 10px }
