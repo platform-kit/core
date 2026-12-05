@@ -30,7 +30,7 @@ function seek(event: Event) {
 .audio-progress {
   appearance: none;
   width: 100%;
-  height: 24px;
+  height: 34px;
   margin: 0;
   padding: 0;
   background: transparent;
@@ -40,43 +40,65 @@ function seek(event: Event) {
 .audio-progress:focus { outline: none }
 .audio-progress:focus-visible { outline: 2px solid var(--accent2, var(--accent)); outline-offset: 3px; border-radius: 999px }
 .audio-progress::-webkit-slider-runnable-track {
-  height: 3px;
+  height: 8px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--accent2, var(--accent)) 0 var(--progress), color-mix(in srgb, var(--ink) 14%, var(--paper)) var(--progress) 100%);
-  transition: height 140ms ease;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--paper) 18%, transparent), transparent 70%),
+    linear-gradient(90deg, var(--accent) 0%, var(--accent2, var(--accent)) var(--progress), color-mix(in srgb, var(--accent) 22%, var(--paper)) var(--progress), color-mix(in srgb, var(--ink) 24%, var(--paper)) 100%);
+  box-shadow: inset 0 1px 2px #00000018, 0 1px 0 #ffffff20;
+  transition: height 160ms ease;
 }
 .audio-progress::-moz-range-track {
-  height: 3px;
+  height: 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 14%, var(--paper));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, var(--paper)), color-mix(in srgb, var(--ink) 24%, var(--paper)));
 }
-.audio-progress::-moz-range-progress { height: 3px; border-radius: 999px; background: var(--accent2, var(--accent)) }
+.audio-progress::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2, var(--accent)));
+}
 .audio-progress::-webkit-slider-thumb {
   appearance: none;
-  width: 8px;
-  height: 8px;
-  margin-top: -2.5px;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin-top: -6px;
   border: 2px solid var(--paper);
   border-radius: 50%;
-  background: var(--accent2, var(--accent));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent2, var(--accent)) 55%, transparent), 0 1px 3px #00000030;
-  transition: width 140ms ease, height 140ms ease, margin 140ms ease;
+  background: linear-gradient(145deg, var(--accent2, var(--accent)), var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent2, var(--accent)) 32%, transparent), 0 3px 9px #00000045, inset 0 1px 2px #ffffff70;
+  transition: width 160ms ease, height 160ms ease, margin 160ms ease, box-shadow 160ms ease;
 }
 .audio-progress::-moz-range-thumb {
-  width: 5px;
-  height: 5px;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
   border: 2px solid var(--paper);
   border-radius: 50%;
-  background: var(--accent2, var(--accent));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent2, var(--accent)) 55%, transparent), 0 1px 3px #00000030;
-  transition: width 140ms ease, height 140ms ease;
+  background: linear-gradient(145deg, var(--accent2, var(--accent)), var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent2, var(--accent)) 32%, transparent), 0 3px 9px #00000045, inset 0 1px 2px #ffffff70;
+  transition: width 160ms ease, height 160ms ease, box-shadow 160ms ease;
 }
-.audio-progress:hover::-webkit-slider-runnable-track { height: 4px }
-.audio-progress:hover::-webkit-slider-thumb { width: 11px; height: 11px; margin-top: -3.5px }
+.audio-progress:hover::-webkit-slider-runnable-track { height: 9px }
+.audio-progress:hover::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent2, var(--accent)) 25%, transparent), 0 3px 9px #00000045, inset 0 1px 2px #ffffff70;
+}
 .audio-progress:hover::-moz-range-track,
-.audio-progress:hover::-moz-range-progress { height: 4px }
-.audio-progress:hover::-moz-range-thumb { width: 8px; height: 8px }
-.audio-progress:disabled { cursor: default; opacity: .55 }
+.audio-progress:hover::-moz-range-progress { height: 9px }
+.audio-progress:hover::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent2, var(--accent)) 25%, transparent), 0 3px 9px #00000045, inset 0 1px 2px #ffffff70;
+}
+.audio-progress:focus-visible::-webkit-slider-thumb,
+.audio-progress:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent2, var(--accent)) 25%, transparent), 0 3px 9px #00000045, inset 0 1px 2px #ffffff70;
+}
+.audio-progress:disabled { cursor: default; opacity: .8 }
 @media (prefers-reduced-motion: reduce) {
   .audio-progress::-webkit-slider-runnable-track,
   .audio-progress::-webkit-slider-thumb,
