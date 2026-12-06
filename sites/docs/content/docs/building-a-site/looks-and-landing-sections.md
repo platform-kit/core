@@ -96,7 +96,7 @@ Three things follow from how it is stored:
 
 The site wears one **look** at a time — `look` in `content/site.md`, chosen in Site settings. Every look shares **one design**: `packages/kit/theme/src/looks/design.css`, the rules under `[data-look]` — the landing's ground as an arc from dusk to light, paper cards, the two materials (the library as paper, the instrument as the lab), the primitives. A look is **only a palette**: one CSS file of tokens under `[data-look="<name>"]`, each with a night variant:
 
-- site-wide on `:root` — `--paper`, `--ink`, `--ink2`, `--ink3`, `--hair`, `--card`, `--accent`, `--accent2`, `--accentbg`, `--sun`, the ramps `--c1…--c4`, the fonts `--f`, `--fd`, `--m`;
+- site-wide on `:root` — `--paper`, `--ink`, `--ink2`, `--ink3`, `--hair`, `--card`, `--accent`, `--accent2`, `--accentbg`, `--sun`, the ramps `--c1…--c4`, the audio visualizer's six colours `--viz-1…--viz-6` (set from `--accent` around an arc of the wheel, light enough for its dark ground in either theme; the scene moves one step along them about every twenty seconds), the fonts `--f`, `--fd`, `--m`;
 - the landing's own on `.lproot` — its light (`--sun`, `--sunbg`), its dusk (`--dusk`), the close's glow (`--closeglow`);
 - whatever keeps its own colours rather than reading the site tokens — the instrument's grounds and ramps (`.qz`, `--prog*`), the person's page schemes (`--pg*`), the store's night hero — under `html[data-look="…"]` (html first, to outweigh a scoped style).
 

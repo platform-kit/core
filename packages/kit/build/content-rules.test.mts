@@ -26,6 +26,41 @@ const FIXTURES: any = {
     [{ slug: 'x', media: { previewSeconds: 0 } }, { slug: 'x', media: [{ previewSeconds: -1 }, { previewSeconds: '30' }] }, { slug: 'x', media: [{ previewSeconds: Number.NaN }] }],
     [{ slug: 'x', media: { previewSeconds: 30 } }, { slug: 'x', media: [{ src: '/audio/a.mp3' }] }, { slug: 'x' }],
   ],
+  'media-matte': [
+    [
+      { slug: 'x', media: [{ src: 'https://youtu.be/dQw4w9WgXcQ', matte: 0 }] },
+      { slug: 'x', media: [{ src: 'https://youtu.be/dQw4w9WgXcQ', matte: 'wide' }] },
+      { slug: 'x', media: [{ src: 'https://youtu.be/dQw4w9WgXcQ', matte: '2.35:0' }] },
+      { slug: 'x', media: [{ type: 'audio', src: '/audio/a.mp3', matte: 2.35 }] },
+    ],
+    [
+      { slug: 'x', media: [{ src: 'https://youtu.be/dQw4w9WgXcQ', matte: 2.35 }] },
+      { slug: 'x', media: { src: 'https://youtu.be/dQw4w9WgXcQ', matte: '2.35:1' } },
+      { slug: 'x', media: [{ src: '/video/a.mp4', matte: '4:3' }, { src: '/audio/a.mp3' }] },
+    ],
+  ],
+  'media-caption-settings': [
+    [
+      { slug: 'x', media: [{ captions: 'overlay' }] },
+      { slug: 'x', media: [{ captions: { mode: 'custom' } }] },
+      { slug: 'x', media: [{ src: 'https://youtu.be/dQw4w9WgXcQ', captions: { mode: 'overlay', renderer: 'unknown' } }] },
+      { slug: 'x', media: [{ captions: { mode: 'overlay', language: 'not_a_language' } }] },
+      { slug: 'x', media: [{ type: 'audio', src: '/audio/a.mp3', captions: { mode: 'overlay' } }] },
+      { slug: 'x', media: [{ type: 'audio', src: '/audio/a.mp3', captions: { src: '/audio/a.srt' } }] },
+      { slug: 'x', media: [{ type: 'audio', src: '/audio/a.mp3', captions: { src: '//evil.example/a.vtt' } }] },
+      { slug: 'x', media: [{ type: 'video', src: 'https://youtu.be/dQw4w9WgXcQ', visualizer: { background: 'scene' } }] },
+      { slug: 'x', media: [{ type: 'audio', src: '/audio/a.mp3', visualizer: { background: 'milkdrop' } }] },
+      { slug: 'x', media: [{ type: 'audio', src: '/audio/a.mp3', visualizer: { background: 'video' } }] },
+    ],
+    [
+      { slug: 'x', media: [{ captions: { mode: 'provider' } }] },
+      { slug: 'x', media: [{ type: 'video', src: 'https://youtu.be/dQw4w9WgXcQ', captions: { mode: 'overlay', language: 'pt-BR' } }] },
+      { slug: 'x', media: [{ type: 'audio', src: '/audio/a.mp3', captions: { src: '/audio/a.vtt' }, visualizer: { background: 'scene' } }] },
+      { slug: 'x', media: [{ type: 'video', audioOnly: true, src: 'https://youtu.be/dQw4w9WgXcQ', visualizer: { background: 'video', video: '/video/loop.mp4' } }] },
+      { slug: 'x', media: [{ type: 'audio', src: '/audio/a.mp3', visualizer: {} }] },
+      { slug: 'x' },
+    ],
+  ],
   'session-one-scheduler': [
     [{ slug: 'x', scheduler: 'native', url: 'https://cal.com/me/a-call' },
      { slug: 'x', url: 'https://cal.com/me/a-call', seats: 12 },

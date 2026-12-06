@@ -6,7 +6,7 @@
  * the experiments module decides which one this visitor sees. A draft from the
  * admin's live preview arrives through inject in place of the compiled page.
  */
-import { computed, inject, watch, nextTick, onBeforeUnmount, watchEffect } from 'vue'
+import { computed, inject, watch, nextTick, onBeforeUnmount, onMounted, watchEffect } from 'vue'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import { ROUTES } from '../router.js'
 import { pages as PAGES } from '#content'
@@ -21,6 +21,9 @@ import { siteFooterOff } from 'platformkit/lib/chrome.js'
 const props = defineProps({ path: { type: String, default: '/' } })
 const preview = inject<any>('dl-preview', null)
 const page = computed(() => (preview ? preview.value : choosePage(PAGES.filter((p: { route: string }) => p.route === props.path))))
+/* a variant dealt by a running A/B test: the prerender hides its baked copy until this visitor's is drawn (build/prerender-app.mts) */
+const experimentShown = computed(() => (!preview && page.value?.experiment && page.value?.decided === 'assigned' ? page.value.experiment : undefined))
+onMounted(() => { document.getElementById('pk-exp-hide')?.remove() })
 /* each section as the current look renders it; the key carries the look so a
    change of look remounts the sections (and restarts the effects below) */
 /* a section marked `hidden: true` stays in the page file and off the page (the admin preview included) */
@@ -61,7 +64,7 @@ onBeforeUnmount(() => { siteFooterOff.value = false })
 
 <template>
   <SiteLayout transparent :current="ROUTES.home">
-    <section data-tab="landing" class="lpsection lpsectionfull">
+    <section data-tab="landing" class="lpsection lpsectionfull" :data-experiment="experimentShown">
       <div class="lproot lpfull">
         <div class="lpbg"></div>
         <div class="lpblobs"><span class="lpblob lpb1"></span><span class="lpblob lpb2"></span><span class="lpblob lpb3"></span></div>

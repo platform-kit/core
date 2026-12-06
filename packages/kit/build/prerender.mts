@@ -26,7 +26,7 @@ import { site as SITE, forms as FORMS, products as PRODUCTS } from './content-no
 import { FORMS_ON } from './routes.mjs'
 import { context as browserContext } from './browser.mjs'   /* one timeout for every browser here: build/browser.mjs */
 import { preserveMutedMedia } from './prerender-media.mjs'
-import { addressOf, shellWithHead, appSeeds } from './prerender-app.mjs'
+import { addressOf, shellWithHead, appSeeds, keepAddress, experimentGuard, ensureEveryAddress } from './prerender-app.mjs'
 import { loadSite } from './site.mjs'
 
 const DIST = path.resolve('dist')
@@ -73,18 +73,26 @@ async function main() {
     const index = await fs.readFile(path.join(DIST, 'index.html'), 'utf8')
     if (!/data-prerendered=/.test(index)) await fs.writeFile(path.join(DIST, 'shell.html'), index)
   }
-  /* kept whether or not the pages are baked: a host's rules name the shell either way */
-  if (process.env.PRERENDER === '0') { log('skipped (PRERENDER=0)'); return }
   const routes = publicRoutes()
+  /* however the run ends, every route has a page, or the build fails (prerender-app.mts, ensureEveryAddress) */
+  const settle = async () => {
+    const shell = await fs.readFile(path.join(DIST, 'shell.html'), 'utf8')
+    const { shelled, missing } = await ensureEveryAddress(DIST, routes, shell)
+    if (shelled.length) console.warn(`[prerender] ${shelled.length} route(s) had no baked page and are served as the app shell:\n  ` + shelled.join('\n  '))
+    if (missing.length) { console.error(`[prerender] ${missing.length} route(s) have no page and would answer empty:\n  ` + missing.join('\n  ')); process.exit(1) }
+    log(`every route has a page (${routes.length})`)
+  }
+  /* kept whether or not the pages are baked: a host's rules name the shell either way */
+  if (process.env.PRERENDER === '0') { log('skipped (PRERENDER=0)'); await settle(); return }
   await writeSitemap(routes)
   await writeForms()
 
   let chromium
-  try { ;({ chromium } = await import('playwright')) } catch { if (strict) throw new Error('playwright missing'); log('playwright not installed — pages left as the SPA shell'); return }
+  try { ;({ chromium } = await import('playwright')) } catch { if (strict) throw new Error('playwright missing'); log('playwright not installed — pages left as the SPA shell'); await settle(); return }
   let browser
   /* PLAYWRIGHT_CHROMIUM_PATH points at a browser when the bundled one is not installed (a dev machine) */
   try { browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined }) }
-  catch (e: any) { if (strict) throw new Error('bundled Chromium unavailable: ' + (e.message || e)); log('bundled Chromium unavailable — pages left as the SPA shell'); return }
+  catch (e: any) { if (strict) throw new Error('bundled Chromium unavailable: ' + (e.message || e)); log('bundled Chromium unavailable — pages left as the SPA shell'); await settle(); return }
 
   const server: any = await preview({ root: process.cwd(), preview: { port: 0, host: '127.0.0.1', open: false }, logLevel: 'silent' })
   const origin = server.resolvedUrls.local[0].replace(/\/$/, '')
@@ -96,6 +104,7 @@ async function main() {
   const failures = []
   const baked: string[] = []   /* every page file written, whose pictures are completed below */
   let n = 0
+  const shell = await fs.readFile(path.join(DIST, 'shell.html'), 'utf8')
   /* the links each page draws, followed below for the app's own pages */
   const found = new Set<string>()
   const linksOn = async () => (await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href') || ''))).forEach((h: string) => { const a = addressOf(h, origin); if (a) found.add(a) })
@@ -110,6 +119,8 @@ async function main() {
            must never hide its own content behind a script that may not run */
         document.querySelectorAll('.lprv').forEach((n) => n.classList.add('lpin'))
       }, r)
+      /* a page under a running A/B test stays hidden until the app has drawn the visitor's own variant (prerender-app.mts) */
+      await page.evaluate((guard: string) => { if (document.querySelector('[data-experiment]')) document.head.insertAdjacentHTML('beforeend', guard) }, experimentGuard())
       /* muted is a DOM property, so preserve it in the HTML before the app boots again */
       await page.evaluate(preserveMutedMedia)
       await linksOn()
@@ -119,7 +130,11 @@ async function main() {
       await fs.writeFile(out, html.startsWith('<!') ? html : '<!doctype html>\n' + html)
       baked.push(out)
       n++
-    } catch (e: any) { failures.push(r + ': ' + (e.message || e).split('\n')[0]) }
+    } catch (e: any) {
+      failures.push(r + ': ' + (e.message || e).split('\n')[0])
+      /* never an empty answer: the shell, which draws the page in the browser (prerender-app.mts, keepAddress) */
+      await keepAddress(DIST, r, shell).catch(() => {})
+    }
   }
   log(`${n} of ${routes.length} routes written`)
 
@@ -133,7 +148,6 @@ async function main() {
   /* each offer's own checkout: its Join is a button, not a link */
   const offers = (PRODUCTS || []).map((p: any) => p && p.sku).filter(Boolean).map((k: string) => '/checkout/' + encodeURIComponent(k))
   for (const a of [...appSeeds(base), ...places.map((k: string) => base + '/' + k), ...offers]) found.add(a)
-  const shell = await fs.readFile(path.join(DIST, 'shell.html'), 'utf8')
   const done = new Set<string>(routes)
   const queue = [...found]
   let apps = 0
@@ -165,14 +179,22 @@ async function main() {
       await fs.writeFile(out, shellWithHead(shell, head))
       baked.push(out)
       apps++
-    } catch (e: any) { failures.push(r + ': ' + (e.message || e).split('\n')[0]) }
+    } catch (e: any) {
+      failures.push(r + ': ' + (e.message || e).split('\n')[0])
+      await keepAddress(DIST, r, shell).catch(() => {})
+    }
   }
   /* every picture a baked page names is a file: drawn from its card, else the default (build/share-images.mjs) */
   if (process.env.SHARE_IMAGES !== '0') await completeShareImages({ browser, origin, dist: DIST, files: baked, base: BASE })
   await browser.close()
   await server.close()
   log(`${apps} of the app's own pages written as the shell with their head`)
-  if (failures.length) { log('failed:\n  ' + failures.join('\n  ')); if (strict) process.exit(1) }
+  await settle()
+  if (failures.length) {
+    /* loud: each is served as the bare shell (no page head, no baked content) until the next build bakes it */
+    console.warn(`[prerender] ${failures.length} page(s) could not be baked and are served as the app shell:\n  ` + failures.join('\n  '))
+    if (strict) process.exit(1)
+  }
 }
 
 main().catch((e) => { console.error('[prerender] ' + (e.message || e)); process.exit(1) })

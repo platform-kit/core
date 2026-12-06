@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { us } from 'platformkit/lib/content.js'
+import VideoPreviewGate from './VideoPreviewGate.vue'
 
 const M = us('library').media.playlist
+const V = us('library').media.visualizer
 
 const props = defineProps<{
   title: string
@@ -16,6 +18,9 @@ const props = defineProps<{
   preview: number
   error: string
   lock: { heading?: string; subtitle?: string; cta?: string }
+  visual?: boolean      /* the track offers the visualizer (openspec: media-captions) */
+  visualOn?: boolean
+  visualSwitch?: boolean  /* false in a playlist: its bar carries the switch, beside Autoplay */
 }>()
 const emit = defineEmits<{
   toggle: []
@@ -23,6 +28,7 @@ const emit = defineEmits<{
   volumeChange: [value: number]
   unlock: []
   keyDown: [event: KeyboardEvent]
+  toggleVisual: []
 }>()
 
 const volumeOpen = ref(false)
@@ -76,11 +82,21 @@ const clock = (s: number) => {
 </script>
 
 <template>
-  <div class="wa" :class="{ 'wa-on': playing, 'wa-wait': !ready, 'wa-locked': locked, 'wa-preview': preview > 0 }" tabindex="0" role="group" :aria-label="title || 'Audio'" @keydown="emit('keyDown', $event)">
+  <div class="wa" :class="{ 'wa-on': playing, 'wa-wait': !ready, 'wa-locked': locked && !(visual && visualOn), 'wa-gated': locked && visual && visualOn, 'wa-preview': preview > 0 }" tabindex="0" role="group" :aria-label="title || 'Audio'" @keydown="emit('keyDown', $event)">
+    <div v-if="visual && visualOn" class="wa-stage" :inert="locked || undefined"><slot name="stage" /></div>
     <div class="wa-row" :inert="locked || undefined">
       <div class="wa-top">
         <b v-if="title" class="wa-title">{{ title }}</b>
-        <span class="wa-time"><span>{{ clock(now) }}</span><span class="wa-sep">/</span><span>{{ clock(total) }}</span></span>
+        <span class="wa-meta">
+          <span class="wa-time"><span>{{ clock(now) }}</span><span class="wa-sep">/</span><span>{{ clock(total) }}</span></span>
+          <label v-if="visual && visualSwitch !== false" class="wa-visual">
+            <span>{{ V.label }}</span>
+            <span class="wa-switch">
+              <input type="checkbox" role="switch" class="wa-visual-toggle" :checked="!!visualOn" @change="emit('toggleVisual')" />
+              <span class="wa-switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
+        </span>
       </div>
       <button type="button" class="wa-play" :aria-label="playing ? 'Pause' : 'Play'" @click="emit('toggle')">
         <svg v-if="!playing" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
@@ -132,8 +148,13 @@ const clock = (s: number) => {
         <button type="button" class="wa-rate" :aria-label="'Playback speed ' + rate + 'x'" @click="emit('stepRate')">{{ rate }}×</button>
       </div>
     </div>
+    <!-- with the visualizer showing, the card is a video-sized frame: the video player's gate covers it whole
+         (openspec: media-captions), so the size does not change as the preview ends -->
+    <Transition name="video-gate" appear>
+      <VideoPreviewGate v-if="locked && visual && visualOn" class="wa-video-gate" :lock="lock" @unlock="emit('unlock')" />
+    </Transition>
     <transition name="wa-lock">
-      <div v-if="locked" class="wa-lock" role="dialog" aria-live="polite" :aria-label="lock.heading">
+      <div v-if="locked && !(visual && visualOn)" class="wa-lock" role="dialog" aria-live="polite" :aria-label="lock.heading">
         <span class="wa-lock-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7.5a4 4 0 0 1 8 0V11" /></svg>
         </span>
@@ -154,13 +175,18 @@ const clock = (s: number) => {
   box-shadow: 0 1px 2px #0000000f, 0 22px 48px -24px #00000066; outline: none;
 }
 .wa:focus-visible { box-shadow: 0 0 0 2px var(--accent2, var(--accent)), 0 22px 48px -24px #00000066 }
-.wa-row, .wa-lock { grid-area: 1 / 1 }
+.wa-row, .wa-lock { grid-area: 2 / 1 }
+.wa-stage { grid-area: 1 / 1; padding: 12px 12px 0 }
+.wa-video-gate { border-radius: inherit }
+.wa-stage :slotted(.viz) { border-radius: 13px }
 .wa-row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
   gap: 16px 22px; padding: 20px 24px 22px 22px;
   transition: opacity 420ms ease, filter 420ms ease, scale 420ms cubic-bezier(.2, .7, .2, 1);
 }
 .wa-locked .wa-row { opacity: .14; filter: blur(3px) saturate(.6); scale: .985 }
+/* under the full gate nothing beneath moves: the cover does the hiding, and the card holds still */
+.wa-gated .wa-row { pointer-events: none }
 .wa-wavebox { position: relative; display: flex; align-items: center; min-height: 64px }
 .wa-veil {
   position: absolute; z-index: 3; top: -2px; bottom: -2px; right: 0;
@@ -228,8 +254,21 @@ const clock = (s: number) => {
 .wa-volume-slider::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid var(--paper); border-radius: 50%; background: var(--accent2, var(--accent)); box-shadow: 0 1px 4px #0005 }
 .wa-volume-slider:focus-visible { outline: 2px solid var(--accent2, var(--accent)); outline-offset: 3px; border-radius: 999px }
 .wa-volume-slider:disabled { cursor: default; opacity: .55 }
-.wa-top { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-width: 0 }
-.wa-title { font-family: var(--fd); font-weight: 600; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.wa-top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; min-width: 0 }
+.wa-title { flex: 1 1 11em; min-width: 0; font-family: var(--fd); font-weight: 600; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+/* the time and the switch keep to the title's line while it has room, and drop below it on a narrow card */
+.wa-meta { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 16px }
+.wa-visual { display: inline-flex; align-items: center; gap: 10px; font-family: var(--f); font-size: 12.5px; color: var(--ink2); cursor: pointer; user-select: none }
+.wa-switch { position: relative; display: inline-flex; flex: none; width: 38px; height: 22px }
+.wa-switch input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.wa-switch-track { position: absolute; inset: 0; border: 1px solid var(--hair); border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper)); transition: background .18s, border-color .18s }
+.wa-switch-track::before { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--ink3); box-shadow: 0 1px 2px #0003; transition: transform .18s, background .18s }
+.wa-switch input:checked + .wa-switch-track { border-color: color-mix(in srgb, var(--accent2) 52%, var(--hair)); background: color-mix(in srgb, var(--accent2) 18%, var(--paper)) }
+.wa-switch input:checked + .wa-switch-track::before { transform: translateX(16px); background: var(--accent2) }
+.wa-switch input:focus-visible + .wa-switch-track { outline: 2px solid var(--accent2); outline-offset: 2px }
+.wa-visual:hover .wa-switch-track { border-color: var(--ink3) }
 .wa-time { flex: none; display: inline-flex; gap: 6px; font-family: var(--m); font-size: 12px; color: var(--ink3); font-variant-numeric: tabular-nums }
 .wa-sep { opacity: .5 }
 :slotted(.wa-wave) { width: 100%; min-height: 64px; cursor: pointer }
@@ -253,6 +292,7 @@ const clock = (s: number) => {
   .wa-play { width: 50px; height: 50px }
   .wa-rate { min-width: 40px; height: 30px; padding: 0 8px; font-size: 11px }
   .wa-volume-toggle { width: 40px }
+  .wa-stage { padding: 8px 8px 0 }
   .wa-title { font-size: 15px }
   .wa-wavebox { min-height: 48px }
   :slotted(.wa-wave) { min-height: 48px }

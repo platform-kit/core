@@ -91,6 +91,10 @@
     "#site/admin": {
       "node": "platformkit/build/site-admin-node.mjs",
       "default": "platformkit/build/site-admin-node.mjs"
+    },
+    "#site/media-renderers": {
+      "node": "platformkit/build/site-media-renderers-node.mjs",
+      "default": "platformkit/build/site-media-renderers-node.mjs"
     }
   },
   "dependencies": {

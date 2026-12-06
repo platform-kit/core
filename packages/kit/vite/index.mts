@@ -30,7 +30,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { gatesOf } from '../src/lib/member-panels.js'
 import { allModuleDirs } from '../build/modules/folders.mjs'
-import { loadSite, publicSite, communityOf, courseKindsOf, avatarsOf, INSTRUMENT, RECOMMENDATIONS, PERMISSIONS, DESK, deskSourcesOf, navOf, ctaOf } from '../build/site.mjs'
+import { loadSite, publicSite, communityOf, courseKindsOf, avatarsOf, captionRenderersOf, INSTRUMENT, RECOMMENDATIONS, PERMISSIONS, DESK, deskSourcesOf, navOf, ctaOf } from '../build/site.mjs'
 import { loadTheme, resolveOverrides } from '../build/theme.mjs'
 export { loadSite, publicSite, loadTheme, resolveOverrides }
 import vue from '@vitejs/plugin-vue'
@@ -89,7 +89,7 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
   const overrides = resolveOverrides(c, theme)
   const overrideFiles = new Set(Object.values(overrides))
   /* a virtual id must not hold a '#': the browser would read it as a fragment */
-  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/instrument', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
+  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/instrument', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/media-renderers', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
   const abs = (p: string) => path.resolve(c.root, p)
   const J = JSON.stringify
   /* where the generated modules are written (see writeFiles below), and how one imports a site's file from there:
@@ -136,6 +136,12 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
       return lines.join('\n') + '\n/* the page table: each page with its component, fetched when it is first shown unless it is eager */\nconst COMPONENTS = [' + comps.join(', ') + ']\nexport const PAGES = PAGE_TESTS.map((p, i) => ({ ...p, component: COMPONENTS[i] }))\n'
     }
     if (id === V['#site']) return `export default ${JSON.stringify(publicSite(c))}\n/* the community's registered places, each page fetched when it is first opened */\nexport const places = [${communityOf(c).places.map((x) => `{ ...${J({ ...x, component: undefined })}, load: () => import(${J(from(x.component))}) }`).join(', ')}]\n/* the cards on the community's Home (openspec: community-home), each fetched when Home first draws it */\nexport const homeCards = [${communityOf(c).homeCards.map((x) => `{ ...${J({ ...x, component: undefined })}, load: () => import(${J(from(x.component))}) }`).join(', ')}]\nexport const modules = ${JSON.stringify(c.modules)}\nexport const moduleKeys = ${JSON.stringify(keys)}\nexport const api = ${JSON.stringify(publicSite(c).api)}\n`
+    if (id === V['#site/media-renderers']) {
+      const renderers = captionRenderersOf(c, c.root)
+      return `import { defineAsyncComponent } from 'vue'\nexport const CAPTION_RENDERERS = {\n` +
+        Object.entries(renderers).map(([key, component]) => `  ${J(key)}: defineAsyncComponent(() => import(${J(from(component))})),\n`).join('') +
+        `}\nexport const CAPTION_RENDERER_KEYS = ${J(Object.keys(renderers))}\n`
+    }
     if (id === V['#site/looks']) {
       /*
        * A SITE THAT REGISTERS NO LOOK WEARS THE THEME'S.

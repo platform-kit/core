@@ -16,8 +16,8 @@
 import { admin } from './lib.ts'
 import { of } from './compiled.ts'
 
-export type Door = 'checkout' | 'forms' | 'analytics' | 'media-durations'
-export const DOOR_DEFAULTS: Record<Door, number> = { checkout: 30, forms: 300, analytics: 1200, 'media-durations': 120 }
+export type Door = 'checkout' | 'forms' | 'analytics' | 'media-durations' | 'media-captions'
+export const DOOR_DEFAULTS: Record<Door, number> = { checkout: 30, forms: 300, analytics: 1200, 'media-durations': 120, 'media-captions': 120 }
 
 export function addressOf(req: Request): string {
   const h = (k: string) => (req.headers.get(k) ?? '').trim()

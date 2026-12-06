@@ -3,6 +3,8 @@ import { ref, computed, onMounted } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import MediaPlayer from '../media/MediaPlayer.vue'
+import { setVisualizerChoice, visualizerChoice } from '../../lib/use-visualizer.js'
+import { visualizerOf } from '../../lib/media-captions.js'
 import { isAudioOnlySource, previewSecondsFor, runtimeLabelOf, runtimeSourceOf } from '../../lib/media-track.js'
 import { createPlaylistOrder, nextTrackIndex, previousTrackIndex, trackAfterEnd, type RepeatMode } from '../../lib/playlist-controls.js'
 import { userClass } from 'platformkit/lib/auth.js'
@@ -43,6 +45,10 @@ const cur = computed(() => tracks.value[at.value])
 const curIsAudioOnly = computed(() => cur.value.audioOnly === true && isAudioOnlySource(cur.value.src))
 
 const autoplay = ref(true)     /* auto-advance the playlist (reader can switch it off) */
+/* the Visualizer switch sits beside Autoplay while the track playing offers one (openspec: media-captions) */
+const curVisual = computed(() => (cur.value.type === 'audio' || curIsAudioOnly.value) && !!visualizerOf(cur.value.visualizer))
+const VZ = us('library').media.visualizer
+const onVisualSwitch = (e: Event) => setVisualizerChoice((e.target as HTMLInputElement).checked)
 const autostart = ref(false)   /* whether the mounting track should begin playing itself */
 const repeat = ref<RepeatMode>('off')
 const shuffle = ref(false)
@@ -133,6 +139,10 @@ function onEnded() {
       :autoplay="autostart"
       :preview="preview"
       :lock="lock"
+      :captions="cur.captions || null"
+      :matte="cur.matte ?? null"
+      :visualizer="cur.visualizer || null"
+      :visualizer-switch="tracks.length < 2"
       @ended="onEnded"
       @unlock="unlock"
     />
@@ -155,13 +165,22 @@ function onEnded() {
             <span v-if="repeat === 'one'" class="playlist-repeat-one" aria-hidden="true">1</span>
           </button>
         </div>
-        <label class="playlist-auto">
-          <span>{{ M.autoplay }}</span>
-          <span class="playlist-switch">
-            <input type="checkbox" role="switch" v-model="autoplay" />
-            <span class="playlist-switch-track" aria-hidden="true"></span>
-          </span>
-        </label>
+        <div class="playlist-switches">
+          <label v-if="curVisual" class="playlist-auto">
+            <span>{{ VZ.label }}</span>
+            <span class="playlist-switch">
+              <input type="checkbox" role="switch" class="playlist-visual" :checked="visualizerChoice" @change="onVisualSwitch" />
+              <span class="playlist-switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="playlist-auto">
+            <span>{{ M.autoplay }}</span>
+            <span class="playlist-switch">
+              <input type="checkbox" role="switch" v-model="autoplay" />
+              <span class="playlist-switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
+        </div>
       </div>
       <button
         v-for="(t, i) in tracks"
@@ -199,7 +218,8 @@ function onEnded() {
   background: color-mix(in srgb, var(--accent2) 15%, var(--paper)) }
 .playlist-repeat-one { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 12px; height: 12px;
   border: 1px solid var(--wash); border-radius: 50%; background: var(--accent2); color: var(--paper); font: 700 8px/1 var(--m) }
-.playlist-auto { display: inline-flex; align-items: center; gap: 10px; justify-self: end; font-size: 12.5px; color: var(--ink2); cursor: pointer; user-select: none }
+.playlist-switches { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 18px; justify-self: end }
+.playlist-auto { display: inline-flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink2); cursor: pointer; user-select: none }
 .playlist-switch { position: relative; display: inline-flex; flex: none; width: 38px; height: 22px }
 .playlist-switch input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
 .playlist-switch-track { position: absolute; inset: 0; border: 1px solid var(--hair); border-radius: 999px;
@@ -223,7 +243,7 @@ function onEnded() {
 @media (max-width: 560px) {
   .playlist-bar { grid-template-columns: 1fr 1fr; row-gap: 8px }
   .playlist-count { grid-column: 1; grid-row: 1 }
-  .playlist-auto { grid-column: 2; grid-row: 1 }
+  .playlist-switches { grid-column: 2; grid-row: 1 }
   .playlist-controls { grid-column: 1 / -1; grid-row: 2 }
 }
 </style>

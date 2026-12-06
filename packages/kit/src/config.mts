@@ -40,6 +40,11 @@ export interface DataPaths {
   ports?: number
 }
 
+export interface MediaSettings {
+  /* site-owned Video.js caption renderers keyed by a stable content-facing name */
+  captionRenderers?: Record<string, string>
+}
+
 export interface BuildSettings {
   /* the site's own module manifests, as module paths, each exporting one (or a list) by default */
   modules?: string[]
@@ -59,6 +64,7 @@ export interface SiteConfig {
   data?: DataPaths
   build?: BuildSettings
   languages?: string[]
+  media?: MediaSettings
   looks?: Record<string, unknown>
   defaultLook?: string
   collections?: Record<string, unknown>

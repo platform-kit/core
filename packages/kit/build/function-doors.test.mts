@@ -73,6 +73,28 @@ if (process.env.CONTENT_STORE === 'cloud') {
   ok('media-durations refuses an unlisted provider id before lookup', r.status === 200 && r.data?.errors?.[0]?.error === 'source_not_published' && !(r.data?.items || []).length, r.status + ' ' + r.text)
 }
 
+/* the caption function, likewise: an unlisted provider id or an arbitrary address is refused before any provider is asked */
+{
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 11)
+  const r = await call('media-captions', { src: `https://www.youtube.com/watch?v=${id}` })
+  ok('media-captions refuses an unlisted provider id before lookup', r.status === 404 && r.data?.error === 'source_not_published' && !r.data?.cues, r.status + ' ' + r.text)
+  const arbitrary = await call('media-captions', { src: 'https://example.com/captions.vtt' })
+  ok('media-captions refuses an arbitrary address', arbitrary.status === 400 && arbitrary.data?.error === 'unsupported_source', arbitrary.status + ' ' + arbitrary.text)
+}
+
+/* the caption cache is private too */
+{
+  const path = `probe/${crypto.randomUUID()}.json`
+  const cache = createClient<Database>(S.api, service, O).storage.from('media-caption-cache')
+  const written = await cache.upload(path, new Blob(['{}'], { type: 'application/json' }), { contentType: 'application/json' })
+  ok('media-caption cache accepts service-role writes', !written.error, written.error?.message)
+  if (!written.error) {
+    const read = await createClient<Database>(S.api, S.anon, O).storage.from('media-caption-cache').download(path)
+    ok('anonymous readers cannot download caption cache objects', !!read.error, read.error?.message)
+    await cache.remove([path])
+  }
+}
+
 /* the runtime cache is a private object bucket: only the service role may reach it */
 {
   const path = `probe/${crypto.randomUUID()}.json`

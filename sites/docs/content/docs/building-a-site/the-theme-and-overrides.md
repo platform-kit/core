@@ -10,6 +10,9 @@ sources:
     packages/kit/build/site-modules.test.mts,
     packages/kit/build/theme.mts,
     packages/kit/build/site.mts,
+    packages/kit/theme/src/components/media/MediaPlayer.vue,
+    packages/kit/theme/src/components/media/CaptionLayer.vue,
+    packages/kit/theme/src/lib/media-captions.ts,
     packages/kit/modules/recommendations/build/site-node.mts,
     packages/kit/theme/src/components/content/ContentHub.vue,
     packages/kit/theme/src/lib/content-hub.ts,
@@ -42,6 +45,7 @@ The Vite plugin (`packages/kit/vite/index.mts`, `platformkit()` in a two-line `v
 | `#site/desk`                    | `sources` — a contract, `[]` by default: optional staff Desk adapters registered by the site                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `spaces.deskSources`           |
 | `#site/admin`                   | `sections`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `admin.sections`               |
 | `#site/courses`                 | `kinds` — the site's own lesson kinds, each its `label`, `icon`, a `load` for its component and its `progress` measure; none with the courses module off                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `courses.kinds`                |
+| `#site/media-renderers`         | `CAPTION_RENDERERS` (each a component loaded when a track first uses it), `CAPTION_RENDERER_KEYS`; both empty when the site registers none                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `media.captionRenderers`       |
 | `#content`                      | the compiled content (`.velite`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | velite                         |
 | `#content/*`, `#site/content/*` | one compiled file; one raw file of the site's                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | aliases                        |
 
@@ -54,6 +58,18 @@ The public `#site` config also carries the community, network and coaching setti
 The contracts (`INSTRUMENT`, `RECOMMENDATIONS` in `packages/kit/build/site.mts`) are what let the theme's admin name a reading's areas and levels, or the hub ask for recommendations, on a site that has neither: the demo gets empty lists and nothing breaks. A site may export `hubBooks()` from its recommendation module to set the Content Hub's ordered Everything shelf; the full-library link remains unchanged. Recommended For You shows at most four books.
 
 `invites` is the one that decides whether something is _shown_. It answers whether the site can **earn** recommendations for somebody who has none — a diagnostic to take, a survey, anything other than waiting for them to read more. The kit's answer is no, and then Recommended For You is not in the hub's dropdown at all until there is something in it: no option, no card, no mention of it. A site that says yes gets the option while it is still empty, because there the empty choice is not empty — it carries the invitation.
+
+## Caption renderers
+
+A YouTube or Vimeo track that sets `captions: { mode: overlay }` (see [frontmatter](/content/docs/reference/frontmatter)) has its captions drawn by the site's player rather than the provider's. The kit's own renderer, `CaptionLayer.vue`, shows the active cue low over the frame in the site's display face (`--fd`), fading each line in and out; the audio visualizer uses the same layer centred. A site registers its own by name in the config and a track selects one with `captions.renderer`:
+
+```js
+export default {
+  media: { captionRenderers: { 'lower-third': './src/captions/LowerThird.vue' } },
+}
+```
+
+A name is lowercase kebab-case; the path is a `.vue` file inside the site, and the config refuses one that is missing or outside it. The renderer receives `cue` (the active `{ start, end, text }` or `null`), `cues`, `time` (seconds), `playing`, `language`, `languages`, `reducedMotion` and the track's `options`. The player keeps playback, the controls and the preview gate: the renderer is mounted under the skin's controls, removed at a preview gate, and never sees a cue past the boundary. Cue text is in the page for assistive technology; a renderer should not make it a live region. A renderer that throws is dropped for that track and the provider's captions come back.
 
 ## Overrides
 

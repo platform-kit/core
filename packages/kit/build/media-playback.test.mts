@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isAudioOnlySource, previewPositionFor, previewSecondsFor, previewVolumeAt, previewVolumeFor, runtimeLabelOf, runtimeSourceOf, serializeMediaTrack, toMediaTrackDraft } from '../theme/src/lib/media-track.js'
+import { isAudioOnlySource, matteRatio, previewPositionFor, previewSecondsFor, previewVolumeAt, previewVolumeFor, runtimeLabelOf, runtimeSourceOf, serializeMediaTrack, toMediaTrackDraft } from '../theme/src/lib/media-track.js'
 import { createVideoPreviewController } from '../theme/src/lib/video-preview.js'
 
 class FakeVideoMedia extends EventTarget {
@@ -69,6 +69,24 @@ test('preview duration survives the media-track editor round trip', () => {
   assert.equal(draft.previewSeconds, 30)
   assert.equal(serializeMediaTrack(draft).previewSeconds, 30)
   assert.equal(toMediaTrackDraft({ src: track.src, type: track.type }).previewSeconds, undefined)
+})
+
+test('custom caption settings survive the media-track editor round trip', () => {
+  const captions = { mode: 'overlay' as const, renderer: 'dharma', language: 'en', options: { tone: 'warm' } }
+  const track = { src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', type: 'video', captions }
+  const draft = toMediaTrackDraft(track)
+
+  assert.deepEqual(draft.captions, captions)
+  assert.deepEqual(serializeMediaTrack(draft).captions, captions)
+  assert.equal(toMediaTrackDraft({ src: track.src, type: track.type }).captions, undefined)
+})
+
+test('visualizer settings survive the media-track editor round trip', () => {
+  const visualizer = { background: 'video' as const, video: '/video/loop.mp4' }
+  const track = { src: '/audio/talk.mp3', type: 'audio', captions: { src: '/audio/talk.vtt' }, visualizer }
+  const draft = toMediaTrackDraft(track)
+  assert.deepEqual(serializeMediaTrack(draft).visualizer, visualizer)
+  assert.deepEqual(serializeMediaTrack(draft).captions, { src: '/audio/talk.vtt' })
 })
 
 test('an authored playlist runtime survives the media-track editor round trip', () => {
@@ -159,4 +177,34 @@ test('a standard video preview still pauses a provider with a reported error', (
   assert.equal(locks, 1)
   assert.equal(preview.release(), false)
   preview.dispose()
+})
+
+test('a matte names an aspect ratio and survives the media-track editor round trip', () => {
+  assert.equal(matteRatio(2.35), 2.35)
+  assert.equal(matteRatio('2.35:1'), 2.35)
+  assert.equal(matteRatio('21:9'), 21 / 9)
+  assert.equal(matteRatio(' 4 / 3 '), 4 / 3)
+  for (const bad of [0, -1, Number.NaN, '', 'wide', '2.35:0', '1:2:3', null, undefined, {}]) assert.equal(matteRatio(bad), null, String(bad))
+  const draft = toMediaTrackDraft({ src: 'https://youtu.be/dQw4w9WgXcQ', type: 'video', matte: '2.35:1' })
+  assert.equal(draft.matte, '2.35:1')
+  assert.equal(serializeMediaTrack(draft).matte, '2.35:1')
+  assert.equal(serializeMediaTrack(toMediaTrackDraft({ src: '/video/a.mp4', type: 'video' })).matte, undefined)
+})
+
+test('a piece with media gives its running time: every track added, only once all are known', async () => {
+  const { lengthSeconds, totalSeconds, runtimeText } = await import('../theme/src/lib/media-runtime.js')
+  assert.equal(lengthSeconds('5:50'), 350)
+  assert.equal(lengthSeconds('1:02:03'), 3723)
+  assert.equal(lengthSeconds('12'), 720)
+  for (const bad of ['', 'long', '5:5', '0:00', null, undefined]) assert.equal(lengthSeconds(bad), null, String(bad))
+  const playlist = [{ src: '/audio/a.mp3', length: '5:50' }, { src: 'https://youtu.be/x', length: '5:31' }, { src: 'https://youtu.be/y' }]
+  assert.equal(totalSeconds(playlist, {}), null, 'a track still unknown: no total')
+  assert.equal(totalSeconds(playlist, { 'https://youtu.be/y': 3000 }), 350 + 331 + 3000)
+  assert.equal(totalSeconds({ src: '/audio/a.mp3', length: '45:00' }, {}), 2700)
+  assert.equal(totalSeconds(null, {}), null)
+  const units = { hours: 'hr', minutes: 'min' }
+  assert.equal(runtimeText(3681, units), '1 hr 1 min')
+  assert.equal(runtimeText(3600, units), '1 hr')
+  assert.equal(runtimeText(350, units), '6 min')
+  assert.equal(runtimeText(20, units), '1 min')
 })

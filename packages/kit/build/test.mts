@@ -256,6 +256,7 @@ const KIT_TESTS = [
   ['site-modules.test.mts'],   /* the #site/* modules are files the dependency scan follows: a package only the site imports is pre-bundled at startup, not found mid-request */
   ['sections.test.mts'],   /* the landing catalogue: registry ↔ schemas, defaults valid, no one site's vocabulary, the embed patterns */
   ['media-playback.test.mts'],
+  ['media-captions.test.mts'],
   ['media-durations.test.mts'],
   ['playlist-controls.test.mts'],
   ['content-hub.test.mts'],

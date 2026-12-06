@@ -25,6 +25,7 @@
  * by its own rules; a kit rule it switches off says so in one place that shows in a diff.
  */
 import validator from 'validator'
+import { matteRatio } from '../src/lib/media-matte.js'
 
 /* ---- the small vocabulary the rules are written in ------------------------------------------ */
 
@@ -61,7 +62,7 @@ export const is = {
 export const NATIVE_ONLY = ['seats', 'hosts', 'repeats', 'team', 'buffer', 'page']
 
 /* a rule: its key (what a site names to switch it off), why it exists, and the test, which answers what is wrong or null */
-export interface ContentRule { key: string, why: string, test: (r: any, context?: { collection: string, records: any[], collections: any }) => string | null }
+export interface ContentRule { key: string, why: string, test: (r: any, context?: { collection: string, records: any[], collections: any, captionRendererKeys?: string[] }) => string | null }
 const mediaPreviewRules: ContentRule[] = [{
   key: 'media-preview-seconds',
   why: 'a gated media preview duration must be a finite number greater than zero',
@@ -75,12 +76,63 @@ const mediaPreviewRules: ContentRule[] = [{
     return `its media track ${invalid + 1} has an invalid \`previewSeconds\` value; use a finite number greater than zero.`
   },
 }]
+/* overlay captions are for a video someone watches; the visualizer is for audio someone listens to (openspec: media-captions) */
+const isAudioTrack = (track: any) => track?.type === 'audio' || track?.audioOnly === true
+const isObject = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v)
+const SITE_OR_HTTPS = (ext: string) => new RegExp('^(?:/(?!/)|https://)[^\\s]*\\.(?:' + ext + ')(?:[?#][^\\s]*)?$', 'i')
+const mediaCaptionRules: ContentRule[] = [{
+  key: 'media-caption-settings',
+  why: 'caption and visualizer settings must name a supported mode, language, source and registered renderer, on the kind of track they serve',
+  test: (r: any, context) => {
+    const tracks = Array.isArray(r.media) ? r.media : r.media == null ? [] : [r.media]
+    for (const [index, track] of tracks.entries()) {
+      const where = `its media track ${index + 1}`
+      const value = track?.captions
+      if (value !== undefined) {
+        if (!isObject(value)) return `${where} has invalid captions settings; use a settings object such as { mode: overlay }.`
+        if (value.mode !== undefined && value.mode !== 'provider' && value.mode !== 'overlay') return `${where} has an invalid captions.mode; use provider or overlay.`
+        if (value.mode === 'overlay' && isAudioTrack(track)) return `${where} is audio, which has no video to draw captions over; use visualizer instead of captions.mode overlay.`
+        if (value.language !== undefined && (typeof value.language !== 'string' || !/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(value.language))) return `${where} has an invalid captions.language; use a BCP 47 language tag such as en or pt-BR.`
+        if (value.src !== undefined && (typeof value.src !== 'string' || !SITE_OR_HTTPS('vtt').test(value.src))) return `${where} has an invalid captions.src; use a WebVTT file such as /audio/talk.vtt.`
+        if (value.renderer !== undefined) {
+          if (value.mode !== 'overlay') return `${where} names a caption renderer but captions.mode is not overlay.`
+          if (typeof value.renderer !== 'string' || !context?.captionRendererKeys?.includes(value.renderer)) return `${where} names unregistered caption renderer ${String(value.renderer)}; register it under media.captionRenderers.`
+        }
+        if (value.options !== undefined && !isObject(value.options)) return `${where} has invalid captions.options; use an object.`
+      }
+      const visual = track?.visualizer
+      if (visual !== undefined) {
+        if (!isObject(visual)) return `${where} has invalid visualizer settings; use a settings object such as { background: scene }.`
+        if (!isAudioTrack(track)) return `${where} is a video; a visualizer is for audio (type audio, or audioOnly).`
+        if (visual.background !== undefined && visual.background !== 'scene' && visual.background !== 'video') return `${where} has an invalid visualizer.background; use scene or video.`
+        if (visual.background === 'video' && (typeof visual.video !== 'string' || !SITE_OR_HTTPS('mp4|webm|m4v|mov').test(visual.video))) return `${where} has visualizer.background video without a video file; set visualizer.video to a file such as /video/loop.mp4.`
+        if (visual.options !== undefined && !isObject(visual.options)) return `${where} has invalid visualizer.options; use an object.`
+      }
+    }
+    return null
+  },
+}]
+/* a matte frames a video at its own aspect ratio (openspec: media-playback) */
+const mediaMatteRules: ContentRule[] = [{
+  key: 'media-matte',
+  why: 'a matte must name a positive aspect ratio, and only a video has a picture to frame',
+  test: (r: any) => {
+    const tracks = Array.isArray(r.media) ? r.media : r.media == null ? [] : [r.media]
+    for (const [index, track] of tracks.entries()) {
+      if (!track || typeof track !== 'object' || track.matte === undefined) continue
+      const where = `its media track ${index + 1}`
+      if (matteRatio(track.matte) === null) return `${where} has an invalid matte; use an aspect ratio such as 2.35 or '2.35:1' (quoted, so YAML keeps it as text).`
+      if (isAudioTrack(track)) return `${where} is audio, which has no picture to frame; remove matte.`
+    }
+    return null
+  },
+}]
 export const RULES: Record<string, ContentRule[]> = {
-  articles: mediaPreviewRules,
-  wiki: mediaPreviewRules,
-  docs: mediaPreviewRules,
-  ads: mediaPreviewRules,
-  achievements: mediaPreviewRules,
+  articles: [...mediaPreviewRules, ...mediaCaptionRules, ...mediaMatteRules],
+  wiki: [...mediaPreviewRules, ...mediaCaptionRules, ...mediaMatteRules],
+  docs: [...mediaPreviewRules, ...mediaCaptionRules, ...mediaMatteRules],
+  ads: [...mediaPreviewRules, ...mediaCaptionRules, ...mediaMatteRules],
+  achievements: [...mediaPreviewRules, ...mediaCaptionRules, ...mediaMatteRules],
 
   sessions: [
     {
@@ -184,7 +236,7 @@ export function checkContent(collections: any, site: any = {}) {
     for (const rule of rulesFor(name, site)) {
       for (const r of records) {
         let said = null
-        try { said = rule.test(r, { collection: name, records, collections }) } catch (e: any) { said = `the rule could not be applied: ${e.message}` }
+        try { said = rule.test(r, { collection: name, records, collections, captionRendererKeys: site.captionRendererKeys || [] }) } catch (e: any) { said = `the rule could not be applied: ${e.message}` }
         if (said) faults.push({ collection: name, file: fileOf(r, name), key: rule.key, said })
       }
     }
