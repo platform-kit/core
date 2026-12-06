@@ -26,6 +26,8 @@ test('courses with everything on fills the admin, the member card and the commun
   const on = {}
   assert.deepEqual(keys(fillsOf(MODULES, on, 'core:admin-screen')).filter((k) => k.startsWith('courses:')), ['courses:course-enrollments'])
   assert.deepEqual(keys(fillsOf(MODULES, on, 'spaces:member-card')).filter((k) => k.startsWith('courses:')), ['courses:courses'])
+  /* a link to a course shows the course: its share card (core:share-record) */
+  assert.deepEqual(keys(fillsOf(MODULES, on, 'core:share-record')).filter((k) => k.startsWith('courses:')), ['courses:courses'])
   assert.deepEqual(keys(fillsOf(MODULES, on, 'spaces:place')).filter((k) => k.startsWith('courses:')), ['courses:courses'])
   /* the course in progress, a card on the community's Home (openspec: community-home) */
   assert.deepEqual(keys(fillsOf(MODULES, on, 'spaces:home')).filter((k) => k.startsWith('courses:')), ['courses:course'])
@@ -46,7 +48,7 @@ test('with the network off, the Courses place is not in the community', () => {
 
 test('with courses off, nothing of it is in any slot', () => {
   const off = { courses: false }
-  for (const slot of ['core:admin-screen', 'spaces:member-card', 'spaces:place', 'spaces:home']) assert.ok(!fillsOf(MODULES, off, slot).some((f) => f.module === 'courses'), slot)
+  for (const slot of ['core:admin-screen', 'core:share-record', 'spaces:member-card', 'spaces:place', 'spaces:home']) assert.ok(!fillsOf(MODULES, off, slot).some((f) => f.module === 'courses'), slot)
 })
 
 test('funnels fills the admin with editors handed their path, and its numbers and blasts are tabs of other items', () => {
