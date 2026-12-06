@@ -79,6 +79,8 @@ export interface SiteConfig {
   cloud?: Record<string, unknown>
   coaching?: Record<string, unknown>
   community?: Record<string, unknown>
+  /* the articles' address segment: /content/<path>, articles by default (openspec: articles-address-segment) */
+  articles?: { path?: string }
   /* advertising tags: whether a visitor is asked first by region (the default) or everybody is (openspec: tracking-consent) */
   tracking?: { consent?: 'by-region' | 'opt-in' }
   courses?: Record<string, unknown>

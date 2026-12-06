@@ -10,6 +10,7 @@ import { z } from 'zod'
 import matter from 'gray-matter'
 import { parseCompanion, serialiseCompanion, validateCompanion, bookChapterTitles } from '../../companion-io.mjs'
 import { spineWords, SPINE_MAX } from '../../../src/lib/print-offers.js'
+import { ARTICLES_BASE } from '../../../src/lib/articles-path.js'
 import { printWords, SPINE_EDITION } from '../../../modules/print/build/index.mjs'
 import { DUMP, NAME_RE, cleanData, frontmatter, Refusal } from '../util.mjs'
 
@@ -847,7 +848,7 @@ export const COLLECTIONS: any = {
         const on = (k: string) => M[k] !== false
         add('/', 'Home', 'The site')
         if (on('articles') || on('books') || on('wiki') || on('docs')) add('/content', 'Library', 'The site')
-        if (on('articles')) add('/content/articles', 'Articles', 'The site')
+        if (on('articles')) add(ARTICLES_BASE, 'Articles', 'The site')
         if (on('books')) add('/content/books', 'Books', 'The site')
         if (on('wiki')) add('/content/wiki', 'Wiki', 'The site')
         if (on('docs')) add('/content/docs', 'Docs', 'The site')

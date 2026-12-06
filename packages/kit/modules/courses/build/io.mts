@@ -72,11 +72,12 @@ export function bodyParts(body: string) {
   return { about, texts }
 }
 
-/* where a lesson that points at something sends the reader */
-export function lessonHref(l: any) {
+/* where a lesson that points at something sends the reader; the articles' base is the site's (articles.path), passed in because
+   site.mjs reads this module (the bundle's own links come from ui/course-ui.ts pointerHref) */
+export function lessonHref(l: any, articlesBase = '/content/articles') {
   const ref = String(l.ref || '')
   if (l.kind === 'chapter') { const [book, n] = ref.split('#'); return `/content/books/${book}${n ? `?chapter=${n}` : ''}` }
-  if (l.kind === 'article') return `/content/articles/${ref}`
+  if (l.kind === 'article') return `${articlesBase}/${ref}`
   if (l.kind === 'form') return `/form/${ref}`
   if (l.kind === 'session') return `/book/${ref}`
   return null

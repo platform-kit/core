@@ -9,6 +9,7 @@ import { computed, reactive, defineAsyncComponent, watch } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { kinds as SITE_KINDS } from '#site/courses'
+import { ARTICLES_BASE } from 'platformkit/lib/articles-path.js'
 
 /*
  * THE SITE'S OWN LESSON KINDS (platformkit.config.js courses.kinds): a lesson of one is played by the site's component,
@@ -119,7 +120,7 @@ export function cadenceOf(s: any = {}, K: any = {}) {
 export function pointerHref(l: any = {}) {
   const ref = String(l.ref || '')
   if (l.kind === 'chapter') { const [book, n] = ref.split('#'); return `/content/books/${book}${n ? `?chapter=${n}` : ''}` }
-  return ({ article: '/content/articles/', form: '/form/', session: '/book/' } as any)[l.kind] + ref
+  return ({ article: ARTICLES_BASE + '/', form: '/form/', session: '/book/' } as any)[l.kind] + ref
 }
 
 export const rpc = async (fn: any, args?: any) => {

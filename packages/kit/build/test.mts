@@ -119,6 +119,7 @@ const KIT_TESTS = [
   /* (support.test and tickets.test are the support module's own, in its folder) */
   /* (agents.test.mts is the bots module's own: what a run does next) */
   ['search.test.mts'],
+  ['articles-path.test.mts'],   /* a site names the articles' address segment (articles.path); a segment that is not one word, or is another kind's, is refused */
   ['content-kinds.test.mts'],           /* every content type can be edited with no checkout, and no build script opens content with fs */
   ['artefacts.test.mts'],               /* every compiled artefact says how it reaches a deployment that does not build, and compiles the same from content alone */
   ['modes.test.mts'],

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ARTICLES_BASE, articleHref } from 'platformkit/lib/articles-path.js'
 import Book3D from '../Book3D.vue'
 import { mediaBadge, longDate } from './meta'
 import { articleIndex, docTree, contentCorpus, forYou, embedText, warmEmbedder, concepts, booksForConcept, bookShelf, bookProgress, dropFinished, coverTint, us } from 'platformkit/lib/content.js'
@@ -237,10 +238,10 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
     <section class="lane" v-if="articles.length">
       <div class="lane-head">
         <h2>{{ HUB.browse['lane-articles'] }}</h2>
-        <a class="lane-more" href="/content/articles">{{ HUB.browse['more-articles'] }} &rarr;</a>
+        <a class="lane-more" :href="ARTICLES_BASE">{{ HUB.browse['more-articles'] }} &rarr;</a>
       </div>
       <div class="art-grid">
-        <a v-for="a in articles" :key="a.id" class="art-card" :href="'/content/articles/' + a.id">
+        <a v-for="a in articles" :key="a.id" class="art-card" :href="articleHref(a.id)">
           <span class="art-cardimg" :class="{ ph: !img(a) }">
             <img v-if="img(a)" :src="img(a)" alt="" loading="lazy" />
             <span v-if="badge(a)" class="art-badge art-badge-over">{{ badge(a) }}</span>
