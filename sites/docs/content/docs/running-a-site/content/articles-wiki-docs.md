@@ -2,7 +2,7 @@
 title: Articles, wiki and docs
 description: The three prose collections — a magazine, a canon, and a manual — and how each is arranged.
 order: 13
-reviewed: 2026-12-05
+reviewed: 2026-12-06
 sources:
   [
     packages/kit/theme/src/components/content/TreeSection.vue,
@@ -24,7 +24,7 @@ Three collections hold prose, and they differ in how they are read.
 
 The magazine: dated pieces, newest first, at `/content/articles`. An article has a title, a description, a date, an author, tags, an optional **hero image** (a web address, an uploaded file or one chosen from the [library](/content/docs/running-a-site/content/media) — with one, the image runs to the top of the page and the header floats over it), an optional **share image**, an optional **media** track (a video or audio, one or a playlist, shown as a block), and an **access level**.
 
-The index leads with the newest piece and offers **All** and **Audio and video** filters; the media-only view is also available at `/content/articles?media`. Audio plays in the in-page player with a seek bar by default. A standalone native-audio track can opt into its real waveform; playlists always use seek bars for consistent controls across mixed media. The audio-style player has a volume button above playback speed; hover, focus or click opens its vertical slider. YouTube and Vimeo tracks marked `audioOnly: true` use the audio-style player without showing the video frame.
+The index leads with the newest piece and offers a filter for each kind of piece the site has: **Text**, **Audio**, **Video** and **Playlists**, after **All**. Any number can be on at once, and with none on every piece is listed. No media is Text; one track is Audio or Video; two or more tracks are a Playlist, and also Audio when every track is audio, or Video when every track is video. A YouTube or Vimeo track set to `audioOnly: true` counts as audio, here and on the card's tag. The selection is kept in the address (`/content/articles?kind=video,playlist`), and `/content/articles?media` turns on every kind with media. The heading, subtitle and filter labels are library strings (`article.index`) a site can override. Audio plays in the in-page player with a seek bar by default. A standalone native-audio track can opt into its real waveform; playlists always use seek bars for consistent controls across mixed media. The audio-style player has a volume button above playback speed; hover, focus or click opens its vertical slider. YouTube and Vimeo tracks marked `audioOnly: true` use the audio-style player without showing the video frame.
 
 Add `canAccess` to a media track to gate it. `previewSeconds` sets how long a reader without access can listen or watch; it must be a positive finite number and defaults to 10 seconds. During the last 2.5 seconds, audio fades relative to the selected volume. At the limit, playback stops and the access gate appears; a seek to or past the boundary also stops playback and shows the gate. Standard video keeps its frame visible during the preview and marks and shades the boundary on its seek timeline. Readers who have access receive full playback.
 

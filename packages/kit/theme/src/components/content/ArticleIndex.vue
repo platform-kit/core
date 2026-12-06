@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { articleIndex } from 'platformkit/lib/content.js'
-import { mediaBadge, longDate } from './meta'
+import { mediaBadge, pieceKinds, longDate } from './meta'
 import { us } from 'platformkit/lib/content.js'
 import { lookUpAll, runtimeText, totalSeconds } from '../../lib/media-runtime.js'
 /*
@@ -10,21 +10,40 @@ import { lookUpAll, runtimeText, totalSeconds } from '../../lib/media-runtime.js
  * take three), every card the same frame. A video, a recording or a playlist says so on a chip with its mark;
  * reading time is shown only for a piece that is read; a piece with audio or video shows its running time instead.
  */
-/* THE MEDIA VIEW: /content/articles?media lists only the pieces with audio or video (a landing page's "browse audio and
-   video" link lands here); two tabs switch between it and everything. */
-const hasMediaQuery = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('media')
-const onlyMedia = ref(hasMediaQuery())
+/* THE KIND FILTERS: Text, Audio, Video and Playlists (components/content/meta.ts pieceKinds decides a piece's kinds: a
+   playlist of only audio, YouTube/Vimeo forced to audio included, is also Audio, one of only video also Video), any number on
+   at once, a piece listed when any of its kinds is on; none on (All) lists everything. The choice lives in the address, /content/articles?kind=audio,video, so it
+   can be shared; the older ?media (a landing page's "browse audio and video" link) means every kind with media. Only the
+   kinds the site has are offered, and the bar is hidden when there is only one. */
+const T = us('library').article.index
+const KINDS = ['text', 'audio', 'video', 'playlist'] as const
+type Kind = typeof KINDS[number]
 const all = articleIndex()
-const hasMedia = all.some((a: any) => mediaBadge(a.data.media))
-const articles = computed(() => onlyMedia.value ? all.filter((a: any) => mediaBadge(a.data.media)) : all)
-const syncMediaQuery = () => { onlyMedia.value = hasMediaQuery() }
+const kindsOf = (a: any): Kind[] => pieceKinds(a.data.media)
+const present = KINDS.filter((k) => all.some((a: any) => kindsOf(a).includes(k)))
+const label: Record<Kind, string> = { text: T.text, audio: T.audio, video: T.video, playlist: T.playlists }
+const fromQuery = (): Kind[] => {
+  if (typeof location === 'undefined') return []
+  const q = new URLSearchParams(location.search)
+  if (q.has('media')) return present.filter((k) => k !== 'text')
+  return (q.get('kind') || '').split(',').filter((k): k is Kind => (present as readonly string[]).includes(k))
+}
+const chosen = ref<Kind[]>(fromQuery())
+const articles = computed(() => chosen.value.length ? all.filter((a: any) => kindsOf(a).some((k) => chosen.value.includes(k))) : all)
+const hrefFor = (ks: Kind[]) => '/content/articles' + (ks.length ? '?kind=' + KINDS.filter((k) => ks.includes(k)).join(',') : '')
+const setChosen = (ks: Kind[]) => {
+  chosen.value = ks
+  history.replaceState(history.state, '', hrefFor(ks))
+}
+const toggle = (k: Kind) => setChosen(chosen.value.includes(k) ? chosen.value.filter((c) => c !== k) : [...chosen.value, k])
+const syncQuery = () => { chosen.value = fromQuery() }
 onMounted(() => {
-  window.addEventListener('platformkit:navigate', syncMediaQuery)
-  window.addEventListener('popstate', syncMediaQuery)
+  window.addEventListener('platformkit:navigate', syncQuery)
+  window.addEventListener('popstate', syncQuery)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('platformkit:navigate', syncMediaQuery)
-  window.removeEventListener('popstate', syncMediaQuery)
+  window.removeEventListener('platformkit:navigate', syncQuery)
+  window.removeEventListener('popstate', syncQuery)
 })
 const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.media.find((m: any) => m.poster)?.poster : a.data.media?.poster) || null
 const badge = (a: any) => mediaBadge(a.data.media)
@@ -41,12 +60,12 @@ const meta = (a: any) => [a.date ? longDate(a.date) : '', lengthOf(a)].filter(Bo
 <template>
   <div class="wrapwide">
     <header class="ai-head">
-      <h1>Articles</h1>
-      <p class="subtitle">Written articles, videos and audio recordings.</p>
-      <nav v-if="hasMedia" class="ai-tabs" aria-label="Filter">
-        <a href="/content/articles" :class="{ on: !onlyMedia }" :aria-current="!onlyMedia ? 'page' : undefined">All</a>
-        <a href="/content/articles?media" :class="{ on: onlyMedia }" :aria-current="onlyMedia ? 'page' : undefined">Audio and video</a>
-      </nav>
+      <h1>{{ T.heading }}</h1>
+      <p class="subtitle">{{ T.subtitle }}</p>
+      <div v-if="present.length > 1" class="ai-tabs" role="group" :aria-label="T['filter-aria']">
+        <button type="button" :class="{ on: !chosen.length }" :aria-pressed="!chosen.length" @click="setChosen([])">{{ T.all }}</button>
+        <button v-for="k in present" :key="k" type="button" :class="{ on: chosen.includes(k) }" :aria-pressed="chosen.includes(k)" @click="toggle(k)">{{ label[k] }}</button>
+      </div>
     </header>
   </div>
 
@@ -90,11 +109,12 @@ const meta = (a: any) => [a.date ? longDate(a.date) : '', lengthOf(a)].filter(Bo
 .ai-head { padding-bottom: 8px }
 .ai-head h1 { font-family: var(--fd); font-optical-sizing: auto; font-weight: 600; letter-spacing: -.02em }
 .ai-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px }
-.ai-tabs a { font-size: 14px; font-weight: 500; text-decoration: none; color: var(--ink2); padding: 8px 16px; border-radius: 999px;
+.ai-tabs button { font: inherit; font-size: 14px; cursor: pointer; border: 0; background: none; font-weight: 500; text-decoration: none; color: var(--ink2); padding: 8px 16px; border-radius: 999px;
   box-shadow: inset 0 0 0 1px var(--hair); transition: background 160ms ease, color 160ms ease, transform 120ms ease }
-.ai-tabs a:hover { color: var(--ink); background: var(--wash) }
-.ai-tabs a:active { transform: scale(.97) }
-.ai-tabs a.on { color: var(--paper); background: var(--ink); box-shadow: none }
+.ai-tabs button:hover { color: var(--ink); background: var(--wash) }
+.ai-tabs button:active { transform: scale(.97) }
+.ai-tabs button.on { color: var(--paper); background: var(--ink); box-shadow: none }
+.ai-tabs button:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px }
 .ai { display: grid; gap: 28px; padding-top: 28px; padding-bottom: 112px }
 
 /* ── the lead: a cover, as the piece's own page opens ───────────────────────── */

@@ -175,6 +175,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 ### Articles (`articles`)
 
 - Publish articles with titles, descriptions, dates, images, tags, access rules and rich text, in an articles lane and listings.
+- Filter the articles index by kind (text, audio, video, playlists), several kinds at once, with the choice kept in the address.
 - Read articles with shared typography, metadata, search, share cards, comments and featured media.
 - Play featured video in the theme's shared player, with a translucent, blurred glass play button.
 - Only published, accessible articles appear in listings and search.
