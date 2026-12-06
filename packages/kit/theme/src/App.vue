@@ -68,6 +68,8 @@ function applyRouteMeta(path: string) {
 /* the in-browser voice's weights start downloading, quietly, the first time a
    reader is somewhere they might read from (the tts module decides) */
 watch(route, (path) => { applyRouteMeta(path); if (path !== ROUTES.preview) pageview(path); warmSpeech(path) }, { immediate: true })
+/* the next page arrives with its fade; only the baked first page skipped it (app.ts) */
+watch(route, () => document.documentElement.classList.remove('pk-baked'))
 </script>
 
 <template>

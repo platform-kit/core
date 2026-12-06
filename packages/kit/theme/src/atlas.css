@@ -3250,33 +3250,24 @@ html.bag-open {
 }
 
 /* ---------- arriving ----------
-   Every page's content fades and rises in under the header (SiteLayout wraps the
-   page in .pagein), and the blocks inside its content column follow a beat apart —
-   the same arrival the landing's sections and the reader's pages make. The landing
-   keeps its own reveals (.lproot) and the reader its own fades (.reader). */
-@keyframes pagein {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-/* the wrapper itself only fades: a transform on it, even a finished one, would make it the
-   containing block of anything fixed inside — the reader's bottom bar, the modals */
+   A page arrives as ONE thing: its content and the footer under it fade in together (SiteLayout wraps the page
+   in .pagein and keys the footer to the page). It used to rise in block by block, a beat apart — but only the
+   blocks that happened to be direct children of .wrap, .wrapwide or .contentground took part, so anything built
+   another way (a hub's lanes, a section nested a level deeper, the footer) stood fully drawn while the blocks above
+   it were still invisible: the bottom of the page showed first. One fade for the whole page cannot leave a part
+   behind. The landing keeps its own reveals (.lproot) and the reader its own fades (.reader). A transform on the
+   wrapper, even a finished one, would make it the containing block of anything fixed inside — the reader's bottom
+   bar, the modals — so it only fades. */
 @keyframes pagefade {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.pagein { animation: pagefade 0.55s ease both; }
-.pagein .wrap > *, .pagein .wrapwide > *, .pagein .contentground > * > *, .pagein .qzstage > div > * {
-  animation: pagein 0.7s cubic-bezier(0.22, 0.9, 0.3, 1) both;
-}
-.pagein .wrap > :nth-child(2), .pagein .wrapwide > :nth-child(2), .pagein .contentground > * > :nth-child(2), .pagein .qzstage > div > :nth-child(2) { animation-delay: 0.08s; }
-.pagein .wrap > :nth-child(3), .pagein .wrapwide > :nth-child(3), .pagein .contentground > * > :nth-child(3), .pagein .qzstage > div > :nth-child(3) { animation-delay: 0.16s; }
-.pagein .wrap > :nth-child(4), .pagein .wrapwide > :nth-child(4), .pagein .contentground > * > :nth-child(4), .pagein .qzstage > div > :nth-child(4) { animation-delay: 0.24s; }
-.pagein .wrap > :nth-child(5), .pagein .wrapwide > :nth-child(5), .pagein .contentground > * > :nth-child(5), .pagein .qzstage > div > :nth-child(5) { animation-delay: 0.32s; }
-.pagein .wrap > :nth-child(6), .pagein .wrapwide > :nth-child(6), .pagein .contentground > * > :nth-child(6), .pagein .qzstage > div > :nth-child(6) { animation-delay: 0.4s; }
-.pagein .wrap > :nth-child(n + 7), .pagein .wrapwide > :nth-child(n + 7), .pagein .contentground > * > :nth-child(n + 7) { animation-delay: 0.48s; }
+.pagein, .pageshell > .sitefoot { animation: pagefade 0.45s ease both; }
 @media (prefers-reduced-motion: reduce) {
-  .pagein, .pagein * { animation: none !important; }
+  .pagein, .pageshell > .sitefoot { animation: none !important; }
 }
+/* a prerendered page is already drawn when the app takes it over (app.ts): fading it in again would blink it out */
+.pk-baked .pagein, .pk-baked .pageshell > .sitefoot { animation: none; }
 
 
 /* A SHORT PAGE STILL FILLS THE SCREEN, and the footer sits at the bottom of it.

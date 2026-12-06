@@ -157,10 +157,18 @@ const recBooks = computed(() => { void sessionRev.value
     .map((b: any) => ({ ...b, prog: bookProgress(b.slug) })) })
 /* lead with the recommendations when there are any; that view needs the model,
    so load it. Otherwise stay in browse and just warm it in case they toggle. */
+/* THE LANE HOLDS ITS PLACE WHILE IT DECIDES. A signed-in reader is moved onto For You once their interests land and the
+   books are ranked, so the lane would draw the whole shelf, collapse to a line of "Loading…", then draw a different
+   shelf: three layouts in a second. Until the view is settled (and while For You ranks) the lane is a row of covers'
+   outlines the size of the real ones, and the books fade into them. A guest has nothing to wait for. */
+const deciding = ref(isSignedIn.value)
 onMounted(async () => {
-  await askInterests()
-  if (offerForYou.value) { if (canRecommend.value) warmEmbedder(); if (askedView !== 'all' && isSignedIn.value) show('foryou', false) }
+  try {
+    await askInterests()
+    if (offerForYou.value) { if (canRecommend.value) warmEmbedder(); if (askedView !== 'all' && isSignedIn.value) await show('foryou', false) }
+  } finally { deciding.value = false }
 })
+const WAIT_ROW = Math.max(1, Math.min(BOOK_ROW, everythingShelf.length))
 /* somebody signed in on this page: they have a profile now where a moment ago they had none, so
    the view they were given as a guest is no longer the right one */
 /* the recommendations can arrive after this mounts (the session is rebuilt from the account's rows)
@@ -210,7 +218,10 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
         </div>
       </div>
       <!-- Recommended before there is anything to rank on: what would arrange the shelf around them -->
-      <div v-if="concept === 'foryou' && !canRecommend" class="find find-diag">
+      <div v-if="deciding || (concept === 'foryou' && loading)" class="shelf shelf-wait" role="status" aria-busy="true" :aria-label="HUB.lanes.loading">
+        <span v-for="n in WAIT_ROW" :key="n" class="thumb" aria-hidden="true"><span class="thumb-img thumb-img-wait"><i></i></span><b class="wait-line"></b><span class="wait-line wait-short"></span></span>
+      </div>
+      <div v-else-if="concept === 'foryou' && !canRecommend" class="find find-diag">
         <div class="find-txt">
           <span class="find-eyebrow">{{ HUB.nudge.eyebrow }}</span>
           <span class="find-h">{{ HUB.nudge.heading }}</span>
@@ -218,8 +229,7 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
         </div>
         <a class="find-cta" href="/app">{{ HUB.nudge.cta }} &rarr;</a>
       </div>
-      <p v-else-if="concept === 'foryou' && loading" class="disc-loading">{{ HUB.lanes.loading }}</p>
-      <div class="shelf" v-else-if="conceptBooks.length">
+      <div class="shelf shelf-in" v-else-if="conceptBooks.length" :key="concept">
         <a v-for="b in conceptBooks" :key="b.slug" class="thumb" :href="'/content/books/' + b.slug">
           <span class="thumb-img" :style="b.cover ? null : { backgroundImage: coverTint(b.slug) }">
             <Book3D v-if="b.cover" :slug="b.slug" :art="b.cover.src" :alt="b.title + ' cover'" :title="b.title" :author="b.author" mode="still" />
@@ -328,7 +338,14 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
 .disc-prompt { font-family: var(--m); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
   color: var(--accent2); text-decoration: none }
 .disc-prompt:hover { text-decoration: underline; text-underline-offset: 4px }
-.disc-loading { color: var(--ink3); font-size: 15px }
+/* the lane while it decides: the covers' outlines, the size of the real ones, and the books fading into them */
+.thumb-img-wait i { display: block; aspect-ratio: 2 / 3; border-radius: 4px 8px 8px 4px; background: color-mix(in srgb, var(--ink) 6%, transparent) }
+.wait-line { display: block; height: 12px; width: 70%; margin-top: 12px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 6%, transparent) }
+.wait-line.wait-short { width: 40%; height: 9px; margin-top: 8px }
+.shelf-wait .thumb-img:hover, .shelf-wait .thumb:hover .thumb-img { transform: none }
+.shelf-in { animation: shelf-in .35s ease both }
+@keyframes shelf-in { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .shelf-in { animation: none } }
 
 /* magazine lane */
 .art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px }

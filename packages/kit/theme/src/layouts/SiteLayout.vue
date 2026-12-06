@@ -439,8 +439,8 @@ const props = defineProps({
     </nav>
   </div>
 
-  <!-- every page arrives the same way: the content fades and rises in under the
-       header, its blocks a beat apart (atlas.css, .pagein); the header itself stays put -->
+  <!-- every page arrives the same way: the content and its footer fade in together under the
+       header (atlas.css, .pagein; the footer is keyed to the page so it arrives with it); the header stays put -->
   <!-- THE PAGE, AND THE FOOT OF IT.
        The two are one column so that a SHORT page still fills the screen and the footer sits at the
        bottom of it rather than half way up with a field of nothing under it. .pagein grows into
@@ -452,7 +452,7 @@ const props = defineProps({
        end in two. A site whose settings name no footer has none, which is what a docs site wants. -->
   <div class="pageshell">
     <div class="pagein" :key="current"><slot /></div>
-    <LandingFooter v-if="FOOTER && !siteFooterOff" class="lproot sitefoot" v-bind="FOOTER" />
+    <LandingFooter v-if="FOOTER && !siteFooterOff" :key="current" class="lproot sitefoot" v-bind="FOOTER" />
   </div>
 
   <CommandK ref="palette" />
