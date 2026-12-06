@@ -519,20 +519,41 @@ function velite(c: any): Plugin {
  */
 function fonts(root: string|undefined): Plugin {
   let head = ''
+  /* the faces served from the site's own origin, preloaded, so the type never swaps on load (build/font-host.mjs) */
+  let host: any = null, families: string[] = [], outDir = 'dist'
   return {
     name: 'platformkit-fonts',
     enforce: 'pre',
+    configResolved(config: any) { outDir = path.resolve(config.root, config.build.outDir) },
+    configureServer(server: any) {
+      server.middlewares.use(async (req: any, res: any, next: any) => {
+        if (!host || !req.url || !req.url.startsWith('/_fonts/')) return next()
+        const at = host.file(req.url.slice('/_fonts/'.length).split('?')[0])
+        if (!at || !fs.existsSync(at)) return next()
+        res.setHeader('content-type', 'font/woff2'); res.setHeader('cache-control', 'public, max-age=31536000, immutable')
+        fs.createReadStream(at).pipe(res)
+      })
+    },
+    writeBundle() { if (host) host.copyTo(outDir) },
     async buildStart() {
+      const { fontHost } = await import('../build/font-host.mjs')
+      const { resolveFonts } = await import('../build/typefaces.mjs')
+      host = fontHost(path.join(root || process.cwd(), 'node_modules', '.cache', 'platformkit-fonts'))
       const { linkFor, tokensFor, faultsIn } = await import('../build/typefaces.mjs')
       const { readSiteFonts } = await import('../build/site-fonts.mjs')
       const chosen = readSiteFonts(root)
       const faults = faultsIn(chosen)
       if (faults.length) (this as any).error('content/site.md names a typeface the kit does not serve:\n  ' + faults.join('\n  '))
       head = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${linkFor(chosen)}"><style>${tokensFor(chosen)}</style>`
+      const r = resolveFonts(chosen)
+      families = [r.heading.name, r.body.name, r.mono.name]
     },
     transformIndexHtml: {
       order: 'pre',
-      handler: (html: any) => (head ? html.replace('</head>', head + '</head>') : html),
+      handler: async (html: any) => {
+        const withHead = head ? html.replace('</head>', head + '</head>') : html
+        return host ? host.transform(withHead, families) : withHead
+      },
     },
   }
 }

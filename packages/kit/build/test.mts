@@ -120,6 +120,7 @@ const KIT_TESTS = [
   /* (agents.test.mts is the bots module's own: what a run does next) */
   ['search.test.mts'],
   ['articles-path.test.mts'],   /* a site names the articles' address segment (articles.path); a segment that is not one word, or is another kind's, is refused */
+  ['font-host.test.mts'],   /* the site's fonts are served from its own origin, their rules in the head, the chosen faces preloaded */
   ['content-kinds.test.mts'],           /* every content type can be edited with no checkout, and no build script opens content with fs */
   ['artefacts.test.mts'],               /* every compiled artefact says how it reaches a deployment that does not build, and compiles the same from content alone */
   ['modes.test.mts'],
