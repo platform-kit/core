@@ -5,7 +5,7 @@
  * else none). A hosted file on the site's own origin is read by an analyser so the scene can follow it; nothing
  * else is captured, and nothing is asked of the reader.
  */
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { LEAD_CENTER, displayCue, sameOrigin, visualizerCaptions, visualizerOf, type CaptionInvoke, type CaptionSettings, type CaptionTrack } from './media-captions.js'
 
@@ -40,6 +40,8 @@ export function useVisualizer(opts: {
   const time = ref(0)
   const reducedMotion = ref(false)
   let loadedFor = ''
+  let disposed = false
+  onScopeDispose(() => { disposed = true })
 
   async function loadCaptions() {
     const src = opts.src()
@@ -47,7 +49,8 @@ export function useVisualizer(opts: {
     loadedFor = src
     track.value = null
     const invoke = supabase ? (supabase.functions.invoke.bind(supabase.functions) as CaptionInvoke) : null
-    const got = await visualizerCaptions(src, opts.captions(), invoke)
+    /* asked again until it answers, while this track is still the one shown (retryCaptions) */
+    const got = await visualizerCaptions(src, opts.captions(), invoke, fetch, { live: () => !disposed && opts.src() === src && loadedFor === src })
     if (opts.src() === src) track.value = got
   }
   function connect() {

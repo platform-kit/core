@@ -7,7 +7,7 @@ import { matteRatio } from 'platformkit/lib/media-matte.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { CAPTION_RENDERERS } from '#site/media-renderers'
 import { playerOf } from '../../lib/embed.js'
-import { CaptionLookupError, LEAD_LOWER, authoredTrack, bridgeOverlayTracks, displayCue, type OverlayPick, overlayCaptionsWanted, loadCaptionTrack, suppressProviderCaptions, type CaptionInvoke, type CaptionTrack } from '../../lib/media-captions.js'
+import { CaptionLookupError, retryCaptions, LEAD_LOWER, authoredTrack, bridgeOverlayTracks, displayCue, type OverlayPick, overlayCaptionsWanted, loadCaptionTrack, suppressProviderCaptions, type CaptionInvoke, type CaptionTrack } from '../../lib/media-captions.js'
 import CaptionLayer from './CaptionLayer.vue'
 import { nudgeCuedYouTubePlayback, warmProviderMedia, type ProviderMediaElement } from '../../lib/provider-media.js'
 import { createVideoPreviewController, type PreviewVideoElement, type VideoPreviewController } from '../../lib/video-preview.js'
@@ -269,6 +269,8 @@ const activeCue = computed(() => (customActive.value && started.value && !videoL
 const captionOptions = computed(() => (captionTrack.value?.availableLanguages.length ? captionTrack.value.availableLanguages : captionTrack.value ? [{ code: captionTrack.value.language, label: captionTrack.value.language }] : []))
 
 let lookup = 0
+let unmounted = false
+onBeforeUnmount(() => { unmounted = true })
 async function loadCaptions() {
   /* fetched whichever the reader chose: the menu needs the languages to offer a way back from the player's captions */
   if (!wantsCaptions.value) return
@@ -280,7 +282,9 @@ async function loadCaptions() {
     if (ask !== lookup) return
     if (authored) { captionTrack.value = authored; captionState.value = 'ready'; return }
     if (!supabase) throw new CaptionLookupError('provider_not_configured')
-    const track = await loadCaptionTrack(supabase.functions.invoke.bind(supabase.functions) as CaptionInvoke, props.src, captionLanguage.value || undefined)
+    /* asked again until it answers, while this is still the lookup wanted (retryCaptions) */
+    const invoke = supabase.functions.invoke.bind(supabase.functions) as CaptionInvoke, language = captionLanguage.value || undefined
+    const track = await retryCaptions(() => loadCaptionTrack(invoke, props.src, language), { live: () => ask === lookup && !unmounted })
     if (ask !== lookup) return
     captionTrack.value = track
     captionState.value = 'ready'
