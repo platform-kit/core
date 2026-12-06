@@ -7,6 +7,7 @@ sources:
   [
     packages/kit/theme/src/components/landing/LandingAnnouncement.vue,
     packages/kit/build/typefaces.mts,
+    packages/kit/build/font-host.mts,
     packages/kit/build/google-fonts.mts,
     packages/kit/build/google-font.mts,
     packages/kit/build/site-fonts.mts,
@@ -45,6 +46,8 @@ face here sets the type everywhere at once. The build writes the Google Fonts li
 into the head, before anything paints; **no site edits its `index.html` to change a face.** A slot
 left unset is the theme's own (Fraunces, Bitter, IBM Plex Mono), so a site that names none keeps
 the type it has.
+
+The faces are **served from the site itself**, never from Google at page load. The dev server and the build fetch each Google Fonts link in the head once (the chosen faces, and any family a site links in its own `index.html`), keep the files, write their `@font-face` rules into the head pointing at `/_fonts/`, and preload the upright latin file of each chosen face. The type arrives with the page, so it never swaps from a system face on load. With Google unreachable at build, the links stay as they were.
 
 Two dozen families are **recommended** (`build/typefaces.mjs`) — each chosen, each with a note
 saying what it is for — and beside them the picker searches **every family Google serves**, all
