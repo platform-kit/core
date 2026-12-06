@@ -4,13 +4,32 @@
  * rule drifted apart before (a list of one track was a "Playlist" on the cards and nowhere else).
  */
 
+import { isAudioOnlySource } from '../../lib/media-track.js'
+
+const tracksOf = (m: any): any[] => (Array.isArray(m) ? m : m ? [m] : [])
+
+/* a track is heard, not watched, when it is audio, or a YouTube or Vimeo video forced to play as audio (`audioOnly: true`),
+   by the same test the player uses (MediaBlock) */
+export function trackKind(t: any): 'audio' | 'video' {
+  return t?.type === 'audio' || (t?.audioOnly === true && isAudioOnlySource(String(t?.src || ''))) ? 'audio' : 'video'
+}
+
 /* the tag for a piece's media: one track (alone or as a list of one) is Audio or Video; only two or more are a Playlist */
 export function mediaBadge(m: any): string | null {
-  if (!m) return null
-  const one = Array.isArray(m) ? (m.length === 1 ? m[0] : null) : m
-  if (Array.isArray(m) && !m.length) return null
-  if (!one) return 'Playlist'
-  return one.type === 'audio' ? 'Audio' : 'Video'
+  const ts = tracksOf(m)
+  if (!ts.length) return null
+  if (ts.length > 1) return 'Playlist'
+  return trackKind(ts[0]) === 'audio' ? 'Audio' : 'Video'
+}
+
+/* every kind a piece counts as on the articles index: no media is text; one track is audio or video; a playlist is a
+   playlist, and also audio when every track is heard, or video when every track is watched */
+export function pieceKinds(m: any): Array<'text' | 'audio' | 'video' | 'playlist'> {
+  const ts = tracksOf(m)
+  if (!ts.length) return ['text']
+  const kinds = new Set(ts.map(trackKind))
+  if (ts.length === 1) return [...kinds]
+  return kinds.size === 1 ? [...kinds, 'playlist'] : ['playlist']
 }
 
 /* the date as a person would say it: September 14th, 2024 */

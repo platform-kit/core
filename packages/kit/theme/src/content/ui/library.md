@@ -89,6 +89,17 @@ heading: So, are you ready for your next breakthrough?
 cta: Let's Go
 href: /app
 
+### index
+
+heading: Articles
+subtitle: Written articles, videos and audio recordings.
+filter-aria: Filter by kind
+all: All
+text: Text
+audio: Audio
+video: Video
+playlists: Playlists
+
 ## tree
 
 ### docs
