@@ -17,3 +17,8 @@ declare module '#site/admin-screens' {
   export const PATHED: string[]
   export const BARE: string[]
 }
+declare module '#site/media-renderers' {
+  import type { Component } from 'vue'
+  export const CAPTION_RENDERERS: Record<string, Component>
+  export const CAPTION_RENDERER_KEYS: string[]
+}

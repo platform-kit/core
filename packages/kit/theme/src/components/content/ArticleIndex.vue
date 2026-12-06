@@ -2,11 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { articleIndex } from 'platformkit/lib/content.js'
 import { mediaBadge, longDate } from './meta'
+import { us } from 'platformkit/lib/content.js'
+import { lookUpAll, runtimeText, totalSeconds } from '../../lib/media-runtime.js'
 /*
  * THE ARTICLES INDEX. The newest piece leads as a cover, its title set over its own picture the way its page's
  * hero is; the rest follow in one grid that always fills the reading width (two pieces take two columns, three
  * take three), every card the same frame. A video, a recording or a playlist says so on a chip with its mark;
- * reading time is shown only for a piece that is read (a video's summary is not a "1 min read").
+ * reading time is shown only for a piece that is read; a piece with audio or video shows its running time instead.
  */
 /* THE MEDIA VIEW: /content/articles?media lists only the pieces with audio or video (a landing page's "browse audio and
    video" link lands here); two tabs switch between it and everything. */
@@ -28,7 +30,12 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
 const badge = (a: any) => mediaBadge(a.data.media)
 const lead = () => articles.value[0]
 const rest = () => articles.value.slice(1)
-const meta = (a: any) => [a.date ? longDate(a.date) : '', !badge(a) && a.readingTime ? a.readingTime + ' min read' : ''].filter(Boolean)
+/* a read piece gives its reading time; one with audio or video its running time (lib/media-runtime.ts), once every track is known */
+const RUNTIME = us('library').media.runtime
+const looked = ref<Record<string, number>>({})
+onMounted(async () => { looked.value = await lookUpAll(all.filter((a: any) => badge(a)).map((a: any) => a.data.media)) })
+const lengthOf = (a: any) => { if (!badge(a)) return a.readingTime ? a.readingTime + ' min read' : ''; const s = totalSeconds(a.data.media, looked.value); return s ? runtimeText(s, RUNTIME) : '' }
+const meta = (a: any) => [a.date ? longDate(a.date) : '', lengthOf(a)].filter(Boolean)
 </script>
 
 <template>

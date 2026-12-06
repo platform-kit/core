@@ -12,9 +12,17 @@ sources:
     packages/kit/build/docs-check.mts,
     packages/kit/theme/src/pages/AdminPage.vue,
     packages/kit/theme/src/lib/media-track.ts,
+    packages/kit/src/lib/media-matte.ts,
+    packages/kit/theme/src/lib/media-runtime.ts,
     packages/kit/theme/src/components/content/MediaBlock.vue,
     packages/kit/supabase/functions/_shared/media-duration.ts,
     packages/kit/supabase/functions/media-durations/index.ts,
+    packages/kit/supabase/functions/_shared/media-captions.ts,
+    packages/kit/supabase/functions/media-captions/index.ts,
+    packages/kit/theme/src/lib/media-captions.ts,
+    packages/kit/theme/src/lib/use-visualizer.ts,
+    packages/kit/theme/src/components/media/MediaVisualizer.vue,
+    packages/kit/build/content-rules.mts,
     packages/kit/theme/src/components/media/MediaPlayer.vue,
     packages/kit/theme/src/components/media/WaveAudio.vue,
     packages/kit/theme/src/components/media/ProviderAudio.vue,
@@ -28,21 +36,58 @@ Every shared record is a markdown file with a frontmatter block; the admin edits
 
 ## Articles — `content/articles/**/*.md`
 
-| Field         | Type                                              | Notes                                                                                         |
-| ------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `title`       | string                                            | required                                                                                      |
-| `description` | string                                            | search and share                                                                              |
-| `date`        | date                                              | ordering, newest first                                                                        |
-| `author`      | string                                            |                                                                                               |
-| `image`       | url or `/static` path                             | the hero; with one, the header floats over it                                                 |
-| `share`       | path                                              | the share image, when not the generated card                                                  |
-| `media`       | one track or a playlist                           | `{ type, src, poster?, title?, length?, canAccess?, previewSeconds?, audioOnly?, waveform? }` |
-| `canAccess`   | list of guest · authenticated · paid · subscribed | the access level                                                                              |
-| `tags`        | string[]                                          |                                                                                               |
+| Field         | Type                                              | Notes                                                                                                                         |
+| ------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | string                                            | required                                                                                                                      |
+| `description` | string                                            | search and share                                                                                                              |
+| `date`        | date                                              | ordering, newest first                                                                                                        |
+| `author`      | string                                            |                                                                                                                               |
+| `image`       | url or `/static` path                             | the hero; with one, the header floats over it                                                                                 |
+| `share`       | path                                              | the share image, when not the generated card                                                                                  |
+| `media`       | one track or a playlist                           | `{ type, src, poster?, title?, length?, canAccess?, previewSeconds?, audioOnly?, waveform?, captions?, visualizer?, matte? }` |
+| `canAccess`   | list of guest · authenticated · paid · subscribed | the access level                                                                                                              |
+| `tags`        | string[]                                          |                                                                                                                               |
 
 For YouTube or Vimeo tracks, `audioOnly: true` presents the provider-backed track in the audio player. Audio uses a seek bar by default; `waveform: true` opts a single native-audio track into its real waveform. Playlists always use seek bars for a consistent control layout.
 
 `canAccess` can gate an individual media track. On a gated audio or standard video track, `previewSeconds` sets the preview for readers without access; it must be a finite number above zero and defaults to 10 seconds. Standard video keeps its visible frame while the audio fades and the player locks at the boundary. Readers who have access receive full playback.
+
+A piece with audio or video shows its **running time** where a written piece shows its reading time: every track's length added together ("53 min", "1 hr 4 min"), on the article and on its card in the index. A track's length is its `length` (`5:50`, `1:02:03`); without one, a YouTube or Vimeo track is looked up through the `media-durations` function (which needs the provider's API key) and a hosted file is read from its own metadata in the browser. Until every track is known no total is shown, so a playlist is never understated. The units are the `media.runtime` strings.
+
+`matte` frames a video at its own aspect ratio with black bars, the way a widescreen film is letterboxed on a 16:9 screen: `matte: 2.35` or `matte: '2.35:1'` (quote a ratio, so YAML reads it as text), `'21:9'`, or `'4:3'` for bars at the sides. The bars cover the video and its poster and fit the frame's shape, fullscreen included; captions and the player's controls stay above them. A matte on an audio track, or one that is not a positive ratio, fails the build (rule `media-matte`).
+
+A YouTube or Vimeo video shows the provider's own captions unless its track sets `captions`. Two settings change that, one for each kind of track:
+
+- **Overlay captions, on a video.** `captions: { mode: overlay }` keeps the video visible and draws its captions in the site's player instead of the provider's: one whole line at a time just above the control bar, from the first press of play, in the site's display face. Each line fades in and out, the first included; two lines never show together, and a short gap separates back-to-back lines. The provider's caption display is off while they show. On YouTube the player's own captions button lists the site's languages beside YouTube's captions and Off. Vimeo's player takes no added tracks, so a Vimeo overlay shows with Vimeo's captions off and no menu.
+- **The visualizer, on audio.** `visualizer` on a hosted audio track or a YouTube or Vimeo `audioOnly` track shows a frame above the audio controls unless the reader switches it off (a Visualizer switch beside the playlist's Autoplay, or on the player for a single track; the choice is kept on that browser): an animated scene in the theme's visualizer colours (`--viz-1…--viz-6`), or a looping background video, with the captions centred over it. On hosted audio from the site's own domain the scene follows the sound; on provider audio it moves on its own. The reader is never asked to share a screen, tab or microphone.
+
+| `captions` key | Type                       | Notes                                                                                                  |
+| -------------- | -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `mode`         | `provider` · `overlay`     | `overlay` only on a video; `provider`, the default, is the same as leaving it out                      |
+| `language`     | BCP 47 tag such as `pt-BR` | the first language shown, and the language of a `src` file; the provider's default track when absent   |
+| `src`          | a `.vtt` file              | an authored WebVTT file, used before any lookup; a site path (`/audio/talk.vtt`) or an `https` address |
+| `renderer`     | a registered renderer name | only with `mode: overlay`; a name the site registers under `media.captionRenderers`                    |
+| `options`      | object                     | passed unchanged to the renderer                                                                       |
+
+| `visualizer` key | Type                 | Notes                                                                     |
+| ---------------- | -------------------- | ------------------------------------------------------------------------- |
+| `background`     | `scene` · `video`    | `scene` (the default) is the animated scene; `video` loops `video`, muted |
+| `video`          | an `.mp4` or `.webm` | required with `background: video`                                         |
+| `options`        | object               | reserved for the scene                                                    |
+
+```yaml
+media:
+  - type: video
+    src: https://www.youtube.com/watch?v=dQw4w9WgXcQ
+    captions: { mode: overlay, src: /video/talk.vtt }
+  - type: audio
+    src: /audio/talk.mp3
+    visualizer: { background: scene }
+```
+
+Captions come from the first of these that answers: the `src` file; for YouTube and Vimeo, the provider's caption tracks through the `media-captions` function; for hosted audio, that function's transcription of the file, made once and kept, on a site that sets `OPENAI_API_KEY`. A visualizer with none of them shows its scene without a caption line. An overlay track whose captions cannot be found quietly keeps the provider's captions, and the browser console says why. YouTube gives a server no captions for some videos (a channel's own uploads among them); for those, download the captions from YouTube Studio as WebVTT and name the file in `src`.
+
+The build refuses an unknown `mode`, `overlay` on audio, a `visualizer` on a video, `background: video` without a `video` file, a `src` that is not a WebVTT file, a malformed `language`, and a renderer the site has not registered (rule `media-caption-settings`).
 
 An authored track `length` such as `5:50` is authoritative and is shown as written. For YouTube and Vimeo tracks without `length`, playlist rows resolve and cache provider runtimes dynamically, without loading inactive player embeds or rebuilding the site. The first lookup may take a moment. If provider metadata is unavailable and no `length` is authored, the audio/video label remains visible. YouTube lookup needs the server-side `YOUTUBE_DATA_API_KEY` secret; see [environment variables](/content/docs/reference/environment-variables).
 

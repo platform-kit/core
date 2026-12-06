@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch, inject } from 'vue'
+import { computed, watch, inject, ref } from 'vue'
 import { articleView } from 'platformkit/lib/content.js'
 import { article } from 'platformkit/lib/content.js'
 import { contentView } from 'platformkit/lib/analytics.js'
@@ -14,6 +14,7 @@ import { mediaBadge, longDate, shortDate } from './meta'
 import { allowedBy, requiredBy } from 'platformkit/lib/access.js'
 import { useGatedPage } from 'platformkit/lib/gated.js'
 import { us } from 'platformkit/lib/content.js'
+import { lookUpAll, runtimeText, totalSeconds } from '../../lib/media-runtime.js'
 
 const props = defineProps({ id: { type: String, required: true } })
 /* the admin's live preview provides a draft entry in place of the compiled one */
@@ -47,6 +48,11 @@ const img = computed(
       null),
 )
 const badge = computed(() => mediaBadge(a.value && a.value.data.media))
+/* a piece with audio or video gives its running time, its tracks added together, in place of a reading time (lib/media-runtime.ts) */
+const RUNTIME = us('library').media.runtime
+const looked = ref<Record<string, number>>({})
+watch(() => a.value && a.value.data.media, async (media) => { looked.value = {}; if (media) looked.value = await lookUpAll([media]) }, { immediate: true })
+const runtime = computed(() => { const s = badge.value ? totalSeconds(a.value && a.value.data.media, looked.value) : null; return s ? runtimeText(s, RUNTIME) : '' })
 </script>
 
 <template>
@@ -67,7 +73,10 @@ const badge = computed(() => mediaBadge(a.value && a.value.data.media))
           <template v-if="a.date"
             ><span class="art-meta-item"><span class="art-date-long">{{ longDate(a.date) }}</span><span class="art-date-short">{{ shortDate(a.date) }}</span></span></template
           >
-          <template v-if="a.readingTime"
+          <template v-if="badge"
+            ><span v-if="runtime" class="art-meta-item">{{ runtime }}</span></template
+          >
+          <template v-else-if="a.readingTime"
             ><span class="art-meta-item">{{ a.readingTime }} min read</span></template
           >
         </div>

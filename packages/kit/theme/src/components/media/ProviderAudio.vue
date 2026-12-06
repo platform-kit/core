@@ -3,6 +3,8 @@ import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { nudgeCuedYouTubePlayback, warmProviderMedia, type ProviderMediaElement } from '../../lib/provider-media.js'
 import { previewPositionFor, previewVolumeAt, previewVolumeFor } from '../../lib/media-track.js'
 import AudioPlayerCard from './AudioPlayerCard.vue'
+import MediaVisualizer from './MediaVisualizer.vue'
+import { useVisualizer } from '../../lib/use-visualizer.js'
 import AudioProgress from './AudioProgress.vue'
 
 interface AudioProviderElement extends ProviderMediaElement {
@@ -23,6 +25,9 @@ const props = defineProps({
   autoplay: { type: Boolean, default: false },
   preview: { type: Number, default: 0 },
   lock: { type: Object, default: () => ({}) },
+  visualizer: { type: Object, default: null },   /* the track's visualizer setting (openspec: media-captions) */
+  visualizerSwitch: { type: Boolean, default: true },   /* false in a playlist, whose bar carries the switch */
+  captions: { type: Object, default: null },
 })
 const emit = defineEmits(['ended', 'unlock'])
 
@@ -37,6 +42,15 @@ const volume = ref(1)
 const RATES = [1, 1.25, 1.5, 2]
 const rate = ref(1)
 let previewSeekPending = false
+const viz = useVisualizer({
+  src: () => props.src,
+  settings: () => props.visualizer,
+  captions: () => props.captions as any,
+  clock: () => mediaEl.value,
+  playing,
+  locked,
+  preview: () => props.preview,
+})
 
 function updateMetadata() {
   const media = mediaEl.value
@@ -232,8 +246,27 @@ onBeforeUnmount(() => detach(mediaEl.value))
       @step-rate="stepRate"
       @volume-change="setVolume"
       @unlock="emit('unlock')"
+      :visual="viz.offered.value"
+      :visual-on="viz.on.value"
+      :visual-switch="visualizerSwitch"
       @key-down="onKey"
+      @toggle-visual="viz.toggle"
     >
+      <template #stage>
+        <MediaVisualizer
+          v-if="viz.settings.value"
+          :settings="viz.settings.value"
+          :cue="viz.cue.value"
+          :cues="viz.track.value?.cues || []"
+          :time="viz.time.value"
+          :playing="playing"
+          :language="viz.track.value?.language || ''"
+          :languages="viz.track.value?.availableLanguages || []"
+          :reduced-motion="viz.reducedMotion.value"
+          :analyser="viz.analyser.value"
+          :title="title"
+        />
+      </template>
       <template #timeline>
         <AudioProgress :now="now" :total="total" :title="title" :disabled="!ready || !total || locked" @seek="seek" />
       </template>

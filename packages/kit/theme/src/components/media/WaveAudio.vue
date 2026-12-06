@@ -3,6 +3,8 @@ import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import WaveSurfer from 'wavesurfer.js'
 import { previewVolumeAt, previewVolumeFor } from '../../lib/media-track.js'
 import AudioPlayerCard from './AudioPlayerCard.vue'
+import MediaVisualizer from './MediaVisualizer.vue'
+import { useVisualizer } from '../../lib/use-visualizer.js'
 import AudioProgress from './AudioProgress.vue'
 
 const props = defineProps({
@@ -12,6 +14,9 @@ const props = defineProps({
   waveform: { type: Boolean, default: false },
   preview: { type: Number, default: 0 },
   lock: { type: Object, default: () => ({}) },
+  visualizer: { type: Object, default: null },   /* the track's visualizer setting (openspec: media-captions) */
+  visualizerSwitch: { type: Boolean, default: true },   /* false in a playlist, whose bar carries the switch */
+  captions: { type: Object, default: null },
 })
 const emit = defineEmits(['ended', 'unlock'])
 const locked = ref(false)
@@ -28,6 +33,16 @@ let ws: WaveSurfer | null = null
 let audio: HTMLAudioElement | null = null
 let themeObserver: MutationObserver | null = null
 let darkQuery: MediaQueryList | null = null
+const viz = useVisualizer({
+  src: () => props.src,
+  settings: () => props.visualizer,
+  captions: () => props.captions as any,
+  clock: () => audio,
+  playing,
+  locked,
+  preview: () => props.preview,
+  hosted: () => audio,
+})
 
 function colours() {
   const el = waveEl.value?.closest('.wa') || document.documentElement
@@ -229,8 +244,27 @@ onBeforeUnmount(() => {
     @step-rate="stepRate"
     @volume-change="setVolume"
     @unlock="emit('unlock')"
+    :visual="viz.offered.value"
+    :visual-on="viz.on.value"
+    :visual-switch="visualizerSwitch"
     @key-down="onKey"
+    @toggle-visual="viz.toggle"
   >
+    <template #stage>
+      <MediaVisualizer
+        v-if="viz.settings.value"
+        :settings="viz.settings.value"
+        :cue="viz.cue.value"
+        :cues="viz.track.value?.cues || []"
+        :time="viz.time.value"
+        :playing="playing"
+        :language="viz.track.value?.language || ''"
+        :languages="viz.track.value?.availableLanguages || []"
+        :reduced-motion="viz.reducedMotion.value"
+        :analyser="viz.analyser.value"
+        :title="title"
+      />
+    </template>
     <template #timeline>
       <div v-if="waveform" ref="waveEl" class="wa-wave"></div>
       <AudioProgress v-else :now="now" :total="total" :title="title" :disabled="!ready || !total || locked" @seek="seek" />

@@ -30,6 +30,16 @@
   --c3: #12807a;
   --c4: #0a5a55;
   --sh: 0 1px 2px #0000000a, 0 10px 26px -16px #0b3a3a38;
+  /* the audio visualizer's colours (openspec: media-captions), in order around an arc of the wheel from the
+     accent; the scene moves along them one step at a time. Set from the accent so a look's accent carries
+     through, and light enough for the scene's dark ground in either theme, so they need no night values.
+     A look or a site may set its own six. */
+  --viz-1: oklch(from var(--accent) 0.74 0.15 calc(h - 60));
+  --viz-2: oklch(from var(--accent) 0.74 0.15 calc(h - 30));
+  --viz-3: oklch(from var(--accent) 0.74 0.15 h);
+  --viz-4: oklch(from var(--accent) 0.76 0.14 calc(h + 30));
+  --viz-5: oklch(from var(--accent) 0.78 0.13 calc(h + 60));
+  --viz-6: oklch(from var(--accent) 0.80 0.12 calc(h + 90));
   /* --f, --fd and --m are NOT set here. The three faces come from content/site.md and the build
      writes them into the head before anything paints; a stylesheet setting them would load after
      that block and silently win over the site's own choice. See build/typefaces.mjs. */

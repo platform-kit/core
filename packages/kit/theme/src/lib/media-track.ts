@@ -1,4 +1,5 @@
 import { playerOf } from './embed.js'
+export { matteRatio } from 'platformkit/lib/media-matte.js'
 
 export interface MediaTrackDraft {
   src: string
@@ -9,6 +10,25 @@ export interface MediaTrackDraft {
   waveform: boolean
   length?: string
   previewSeconds?: number
+  captions?: MediaCaptionSettings
+  visualizer?: MediaVisualizerSettings
+  matte?: number | string
+}
+
+/* openspec: media-captions — overlay captions over provider video; src, an authored WebVTT file */
+export interface MediaCaptionSettings {
+  mode?: 'provider' | 'overlay'
+  language?: string
+  renderer?: string
+  src?: string
+  options?: Record<string, unknown>
+}
+
+/* the reader-controlled visual for an audio track: an animated scene, or a looping background video */
+export interface MediaVisualizerSettings {
+  background?: 'scene' | 'video'
+  video?: string
+  options?: Record<string, unknown>
 }
 
 export interface SerializedMediaTrack {
@@ -20,6 +40,9 @@ export interface SerializedMediaTrack {
   waveform?: true
   length?: string
   previewSeconds?: number
+  captions?: MediaCaptionSettings
+  visualizer?: MediaVisualizerSettings
+  matte?: number | string
 }
 
 const AUDIO_RE = /\.(mp3|m4a|wav|aac|ogg|oga|flac)(\?|#|$)/i
@@ -96,6 +119,13 @@ export function toMediaTrackDraft(value: unknown): MediaTrackDraft {
   }
   if (typeof track.length === 'string') draft.length = track.length
   if (typeof track.previewSeconds === 'number') draft.previewSeconds = track.previewSeconds
+  if (track.captions && typeof track.captions === 'object' && !Array.isArray(track.captions)) {
+    draft.captions = { ...track.captions } as MediaCaptionSettings
+  }
+  if (track.visualizer && typeof track.visualizer === 'object' && !Array.isArray(track.visualizer)) {
+    draft.visualizer = { ...track.visualizer } as MediaVisualizerSettings
+  }
+  if (typeof track.matte === 'number' || typeof track.matte === 'string') draft.matte = track.matte
   return draft
 }
 
@@ -115,6 +145,9 @@ export function serializeMediaTrack(
   if (allowWaveform && track.waveform && serialized.type === 'audio' && !isAudioOnlySource(src)) serialized.waveform = true
   if (track.length?.trim()) serialized.length = track.length.trim()
   if (track.previewSeconds !== undefined) serialized.previewSeconds = track.previewSeconds
+  if (track.captions) serialized.captions = { ...track.captions }
+  if (track.visualizer) serialized.visualizer = { ...track.visualizer }
+  if (track.matte !== undefined && track.matte !== '') serialized.matte = track.matte
 
   return serialized
 }

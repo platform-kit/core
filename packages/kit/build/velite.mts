@@ -10,7 +10,7 @@ import { parseGroups, mergeUi } from './strings-io.mjs'
 import { parseForm } from '../src/lib/forms/parse.js'
 import { readModels, DIR as MODELS_DIR } from './model-io.mjs'
 import { schemaFor, checkEntry, collectionName, sortEntries } from './models.mjs'
-import { loadSite } from './site.mjs'
+import { captionRenderersOf, loadSite } from './site.mjs'
 import { loadTheme } from './theme.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -1544,7 +1544,11 @@ export async function kitConfig(): Promise<any> {
        noticed before production. These rules throw, which exits 1, which is the only thing that
        actually makes an invalid declaration undeployable. The site's own collections module may
        add rules and switch kit ones off (build/content-rules.mjs says how). */
-    const faults = checkContent(collections, { rules: site.rules, rulesOff: site.rulesOff })
+    const faults = checkContent(collections, {
+      rules: site.rules,
+      rulesOff: site.rulesOff,
+      captionRendererKeys: Object.keys(captionRenderersOf(c, c.root)),
+    })
     if (faults.length) throw new Error(report(faults))
   },
   }

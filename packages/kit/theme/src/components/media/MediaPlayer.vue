@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, onErrorCaptured, type Component } from 'vue'
 import '@videojs/html/video/player'
 import '@videojs/html/video/skin'
+import { us } from 'platformkit/lib/content.js'
+import { matteRatio } from 'platformkit/lib/media-matte.js'
+import { supabase } from 'platformkit/lib/supabase.js'
+import { CAPTION_RENDERERS } from '#site/media-renderers'
 import { playerOf } from '../../lib/embed.js'
+import { CaptionLookupError, LEAD_LOWER, authoredTrack, bridgeOverlayTracks, displayCue, type OverlayPick, overlayCaptionsWanted, loadCaptionTrack, suppressProviderCaptions, type CaptionInvoke, type CaptionTrack } from '../../lib/media-captions.js'
+import CaptionLayer from './CaptionLayer.vue'
 import { nudgeCuedYouTubePlayback, warmProviderMedia, type ProviderMediaElement } from '../../lib/provider-media.js'
 import { createVideoPreviewController, type PreviewVideoElement, type VideoPreviewController } from '../../lib/video-preview.js'
 import WaveAudio from './WaveAudio.vue'
@@ -29,10 +35,15 @@ const props = defineProps({
   title: { type: String, default: '' },
   audio: { type: Boolean, default: false },
   audioOnly: { type: Boolean, default: false },
+  /* a matte: the video's own aspect ratio, framed in black inside the player (lib/media-track.ts, matteRatio) */
+  matte: { type: [Number, String], default: null },
   waveform: { type: Boolean, default: false },
   autoplay: { type: Boolean, default: false },
   preview: { type: Number, default: 0 },          /* maximum preview for gated native audio, video, or audio-style provider media */
   lock: { type: Object, default: () => ({}) },    /* the words of its lock: { heading, subtitle, cta } */
+  captions: { type: Object, default: null },      /* the track's caption settings: { mode, language?, renderer?, src?, options? }; provider captions when absent */
+  visualizer: { type: Object, default: null },    /* an audio track's visualizer setting: { background, video?, options? } */
+  visualizerSwitch: { type: Boolean, default: true },   /* false in a playlist, whose bar carries the Visualizer switch */
 })
 const emit = defineEmits(['ended', 'unlock'])
 
@@ -222,11 +233,156 @@ watch(skinEl, async (el) => {
   })
 })
 const loomSrc = computed(() => media.value?.src + (props.autoplay ? '?autoplay=1' : ''))
+
+/*
+ * CUSTOM CAPTIONS (openspec: media-captions). Only a YouTube or Vimeo video track whose frontmatter says
+ * `captions: { mode: custom }`; every other track keeps the provider's captions untouched. The cues come
+ * from the media-captions function once the player warms; while they show, the provider's own captions
+ * are off, and a failed lookup, a failed renderer or the reader's choice puts them back. The reader's
+ * choice (a language, or the player's captions) is kept per source.
+ */
+const C = us('library').media.captions
+const matte = computed(() => matteRatio(props.matte))
+const wantsCaptions = computed(() => overlayCaptionsWanted(props.captions, provider.value) && !props.audio && !props.audioOnly)
+const choiceKey = computed(() => 'pk-captions:' + props.src)
+function savedChoice(): { custom: boolean, language: string, off?: boolean } | null {
+  try { const v = JSON.parse(localStorage.getItem(choiceKey.value) || 'null'); return v && typeof v.custom === 'boolean' && typeof v.language === 'string' ? v : null } catch { return null }
+}
+const saved = typeof localStorage === 'undefined' ? null : savedChoice()
+const captionCustom = ref(saved ? saved.custom : true)
+const captionLanguage = ref(saved?.language || (props.captions as any)?.language || '')
+const captionsOff = ref(!!saved?.off)
+const captionTrack = shallowRef<CaptionTrack | null>(null)
+const captionState = ref<'idle' | 'loading' | 'ready' | 'unavailable'>('idle')
+const rendererFailed = ref(false)
+const time = ref(0)
+const reducedMotion = ref(false)
+const renderer = computed<Component>(() => {
+  const key = (props.captions as any)?.renderer
+  return (key && (CAPTION_RENDERERS as Record<string, Component>)[key]) || CaptionLayer
+})
+const customActive = computed(() => wantsCaptions.value && captionCustom.value && captionState.value === 'ready' && !rendererFailed.value && !!captionTrack.value)
+const captionCues = computed(() => captionTrack.value?.cues || [])
+const rendererOptions = computed(() => ((props.captions as any)?.options as Record<string, unknown>) || {})
+/* no line until the video has played (started, above): a loaded, paused video shows its picture, not its first caption */
+const activeCue = computed(() => (customActive.value && started.value && !videoLocked.value ? displayCue(captionTrack.value!.cues, time.value, reducedMotion.value ? 0 : LEAD_LOWER, props.preview) : null))
+const captionOptions = computed(() => (captionTrack.value?.availableLanguages.length ? captionTrack.value.availableLanguages : captionTrack.value ? [{ code: captionTrack.value.language, label: captionTrack.value.language }] : []))
+
+let lookup = 0
+async function loadCaptions() {
+  /* fetched whichever the reader chose: the menu needs the languages to offer a way back from the player's captions */
+  if (!wantsCaptions.value) return
+  const ask = ++lookup
+  captionState.value = 'loading'
+  try {
+    /* an authored WebVTT file first (one language), then the caption function */
+    const authored = !captionLanguage.value || captionLanguage.value === ((props.captions as any)?.language || 'en').toLowerCase() ? await authoredTrack(props.captions as any) : null
+    if (ask !== lookup) return
+    if (authored) { captionTrack.value = authored; captionState.value = 'ready'; return }
+    if (!supabase) throw new CaptionLookupError('provider_not_configured')
+    const track = await loadCaptionTrack(supabase.functions.invoke.bind(supabase.functions) as CaptionInvoke, props.src, captionLanguage.value || undefined)
+    if (ask !== lookup) return
+    captionTrack.value = track
+    captionState.value = 'ready'
+  } catch (reason) {
+    if (ask !== lookup) return
+    console.error('Custom captions are unavailable; the player keeps its own captions:', reason instanceof CaptionLookupError ? reason.code : reason)
+    captionState.value = 'unavailable'
+  }
+}
+watch([warm, wantsCaptions], ([w, want]) => { if (w && want && captionState.value === 'idle') loadCaptions() }, { immediate: true })
+function chooseCaptions(value: string) {
+  rendererFailed.value = false
+  if (value === '__provider') captionCustom.value = false
+  else {
+    captionCustom.value = true
+    const changed = value !== (captionTrack.value?.language || captionLanguage.value)
+    captionLanguage.value = value
+    if (changed || captionState.value !== 'ready') loadCaptions()
+  }
+  captionsOff.value = false
+  saveChoice()
+}
+function saveChoice() {
+  try { localStorage.setItem(choiceKey.value, JSON.stringify({ custom: captionCustom.value, language: captionLanguage.value, off: captionsOff.value })) } catch { /* private mode: the choice lasts the page */ }
+}
+
+/*
+ * THE PLAYER'S OWN CC BUTTON (lib/media-captions.ts, bridgeOverlayTracks). Once the overlay's languages are known
+ * and the embed is up, they join the player's caption menu beside the provider's own tracks, and what the reader
+ * picks there is the choice. A provider whose list takes no new tracks (Vimeo) keeps the menu under the frame.
+ */
+const bridged = ref(false)
+let unbridge: (() => void) | null = null
+function onBridgePick(pick: OverlayPick) {
+  if (pick === '__off') { captionCustom.value = false; captionsOff.value = true; saveChoice(); return }
+  if (pick === '__provider') { captionCustom.value = false; captionsOff.value = false; saveChoice(); return }
+  chooseCaptions(pick)
+}
+function bridge() {
+  unbridge?.(); unbridge = null; bridged.value = false
+  const el = embedEl.value as (StandardVideoElement & { textTracks?: unknown; readyState?: number }) | null
+  if (!el || !wantsCaptions.value || captionState.value !== 'ready' || !captionTrack.value) return
+  const selected: OverlayPick = captionsOff.value ? '__off' : captionCustom.value ? (captionLanguage.value || captionTrack.value.language) : '__provider'
+  unbridge = bridgeOverlayTracks(el.textTracks as any, captionOptions.value, { selected, providerLabel: (label) => label + ' (' + C.provider + ')', onPick: onBridgePick })
+  bridged.value = !!unbridge
+}
+/* after the embed has its metadata: the provider's own first sync then keeps the reader's choice rather than resetting it */
+watch([embedEl, captionState], ([el, state]) => {
+  if (!el || state !== 'ready') return
+  const target = el as unknown as HTMLMediaElement
+  if ((target.readyState || 0) >= 1) bridge()
+  else target.addEventListener('loadedmetadata', () => bridge(), { once: true })
+}, { immediate: true })
+onBeforeUnmount(() => unbridge?.())
+/* a site renderer that throws is dropped for this track, and the provider's captions come back */
+onErrorCaptured((err) => {
+  if (!customActive.value) return
+  console.error('The caption renderer failed; the player keeps its own captions:', err)
+  rendererFailed.value = true
+  return false
+})
+
+/* the provider's captions off while custom cues show */
+let restoreProvider: (() => void) | null = null
+watch([customActive, embedEl, bridged], ([on, el, inMenu]) => {
+  restoreProvider?.(); restoreProvider = null
+  if (on && el && !inMenu) restoreProvider = suppressProviderCaptions((el as any).textTracks)
+})
+
+/* the playback clock: the element's own events, and a frame loop while it plays so a cue changes on time */
+let clockEl: StandardVideoElement | null = null
+let frame = 0
+function tick() { if (clockEl) time.value = clockEl.currentTime || 0 }
+function loop() { tick(); frame = requestAnimationFrame(loop) }
+function startLoop() { if (!frame && customActive.value) frame = requestAnimationFrame(loop) }
+function stopLoop() { if (frame) cancelAnimationFrame(frame); frame = 0; tick() }
+const CLOCK_EVENTS: Array<[string, () => void]> = [['timeupdate', tick], ['seeked', tick], ['seeking', tick], ['playing', startLoop], ['pause', stopLoop], ['ended', stopLoop]]
+watch([embedEl, wantsCaptions], ([el, want]) => {
+  if (clockEl) for (const [e, f] of CLOCK_EVENTS) clockEl.removeEventListener(e, f)
+  stopLoop()
+  clockEl = want ? el : null
+  if (clockEl) { for (const [e, f] of CLOCK_EVENTS) clockEl.addEventListener(e, f); tick() }
+})
+watch(customActive, (on) => { if (on && clockEl && !clockEl.paused) startLoop(); else if (!on) stopLoop() })
+let motion: MediaQueryList | null = null
+const onMotion = () => { reducedMotion.value = !!motion?.matches }
+onMounted(() => {
+  if (typeof matchMedia === 'undefined') return
+  motion = matchMedia('(prefers-reduced-motion: reduce)'); onMotion()
+  motion.addEventListener('change', onMotion)
+})
+onBeforeUnmount(() => {
+  restoreProvider?.()
+  stopLoop()
+  if (clockEl) for (const [e, f] of CLOCK_EVENTS) clockEl.removeEventListener(e, f)
+  motion?.removeEventListener('change', onMotion)
+})
 </script>
 
 <template>
   <div v-if="media" ref="root" class="vp" :class="{ 'vp-audio': audio, 'vp-keyed': keyed }" @pointerenter="warmUp" @focusin="onFocusIn" @focusout="keyed = false" @touchstart.passive="warmUp">
-    <WaveAudio v-if="audio" :src="media.src" :title="title" :autoplay="autoplay" :waveform="waveform" :preview="preview" :lock="lock" @ended="emit('ended')" @unlock="emit('unlock')" />
+    <WaveAudio v-if="audio" :src="media.src" :title="title" :autoplay="autoplay" :waveform="waveform" :preview="preview" :lock="lock" :visualizer="visualizer" :visualizer-switch="visualizerSwitch" :captions="captions" @ended="emit('ended')" @unlock="emit('unlock')" />
     <ProviderAudio
       v-else-if="audioOnly && (provider === 'youtube' || provider === 'vimeo') && ready"
       :key="media.src"
@@ -236,6 +392,9 @@ const loomSrc = computed(() => media.value?.src + (props.autoplay ? '?autoplay=1
       :autoplay="autoplay"
       :preview="preview"
       :lock="lock"
+      :visualizer="visualizer"
+      :visualizer-switch="visualizerSwitch"
+      :captions="captions"
       @ended="emit('ended')"
       @unlock="emit('unlock')"
     />
@@ -249,7 +408,21 @@ const loomSrc = computed(() => media.value?.src + (props.autoplay ? '?autoplay=1
           <youtube-video v-if="provider === 'youtube'" ref="embedEl" :src="media.src" preload="none" playsinline :autoplay="autoplay" :inert="videoLocked || undefined" :aria-hidden="videoLocked ? 'true' : undefined" @play="onPlay" @pause="onPause" @ended="onEnd"></youtube-video>
           <vimeo-video v-else-if="provider === 'vimeo'" ref="embedEl" :src="media.src" preload="none" playsinline :autoplay="autoplay" @play="onPlay" @pause="onPause" @ended="onEnd"></vimeo-video>
           <video v-else ref="embedEl" :src="media.src" preload="metadata" playsinline :autoplay="autoplay" @play="onPlay" @pause="onPause" @ended="onEnd"></video>
+          <div v-if="matte" class="vp-matte" :style="{ '--matte': matte }" aria-hidden="true"><div class="vp-matte-window"></div></div>
           <div v-if="covered" class="vp-cover" :style="posterSrc ? { backgroundImage: 'url(' + posterSrc + ')' } : null" aria-hidden="true"></div>
+          <component
+            :is="renderer"
+            v-if="customActive && !videoLocked"
+            class="vp-captions"
+            :cue="activeCue"
+            :cues="captionCues"
+            :time="time"
+            :playing="!paused"
+            :language="captionTrack?.language || ''"
+            :languages="captionTrack?.availableLanguages || []"
+            :reduced-motion="reducedMotion"
+            :options="rendererOptions"
+          />
         </video-skin>
       </video-player>
       <Transition name="video-gate" appear>
@@ -271,4 +444,14 @@ const loomSrc = computed(() => media.value?.src + (props.autoplay ? '?autoplay=1
 .vp-cover { position: absolute; inset: 0; background: #000 center / cover no-repeat; pointer-events: none }
 .vp :deep(video-player[aria-hidden='true']) { pointer-events: none }
 video-skin:not(:defined) { visibility: hidden }
+/* the matte: a window at the video's ratio, fitted inside whatever shape the frame has (fullscreen included);
+   everything outside it is black. Over the picture and its poster, under the captions and the controls */
+/* the skin stacks its poster above the media (no z-index), its control backdrop at 10, title 20, controls 30 */
+.vp-matte { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; container-type: size }
+.vp-skin .vp-captions { z-index: 5 }
+.vp-matte-window {
+  position: absolute; inset: 0; margin: auto;
+  width: min(100cqw, 100cqh * var(--matte)); height: min(100cqh, 100cqw / var(--matte));
+  box-shadow: 0 0 0 100vmax #000;
+}
 </style>

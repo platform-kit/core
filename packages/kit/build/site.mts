@@ -2,6 +2,7 @@
    No Vite here — the build scripts, the Node-side #site modules and the Vite plugin all read this. */
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
+import fs from 'node:fs'
 import { DEPLOYMENT_DEFAULTS, modeOf } from './modes.mjs'
 import { MODULES } from './modules/kit.mjs'
 import { readManifests, fillsOf } from './modules/manifest.mjs'
@@ -31,8 +32,33 @@ export async function loadSite(root = process.cwd()) {
   /* the query defeats the module cache, so a restart reads the file as it is now */
   const mod = await import(/* @vite-ignore */ pathToFileURL(siteFile(root)).href + '?t=' + Date.now())
   const c = mod.default || mod
+  captionRenderersOf(c, root)
   const manifests = resolveModules(root)
   return { root, ...c, manifests, moduleKeys: [...manifests.keys()], looks: c.looks || {}, modules: c.modules || {}, deployment: deploymentOf(c), defaultLook: c.defaultLook || Object.keys(c.looks || {})[0] || 'classic', languages: c.languages || ['en'] }
+}
+
+export function captionRenderersOf(c: any, root = c?.root || process.cwd()): Record<string, string> {
+  const renderers = c?.media?.captionRenderers ?? {}
+  if (!renderers || typeof renderers !== 'object' || Array.isArray(renderers)) {
+    throw new Error('media.captionRenderers must map renderer keys to site component paths')
+  }
+  const out: Record<string, string> = {}
+  for (const [key, component] of Object.entries(renderers)) {
+    if (!/^[a-z][a-z0-9-]{0,47}$/.test(key)) throw new Error(`media.captionRenderers key "${key}" must be a lowercase kebab-case name`)
+    if (typeof component !== 'string' || !component.trim() || path.isAbsolute(component)) {
+      throw new Error(`media.captionRenderers.${key} must be a site-relative .vue component path`)
+    }
+    const resolved = path.resolve(root, component)
+    const relative = path.relative(root, resolved)
+    if (!relative || relative.startsWith(`..${path.sep}`) || relative === '..' || path.isAbsolute(relative)) {
+      throw new Error(`media.captionRenderers.${key} must stay inside the site root`)
+    }
+    if (path.extname(resolved) !== '.vue' || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+      throw new Error(`media.captionRenderers.${key} → ${component} is not an existing .vue file`)
+    }
+    out[key] = component
+  }
+  return out
 }
 
 /*

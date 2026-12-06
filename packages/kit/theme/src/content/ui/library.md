@@ -185,6 +185,25 @@ repeat-one: Repeat one
 shuffle: Shuffle
 volume: Volume
 
+### runtime
+
+hours: hr
+minutes: min
+
+### captions
+
+label: Captions
+provider: Player captions
+auto: auto-generated
+loading: Loading captions
+unavailable: Custom captions are not available for this video. The player shows its own captions.
+
+### visualizer
+
+label: Visualizer
+fullscreen: Full screen
+exit-fullscreen: Exit full screen
+
 ## books
 
 ### page
