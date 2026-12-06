@@ -1,7 +1,7 @@
 /* the app itself, imported by main.js once the content is in place: the css, the look, the session, the mount */
-import { createApp } from 'vue'
+import { createApp, watch, nextTick } from 'vue'
 import App from './App.vue'
-import { initAuth } from 'platformkit/lib/auth.js'
+import { initAuth, authSettled } from 'platformkit/lib/auth.js'
 import { initLockdown } from 'platformkit/lib/lockdown.js'
 import { initAuthNotices } from 'platformkit/lib/auth-notices.js'
 import { init as initAnalytics } from 'platformkit/lib/analytics.js'
@@ -59,3 +59,7 @@ if (import.meta.env.DEV) {
 }
 
 app.mount('#app')
+
+/* a baked page is the guest's; a browser with a session kept it hidden (build/prerender-app.mts, memberGuard) until
+   the app knows who is here and has drawn their page */
+watch(authSettled, (v) => { if (v) nextTick(() => document.getElementById('pk-member-hide')?.remove()) }, { immediate: true })

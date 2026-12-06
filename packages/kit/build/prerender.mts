@@ -26,7 +26,7 @@ import { site as SITE, forms as FORMS, products as PRODUCTS } from './content-no
 import { FORMS_ON } from './routes.mjs'
 import { context as browserContext } from './browser.mjs'   /* one timeout for every browser here: build/browser.mjs */
 import { preserveMutedMedia } from './prerender-media.mjs'
-import { addressOf, shellWithHead, appSeeds, keepAddress, experimentGuard, ensureEveryAddress } from './prerender-app.mjs'
+import { addressOf, appSeeds, keepAddress, experimentGuard, memberGuard, ensureEveryAddress } from './prerender-app.mjs'
 import { loadSite } from './site.mjs'
 
 const DIST = path.resolve('dist')
@@ -113,19 +113,25 @@ async function main() {
   const shell = await fs.readFile(path.join(DIST, 'shell.html'), 'utf8')
   /* the links each page draws, followed below for the app's own pages */
   const found = new Set<string>()
+  /* THE PAGE AS A FILE: the anonymous visitor's whole page, body and head, so a crawler reads it with no script */
+  const bakeHere = async (r: string) => {
+    await page.evaluate((route: string) => { document.documentElement.setAttribute('data-prerendered', route) }, r)
+    /* a page under a running A/B test stays hidden until the app has drawn the visitor's own variant (prerender-app.mts) */
+    await page.evaluate((guard: string) => { if (document.querySelector('[data-experiment]')) document.head.insertAdjacentHTML('beforeend', guard) }, experimentGuard())
+    /* a browser with a session holds the guest's page hidden until the app has drawn the member's own (prerender-app.mts) */
+    await page.evaluate((guard: string) => { document.head.insertAdjacentHTML('beforeend', guard) }, memberGuard())
+    /* muted is a DOM property, so preserve it in the HTML before the app boots again */
+    await page.evaluate(preserveMutedMedia)
+    return page.content()
+  }
   const linksOn = async () => (await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href') || ''))).forEach((h: string) => { const a = addressOf(h, origin); if (a) found.add(a) })
   for (const r of routes) {
     try {
       await page.goto(origin + r, { waitUntil: 'networkidle', timeout: 30000 })
       await page.waitForFunction(() => { const a = document.querySelector('#app'); return a && a.children.length > 0 }, null, { timeout: 15000 })
       await page.waitForTimeout(150)   /* a tick for fonts and the head to settle */
-      await page.evaluate((route: string) => { document.documentElement.setAttribute('data-prerendered', route) }, r)
-      /* a page under a running A/B test stays hidden until the app has drawn the visitor's own variant (prerender-app.mts) */
-      await page.evaluate((guard: string) => { if (document.querySelector('[data-experiment]')) document.head.insertAdjacentHTML('beforeend', guard) }, experimentGuard())
-      /* muted is a DOM property, so preserve it in the HTML before the app boots again */
-      await page.evaluate(preserveMutedMedia)
       await linksOn()
-      const html = await page.content()
+      const html = await bakeHere(r)
       const doc = html.startsWith('<!') ? html : '<!doctype html>\n' + html
       if (r === '/') { home = doc; n++; continue }
       const out = path.join(DIST, r.replace(/^\//, ''), 'index.html')
@@ -177,9 +183,9 @@ async function main() {
       await linksOn()
       for (const a of found) if (!done.has(a) && !queue.includes(a)) queue.push(a)
       if (exists) continue
-      const head = await page.evaluate(() => document.head.innerHTML)
+      const html = await bakeHere(r)
       await fs.mkdir(path.dirname(out), { recursive: true })
-      await fs.writeFile(out, shellWithHead(shell, head))
+      await fs.writeFile(out, html.startsWith('<!') ? html : '<!doctype html>\n' + html)
       baked.push(out)
       apps++
     } catch (e: any) {
@@ -192,7 +198,7 @@ async function main() {
   if (process.env.SHARE_IMAGES !== '0') await completeShareImages({ browser, origin, dist: DIST, files: baked, base: BASE })
   await browser.close()
   await server.close()
-  log(`${apps} of the app's own pages written as the shell with their head`)
+  log(`${apps} of the app's own pages written whole`)
   await settle()
   if (failures.length) {
     /* loud: each is served as the bare shell (no page head, no baked content) until the next build bakes it */

@@ -24,3 +24,17 @@ A baked page whose landing page shows a variant dealt by a running page experime
 - **WHEN** the build baked variant B and the visitor is dealt variant A
 - **THEN** nothing of B is visible; A appears once the landing page mounts, and with the app's script blocked the baked page appears after three seconds
 - **Verified by:** `build/prerender-app.test.mts` and browser inspection with the guard served on the demo home page
+
+### Requirement: Every public page is readable without a script
+
+Every page the build writes, the app's own pages included, SHALL hold the whole page an anonymous visitor gets, body and head, so a crawler reads its content with no script. A page that belongs to a person SHALL be written as the sign-in prompt a stranger is shown. A browser holding a session SHALL keep the baked page hidden until the app knows who is signed in and has drawn their own page, and SHALL show it after three seconds regardless.
+
+#### Scenario: A crawler reads the course catalogue
+- **WHEN** `/courses` is fetched with scripts off from a site's production build
+- **THEN** the course's title, description and modules are in the HTML
+- **Verified by:** a whole DharmaLab build on its test stack (`site-build-pages.e2e.mjs`), its pages read in a browser with JavaScript disabled
+
+#### Scenario: A member opens a baked page
+- **WHEN** a browser holding a session loads a baked page
+- **THEN** the guest's page is not shown; the member's own appears once the app has drawn it, and the baked page after three seconds if the app never lifts the guard
+- **Verified by:** `build/prerender-member-guard.test.mts`
