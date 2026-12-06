@@ -136,6 +136,28 @@ export async function loadCaptionTrack(invoke: CaptionInvoke, src: string, langu
 }
 
 /*
+ * ASKED AGAIN UNTIL THEY COME. One failed lookup used to leave a track without captions until the page was reloaded,
+ * though the failure was passing: an article published a moment ago that the function's index had not yet reached
+ * (source_not_published), the provider not answering, the rate limit, the network. The function never caches a
+ * failure, so asking again is safe. A lookup is retried after 1, 2, 4, 8 and 16 seconds, then every 30, for as long
+ * as the player still wants it (`live`); only an answer that asking again cannot change ends it early.
+ */
+export const FINAL_CAPTION_CODES = new Set(['no_captions', 'language_not_available', 'transcription_not_configured', 'provider_not_configured', 'unsupported_source', 'invalid_language', 'invalid_request', 'captions_too_large', 'audio_too_large'])
+export const captionRetryDelay = (attempt: number) => Math.min(30000, 1000 * 2 ** attempt)
+export const captionCodeOf = (reason: unknown) => (reason instanceof CaptionLookupError ? reason.code : 'provider_unavailable')
+export async function retryCaptions<T>(load: () => Promise<T>, opts: { live?: () => boolean; wait?: (ms: number) => Promise<void> } = {}): Promise<T> {
+  const live = opts.live || (() => true)
+  const wait = opts.wait || ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)))
+  for (let attempt = 0; ; attempt++) {
+    try { return await load() } catch (reason) {
+      if (FINAL_CAPTION_CODES.has(captionCodeOf(reason)) || !live()) throw reason
+      await wait(captionRetryDelay(attempt))
+      if (!live()) throw reason
+    }
+  }
+}
+
+/*
  * THE PROVIDER'S OWN CAPTIONS, OFF WHILE CUSTOM ONES SHOW. Both Video.js provider elements expose a
  * TextTrackList whose modes drive the embed: YouTube's sets its `captions` option, Vimeo's calls
  * enable/disableTextTrack. Tracks can arrive after this is called (the embed reports them once its API
@@ -292,12 +314,12 @@ export async function authoredTrack(settings: CaptionSettings | null | undefined
   }
 }
 
-export async function visualizerCaptions(src: string, settings: CaptionSettings | null | undefined, invoke: CaptionInvoke | null, fetcher: typeof fetch = fetch): Promise<CaptionTrack | null> {
+export async function visualizerCaptions(src: string, settings: CaptionSettings | null | undefined, invoke: CaptionInvoke | null, fetcher: typeof fetch = fetch, retry: { live?: () => boolean; wait?: (ms: number) => Promise<void> } = {}): Promise<CaptionTrack | null> {
   const authored = await authoredTrack(settings, fetcher)
   if (authored) return authored
   if (!invoke) return null
-  try { return await loadCaptionTrack(invoke, src, settings?.language) } catch (reason) {
-    const code = reason instanceof CaptionLookupError ? reason.code : String(reason)
+  try { return await retryCaptions(() => loadCaptionTrack(invoke, src, settings?.language), retry) } catch (reason) {
+    const code = captionCodeOf(reason)
     if (code !== 'transcription_not_configured' && code !== 'no_captions') console.error('Visualizer captions are unavailable:', code)
     return null
   }

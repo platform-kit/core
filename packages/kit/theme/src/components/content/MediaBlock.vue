@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onErrorCaptured, onBeforeUnmount } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import MediaPlayer from '../media/MediaPlayer.vue'
@@ -54,6 +54,18 @@ const repeat = ref<RepeatMode>('off')
 const shuffle = ref(false)
 const order = ref(tracks.value.map((_, index) => index))
 const playerKey = ref(0)
+/*
+ * THE PLAYER NEVER TAKES THE PAGE WITH IT. An error thrown inside it (a renderer, a provider's element, a lookup that
+ * escaped its own handling) stops here, so the article and the track list stay; the player is drawn again after 1, 2,
+ * 4, 8 and 16 seconds, which is the whole recovery a passing failure needs.
+ */
+let redraws = 0, redraw: ReturnType<typeof setTimeout> | null = null
+onErrorCaptured((err, _instance, info) => {
+  console.error('The player failed and will be drawn again:', err, info)
+  if (!redraw && redraws < 5) redraw = setTimeout(() => { redraw = null; playerKey.value += 1 }, 1000 * 2 ** redraws++)
+  return false
+})
+onBeforeUnmount(() => { if (redraw) clearTimeout(redraw) })
 const canGoNext = computed(() => nextTrackIndex(order.value, at.value, repeat.value) !== null)
 const repeatLabel = computed(() => M['repeat-' + repeat.value])
 

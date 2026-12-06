@@ -97,12 +97,22 @@ The caption function SHALL accept only YouTube and Vimeo identifiers and hosted 
 
 ### Requirement: Failures fall back quietly and never look like loaded captions
 
-An overlay track whose cues cannot be loaded SHALL keep the provider's captions without any notice outside the player, and SHALL log the failure for the site's developer. All caption controls SHALL live inside the player. No mode SHALL draw an empty caption state as if captions loaded.
+An overlay track whose cues cannot be loaded SHALL keep the provider's captions without any notice outside the player, and SHALL log the failure for the site's developer. A lookup that fails for a passing reason (the source not yet in the function's index, the provider or the network not answering, the rate limit) SHALL be asked again after 1, 2, 4, 8 and 16 seconds and then every 30 for as long as the player still wants it, and the captions SHALL appear when it answers; only an answer that asking again cannot change (no captions, a language not offered, an invalid request) SHALL end it. A failure anywhere inside the player SHALL NOT remove the article or the track list. All caption controls SHALL live inside the player. No mode SHALL draw an empty caption state as if captions loaded.
 
 #### Scenario: Overlay cues cannot be loaded
 - **WHEN** a lookup for an overlay track fails
 - **THEN** the provider's captions stay selected, nothing appears outside the player, and the console records why
 - **Verified by:** browser inspection with the function failing
+
+#### Scenario: The first lookup fails and a later one answers
+- **WHEN** the caption function fails once for a published track, then answers
+- **THEN** the captions appear without a reload
+- **Verified by:** `build/media-captions.test.mts` (backoff, final answers, stopping when no longer wanted) and browser inspection with the first request failing
+
+#### Scenario: Everything the player fetches fails
+- **WHEN** the caption function, the running-time lookup and the provider all fail
+- **THEN** the player, its controls and the track list still draw, with no page error
+- **Verified by:** browser inspection with those requests failing
 
 ### Requirement: Captions and visuals respect media gates and accessibility
 
