@@ -30,7 +30,7 @@ import { navigate } from 'platformkit/lib/router.js'
 import { user } from 'platformkit/lib/auth.js'
 import { capture } from 'platformkit/lib/analytics.js'
 import { loadMine } from 'platformkit/lib/awards.js'
-import { setHead } from 'platformkit/lib/seo.js'
+import { setHead, SHARE } from 'platformkit/lib/seo.js'
 import CourseLibrary from './CourseLibrary.vue'
 import CourseOverview from './CourseOverview.vue'
 import CoursePlayer from './CoursePlayer.vue'
@@ -71,7 +71,7 @@ async function load() {
     ])
     lesson.value = l
     /* standing in for the library, the overview names the course's own address as the page */
-    setHead({ title: l && l.title ? `${l.title} — ${s && s.title}` : s ? s.title : K.value.missing, description: s ? leadOf(s.about) : '', path: view.value === 'list' ? props.base + '/' + slug.value : null })
+    setHead({ title: l && l.title ? `${l.title} — ${s && s.title}` : s ? s.title : K.value.missing, description: s ? leadOf(s.about) : '', image: s ? SHARE.of('courses', slug.value) : '', path: view.value === 'list' ? props.base + '/' + slug.value : null })
   } catch (e) { console.warn('courses:', (e as any).message || e) }
   loading.value = false
 }

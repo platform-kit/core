@@ -89,7 +89,7 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
   const overrides = resolveOverrides(c, theme)
   const overrideFiles = new Set(Object.values(overrides))
   /* a virtual id must not hold a '#': the browser would read it as a fragment */
-  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/instrument', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/media-renderers', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
+  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/instrument', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/media-renderers', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens', 'site/share-records'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
   const abs = (p: string) => path.resolve(c.root, p)
   const J = JSON.stringify
   /* where the generated modules are written (see writeFiles below), and how one imports a site's file from there:
@@ -111,6 +111,15 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
       return `import { defineAsyncComponent } from 'vue'\nexport const SCREENS = {\n` + fills.map((x: any) => `  ${J(x.key)}: defineAsyncComponent(() => import(${J(from(inModule(x.module, String(x.component))))})),\n`).join('') + '}\n'
         + `/* the rail sections modules add (core's admin-rail slot) */\nexport const SECTIONS = ${J(rail)}\n`
         + `/* the screens handed the rest of the admin path (path), and the ones drawn over the whole admin rather than in the dashboards' frame (bare) */\nexport const PATHED = ${J(fills.filter((x: any) => x.path).map((x: any) => x.key))}\nexport const BARE = ${J(fills.filter((x: any) => x.bare).map((x: any) => x.key))}\n`
+    }
+    if (id === V['#site/share-records']) {
+      /* the records modules draw share cards for (core's share-record slot): a kind and the loader that answers an id with
+         { title, description, image }, each fetched only when its card is photographed */
+      const { fillsOf } = await import('../build/modules/manifest.mjs')
+      const { inModule } = await import('../build/modules/folders.mjs')
+      const fills = fillsOf(modules, c.modules || {}, 'core:share-record')
+      const at = (x: any) => { const [file, fn] = String(x.load).split('#'); return `() => import(${J(from(inModule(x.module, file)))}).then((m) => m[${J(fn || 'default')}])` }
+      return 'export const SHARE_RECORDS = {\n' + fills.map((x: any) => `  ${J(x.key)}: ${at(x)},\n`).join('') + '}\n'
     }
     if (id === V['#site/page-tests'] || id === V['#site/pages']) {
       const { MODULE_DIRS } = await import('../build/modules/folders.mjs')

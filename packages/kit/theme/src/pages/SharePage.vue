@@ -18,13 +18,14 @@ import SiteMark from '../components/SiteMark.vue'
  *
  * Never linked from anywhere and marked noindex; it exists for the camera.
  */
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { route } from '../router.js'
 import { pages as PAGES, articles as ARTICLES, wiki as WIKI, docs as DOCS, products as PRODUCTS, collections as COLLECTIONS, site as SITE_RAW } from '#content'
 import { SECTIONS } from '../components/landing/index.js'
 import { bookShelf, coverTint } from 'platformkit/lib/content.js'
 import { setHead } from 'platformkit/lib/seo.js'
 import { fitCard } from 'platformkit/lib/share-card.js'
+import { SHARE_RECORDS } from '#site/share-records'
 
 const SITE = (Array.isArray(SITE_RAW) ? SITE_RAW[0] : SITE_RAW) || { name: 'Site' }
 const parts = computed(() => route.value.replace(/^\/__share\/?/, '').split('/').filter(Boolean))
@@ -50,7 +51,16 @@ const hero = computed(() => {
  * /share/<kind>/<id>.png, and this is what answers.
  */
 const RECORDS: any = { articles: () => ARTICLES, wiki: () => WIKI, docs: () => DOCS, products: () => PRODUCTS, collections: () => COLLECTIONS }
+/* a kind a module owns (core's share-record slot, a course, say): its loader answers the id, and the card below draws it */
+const moduleRecord = ref<any>(null)
+watch([kind, id], async ([k, i]) => {
+  moduleRecord.value = null
+  const load = SHARE_RECORDS[k as string]
+  if (!load) return
+  try { moduleRecord.value = await (await load())(i as string) } catch (e) { console.error('share card ' + k + '/' + i + ':', e) }
+}, { immediate: true })
 const record = computed(() => {
+  if (SHARE_RECORDS[kind.value]) return moduleRecord.value
   if (kind.value === 'pages') {
     const route = '/' + String(id.value || '').replace(/-/g, '/')
     const p = (PAGES || []).find((x: { route: any }) => (x.route || '/') === route)

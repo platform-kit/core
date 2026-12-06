@@ -8,6 +8,10 @@ declare module '#site/pages' {
   import type { Component } from 'vue'
   export const PAGES: Array<PageRow & { component: Component | null }>
 }
+declare module '#site/share-records' {
+  /* a kind a module draws share cards for, and the loader that answers an id (core's share-record slot) */
+  export const SHARE_RECORDS: Record<string, () => Promise<(id: string) => Promise<{ title?: string, description?: string, image?: string } | null>>>
+}
 declare module '#site/admin-screens' {
   import type { Component } from 'vue'
   export const SCREENS: Record<string, Component>
