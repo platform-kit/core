@@ -23,6 +23,8 @@ try {
   const pre = document.documentElement.dataset.prerendered
   const here = location.pathname.replace(/\/+$/, '') || '/'
   if (pre && pre !== here) (document as any).getElementById('app').innerHTML = ''
+  /* the baked page is already on screen: the app taking it over must not fade it in a second time (atlas.css, App.vue) */
+  else if (pre) document.documentElement.classList.add('pk-baked')
 } catch (e) { /* no document */ }
 
 const app = createApp(App)

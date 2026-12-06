@@ -94,13 +94,21 @@ function signIn() { if ((window as any).DLauth) (window as any).DLauth.open() }
 
 /* THE FEED BENEATH, once there is anything in it: one row asked for, never an empty state */
 const posts = ref(false)
+const postsKnown = ref(false)
 onMounted(async () => {
-  if (props.gate || !supabase || !user.value) return
+  if (props.gate || !supabase || !user.value) { postsKnown.value = true; return }
   try {
     const { data } = await supabase.rpc('network_timeline', { p_before: null, p_limit: 1, p_all_spaces: true })
     posts.value = Array.isArray(data) && data.length > 0
-  } catch { posts.value = false }
+  } catch { posts.value = false } finally { postsKnown.value = true }
 })
+/* THE OVERVIEW ARRIVES WHOLE. Each card says for itself whether it has anything (state), and the feed's one row comes
+   back on its own, so drawing each the moment it answered put the cards on the page one by one, a late one pushing
+   the rest down. The overview waits until every card and the feed have answered, then fades in at once; a card that
+   never answers is not waited for past a second and a half. */
+const waitedOut = ref(false)
+onMounted(() => setTimeout(() => { waitedOut.value = true }, 1500))
+const settled = computed(() => waitedOut.value || (postsKnown.value && cards.value.every((c) => state.value[c.key])))
 </script>
 
 <template>
@@ -122,6 +130,7 @@ onMounted(async () => {
       </div>
     </header>
 
+    <div class="cmh-body" :class="{ 'cmh-wait': !settled }">
     <div class="cmh-grid" :style="{ '--across': across }">
       <div v-for="c in small" v-show="state[c.key] === 'ready'" :key="c.key" class="cmh-cell" :class="{ 'cmh-odd': c.key === lastOdd }">
         <component :is="c.component" @state="(s: string) => (state[c.key] = s)" />
@@ -143,6 +152,7 @@ onMounted(async () => {
       <h2 class="hc-title">{{ W.posts }}</h2>
       <div class="cmh-feed"><slot /></div>
     </section>
+    </div>
   </div>
 </template>
 
@@ -158,6 +168,10 @@ onMounted(async () => {
 .cmh-door { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 18px; }
 .cmh-join { font: inherit; font-size: 15px; font-weight: 700; padding: 11px 26px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); cursor: pointer; }
 .cmh-join span { font-weight: 500; opacity: .85; }
+/* the cards and the feed, held back until all have answered, then in together */
+.cmh-body { transition: opacity .35s ease; }
+.cmh-body.cmh-wait { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .cmh-body { transition: none; } }
 .cmh-join:hover { opacity: .9; }
 .cmh-join:disabled { opacity: .6; cursor: default; }
 .cmh-member { font-size: 14.5px; color: var(--ink3); }
