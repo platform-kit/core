@@ -6,8 +6,10 @@
  * description, canonical, share card). A host that serves only files at their exact address (Render) then answers each
  * of these addresses with a page of its own.
  *
- * Only the head is baked, never the body: what these pages show depends on who is signed in, and a body drawn for
- * the build's anonymous visitor would show a member the guest's page until the app started. An address the app sends
+ * Each is baked whole, body and head, as an anonymous visitor gets it: a crawler reads the course catalogue, a lesson's
+ * outline or a checkout's offer with no script, and a page that is somebody's own (the inbox, billing) is baked as the
+ * sign-in prompt a stranger is shown. A browser holding a session keeps that guest page hidden until the app has drawn
+ * the member's own (memberGuard, below). An address the app sends
  * elsewhere (an old address, a place the visitor may not open) gets the plain shell, so the app starts there and
  * forwards; with no file it would answer with nothing. Addresses made after the build —
  * a post, a member's own page — still reach the app through the host's fallback.
@@ -61,6 +63,16 @@ export async function keepAddress(dist: string, route: string, shell: string): P
 export const EXPERIMENT_GUARD_ID = 'pk-exp-hide'
 export const experimentGuard = () =>
   `<style id="${EXPERIMENT_GUARD_ID}">#app{visibility:hidden}</style><script>setTimeout(function(){var s=document.getElementById('${EXPERIMENT_GUARD_ID}');if(s)s.remove()},3000)</script>`
+
+/*
+ * NO FLASH OF THE GUEST'S PAGE FOR A MEMBER. Every baked page is what an anonymous visitor gets. A browser holding a
+ * Supabase session (its `sb-<project>-auth-token` key) hides #app before the first paint, and the app lifts it once it
+ * knows who is signed in and has drawn their page (app.ts, on authSettled); after three seconds it is lifted regardless,
+ * so a failed script never leaves a blank page. Crawlers and guests hold no session and see the baked page at once.
+ */
+export const MEMBER_GUARD_ID = 'pk-member-hide'
+export const memberGuard = () =>
+  `<script>try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})){document.write('<style id="${MEMBER_GUARD_ID}">#app{visibility:hidden}</style>');setTimeout(function(){var s=document.getElementById('${MEMBER_GUARD_ID}');if(s)s.remove()},3000)}}catch(e){}</script>`
 
 /*
  * THE BUILD'S PROMISE: every address it knows has a page. Run last, whatever happened before it (a page that failed,
