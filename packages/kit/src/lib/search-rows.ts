@@ -4,6 +4,7 @@
  * mode the browser makes them again from the rows it loaded (lib/content-live.js), without a vector, so a page
  * saved a moment ago is found by its words until the deploy embeds it.
  */
+import { articleHref } from './articles-path.js'
 /*
  * Some kinds are in the index for the SERVER to search — a bot asked what the site offers — and are
  * noise in a reader's palette, where a landing page called "Home" matches every other word. They
@@ -57,7 +58,7 @@ export function pageWords(sections: { component: string; }[] = []) {
 export function searchRows({ articles = [], wiki = [], docs = [], books = [], products = [], pages = [] }: { articles?: any[], wiki?: any[], docs?: any[], books?: any[], products?: any[], pages?: any[] }) {
   const rows: any = []
   articles.forEach((a: any) => rows.push({ kind: 'article', id: a.id, title: a.title, sub: a.description || '',
-    href: '/content/articles/' + a.id, image: a.image || null, date: day(a.date), tags: a.tags || [],
+    href: articleHref(a.id), image: a.image || null, date: day(a.date), tags: a.tags || [],
     text: (a.description || '') + ' ' + stripHtml(a.body),
     canAccess: a.canAccess || [] }))
   wiki.forEach((w: any) => rows.push({ kind: 'wiki', id: w.id, title: w.title, sub: w.description || '',

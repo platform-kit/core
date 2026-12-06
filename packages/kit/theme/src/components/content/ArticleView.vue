@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, watch, inject, ref } from 'vue'
+import { ARTICLES_BASE } from 'platformkit/lib/articles-path.js'
 import { articleView } from 'platformkit/lib/content.js'
 import { article } from 'platformkit/lib/content.js'
 import { contentView } from 'platformkit/lib/analytics.js'
@@ -62,7 +63,7 @@ const runtime = computed(() => { const s = badge.value ? totalSeconds(a.value &&
       <img v-if="img" class="art-img" :src="img" alt="" />
       <div class="art-scrim" v-if="img" />
       <div class="wrapwide art-hero-in">
-        <a class="art-crumb" href="/content/articles"
+        <a class="art-crumb" :href="ARTICLES_BASE"
           ><span aria-hidden="true">&larr;</span> Articles</a
         >
         <h1>{{ a.title }}</h1>
@@ -111,7 +112,7 @@ const runtime = computed(() => { const s = badge.value ? totalSeconds(a.value &&
     <header>
       <h1>Not on this shelf.</h1>
       <p class="subtitle">
-        That piece is not here &mdash; <a href="/content/articles">the index</a> has everything that
+        That piece is not here &mdash; <a :href="ARTICLES_BASE">the index</a> has everything that
         is.
       </p>
     </header>

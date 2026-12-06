@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ARTICLES_BASE, articleHref } from 'platformkit/lib/articles-path.js'
 import { articleIndex } from 'platformkit/lib/content.js'
 import { mediaBadge, pieceKinds, longDate } from './meta'
 import { us } from 'platformkit/lib/content.js'
@@ -12,7 +13,7 @@ import { lookUpAll, runtimeText, totalSeconds } from '../../lib/media-runtime.js
  */
 /* THE KIND FILTERS: Text, Audio, Video and Playlists (components/content/meta.ts pieceKinds decides a piece's kinds: a
    playlist of only audio, YouTube/Vimeo forced to audio included, is also Audio, one of only video also Video), any number on
-   at once, a piece listed when any of its kinds is on; none on (All) lists everything. The choice lives in the address, /content/articles?kind=audio,video, so it
+   at once, a piece listed when any of its kinds is on; none on (All) lists everything. The choice lives in the address, /content/articles?kind=audio,video (the segment is the site's), so it
    can be shared; the older ?media (a landing page's "browse audio and video" link) means every kind with media. Only the
    kinds the site has are offered, and the bar is hidden when there is only one. */
 const T = us('library').article.index
@@ -30,7 +31,7 @@ const fromQuery = (): Kind[] => {
 }
 const chosen = ref<Kind[]>(fromQuery())
 const articles = computed(() => chosen.value.length ? all.filter((a: any) => kindsOf(a).some((k) => chosen.value.includes(k))) : all)
-const hrefFor = (ks: Kind[]) => '/content/articles' + (ks.length ? '?kind=' + KINDS.filter((k) => ks.includes(k)).join(',') : '')
+const hrefFor = (ks: Kind[]) => ARTICLES_BASE + (ks.length ? '?kind=' + KINDS.filter((k) => ks.includes(k)).join(',') : '')
 const setChosen = (ks: Kind[]) => {
   chosen.value = ks
   history.replaceState(history.state, '', hrefFor(ks))
@@ -70,7 +71,7 @@ const meta = (a: any) => [a.date ? longDate(a.date) : '', lengthOf(a)].filter(Bo
   </div>
 
   <div class="wrapwide ai">
-    <a v-if="lead()" class="ai-lead" :class="{ 'no-img': !img(lead()) }" :href="'/content/articles/' + lead().id">
+    <a v-if="lead()" class="ai-lead" :class="{ 'no-img': !img(lead()) }" :href="articleHref(lead().id)">
       <img v-if="img(lead())" class="ai-lead-img" :src="img(lead())" alt="" />
       <span class="ai-lead-scrim" aria-hidden="true" />
       <span class="ai-lead-body">
@@ -86,7 +87,7 @@ const meta = (a: any) => [a.date ? longDate(a.date) : '', lengthOf(a)].filter(Bo
     </a>
 
     <div v-if="rest().length" class="ai-grid" :style="{ '--n': Math.min(3, rest().length) }">
-      <a v-for="a in rest()" :key="a.id" class="ai-card" :href="'/content/articles/' + a.id">
+      <a v-for="a in rest()" :key="a.id" class="ai-card" :href="articleHref(a.id)">
         <span class="ai-pic" :class="{ ph: !img(a) }">
           <img v-if="img(a)" :src="img(a)" alt="" loading="lazy" />
           <span v-if="badge(a)" class="ai-chip ai-chip-on-pic">

@@ -392,8 +392,18 @@ export const recordOf = (c: any) => {
   if (odd.length) throw new Error(`instrument.record.kinds: ${odd.join(', ')} — the kinds are voice and video`)
   return kinds.length ? { kinds, keep: keepOf(r.keep, 'instrument.record') } : null
 }
+/* THE ARTICLES' ADDRESS (articles.path): the segment after /content, 'articles' unless the site names its own —
+   one lowercase word, and not another library kind's (openspec: articles-address-segment) */
+export function articlesOf(c: any) {
+  const v = c.articles && c.articles.path
+  if (v == null || v === '') return { path: 'articles' }
+  const p = String(v)
+  if (!/^[a-z][a-z0-9-]*$/.test(p)) throw new Error(`articles.path: "${p}" is one lowercase word, like media`)
+  if (['books', 'wiki', 'docs'].includes(p)) throw new Error(`articles.path: "${p}" is another library kind's address`)
+  return { path: p }
+}
 /* what the browser may know: no paths */
-export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), community: communityOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c) })
+export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), community: communityOf(c), articles: articlesOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c) })
 /* whether a visitor is asked before an advertising tag loads by their region, or everybody is (openspec: tracking-consent) */
 export const trackingOf = (c: any) => ({ consent: c && c.tracking && c.tracking.consent === 'opt-in' ? 'opt-in' : 'by-region' })
 /* how the community shows in the site's header. A site whose community is the point of it wants the

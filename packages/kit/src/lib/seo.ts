@@ -16,6 +16,7 @@ import { DOCS_BASE, DOCS_ONLY } from './router.js'
 import { site as SITE_RAW, articles, wiki, docs, books, products, collections, storefront } from '#content'
 import { us } from './content.js'
 import { resolveHead } from './seo-head.js'
+import { ARTICLES_BASE } from './articles-path.js'
 
 const SITE = Array.isArray(SITE_RAW) ? SITE_RAW[0] : SITE_RAW
 const site = () => SITE || { name: 'Site' }
@@ -88,7 +89,7 @@ export function headForPage(p: any) {
 /* the library: the hub and indexes from the strings, an entry from itself */
 export function headForContent(kind: string, id: string) {
   const S = us('pages').seo || {}
-  const idx: any = { hub: '/content', articles: '/content/articles', wiki: '/content/wiki', docs: DOCS_BASE, books: '/content/books' }
+  const idx: any = { hub: '/content', articles: ARTICLES_BASE, wiki: '/content/wiki', docs: DOCS_BASE, books: '/content/books' }
   if (!id || !idx[kind]) { const k = idx[kind] ? kind : (DOCS_ONLY ? 'docs' : 'hub'); return setHead({ title: (S[k] || {}).title, description: (S[k] || {}).description, path: idx[k] }) }
   const path = idx[kind] + '/' + id
   const find = (col: any) => (col || []).find((e: { id: any }) => e.id === id)

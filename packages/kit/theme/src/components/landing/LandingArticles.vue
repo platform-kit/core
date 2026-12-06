@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ARTICLES_BASE, articleHref } from 'platformkit/lib/articles-path.js'
 import { md } from './md.js'
 import { articles as ARTICLES } from '#content'
-import { ROUTES } from '../../router.js'
 import { us } from 'platformkit/lib/strings.js'
 import SectionHead from './SectionHead.vue'
 /*
@@ -29,7 +29,7 @@ const items = computed(() => {
   return all.slice(0, Math.max(1, props.limit))
 })
 const when = (d: string|number|Date) => { try { return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d)) } catch (e) { return '' } }
-const link = (a: { id: any }) => `${ROUTES.content}/articles/${a.id}`
+const link = (a: { id: any }) => articleHref(a.id)
 const line = (a: { description: any }) => a.description || ''
 </script>
 
@@ -38,7 +38,7 @@ const line = (a: { description: any }) => a.description || ''
     <div class="lpwrap">
       <div class="lpar-top">
         <slot name="head" :eyebrow="eyebrow" :heading="heading" :lead="lead"><SectionHead class="lpar-head" :eyebrow="eyebrow" :heading="heading" :lead="lead" /></slot>
-        <a v-if="cta" :href="href || ROUTES.content + '/articles'" class="lpar-more lprv" v-html="md(cta)"></a>
+        <a v-if="cta" :href="href || ARTICLES_BASE" class="lpar-more lprv" v-html="md(cta)"></a>
       </div>
       <slot name="articles" :items="items" :md="md">
         <!-- a list -->

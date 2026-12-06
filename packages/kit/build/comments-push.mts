@@ -22,6 +22,7 @@ import { supabaseUrl, serviceKey } from './supabase-env.mjs'
 import matter from 'gray-matter'
 import { bookChapters } from '../src/lib/speech.js'
 import { isMain } from './is-main.mjs'
+import { ARTICLES_BASE } from '../src/lib/articles-path.js'
 import type { Database } from '../supabase/functions/_shared/database.types.js'
 
 /* the kinds a site may put comments on, and where their files live. An event is not here: its
@@ -149,7 +150,7 @@ export function sweepable(row: any, want: Array<{ kind: string, subject: string 
    subject's href is what the forum post links back to, so it has to be the address a reader can
    actually open — not a guess made from the kind's name. */
 export const HREF: any = {
-  article: '/content/articles',
+  article: ARTICLES_BASE,
   wiki: '/content/wiki',
   doc: '/content/docs',
   book: '/content/books',

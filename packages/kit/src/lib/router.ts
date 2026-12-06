@@ -92,6 +92,7 @@ import { libraryOf } from '../../modules/courses/index.js'
 /* the one reading of a switch (lib/modules.js): it refuses a name no manifest declares, because
    `modules.stor !== false` is TRUE and would switch a module on rather than off */
 import { moduleOn, anyModuleOn } from './modules.js'
+import { kindOfSegment } from './articles-path.js'
 export const STORE_ON = moduleOn('store')
 /* The library's four kinds are modules too (modules.articles, books, wiki, docs; on by default): a kind off has
    no route, no lane, no admin view, no place in the prerender. */
@@ -141,7 +142,7 @@ const KNOWN = [ROUTES.home, ROUTES.diagnostics, ROUTES.admin]
   .concat(STORE_ON ? [ROUTES.store] : [])
   .concat(CMS ? [ROUTES.preview] : [])
 
-/* /content carries nested paths — /content/articles/some-piece — so it matches
+/* /content carries nested paths — /content/<articles' segment>/some-piece — so it matches
    by prefix and keeps the whole path; everything else matches exactly. */
 function normalise(pathname: string) {
   let p = (pathname || '/').replace(/\/+$/, '') || '/'
@@ -164,7 +165,7 @@ function normalise(pathname: string) {
     if (p === ROUTES.docs || p.startsWith(ROUTES.docs + '/')) return p
   } else if (p === ROUTES.content || p.startsWith(ROUTES.content + '/')) {
     /* a kind switched off has no address: its path goes to the hub */
-    const kind = p.split('/')[2]
+    const kind = p.split('/')[2] && kindOfSegment(p.split('/')[2])   /* the articles answer at the segment the site names */
     return kind && kind in KINDS_ON && !KINDS_ON[kind] ? ROUTES.content : p
   }
   /* the app carries the open page of the results sheet (/app/diagnostics) */

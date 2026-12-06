@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import { ROUTES, route, DOCS_ONLY, KINDS_ON } from '../router.js'
 import { article } from 'platformkit/lib/content.js'
+import { kindOfSegment } from 'platformkit/lib/articles-path.js'
 import ContentHub from '../components/content/ContentHub.vue'
 import ArticleIndex from '../components/content/ArticleIndex.vue'
 import ArticleView from '../components/content/ArticleView.vue'
@@ -14,7 +15,7 @@ import BookReader from '../components/content/BookReader.vue'
  * /content and everything under it. The path decides the surface:
  *
  *   /content                     the hub — the kinds that are on, kept distinct
- *   /content/articles[/slug]     the magazine
+ *   /content/articles[/slug]     the magazine (the segment is the site's: articles.path)
  *   /content/wiki[/slug..]       the wiki
  *   /content/docs[/slug..]       the docs, with search
  *   /content/books[/slug]        the shelf and the reader
@@ -26,7 +27,8 @@ import { headForContent } from 'platformkit/lib/seo.js'
 const parsed = computed(() => {
   if (DOCS_ONLY) { const rest = route.value === ROUTES.docs || route.value.startsWith(ROUTES.docs + '/') ? route.value.slice(ROUTES.docs.length).replace(/^\//, '') : ''; return { kind: 'docs', id: rest } }
   const rest = route.value.slice(ROUTES.content.length).replace(/^\//, '')
-  const [kind, ...restParts] = rest.split('/')
+  const [segment, ...restParts] = rest.split('/')
+  const kind = kindOfSegment(segment)   /* the articles answer at the segment the site names (articles.path) */
   return { kind: kind && KINDS_ON[kind] ? kind : 'hub', id: restParts.join('/') }
 })
 watch(parsed, (p) => headForContent(p.kind, p.id), { immediate: true })

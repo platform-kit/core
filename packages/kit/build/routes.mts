@@ -6,7 +6,7 @@
  */
 import { pages, articles, wiki, docs, books, products, collections, storefront, forms, models, entriesOf } from './content-node.mjs'
 import { printOffer, PAGE_ID } from '../src/lib/print-offers.js'
-import { loadSite } from './site.mjs'
+import { loadSite, articlesOf } from './site.mjs'
 
 /* the site's own pages (platformkit.config.js routes), each prerendered unless it says prerender: false;
    the store as the bundle reads it (router.js STORE_ON): the module's switch */
@@ -26,8 +26,9 @@ export function publicRoutes() {
   if (DOCS_ONLY) { r.add('/docs'); for (const d of docs || []) r.add('/docs/' + d.id) }
   else {
     r.add('/content')
-    for (const k of ['articles', 'wiki', 'docs', 'books']) if (ON[k]) r.add('/content/' + k)
-    if (ON.articles) for (const a of articles || []) r.add('/content/articles/' + a.id)
+    const segment = articlesOf(SITE).path   /* the articles' address segment (articles.path) */
+    for (const k of ['articles', 'wiki', 'docs', 'books']) if (ON[k]) r.add('/content/' + (k === 'articles' ? segment : k))
+    if (ON.articles) for (const a of articles || []) r.add('/content/' + segment + '/' + a.id)
     if (ON.wiki) for (const w of wiki || []) r.add('/content/wiki/' + w.id)
     if (ON.docs) for (const d of docs || []) r.add('/content/docs/' + d.id)
     if (ON.books) for (const b of books || []) if (b.published !== false && (b.slug || b.id)) r.add('/content/books/' + (b.slug || b.id))   /* a book goes by its slug */
