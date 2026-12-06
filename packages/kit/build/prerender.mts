@@ -72,6 +72,11 @@ async function main() {
   {
     const index = await fs.readFile(path.join(DIST, 'index.html'), 'utf8')
     if (!/data-prerendered=/.test(index)) await fs.writeFile(path.join(DIST, 'shell.html'), index)
+    /* EVERY PAGE IS BAKED FROM THE SHELL. The preview answers an address with no file of its own with index.html, so while
+       the home sat baked there every later page started from the home's markup and whatever its scripts had left on <html>
+       (a theme's classes, inline styles) and was written with it. index.html is the shell until the run is done; the home
+       is written last. */
+    await fs.copyFile(path.join(DIST, 'shell.html'), path.join(DIST, 'index.html'))
   }
   const routes = publicRoutes()
   /* however the run ends, every route has a page, or the build fails (prerender-app.mts, ensureEveryAddress) */
@@ -102,6 +107,7 @@ async function main() {
   const ctx = await browserContext(browser, { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) PlatformKitPrerender/1.0', viewport: { width: 1280, height: 900 } })
   const page = await ctx.newPage()
   const failures = []
+  let home: string | null = null   /* the home's markup, written over index.html once every page is baked */
   const baked: string[] = []   /* every page file written, whose pictures are completed below */
   let n = 0
   const shell = await fs.readFile(path.join(DIST, 'shell.html'), 'utf8')
@@ -113,21 +119,18 @@ async function main() {
       await page.goto(origin + r, { waitUntil: 'networkidle', timeout: 30000 })
       await page.waitForFunction(() => { const a = document.querySelector('#app'); return a && a.children.length > 0 }, null, { timeout: 15000 })
       await page.waitForTimeout(150)   /* a tick for fonts and the head to settle */
-      await page.evaluate((route: string) => {
-        document.documentElement.setAttribute('data-prerendered', route)
-        /* the landing's reveal-on-scroll blocks are baked revealed: the static page
-           must never hide its own content behind a script that may not run */
-        document.querySelectorAll('.lprv').forEach((n) => n.classList.add('lpin'))
-      }, r)
+      await page.evaluate((route: string) => { document.documentElement.setAttribute('data-prerendered', route) }, r)
       /* a page under a running A/B test stays hidden until the app has drawn the visitor's own variant (prerender-app.mts) */
       await page.evaluate((guard: string) => { if (document.querySelector('[data-experiment]')) document.head.insertAdjacentHTML('beforeend', guard) }, experimentGuard())
       /* muted is a DOM property, so preserve it in the HTML before the app boots again */
       await page.evaluate(preserveMutedMedia)
       await linksOn()
       const html = await page.content()
-      const out = r === '/' ? path.join(DIST, 'index.html') : path.join(DIST, r.replace(/^\//, ''), 'index.html')
+      const doc = html.startsWith('<!') ? html : '<!doctype html>\n' + html
+      if (r === '/') { home = doc; n++; continue }
+      const out = path.join(DIST, r.replace(/^\//, ''), 'index.html')
       await fs.mkdir(path.dirname(out), { recursive: true })
-      await fs.writeFile(out, html.startsWith('<!') ? html : '<!doctype html>\n' + html)
+      await fs.writeFile(out, doc)
       baked.push(out)
       n++
     } catch (e: any) {
@@ -184,6 +187,7 @@ async function main() {
       await keepAddress(DIST, r, shell).catch(() => {})
     }
   }
+  if (home !== null) { await fs.writeFile(path.join(DIST, 'index.html'), home); baked.push(path.join(DIST, 'index.html')) }
   /* every picture a baked page names is a file: drawn from its card, else the default (build/share-images.mjs) */
   if (process.env.SHARE_IMAGES !== '0') await completeShareImages({ browser, origin, dist: DIST, files: baked, base: BASE })
   await browser.close()
