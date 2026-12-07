@@ -558,6 +558,48 @@ function fonts(root: string|undefined): Plugin {
   }
 }
 
+/*
+ * THE APP'S STYLESHEETS IN THE PAGE, before anything paints.
+ *
+ * The theme's entry (main.ts) loads the content first and then the app with a dynamic import, so Vite links only the
+ * entry's own CSS in index.html and leaves the app's (its whole look) to be fetched by script once the app is asked
+ * for. A prerendered page then painted its markup bare, with no styles, until the JavaScript arrived: on a slow
+ * connection a visitor saw the raw page first. So the build links, in the page head, the CSS of every chunk the
+ * entry starts at load: its own, and that of each chunk it imports, statically or with a dynamic import, and theirs
+ * in turn. A route's own chunk is not reached this way (the router loads it later), so its CSS still arrives with it.
+ * Vite's loader finds a stylesheet already linked and does not fetch it twice.
+ */
+function appStylesheets(): Plugin {
+  let base = '/'
+  return {
+    name: 'platformkit-app-stylesheets', apply: 'build' as const,
+    configResolved(cfg: any) { base = cfg.base || '/' },
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html: string, ctx: any) => {
+        const bundle = ctx && ctx.bundle, entry = ctx && ctx.chunk
+        if (!bundle || !entry) return html
+        const css = new Set<string>(), seen = new Set<string>()
+        const walk = (name: string, viaDynamic: boolean) => {
+          if (seen.has(name)) return
+          seen.add(name)
+          const c: any = bundle[name]
+          if (!c || c.type !== 'chunk') return
+          for (const f of (c.viteMetadata && c.viteMetadata.importedCss) || []) css.add(f)
+          for (const i of c.imports || []) walk(i, viaDynamic)
+          /* only the entry's own dynamic imports: the app, loaded at start. A dynamic import inside the app is a
+             route or a lazy part, loaded when it is needed */
+          if (!viaDynamic) for (const i of c.dynamicImports || []) walk(i, true)
+        }
+        walk(entry.fileName, false)
+        const linked = new Set([...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map((m) => m[1].replace(/^\//, '')))
+        const tags = [...css].filter((f) => !linked.has(f)).map((f) => `<link rel="stylesheet" crossorigin href="${base}${f}">`)
+        return tags.length ? html.replace('</head>', tags.join('') + '</head>') : html
+      },
+    },
+  }
+}
+
 function uploads(): Plugin {
   return {
     name: 'platformkit-uploads', apply: 'build' as const,
@@ -673,6 +715,7 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
     ...(withContent ? [velite(c)] : []),
     adminServer(),
     uploads(),
+    appStylesheets(),
     wasm(),
     /* the .schema and .expr blocks are white-space:pre; the player (Video.js) is custom elements, named
        one by one as its docs ask, since a prefix rule would hide a misspelled Vue component */
