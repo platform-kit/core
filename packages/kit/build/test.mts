@@ -56,8 +56,9 @@ const KIT_TESTS = [
   ['avatar.test.mts'],  /* one person, one face: every read that hands out a drawn face hands out the parts it was drawn with, and nothing draws the reader's own face out of their display name */
   ['proposal-trace.test.mts'],  /* what a proposal promises reaches a requirement: the Stripe bullet that named five things against deltas requiring one is how four features were never built, with every check green */
   ['docs-review-date.test.mts'],
-  ['prerender-media.test.mts'],
   ['prerender-member-guard.test.mts'],  /* every page is baked whole as a guest gets it; a member's browser waits for their own */
+  ['static-render.test.mts'],   /* a written page is its components as rendered, in the shell with its own head; the tools name no theme */
+  ['hydration.test.mts'],   /* every page the server writes is taken over as written: no mismatch, no page error */
   ['checkout-params.test.mts'],  /* a trial, tax, the payment methods accepted and a quantity the buyer may change — four things Stripe always offered and the store never passed; and the assertion that an offer declaring none of them resolves to exactly what it did before */
   ['payment-provider-adapters.test.mts'], /* every declared provider operation is mapped by the Stripe and Hyperswitch adapter contracts */
   ['hyperswitch-sdk.test.mts'],

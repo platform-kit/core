@@ -51,8 +51,7 @@ export function installChatWidget(o: any = {}) {
     reset() { forget(); pending.contact = {}; pending.conversation = {} },
   }
   /* the object is ours; Chatwoot's name is the same object, never a copy — a page holding either drives one widget */
-  ;(window as any).$chatwidget = api
-  ;(window as any).$chatwoot = api
+  if (typeof window !== 'undefined') { ;(window as any).$chatwidget = api; ;(window as any).$chatwoot = api }   /* the server render has no page to hang it on */
   installed = api
   /* the events: ready once the widget has booted, a message whenever the open thread grows */
   const ready = () => fire('ready', {})

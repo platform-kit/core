@@ -44,6 +44,7 @@ export function useVisualizer(opts: {
   onScopeDispose(() => { disposed = true })
 
   async function loadCaptions() {
+    if (import.meta.env.SSR) return   /* fetched in the reader's browser, never during the server render */
     const src = opts.src()
     if (loadedFor === src) return
     loadedFor = src

@@ -25,6 +25,18 @@ A files-only host cannot run the renderer. There, the same webhook calls the hos
 
 About 35 kit modules touch `window`, `document` or `localStorage` when they load. Each moves into `onMounted`, or behind a guard where it's genuine module setup. State kept in the browser (theme, session, consent) renders its default on the server. Dark mode gets a small inline head script that sets `data-theme` before the first paint, so there is no light flash.
 
+## As built
+
+- **Loading the renderer.** The pages step loads `entry-server.ts` through a vite server in middleware mode (`ssrLoadModule`, production mode, the kit never external) instead of a separate SSR bundle, so the site's own config, aliases and content plugins apply unchanged. Rendering every DharmaLab page takes about four seconds; the whole step, share pictures included, under a minute.
+- **The take-over draws what the server drew.** Hydration keeps attributes and classes it finds and never compares them again, so every value the browser would draw differently must start as the server's and change after:
+  - the session starts once the page is taken over (`app.ts`), since the server drew the guest's page;
+  - the page's code chunk is fetched before the render on the server and before the mount in the browser (`theme/src/lib/page-code.ts`), so the page is drawn in the same pass as the app's overlays on both sides;
+  - while `hydrating` is true (`src/lib/hydration.ts`) an experiment draws its first variant, marked `built`; the visitor's own is dealt after;
+  - ids are `useId()`, never random.
+- **Teleports.** What pages teleport to `<body>` is written as the body's first child: Vue takes a body teleport over from `body.firstChild`, and with `#app` first it took `#app` for the teleport and removed the page.
+- **Shared state between renders.** One process renders every page and nothing unmounts on the server, so state a page holds and releases on unmount (`siteFooterOff`) is reset before each render.
+- **Addresses the app forwards** (`normalise` in the router sends them elsewhere) are written as the plain shell, so the app starts there and forwards, as before.
+
 ## Experiments, signed-in pages, share pictures
 
 - **Experiments:** the HTML carries the control. A section under a running experiment hydrates as built and switches to the visitor's variant after mount, behind the existing guard that hides `#app` until then (`prerender-never-blank`).

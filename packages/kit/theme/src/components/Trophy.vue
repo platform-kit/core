@@ -10,7 +10,7 @@
  * Purely decorative: the words beside it carry the meaning, so it is hidden
  * from assistive tech unless a label is given.
  */
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 const props = defineProps({
   tier: { type: String, default: 'gold' },      /* bronze | silver | gold | none (an empty outline) */
   size: { type: Number, default: 40 },
@@ -26,7 +26,8 @@ const METAL: any = {
 const m = computed(() => METAL[props.tier] || METAL.none)
 const empty = computed(() => !METAL[props.tier] || props.tier === 'none')
 /* gradient ids are document-wide, so each instance takes its own */
-const uid = 'tr' + Math.random().toString(36).slice(2, 9)
+/* the same on the server and in the browser, so a written page's gradients are the ones the app takes over */
+const uid = 'tr' + useId().replace(/[^a-zA-Z0-9-]/g, '')
 </script>
 
 <template>

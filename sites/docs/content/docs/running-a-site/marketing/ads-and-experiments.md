@@ -38,7 +38,7 @@ An **experiment** (Marketing → Experiments) is its own record, never a field o
 
 Its fields: **kind** (`page` or `ad`), **variants** (each a key, the page or ad it shows, and a weight), a **goal** (a path — the goal is a page view of it; for an ad experiment with no goal, a click on the ad), an **end date** (two weeks by default), a declared **winner**, **active**, and notes in the body.
 
-- Visitors are assigned a variant by weight and keep it (sticky). A prerendered page under a running page experiment stays hidden until the visitor's own variant has drawn (at most three seconds), so nobody sees the other variant first.
+- Visitors are assigned a variant by weight and keep it (sticky). A prerendered page under a running page experiment carries the first variant and stays hidden until the visitor's own variant has drawn (at most three seconds), so nobody sees the other variant first.
 - A **page** experiment chooses among the pages on one route; an **ad** experiment collapses to the visitor's variant before the ad picker scores.
 - The exposure is recorded once per session; the conversion is the goal.
 - **Paused** (active off) means everyone sees the first variant, not that the experiment is hidden.

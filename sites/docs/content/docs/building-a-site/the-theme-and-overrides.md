@@ -18,9 +18,21 @@ sources:
     packages/kit/theme/src/lib/content-hub.ts,
     packages/kit/src/lib/router.ts,
     packages/kit/theme/src/instrument/ui/results/tabs.ts,
+    packages/kit/theme/src/entry-server.ts,
+    packages/kit/src/lib/hydration.ts,
   ]
-reviewed: 2026-12-04
+reviewed: 2026-12-06
 ---
+
+## Components render on the server first
+
+Every public page is rendered on the server at build time (`theme/src/entry-server.ts`) and taken over in the browser, so a component in the theme, a module or an override follows three rules:
+
+- **No browser objects while rendering.** `window`, `document`, `localStorage` and `location` are touched in `onMounted`, in an event handler, or behind `import.meta.env.SSR` / `typeof window === 'undefined'`, never in `setup`, a computed, an immediate watcher or the template. A component that does fails that page's render; the build writes the page as the plain shell and names it in a warning.
+- **The first draw is the server's.** What the browser knows and the server does not (the theme the reader chose, whether they are signed in, a measured width) starts at its default and changes after mount: a `ref` set in `onMounted`, never a value read during setup. The take-over keeps the classes and attributes the server wrote, so a value that differs from the start stays wrong on screen. Something dealt per visitor reads `building()` from `src/lib/hydration.ts` and draws the server's choice while it is true.
+- **Ids are `useId()`.** A random id differs between the two draws.
+
+`build/hydration.test.mts` opens every written page and fails on any difference, naming the page and the node.
 
 ## The manifest
 

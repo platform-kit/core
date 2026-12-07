@@ -6,7 +6,7 @@
  * the experiments module decides which one this visitor sees. A draft from the
  * admin's live preview arrives through inject in place of the compiled page.
  */
-import { computed, inject, watch, nextTick, onBeforeUnmount, onMounted, watchEffect } from 'vue'
+import { computed, inject, watch, nextTick, onBeforeUnmount, watchEffect } from 'vue'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import { ROUTES } from '../router.js'
 import { pages as PAGES } from '#content'
@@ -22,8 +22,12 @@ const props = defineProps({ path: { type: String, default: '/' } })
 const preview = inject<any>('dl-preview', null)
 const page = computed(() => (preview ? preview.value : choosePage(PAGES.filter((p: { route: string }) => p.route === props.path))))
 /* a variant dealt by a running A/B test: the prerender hides its baked copy until this visitor's is drawn (build/prerender-app.mts) */
-const experimentShown = computed(() => (!preview && page.value?.experiment && page.value?.decided === 'assigned' ? page.value.experiment : undefined))
-onMounted(() => { document.getElementById('pk-exp-hide')?.remove() })
+const experimentShown = computed(() => (!preview && page.value?.experiment && ['assigned', 'built'].includes(page.value?.decided) ? page.value.experiment : undefined))
+/* the guard lifts once this visitor's own variant is drawn, not the built one the take-over found (lib/hydration.ts) */
+watch(page, (p) => {
+  if (import.meta.env.SSR || (p && p.decided === 'built')) return
+  nextTick(() => { document.getElementById('pk-exp-hide')?.remove() })
+}, { immediate: true, flush: 'post' })
 /* each section as the current look renders it; the key carries the look so a
    change of look remounts the sections (and restarts the effects below) */
 /* a section marked `hidden: true` stays in the page file and off the page (the admin preview included) */
@@ -42,7 +46,7 @@ let teardown: any = null
 watch([page, look], async ([p]) => {
   if (teardown) { teardown(); teardown = null }
   if (!preview) headForPage(p)
-  if (!p) return
+  if (!p || import.meta.env.SSR) return   /* the server only needs the head; the effects belong to the browser */
   await nextTick()
   teardown = initLanding()
   if (!preview) expose(p)
