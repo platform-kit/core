@@ -1724,42 +1724,10 @@ vueWatch(() => open.messages.length, () => { if (open.id && view.value === 'chan
    fallback). */
 .sp-page {
   --pl-max: 1040px; --pl-x: 32px; --pl-top: 32px; --pl-bottom: 72px; --pl-gap: 16px;
-  /* THE CARD AS A LIT SURFACE. A card tinted darker than its page read as a well pressed into it, which is why every
-     place looked flat. It sits above the page instead: lighter than the ground, lit from above (a vertical fall from
-     its top), a warm light gathered in the top corner from the look's own tint, a bright hairline along its top edge
-     and a shadow in layers — a close contact shadow and a long soft one, warm rather than grey. --pl-card stays the
-     card's plain colour for anything that needs a flat one (a field, a menu); --pl-fill is the surface. */
-  --pl-card: color-mix(in srgb, #fff 55%, var(--paper));
-  --pl-card-top: color-mix(in srgb, #fff 85%, var(--paper));
-  --pl-glow: color-mix(in srgb, var(--spaces-tint, #fff) 75%, transparent);
-  --pl-line: color-mix(in srgb, var(--ink) 9%, transparent);
-  --pl-fill:
-    radial-gradient(130% 90% at 0% 0%, var(--pl-glow), transparent 58%),
-    linear-gradient(180deg, var(--pl-card-top), var(--pl-card) 75%);
+  --pl-card: color-mix(in srgb, var(--ink) 2.5%, var(--paper));
   --pl-r: 18px; --pl-r-in: 14px;
-  --pl-shadow:
-    inset 0 1px 0 #ffffffd9,
-    0 1px 1px color-mix(in srgb, #3b2a12 6%, transparent),
-    0 4px 10px -4px color-mix(in srgb, #3b2a12 8%, transparent),
-    0 26px 44px -28px color-mix(in srgb, #3b2a12 26%, transparent);
+  --pl-shadow: 0 1px 2px #0000000a, 0 18px 40px -28px #00000066;
   --pl-title: clamp(26px, 3vw, 34px);
-}
-/* by night the surface rises toward the ink a step, the top edge is a breath of light, and the shadow is deep */
-html[data-theme='dark'] .sp-page {
-  --pl-card: color-mix(in srgb, var(--ink) 3.5%, var(--paper));
-  --pl-card-top: color-mix(in srgb, var(--ink) 7%, var(--paper));
-  --pl-glow: color-mix(in srgb, var(--spaces-tint, var(--paper)) 80%, transparent);
-  --pl-line: color-mix(in srgb, var(--ink) 11%, transparent);
-  --pl-shadow: inset 0 1px 0 #ffffff12, 0 1px 2px #00000066, 0 4px 12px -6px #00000080, 0 30px 50px -30px #000000b3;
-}
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme='light']) .sp-page {
-    --pl-card: color-mix(in srgb, var(--ink) 3.5%, var(--paper));
-    --pl-card-top: color-mix(in srgb, var(--ink) 7%, var(--paper));
-    --pl-glow: color-mix(in srgb, var(--spaces-tint, var(--paper)) 80%, transparent);
-    --pl-line: color-mix(in srgb, var(--ink) 11%, transparent);
-    --pl-shadow: inset 0 1px 0 #ffffff12, 0 1px 2px #00000066, 0 4px 12px -6px #00000080, 0 30px 50px -30px #000000b3;
-  }
 }
 @media (max-width: 760px) { .sp-page { --pl-x: 16px; --pl-top: 20px; --pl-bottom: 56px; --pl-gap: 12px } }
 /* Home as an overview: the page's own ground, and the feed beneath the cards one column, as wide as they are */

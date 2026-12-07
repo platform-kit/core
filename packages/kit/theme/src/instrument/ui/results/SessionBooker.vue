@@ -411,7 +411,7 @@ async function confirm(afterAuth = false) {
 
 <style scoped>
 /* the frame: a card with a warm wash and the look's ramp along its top */
-.bk { position: relative; border: 1px solid var(--qhair); border-radius: 18px; background: var(--qcard-fill, var(--qcard)); overflow: hidden; min-height: 440px;
+.bk { position: relative; border: 1px solid var(--qhair); border-radius: 18px; background: var(--qcard); overflow: hidden; min-height: 440px;
   box-shadow: 0 1px 2px #0000000a, 0 18px 40px -28px #00000066 }
 .bk::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--c1, #ffe852), var(--c2, #ffb347), var(--c3, #fc5151)); opacity: .9 }
 .bk.bk-step-what { min-height: 0 }
