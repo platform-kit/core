@@ -17,7 +17,9 @@ import { launch, context } from './browser.mjs'
 
 const ROOT = process.cwd()
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-hydration-'))
-const PRERENDER = (() => { const at = fileURLToPath(new URL('./prerender.mts', import.meta.url)); const js = at.replace(/\.mts$/, '.mjs'); return fs.existsSync(at) ? at : js })()
+/* by the name the build's step runs it under (build/steps/prerender.mts: prerender.mjs), never the .mts: a guard that
+   compared the two once made the step write nothing while this test, running the .mts, passed */
+const PRERENDER = fileURLToPath(new URL('./prerender.mjs', import.meta.url))
 
 try {
   await build({ root: ROOT, logLevel: 'warn', define: { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'true' }, build: { outDir: OUT, emptyOutDir: true, minify: false } })
