@@ -169,4 +169,10 @@ assert.equal(Object.hasOwn(publicSite({ ...site('private-provider', 'secret-mode
 assert.equal(generated.includes(process.env[testSecretName]), false)
 delete process.env[testSecretName]
 
+/* the function's #site carries a default export too: src/lib/articles-path.ts reads articles.path from it */
+const pipeSite = await import('data:text/javascript,' + encodeURIComponent(pipeSiteConfigSource({ ...site('private-provider', 'secret-model', 0.5), articles: { path: 'media' } })))
+assert.equal(pipeSite.default.articles.path, 'media')
+assert.equal(pipeSite.default.name, pipeSite.name)
+assert.deepEqual((await import('data:text/javascript,' + encodeURIComponent(pipeSiteConfigSource({})))).default.articles, {})
+
 console.log('✔ inference config: site isolation, tariffs, markup, validation, and server-only export')

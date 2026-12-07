@@ -469,6 +469,9 @@ export const network = ${JSON.stringify(c.network || {})}
 export const coaching = ${JSON.stringify(coachingOf(c))}
 export const usage = ${JSON.stringify(usageOf(c))}
 export const inference = ${JSON.stringify(inferenceOf(c))}
+/* only the articles' address segment (src/lib/articles-path.ts reads it from the default export) */
+export const articles = ${JSON.stringify(c.articles && c.articles.path ? { path: c.articles.path } : {})}
+export default { modules, name, languages, theme, api, network, coaching, usage, inference, articles }
 `
 /* WHAT THE SITE SAID, and nothing invented. This used to answer 'icon' for a site that had said
    nothing, which is a default decided in the wrong place: whether the word or the icon is right
