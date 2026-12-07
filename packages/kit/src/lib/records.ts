@@ -207,7 +207,7 @@ export async function hydrate() {
 let started = false
 /* called where the engine loads (the instrument), never from the main bundle */
 export function initRecords() {
-  if (started) return
+  if (started || typeof window === 'undefined') return   /* the server render saves nothing and listens to nothing */
   started = true
   setRecorder(record)
   /* a merge that changed the saved session (sign-in, or a focus pull bringing

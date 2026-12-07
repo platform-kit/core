@@ -47,7 +47,7 @@ function unlisten() {
 }
 
 export function startUnreadWatch() {
-  if (started || !supabase || !configured) return
+  if (started || !supabase || !configured || typeof document === 'undefined') return   /* the server render: no session, no tab */
   started = true
   watch(session, (s) => { if (s) { refresh(); listen() } else { unread.value = 0; unlisten() } }, { immediate: true })
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session.value) refresh() })

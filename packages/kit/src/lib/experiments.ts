@@ -23,6 +23,7 @@ import { get as storeGet, set as storeSet } from './store.js'
 import { supabase, configured } from './supabase.js'
 import type { Json } from '../../supabase/functions/_shared/database.types.ts'
 import { capture } from './analytics.js'
+import { building } from './hydration.js'
 
 const ASSIGN_KEY = 'dl.exp.v1'        /* { [experiment]: { variant, at } } */
 const STATE_KEY = 'dl.expstate.v1'    /* { [experiment]: { at, started_at, variants: [...] } } */
@@ -121,6 +122,19 @@ function tag(item: { id: any }, exp: { kind: string; goal: any; id: any }, d: { 
     goal: adClick ? item.id : (exp.goal || '/app'), goalType: adClick ? 'cta_click' : 'pageview' }
 }
 
+/* THE BUILT PAGE'S DECISION: what the server renders and the browser takes over. A running test shows its first variant,
+   marked 'built' so the build hides it behind the guard until the visitor's own is drawn; an ended or paused test shows
+   what every visitor sees. Never assigns: that is the visitor's, made once the page is theirs (lib/hydration.ts). */
+function built(exp: { variants: never[]; id: string }) {
+  const vs: any[] = exp.variants || []
+  if (!vs.length) return null
+  const state = stateOf(exp)
+  const status = statusOf(exp, state)
+  if (status === 'ended') { const w = winnerOf(exp, state); if (w) return { variant: w, decided: 'winner' } }
+  if (status === 'paused') return { variant: vs[0], decided: 'control' }
+  return { variant: vs[0], decided: 'built' }
+}
+
 /* the page to show for a route, out of the pages that share it */
 export function choosePage(cands: any[]) {
   if (!cands.length) return null
@@ -128,7 +142,7 @@ export function choosePage(cands: any[]) {
     if (exp.kind !== 'page') continue
     const mine = (exp.variants || []).filter((v: { item: any }) => cands.some((p: { id: any }) => p.id === v.item))
     if (!mine.length) continue
-    const d = decide({ ...exp, variants: mine })
+    const d = building() ? built({ ...exp, variants: mine }) : decide({ ...exp, variants: mine })
     const page = d && cands.find((p: { id: any }) => p.id === d.variant.item)
     if (page) return tag(page, exp, d)
   }

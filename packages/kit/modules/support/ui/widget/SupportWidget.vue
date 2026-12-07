@@ -68,7 +68,7 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); clearTim
 watch(card, (c) => { clearTimeout(tuckTimer); if (c && phone.value && !tucked.value) tuckTimer = setTimeout(() => { tucked.value = true }, 6000) })
 function launch() { if (!panelOpen.value && tucked.value && card.value) enter(); else toggle() }
 /* the panel is stamped by the AdCard's corner: the card moves up while the launcher is there */
-watch(quiet, (q) => { document.documentElement.toggleAttribute('data-support', !q) }, { immediate: true })
+watch(quiet, (q) => { if (import.meta.env.SSR) return; document.documentElement.toggleAttribute('data-support', !q) }, { immediate: true })
 /* window.$chatwidget (and $chatwoot, the same object) — the page-side object over this widget (support-api): the launcher hidden or shown on its say-so, the panel's chunk warmed as it opens */
 const bubbleHidden = ref(false)
 installChatWidget({ inbox: API.space, bubble: (visible: any) => { bubbleHidden.value = !visible }, popout: (typeof location !== 'undefined' ? location.origin : '') + ROUTES.support })

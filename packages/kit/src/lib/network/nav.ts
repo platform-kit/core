@@ -23,7 +23,7 @@ export async function refresh() {
 }
 
 export function startNetworkWatch() {
-  if (started || !supabase || !configured) return
+  if (started || !supabase || !configured || typeof document === 'undefined') return   /* the server render: no session, no tab */
   started = true
   watch(session, (s) => { if (s) refresh(); else unread.value = 0 }, { immediate: true })
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session.value) refresh() })

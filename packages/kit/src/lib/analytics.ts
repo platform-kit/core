@@ -67,6 +67,7 @@ export function pageview(path: any) { if (IS_ADMIN(path)) return; if (reading &&
    leaves it, how long they stayed and how far down they went (a content_read event when they leave: the next piece
    opened, a page view elsewhere, the page gone; the clock runs only while they are at the keyboard, see the tracker) */
 export function contentView({ kind, id, title, topics, tags }: any) {
+  if (typeof window === 'undefined') return   /* a server render is nobody reading */
   endReading()
   capture('content_view', { kind, id, title: title || '', tags: Array.isArray(tags) ? tags : [] },
     { topic_slugs: Array.isArray(topics) ? topics : null })

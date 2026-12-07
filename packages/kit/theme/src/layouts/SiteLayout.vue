@@ -250,10 +250,10 @@ onMounted(() => window.addEventListener('keydown', onKey))
 onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 /* light/dark toggle: flips from whatever is effective now, remembers the choice */
-const isDark = ref(
-  document.documentElement.dataset.theme === 'dark' ||
-  (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches),
-)
+/* starts light everywhere, the server included, so the hydrated button matches the HTML; the page itself is already in
+   the right theme (main.ts sets data-theme before paint), and the button learns it once mounted */
+const isDark = ref(false)
+onMounted(() => { isDark.value = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches) })
 function flipTheme() {
   isDark.value = !isDark.value
   const next = isDark.value ? 'dark' : 'light'

@@ -216,6 +216,8 @@ if (typeof window !== 'undefined' && isLegacyUsagePath(initialPath)) {
 }
 
 export const route = readonly(current)
+/* THE SERVER RENDER sets the address it is drawing (theme/src/entry-server.ts): there is no location to read */
+export function setServerPath(path: string) { current.value = normalise(path) }
 
 export function navigate(path: string|URL) {
   const url = new URL(path, location.origin)
@@ -239,7 +241,7 @@ export function navigate(path: string|URL) {
 /* the same without a history entry: for making an address canonical in place */
 export function replace(path: string) {
   const next = normalise(path)
-  if (next !== location.pathname) history.replaceState(null, '', next)
+  if (typeof location !== 'undefined' && next !== location.pathname) history.replaceState(null, '', next)
   current.value = next
 }
 

@@ -1,5 +1,5 @@
 /* the app itself, imported by main.js once the content is in place: the css, the look, the session, the mount */
-import { createApp, watch, nextTick } from 'vue'
+import { createApp, createSSRApp, watch, nextTick } from 'vue'
 import App from './App.vue'
 import { initAuth, authSettled } from 'platformkit/lib/auth.js'
 import { initLockdown } from 'platformkit/lib/lockdown.js'
@@ -11,33 +11,47 @@ import './atlas.css'
 import './looks/design.css'
 import '#site/looks'   /* every palette the site declares */
 import { look, applyLook } from 'platformkit/lib/look.js'
+import { route } from 'platformkit/lib/router.js'
+import { loadPageCode } from './lib/page-code.js'
+import { hydrating } from 'platformkit/lib/hydration.js'
 
 /* the site's look (content/site.md, or ?look= for this visit) goes on the root
    before the app mounts, so the first paint is already in it */
 applyLook(look.value)
 
-/* a prerendered page (build/prerender.mjs) ships its route's markup for crawlers
-   and re-renders on mount; any other route was served the fallback shell, whose
-   baked markup belongs to another page — clear it rather than flash it */
+/* A PAGE RENDERED FOR THIS ADDRESS (build/prerender.mts, entry-server.ts) is taken over as it stands: the app hydrates the
+   HTML the server wrote instead of drawing the page again (openspec: static-rendering). Any other address was served the
+   plain shell, which holds no page, and the app mounts into it fresh. */
+let hydrate = false
 try {
   const pre = document.documentElement.dataset.prerendered
   const here = location.pathname.replace(/\/+$/, '') || '/'
-  if (pre && pre !== here) (document as any).getElementById('app').innerHTML = ''
-  /* the baked page is already on screen: the app taking it over must not fade it in a second time (atlas.css, App.vue) */
-  else if (pre) document.documentElement.classList.add('pk-baked')
+  const root = document.getElementById('app')
+  if (pre && pre === here && root && root.firstElementChild) {
+    hydrate = true
+    /* the page is already on screen: taking it over must not fade it in a second time (atlas.css, App.vue) */
+    document.documentElement.classList.add('pk-baked')
+  } else if (root) root.innerHTML = ''
 } catch (e) { /* no document */ }
 
-const app = createApp(App)
+const app = hydrate ? createSSRApp(App) : createApp(App)
 
-/* restore any signed-in session and follow later changes; not awaited, so
-   first paint never waits on the network (it degrades to the guest app) */
-initAuth()
-/* LOCKDOWN_MODE=1: everyone but the admins is signed out and told the app is closed */
-initLockdown()
-/* what an email link left in the address — an expired one, or a confirmation — is said in a toast */
-initAuthNotices()
-/* the event batcher + unload flush (and PostHog, only if a key is configured) */
-initAnalytics()
+function start() {
+  /* restore any signed-in session and follow later changes; not awaited, so
+     first paint never waits on the network (it degrades to the guest app) */
+  initAuth()
+  /* LOCKDOWN_MODE=1: everyone but the admins is signed out and told the app is closed */
+  initLockdown()
+  /* what an email link left in the address — an expired one, or a confirmation — is said in a toast */
+  initAuthNotices()
+  /* the event batcher + unload flush (and PostHog, only if a key is configured) */
+  initAnalytics()
+}
+/* A PAGE TAKEN OVER starts the session only once it is: the server drew the guest's page, and hydration keeps whatever
+   the server wrote (a class, an attribute) without comparing it again, so a session that had settled first would leave
+   the guest's state on screen for good. Settling after the mount changes the page like any later change. A fresh page
+   starts it first, as before. */
+if (!hydrate) start()
 
 /* PrimeVue powers the dev-only content admin (/admin). Loaded behind the DEV
    guard and via dynamic import, so none of it reaches a production build. Its
@@ -60,7 +74,20 @@ if (import.meta.env.DEV) {
   app.use(PrimeVue, { theme: { preset, options: { darkModeSelector: '[data-theme="dark"]', cssLayer: false } } })
 }
 
-app.mount('#app')
+/* A PAGE TAKEN OVER is taken over whole, in one pass. A page whose code is its own chunk would otherwise be hydrated
+   when that code arrived, after the rest of the app: the app's own overlays, teleported to <body>, would take over first
+   and claim the page's teleported markup as theirs, and the session would have settled before the page was drawn. So
+   the chunk is fetched first and the mount follows. Never awaited at the top of this module: the chunk imports what this
+   module is still evaluating, and would wait for it for ever.
+   While it takes the page over, the app draws the server's version of anything dealt per visitor (an A/B variant) and the
+   guest's page; the visitor's own and the session follow as ordinary changes (lib/hydration.ts). */
+if (hydrate) {
+  loadPageCode(route.value).then(() => {
+    hydrating.value = true
+    app.mount('#app')
+    return nextTick()
+  }).then(() => { hydrating.value = false; start() })
+} else app.mount('#app')
 
 /* a baked page is the guest's; a browser with a session kept it hidden (build/prerender-app.mts, memberGuard) until
    the app knows who is here and has drawn their page */

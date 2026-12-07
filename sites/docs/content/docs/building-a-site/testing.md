@@ -7,7 +7,7 @@ sources:
     packages/kit/build/one-package.test.mts,
     packages/kit/build/check.test.mts,
     packages/kit/build/browser.mts,
-    packages/kit/build/prerender-media.test.mts,
+    packages/kit/build/hydration.test.mts,
     packages/kit/build/prerender-member-guard.test.mts,
     packages/kit/build/e2e.mts,
     packages/kit/build/e2e-container.mts,
@@ -113,8 +113,7 @@ cap — a call that genuinely needs longer still passes its own `{ timeout }`.
 `manifests.test.mts` refuses a `newContext` made anywhere else, so a file written next year cannot
 quietly inherit the 30 back.
 
-`prerender-media.test.mts` checks in a browser that muted media stays muted in the serialized page,
-while media that is not muted stays unmuted. `prerender-member-guard.test.mts` checks that a baked page shows at once to a guest and stays hidden for a browser holding a session until the app lifts the guard, or three seconds pass.
+`hydration.test.mts` builds the site with Vue's mismatch details on, renders every page on the server into a folder of its own, opens each in a browser, and fails on any hydration mismatch, page error, or page the app did not take over, naming the page and the nodes that differed. It runs a full build, so it is slow. `prerender-member-guard.test.mts` checks that a baked page shows at once to a guest and stays hidden for a browser holding a session until the app lifts the guard, or three seconds pass.
 
 ## Three things that make a suite lie
 

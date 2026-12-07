@@ -272,6 +272,7 @@ let lookup = 0
 let unmounted = false
 onBeforeUnmount(() => { unmounted = true })
 async function loadCaptions() {
+  if (import.meta.env.SSR) return   /* captions are fetched by the reader's browser, never into the built page */
   /* fetched whichever the reader chose: the menu needs the languages to offer a way back from the player's captions */
   if (!wantsCaptions.value) return
   const ask = ++lookup

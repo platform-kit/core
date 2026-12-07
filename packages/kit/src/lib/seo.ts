@@ -58,10 +58,18 @@ const metaN = (name: string) => () => { const m = document.createElement('meta')
 const metaP = (prop: string) => () => { const m = document.createElement('meta'); m.setAttribute('property', prop); return m }
 const link = (rel: string) => () => { const l = document.createElement('link'); l.setAttribute('rel', rel); return l }
 
+/* THE HEAD THE SERVER RENDER COLLECTED: the last setHead of the page being drawn, taken once */
+let serverHead: any = null
+export function takeServerHead() { const h = serverHead; serverHead = null; return h }
+
 export function setHead({ title = '', description = '', image = '', path = null as string | null, type = 'website', noindex = false } = {}) {
   const s = site()
   const { title: full, description: desc, url, image: img } = resolveHead({ title, description, image, path }, s, SHARE.default)
-  if (typeof document === 'undefined') return { title: full, description: desc, url, image: img }
+  if (typeof document === 'undefined') {
+    /* on the server the head is collected for the page being drawn and written into its file (entry-server.ts) */
+    serverHead = { title: full, description: desc, url, image: img, type, noindex, siteName: s.name || '', twitter: s.twitter || '' }
+    return { title: full, description: desc, url, image: img }
+  }
   document.title = full
   tag('meta[name="description"]', metaN('description'), desc)
   tag('link[rel="canonical"]', link('canonical'), url)

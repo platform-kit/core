@@ -37,7 +37,11 @@ const wanted = computed(() => {
 const shown = shallowRef<any>(null)
 const loading = ref(false)
 let slow: any = null
+/* the FIRST page is drawn at once, here and on the server alike: the server renders it whole (entry-server.ts) and the
+   browser hydrates that same tree, its page chunk awaited by the hydration itself (openspec: static-rendering) */
+let first = true
 watch(wanted, async (next) => {
+  if (first) { first = false; shown.value = next; return }
   const load = next && next.component && !next.component.__asyncResolved && next.component.__asyncLoader
   if (load) {
     clearTimeout(slow); slow = setTimeout(() => { loading.value = true }, 150)

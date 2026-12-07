@@ -75,6 +75,14 @@ export const memberGuard = () =>
   `<script>try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})){document.write('<style id="${MEMBER_GUARD_ID}">#app{visibility:hidden}</style>');setTimeout(function(){var s=document.getElementById('${MEMBER_GUARD_ID}');if(s)s.remove()},3000)}}catch(e){}</script>`
 
 /*
+ * THE READER'S THEME BEFORE THE FIRST PAINT. A written page paints before any module runs, so the choice main.ts applies
+ * would arrive after a dark reader had seen the page light. The same read, from the store's synchronous mirror
+ * (src/lib/store.ts, 'dl.kv') or the key it was kept under before, runs first in <head>.
+ */
+export const themeScript = () =>
+  `<script>try{var t=JSON.parse(localStorage.getItem('dl.kv')||'{}')['dl.theme']||localStorage.getItem('dl.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>`
+
+/*
  * THE BUILD'S PROMISE: every address it knows has a page. Run last, whatever happened before it (a page that failed,
  * a prerender skipped or without a browser): each route's index.html must exist and hold something; a missing or empty
  * one gets the shell. Returns the addresses that got the shell and those that still have no page, which fail the build.
@@ -91,3 +99,35 @@ export async function ensureEveryAddress(dist: string, routes: string[], shell: 
   }
   return { shelled, missing }
 }
+
+const attr = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+const text = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+
+/* THE PAGE AS A FILE: the shell with the page's markup in #app, its own head, and the guards. Built from the shell
+   every time, so nothing of one page reaches the next. */
+export function pageFile(shell: string, route: string, out: { html: string; title: string; head: string; look: string; teleports?: string }) {
+  let doc = shell.replace(/<html([^>]*)>/i, (_m, a) => {
+    const kept = String(a).replace(/\s(data-prerendered|data-look)="[^"]*"/g, '')
+    return `<html${kept} data-prerendered="${attr(route)}"${out.look ? ` data-look="${attr(out.look)}"` : ''}>`
+  })
+  /* the reader's saved theme, first thing in <head>, before anything paints (prerender-app.mts) */
+  doc = doc.replace(/<head([^>]*)>/i, (_m, h) => `<head${h}>\n    ${themeScript()}`)
+  if (out.title) doc = doc.replace(/<title>[\s\S]*?<\/title>/i, `<title>${text(out.title)}</title>`)
+  if (out.head) {
+    /* the page's own description, canonical and share card in place of the shell's defaults */
+    doc = doc.replace(/[ \t]*<meta\s+(?:name|property)="(?:description|robots|og:[^"]+|twitter:[^"]+)"[^>]*>\s*\n?/gi, '')
+      .replace(/[ \t]*<link\s+rel="canonical"[^>]*>\s*\n?/gi, '')
+  }
+  /* a page under a running A/B test stays hidden until the app has drawn the visitor's own variant; a browser with a
+     session holds the guest's page hidden until the app has drawn the member's own (prerender-app.mts) */
+  const guards = (out.html.includes('data-experiment') ? experimentGuard() : '') + memberGuard()
+  doc = doc.replace(/<\/head>/i, `    ${out.head}\n    ${guards}\n  </head>`)
+  if (!/<div id="app"><\/div>/.test(doc)) throw new Error('the shell has no empty <div id="app"></div>')
+  doc = doc.replace('<div id="app"></div>', () => `<div id="app">${out.html}</div>`)
+  /* what the page teleported to <body>, as the body's very first child: the browser takes a body teleport over from
+     body.firstChild, so with #app first it would take #app for the teleport and remove the page (Vue's SSR guide) */
+  return out.teleports ? doc.replace(/<body([^>]*)>\s*/i, (_m, a) => `<body${a}>${out.teleports}`) : doc
+}
+
+/* the links a rendered page draws: followed for the app's own pages */
+export const linksIn = (html: string) => [...html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/gi)].map((m) => m[1].replace(/&amp;/g, '&'))

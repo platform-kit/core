@@ -100,6 +100,7 @@ async function show(id: any) {
   contentView({ kind: props.collection, id, title: d.data && d.data.title, tags: d.data && d.data.tags })
   const entry: any = flat.find((e: any) => e.id === id)
   if (entry && d.data.title) entry.title = d.data.title
+  if (import.meta.env.SSR) return   /* the server render: no scroll, no spy */
   await nextTick(); setupSpy(); window.scrollTo(0, 0)
 }
 watch(currentId, show, { immediate: true })
