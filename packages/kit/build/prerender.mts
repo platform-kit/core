@@ -15,7 +15,6 @@
  */
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { preview } from 'vite'
 import { publicRoutes } from './routes.mjs'
 import { renderShareImages, completeShareImages } from './share-images.mjs'
@@ -23,6 +22,7 @@ import { site as SITE, forms as FORMS, products as PRODUCTS } from './content-no
 import { FORMS_ON } from './routes.mjs'
 import { addressOf, appSeeds, keepAddress, ensureEveryAddress, pageFile, linksIn } from './prerender-app.mjs'
 import { loadSite } from './site.mjs'
+import { isMain } from './is-main.mjs'
 
 const DIST = path.resolve(process.env.PRERENDER_DIST || 'dist')   /* the hydration test writes elsewhere (build/hydration.test.mts) */
 const S = Array.isArray(SITE) ? SITE[0] : SITE
@@ -184,4 +184,5 @@ async function main() {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main().then(() => process.exit(0), (e) => { console.error("[prerender] " + (e.message || e)); process.exit(1) })   /* exit: the renderer's content watcher would hold the process open */
+/* isMain compares without the extension: the build runs this as prerender.mjs, which the workspace holds as prerender.mts */
+if (isMain(import.meta.url)) main().then(() => process.exit(0), (e) => { console.error("[prerender] " + (e.message || e)); process.exit(1) })   /* exit: the renderer's content watcher would hold the process open */
