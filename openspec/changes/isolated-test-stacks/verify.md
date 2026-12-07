@@ -26,9 +26,9 @@ Every test named below that guards a fix was also run against the code as it was
 
 ## The runs
 
-`npm run test:e2e` over every site with a backend (the demo, the club and DharmaLab), two at a time: the coverage gate passed (every one of the 57 functions served was called). The demo failed 1 of 76 checks, payouts, which needs Stripe Connect on the test account. The club failed payouts and, under the load of two sites at once, an administrator's browser sign-in timing out, which passes when the club runs alone.
+`npm run test:e2e` over every site with a backend (the demo, the club and a managed site), two at a time: the coverage gate passed (every one of the 57 functions served was called). The demo failed 1 of 76 checks, payouts, which needs Stripe Connect on the test account. The club failed payouts and, under the load of two sites at once, an administrator's browser sign-in timing out, which passes when the club runs alone.
 
-DharmaLab, in the same run: payouts (Connect), its own booking test's import (fixed in its checkout since), and pictures its committed print.json addressed at the runtime's internal gateway (test data a print test had left; removed in its checkout, and the test now puts print.json back). The fixes after this run (the agents-db settle, print.json restored) were checked one test at a time.
+A managed site, in the same run: payouts (Connect), its own booking test's import (fixed in its checkout since), and pictures its committed print.json addressed at the runtime's internal gateway (test data a print test had left; removed in its checkout, and the test now puts print.json back). The fixes after this run (the agents-db settle, print.json restored) were checked one test at a time.
 
 ## Every finding from a test that had only ever run against a stale database
 
@@ -53,17 +53,17 @@ These were in the code, some since the first snapshot, behind a suite that passe
 17. **`print-cloud.test.mts` passed on nothing**: it read a fixed port and exited 0 when no stack answered or the runtime ran out of workers. It is a stack test now, and those are failures.
 
 18. **print-render recorded picture addresses no browser can reach** (the local runtime's own name for the gateway, `http://kong:8000`), so every page showing a printed book's pictures failed once a book was set. It records the public address now. `print-cloud.test.mts`.
-19. **print-render read a WebP cover as a PNG** and Typst refused it; DharmaLab's covers are WebP files named `.png`. A picture is named by its bytes now.
-20. **The function and the build bound a book's pages differently** (DharmaLab's: 80 against 78). The function had its own copy of the rule and asked each printer for its product without naming the format. One shared rule now, `bindingFor` beside `padFor`. `print-jobs.test.mts` (60 checks), `print-parity.test.mts` (13).
-21. **The ownership test called three guarded functions unchecked**: it knew guards only from a hand-kept list that lacked the kit's `may_see_member`. It now derives the guards from the database (any true-or-false function that checks the caller, directly or through another). DharmaLab's `member_read`, `member_working` and `member_bought` were never unguarded.
+19. **print-render read a WebP cover as a PNG** and Typst refused it; a managed site's covers are WebP files named `.png`. A picture is named by its bytes now.
+20. **The function and the build bound a book's pages differently** (a managed site's: 80 against 78). The function had its own copy of the rule and asked each printer for its product without naming the format. One shared rule now, `bindingFor` beside `padFor`. `print-jobs.test.mts` (60 checks), `print-parity.test.mts` (13).
+21. **The ownership test called three guarded functions unchecked**: it knew guards only from a hand-kept list that lacked the kit's `may_see_member`. It now derives the guards from the database (any true-or-false function that checks the caller, directly or through another). A managed site's `member_read`, `member_working` and `member_bought` were never unguarded.
 22. **A test's skip was only text-matched**, and caught a Matrix log line (`skipped_message_keys`); whole words only now. And an interaction act reported `NOT RUN` passed the run; under the run it fails now.
 23. **The schema test leaked a Docker network every run**, until Docker had no addresses left. It and the runner remove their networks now.
 24. **The club's browser checks were refused sign-ins** by the auth server's own limit (30 in five minutes, from one address). Lifted on test stacks only.
-25. **A fetched site's dependencies were never checked**: DharmaLab's admin imported a package its checkout did not have, answered 500, and every browser check timed out. The run stops naming missing dependencies now.
+25. **A fetched site's dependencies were never checked**: a managed site's admin imported a package its checkout did not have, answered 500, and every browser check timed out. The run stops naming missing dependencies now.
 
-## Found in DharmaLab's own repository
+## Found in a managed site's own repository
 
-- `build/guest-session-booking.test.mts` imported the kit by a relative path that broke when the site moved under `sites/external/`. Changed to the package name, in DharmaLab's checkout, uncommitted.
+- `build/guest-session-booking.test.mts` imported the kit by a relative path that broke when the site moved under `sites/external/`. Changed to the package name, in a managed site's checkout, uncommitted.
 - Its `supabase/config.toml` gained the three public functions' sections from the assembler, uncommitted there.
 - Its checkout cannot install its own dependencies: npm fetches the kit's packages, which are not published. Open, for James.
 

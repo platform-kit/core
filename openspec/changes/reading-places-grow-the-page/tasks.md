@@ -6,4 +6,4 @@
 
 ## 2. Verify
 
-- [x] 2.1 A page place driven in a browser (DharmaLab's diagnostics): the document scrolls, the menu and the place's own tabs stay in view, a round in it still fits the window exactly (0px extra)
+- [x] 2.1 A page place driven in a browser (a managed site's diagnostics): the document scrolls, the menu and the place's own tabs stay in view, a round in it still fits the window exactly (0px extra)

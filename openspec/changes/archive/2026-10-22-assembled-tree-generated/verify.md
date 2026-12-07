@@ -19,4 +19,4 @@ The test was also run against the previous behaviour (the conditional step and t
 
 - The test step's commands on `sites/demo`: assembly wrote 9 changed files of 393, and `--check` passed. On `sites/docs`, which declares no backend: both report nothing to assemble and exit 0.
 - `openspec validate assembled-tree-generated --strict`: valid.
-- `node build/docs-check.mjs --tree`: all 88 pages agree. It was run from `sites/docs`, because run from the workspace root it stops first: the fetched `dharmalab-site` checkout is ahead of its recorded commit until its new commits are pushed (see the session report).
+- `node build/docs-check.mjs --tree`: all 88 pages agree. It was run from `sites/docs`, because run from the workspace root it stops first: the fetched `site-site` checkout is ahead of its recorded commit until its new commits are pushed (see the session report).

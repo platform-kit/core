@@ -14,7 +14,7 @@ When the prerender cannot bake a page it was asked for or found by following lin
 #### Scenario: A site's whole production build
 - **WHEN** a site is built as its deploy builds it, on its test stack
 - **THEN** every address in its sitemap has a non-empty page
-- **Verified by:** `platformkit test --e2e --only dharmalab-site --run packages/kit/build/site-build-pages.e2e.mjs`
+- **Verified by:** `platformkit test --e2e --only <site> --run packages/kit/build/site-build-pages.e2e.mjs`
 
 ### Requirement: A running page experiment never shows the other variant first
 
@@ -32,7 +32,7 @@ Every page the build writes, the app's own pages included, SHALL hold the whole 
 #### Scenario: A crawler reads the course catalogue
 - **WHEN** `/courses` is fetched with scripts off from a site's production build
 - **THEN** the course's title, description and modules are in the HTML
-- **Verified by:** a whole DharmaLab build on its test stack (`site-build-pages.e2e.mjs`), its pages read in a browser with JavaScript disabled
+- **Verified by:** a whole a managed site build on its test stack (`site-build-pages.e2e.mjs`), its pages read in a browser with JavaScript disabled
 
 #### Scenario: A member opens a baked page
 - **WHEN** a browser holding a session loads a baked page

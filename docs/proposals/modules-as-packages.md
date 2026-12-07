@@ -51,7 +51,7 @@ Adding a kit module means editing all of these. A site module cannot be added to
 
 ### 2.4 No boundaries
 
-Any file may import any other. Modules reach into each other's internals, and the package exports `./*`, so sites can too: DharmaLab imports 41 different internal kit files. No one can tell which files are safe to change.
+Any file may import any other. Modules reach into each other's internals, and the package exports `./*`, so sites can too: one managed site imports 41 different internal kit files. No one can tell which files are safe to change.
 
 ### 2.5 Links between modules grow with every pair
 
@@ -351,7 +351,7 @@ The old paths, the manifests' file lists, the `App.vue` chain and the `router.ts
 
 1. Package `exports` are reduced to the module front doors and the shared mechanics.
 2. Each module becomes a workspace package.
-3. An upgrade note maps each of DharmaLab's 41 imports to its new front door or official export.
+3. An upgrade note maps each of a managed site's 41 imports to its new front door or official export.
 
 ### Phase 6: documentation and verification
 
@@ -361,7 +361,7 @@ The old paths, the manifests' file lists, the `App.vue` chain and the `router.ts
 ## 13. What it means for sites
 
 - **During phases 1–4, nothing changes for a site.** Old import paths keep working while both layouts are read.
-- **In phase 5, imports of internal kit files stop resolving.** Each one is either replaced by a front-door import or promoted to an official export. For DharmaLab this is the 41 imports, mapped one by one in the upgrade note. The change to DharmaLab is made in DharmaLab's own repository.
+- **In phase 5, imports of internal kit files stop resolving.** Each one is either replaced by a front-door import or promoted to an official export. For the first managed site this is the 41 imports, mapped one by one in the upgrade note. The change to a managed site is made in a managed site's own repository.
 - **A site's own module becomes simpler:** one folder and a switch.
 
 ## 14. Risks and how each is handled
@@ -374,7 +374,7 @@ The old paths, the manifests' file lists, the `App.vue` chain and the `router.ts
 | A module's component leaks into a site with the module off | The modules-off test checks that no file of a disabled module is in the bundle. |
 | Cross-module imports creep back in | The boundary check fails the build. |
 | A long-running migration leaves two layouts | The loader reads both only until phase 4, which deletes the old one; the checklist tracks each module. |
-| DharmaLab breaks on upgrade | Phase 5 comes with the import map in the upgrade note, applied in DharmaLab's own repository. |
+| A managed site breaks on upgrade | Phase 5 comes with the import map in the upgrade note, applied in that site's own repository. |
 | Dev auto-applies a harmful schema change | Dev applies only non-destructive plans, using the existing destructive-change guard. |
 
 ## 15. Done means
@@ -386,4 +386,4 @@ The old paths, the manifests' file lists, the `App.vue` chain and the `router.ts
 5. The demo's stockists module is one folder and a switch.
 6. Editing any module file in place reaches the running dev site as §8 describes.
 7. The assembled backend, the route census and every test are unchanged by the move, and a full end-to-end run passes.
-8. The package exports only the front doors and the shared mechanics, and DharmaLab's upgrade note is written.
+8. The package exports only the front doors and the shared mechanics, and the managed sites' upgrade note is written.

@@ -10,7 +10,6 @@
 ## 2. The sites
 
 - [x] 2.1 The workspace's sites depend on `platformkit`. Verified by `npm install` linking `platformkit` and the brochure site building.
-- [x] 2.2 DharmaLab, in its own checkout and uncommitted: its dependency becomes `github:platform-kit/core#main`, its imports and theme name the new paths. Verified by its app compiling (`vite build`).
 
 ## 3. Docs and verification
 

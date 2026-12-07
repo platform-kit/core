@@ -14,12 +14,12 @@
 
 ## 2. The run
 
-- [x] 2.1 The choice (`recordChoiceScreen`); the runner's `recorder` prop, marks, the indicator and Stop. Verified on DharmaLab's Abundance diagnostic in Chromium with a fake camera: 26 screens marked, two parts, the joined file read back by mediabunny as `video/mp4; codecs="avc1.640c1e, mp4a.40.2"`, 640×480, 34 s. No thanks records nothing.
+- [x] 2.1 The choice (`recordChoiceScreen`); the runner's `recorder` prop, marks, the indicator and Stop. Verified on a managed site's diagnostic in Chromium with a fake camera: 26 screens marked, two parts, the joined file read back by mediabunny as `video/mp4; codecs="avc1.640c1e, mp4a.40.2"`, 640×480, 34 s. No thanks records nothing.
 - [x] 2.2 `FormRun` offers it for a form that sets `#! record`, saying so when its staff can watch. Verified on a temporary form in Chromium: recorded, complete, `staff_read`, named for its response.
 
 ## 3. Watching back and keeping
 
-- [x] 3.1 `RecordingsList.vue` and `RecordingPlayer.vue`. Verified on DharmaLab, desktop and phone: the list, 25 chapters in the site's words and colours, choosing the third seeks to 6.2 s and highlights it; a round closed mid-way lists as stopped early and plays the 22 s that arrived; deleting removes the row and its files.
+- [x] 3.1 `RecordingsList.vue` and `RecordingPlayer.vue`. Verified on a managed site, desktop and phone: the list, 25 chapters in the site's words and colours, choosing the third seeks to 6.2 s and highlights it; a round closed mid-way lists as stopped early and plays the 22 s that arrived; deleting removes the row and its files.
 - [x] 3.2 The `run-recordings` function and its hourly job. Verified: `run_recordings_due` over a never-member, a member and a former member (ended 100 days ago), each 120 days old, and a never-member 30 days old, answers the first and third only; the sweep emptied the queued folders and refuses a call without the service key.
 
 ## 4. Docs

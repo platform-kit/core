@@ -200,7 +200,7 @@ Verified by: `build/member-panels-db.test.mts` under `platformkit test --e2e`
 - **WHEN** a site names an instrument whose vocabulary names its levels
 - **THEN** the Working panel shows the site's names for the levels, and never a level's internal key
 
-Verified by: `build/member-panels.test.mts`, and DharmaLab's card rendered before and after its copies are removed, which must match
+Verified by: `build/member-panels.test.mts`, and a managed site's card rendered before and after its copies are removed, which must match
 
 ### Requirement: A site declares its header
 

@@ -29,7 +29,7 @@ A module is a naming habit, not a thing you can open. Courses is about 30 files 
 - The folder layout and what counts as a module's.
 - Route precedence once routes are contributed.
 - The boundary rule and the shared mechanics.
-- DharmaLab's 41 imports, each mapped to a front door or an official export.
+- A managed site's 41 imports, each mapped to a front door or an official export.
 
 ## Affected specifications
 
@@ -38,4 +38,4 @@ A module is a naming habit, not a thing you can open. Courses is about 30 files 
 
 ## Surfaces
 
-The build and dev server, the assembled backend, the router, the admin rail, community places and the member card, `generate` and `test`, the documentation site, and DharmaLab's imports.
+The build and dev server, the assembled backend, the router, the admin rail, community places and the member card, `generate` and `test`, the documentation site, and a managed site's imports.

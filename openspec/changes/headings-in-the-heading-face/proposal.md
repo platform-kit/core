@@ -2,7 +2,7 @@
 
 ## Why
 
-A site chooses its heading font in the admin (`content/site.md` `fonts.heading`), and the build writes it as the `--fd` token. The base heading rule never named that token, so any heading without a rule of its own fell through to the body font and stayed there whatever the site chose; a few rules named the body font on purpose. On DharmaLab that left the landing page's section headings, the pricing heading, the application title, the content hub's headings, the community Home's cards and the billing page in the body font while the rest of the site's headings were in the heading font.
+A site chooses its heading font in the admin (`content/site.md` `fonts.heading`), and the build writes it as the `--fd` token. The base heading rule never named that token, so any heading without a rule of its own fell through to the body font and stayed there whatever the site chose; a few rules named the body font on purpose. On a managed site that left the landing page's section headings, the pricing heading, the application title, the content hub's headings, the community Home's cards and the billing page in the body font while the rest of the site's headings were in the heading font.
 
 ## What Changes
 

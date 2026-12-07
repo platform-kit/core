@@ -33,4 +33,3 @@ Course lessons end with a practice and a journal prompt, and the reader is sent 
 - Forms: the parser and composer (the new input in the forms language), the runner (rows, add, remove, reorder by drag and keyboard), the `form` function (a workbook response reopened and revised), and `25-forms.sql` (who can read a workbook form's answers).
 - Courses: `courses-io` (`form`, `answers`), `46-courses.sql` (completion with required answers, the share record, the coach's read), the player, the overview, the workbook page, and the admin course builder.
 - Documentation pages for forms and courses. The demo gets a workbook lesson with an ordered list.
-- DharmaLab (its own repo): workbook forms for the first three modules, and the first module renamed "Your circumstances".

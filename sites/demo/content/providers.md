@@ -1,8 +1,13 @@
 ---
+
 # THE PROVIDER POLICY. Who may sell their own time here, on what footing, and how they are paid.
+
 # Its BODY is the terms they agree to; `terms` is the version, and a version anybody has signed is
+
 # frozen — a new wording is a new version, because a signature against text that has since changed
+
 # is not a signature.
+
 offerings: on         # this demo has the feature on, so a provider's own sessions are on the page
 approve: on           # a new offering waits for a person before it can be bought
 terms: v1

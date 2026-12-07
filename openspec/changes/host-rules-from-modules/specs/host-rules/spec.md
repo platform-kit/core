@@ -15,12 +15,12 @@ Verified by: `build/host-config.test.mts`
 
 The kit SHALL make a site's rewrite rules, in the order a first-match host applies them: `/v1/*` to the project, with its address filled in, and the outside tools' API shapes for the modules that are on only where `deployment.apis` is true; then each enabled module's `shellRoutes` to `/shell.html`; then the host's fallback. On Render the fallback SHALL be `/*` to `/*/index.html`, so each page the build wrote is served at its address without a trailing slash. `platformkit host-config --print` SHALL show the list.
 
-#### Scenario: DharmaLab's list
+#### Scenario: a managed site's list
 
-- **WHEN** the list is made for DharmaLab for Render
+- **WHEN** the list is made for a managed site for Render
 - **THEN** it holds `/v1/*`, then `/spaces/*`, `/community/post/*`, `/p/*` and `/certificates/*` to the shell, and `/*` to `/*/index.html` last: six rules
 
-Verified by: `build/host-config.test.mts`, and `platformkit host-config --print` in DharmaLab
+Verified by: `build/host-config.test.mts`, and `platformkit host-config --print` in a managed site
 
 ### Requirement: The site's own pages need no outside tool's rule
 
@@ -31,7 +31,7 @@ Everything the site's own pages call on the backend SHALL go through `/v1/<funct
 - **WHEN** the host has only the base list
 - **THEN** the site's own analytics reach the ingest function at `/v1/ingest`, and `--print` names the outside tools' rules it left out
 
-Verified by: `build/host-config.test.mts`, and DharmaLab's `--print`
+Verified by: `build/host-config.test.mts`, and a managed site's `--print`
 
 ### Requirement: Every picture a baked page names is a file
 
@@ -39,17 +39,17 @@ A page SHALL name its share picture at the `share-image` function's address on t
 
 #### Scenario: a landing page's picture
 
-- **WHEN** DharmaLab is built
+- **WHEN** a managed site is built
 - **THEN** `/pricing` names `/share/pages/pricing.png` and the build wrote it, and no baked page names a picture the build did not write or the function's address
 
-Verified by: a DharmaLab build, every `og:image` checked against `dist/`; `build/host-config.test.mts`
+Verified by: a managed site build, every `og:image` checked against `dist/`; `build/host-config.test.mts`
 
 #### Scenario: a card from live data
 
 - **WHEN** the function is asked for `pages/pricing`, a book, and an unpublished article
 - **THEN** it draws the Pricing page's title and description, the book's title, description and cover, and the site's own name and tagline for the article
 
-Verified by: DharmaLab's local stack, each card drawn and looked at
+Verified by: a managed site's local stack, each card drawn and looked at
 
 ### Requirement: A deploy on Render sets the host's rules
 

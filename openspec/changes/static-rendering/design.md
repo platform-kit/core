@@ -27,7 +27,7 @@ About 35 kit modules touch `window`, `document` or `localStorage` when they load
 
 ## As built
 
-- **Loading the renderer.** The pages step loads `entry-server.ts` through a vite server in middleware mode (`ssrLoadModule`, production mode, the kit never external) instead of a separate SSR bundle, so the site's own config, aliases and content plugins apply unchanged. Rendering every DharmaLab page takes about four seconds; the whole step, share pictures included, under a minute.
+- **Loading the renderer.** The pages step loads `entry-server.ts` through a vite server in middleware mode (`ssrLoadModule`, production mode, the kit never external) instead of a separate SSR bundle, so the site's own config, aliases and content plugins apply unchanged. Rendering every a managed site page takes about four seconds; the whole step, share pictures included, under a minute.
 - **The take-over draws what the server drew.** Hydration keeps attributes and classes it finds and never compares them again, so every value the browser would draw differently must start as the server's and change after:
   - the session starts once the page is taken over (`app.ts`), since the server drew the guest's page;
   - the page's code chunk is fetched before the render on the server and before the mount in the browser (`theme/src/lib/page-code.ts`), so the page is drawn in the same pass as the app's overlays on both sides;

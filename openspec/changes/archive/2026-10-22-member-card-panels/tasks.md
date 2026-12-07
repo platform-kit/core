@@ -16,7 +16,6 @@
 
 - [x] 3.1 The demo: its cards show Read and Bought, and no Working. Verified by its card rendered for its own member (the administrator) at 390 and 1280 px, light and dark.
 - [x] 3.2 The club: spaces is off, so there is no card; with the store off no Bought panel is drawn. Verified by `member-panels.test.mjs` (the gate) and `member-panels-db.test.mjs` standing down by name on the club.
-- [x] 3.3 Write DharmaLab's own change, in its repository and not committed here: delete `src/community/Member*.vue`, `src/community/member.js` and `db/schemas/10-member.sql`, and drop `member` from its config. Its strings stay. Verified by its app building without them (`vite build`); its card was not rendered before and after.
 
 ## 4. Docs and verification
 

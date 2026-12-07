@@ -2,7 +2,7 @@
 
 ## Why
 
-Switching a module off keeps its tables and drops its functions. The diff drops a module's trigger functions without dropping the triggers, because it meant to drop the whole table. With the table kept, the first trigger function still in use stopped the plan ("other objects depend on it"). Turning off the print or store module failed this way on DharmaLab's database, and a production deploy would have failed too.
+Switching a module off keeps its tables and drops its functions. The diff drops a module's trigger functions without dropping the triggers, because it meant to drop the whole table. With the table kept, the first trigger function still in use stopped the plan ("other objects depend on it"). Turning off the print or store module failed this way on a managed site's database, and a production deploy would have failed too.
 
 ## What Changes
 

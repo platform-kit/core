@@ -9,22 +9,22 @@ The articles index SHALL offer a filter for each kind of piece the site has, in 
 #### Scenario: Two kinds at once
 - **WHEN** a reader on a site with videos and playlists turns on Video, then Playlists
 - **THEN** both filters show as on, All shows as off, and the index lists every video and every playlist
-- **Verified by:** browser inspection of the DharmaLab index at 1440px light and 390px dark
+- **Verified by:** browser inspection of a managed site's index at 1440px light and 390px dark
 
 #### Scenario: Back to everything
 - **WHEN** the reader turns on All
 - **THEN** every kind turns off and every piece is listed
-- **Verified by:** browser inspection of the DharmaLab index at 1440px light and 390px dark
+- **Verified by:** browser inspection of a managed site's index at 1440px light and 390px dark
 
 #### Scenario: A playlist of videos played as audio
 - **WHEN** a playlist's tracks are an audio file and YouTube videos set to `audioOnly: true`, and a reader turns on Audio
 - **THEN** the playlist is listed under Audio as well as under Playlists, and not under Video
-- **Verified by:** `build/article-meta.test.mts` and browser inspection of the DharmaLab index
+- **Verified by:** `build/article-meta.test.mts` and browser inspection of a managed site's index
 
 #### Scenario: A kind the site lacks
 - **WHEN** a site has no text pieces
 - **THEN** the bar offers no Text filter
-- **Verified by:** browser inspection of the DharmaLab index
+- **Verified by:** browser inspection of a managed site's index
 
 ### Requirement: The filter is in the address
 
@@ -33,9 +33,9 @@ The index SHALL keep the kinds that are on in its address as `?kind=` and a comm
 #### Scenario: A shared view
 - **WHEN** a reader opens `/content/articles?kind=video`
 - **THEN** Video is on and only videos are listed
-- **Verified by:** browser inspection of the DharmaLab index
+- **Verified by:** browser inspection of a managed site's index
 
 #### Scenario: The older media link
 - **WHEN** a reader follows a landing page's link to `/content/articles?media`
 - **THEN** every kind with media is on and every piece with audio or video is listed
-- **Verified by:** browser inspection of the DharmaLab index
+- **Verified by:** browser inspection of a managed site's index

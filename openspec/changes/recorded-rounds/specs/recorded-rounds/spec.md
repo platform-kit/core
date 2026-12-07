@@ -9,7 +9,7 @@ The question runner SHALL record a run only when its host passes a recording the
 - **WHEN** a host offers voice and video and the person chooses video and allows the camera
 - **THEN** the run is recorded from before the first screen to after the last, and an indicator shows while it records
 
-Verified by: DharmaLab's Abundance diagnostic driven in Chromium with a fake camera
+Verified by: a managed site's diagnostic driven in Chromium with a fake camera
 
 #### Scenario: no choice, no recording
 

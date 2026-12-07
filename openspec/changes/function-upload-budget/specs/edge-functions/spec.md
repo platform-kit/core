@@ -16,4 +16,4 @@ Verified by: `packages/kit/build/function-uploads.test.mts`
 - **WHEN** the site under test's functions are measured
 - **THEN** each is within the budget; `share-image` reads the catalog alone and uploads under 4.1 MB
 
-Verified by: `packages/kit/build/function-uploads.test.mts` (DharmaLab 62/0, demo 70/0, 2026-11-29)
+Verified by: `packages/kit/build/function-uploads.test.mts` (a managed site 62/0, demo 70/0, 2026-11-29)

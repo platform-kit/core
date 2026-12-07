@@ -9,4 +9,4 @@ When a module is switched off on a database holding its tables, the plan SHALL d
 - **WHEN** the print and store modules are switched off on a database whose `fulfilments`, `returns` and `order_transactions` carry their triggers
 - **THEN** the plan applies, the triggers and functions are gone, and the tables and their rows remain
 
-Verified by: DharmaLab's development database (two `fulfilments` rows kept)
+Verified by: a managed site's development database (two `fulfilments` rows kept)

@@ -29,7 +29,7 @@ The design is ambitious and mostly sound, and a few ideas go beyond what Spark o
 A framework has to promise sites what they can rely on: these exports are stable, and everything else is internal. PlatformKit promises nothing.
 
 - The package exports `./*` and `./build/*`, so every internal file is importable.
-- DharmaLab already imports 41 different internal kit files. Examples include the assessment wording (`theme/instrument/ui/strings.js`, 19 times), the assessment engine (`instrument/engine/session.js`, 11 times), and small page parts such as `PageHero.vue` and `EmptyState.vue`.
+- A managed site already imports 41 different internal kit files. Examples include the assessment wording (`theme/instrument/ui/strings.js`, 19 times), the assessment engine (`instrument/engine/session.js`, 11 times), and small page parts such as `PageHero.vue` and `EmptyState.vue`.
 - No one can tell which kit files are safe to change. Every refactor risks breaking a site with no warning.
 - The version is 0.1.0, with no release notes or upgrade guides (deferred on 2026-10-22).
 
@@ -38,7 +38,7 @@ A framework has to promise sites what they can rely on: these exports are stable
 1. Write the short list of what a site may import.
 2. Restrict `package.json` exports to it.
 3. Add a version policy and an upgrade note for each release.
-4. Move DharmaLab's 41 imports onto the list, promoting some files to official status and removing others.
+4. Move a managed site's 41 imports onto the list, promoting some files to official status and removing others.
 
 ### 2. Two content paths
 
@@ -158,7 +158,7 @@ There are 29 modules at version 0.1.0. Spark does about three things very well; 
     - `payouts-db` needs Stripe Connect on the test account.
     - The full end-to-end suite has not run since the TypeScript conversion.
     - Docker volumes hold about 168 GB of reclaimable space, which blocks a full run.
-21. **A site's name in the kit.** A comment in [build/e2e.mts](../packages/kit/build/e2e.mts) names DharmaLab, contrary to AGENTS.md. **To do:** reword it.
+21. **A site's name in the kit.** A comment in [build/e2e.mts](../packages/kit/build/e2e.mts) names a downstream site, contrary to AGENTS.md. **To do:** reword it.
 22. **Payout arithmetic duplicated in the browser.** *Done* in 87924aba. The two cases the deleted unit test alone checked, an inactive rule and a rule for another booking type earning nothing, still need tests against the database; they go with item 4.
 23. **A backlog of open changes.** 18 OpenSpec changes are open, several of them complete and awaiting archive.
 
@@ -202,7 +202,7 @@ The existing assembled-tree test proves each move changes nothing a site receive
 
 ## Checklist
 
-- [ ] 1. Public interface, version policy and upgrade notes; DharmaLab's 41 imports moved onto it
+- [ ] 1. Public interface, version policy and upgrade notes; a managed site's 41 imports moved onto it
 - [ ] 2. Content checks on both content paths; both modes tested
 - [ ] 3. Decide where business calculations live; plug-in points for site rules
 - [ ] 4. The 11 untested scenarios (plus the two payout cases), spec names corrected, change archived

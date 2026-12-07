@@ -2,7 +2,7 @@
 
 ## 1. The field
 
-- [ ] 1.1 Product model: `once` (Once per person), a switch hidden on a subscription, with its help text; content pipeline schema and the editor's field list carry it. Verified by the catalogue test (1.2) reading a file that sets it, and by the admin's product editor rendered with the switch on a one-off and absent on a subscription. *(Built; the catalogue side verified by 1.2. The admin render is not yet verified: the demo dev server was not running and the DharmaLab site has no product editor with its store off.)*
+- [ ] 1.1 Product model: `once` (Once per person), a switch hidden on a subscription, with its help text; content pipeline schema and the editor's field list carry it. Verified by the catalogue test (1.2) reading a file that sets it, and by the admin's product editor rendered with the switch on a one-off and absent on a subscription. *(Built; the catalogue side verified by 1.2. The admin render is not yet verified: the demo dev server was not running and a managed site's site has no product editor with its store off.)*
 - [x] 1.2 Catalogue: compile `once: true` onto the offer only when set; refuse it on a subscription and refuse a non-boolean, naming file and field. Verified by `build/offer-once.test.mts` (marked, unmarked byte-identical, subscription refused, non-boolean refused). *(4 passed.)*
 
 ## 2. The server
@@ -12,7 +12,7 @@
 
 ## 3. The reader
 
-- [x] 3.1 Checkout page: the used state for a once-per-person offer the reader has bought, from the checkout strings (`used-heading`, `used-cta`), in place of the ways to pay. Verified by screenshots of the page signed in as an account that has bought it, light and dark, at 1280 and 390. *(Rendered on the DharmaLab dev site with the account's purchases faked in the browser only: all four views show the heading and link.)*
+- [x] 3.1 Checkout page: the used state for a once-per-person offer the reader has bought, from the checkout strings (`used-heading`, `used-cta`), in place of the ways to pay. Verified by screenshots of the page signed in as an account that has bought it, light and dark, at 1280 and 390. *(Rendered on a managed site's dev site with the account's purchases faked in the browser only: all four views show the heading and link.)*
 
 ## 4. Docs
 

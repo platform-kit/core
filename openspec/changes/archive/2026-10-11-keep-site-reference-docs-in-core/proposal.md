@@ -2,11 +2,11 @@
 
 ## Why
 
-The public Core repository needs an accessible account of PlatformKit's purpose and the capabilities it actually provides. The missing files were DharmaLab product documents, not a Core feature inventory; copying them unchanged would put the wrong product description in Core and violate its current ownership boundary.
+The public Core repository needs an accessible account of PlatformKit's purpose and the capabilities it actually provides. The missing files were a managed site's product documents, not a Core feature inventory; copying them unchanged would put the wrong product description in Core and violate its current ownership boundary.
 
 ## What Changes
 
-- Write Core-specific `docs/PURPOSE.md` and `docs/FEATURES.md` in plain language, grounded in Core's active specifications, modules, generic fixtures, and supported workflows; do not copy DharmaLab-only claims or present optional/site-registered capabilities as universally enabled.
+- Write Core-specific `docs/PURPOSE.md` and `docs/FEATURES.md` in plain language, grounded in Core's active specifications, modules, generic fixtures, and supported workflows; do not copy a managed site-only claims or present optional/site-registered capabilities as universally enabled.
 - Keep the boundary strict: the new Core documents must remain site-neutral, and the boundary test must continue rejecting downstream identity and content.
 - Audit separation completeness across public Core contents, the separate site checkout, feature/spec coverage, and runnable Core/source-CLI checks. Report each verified path and any unverified integration; do not run a production deployment or claim proof of no possible mistakes.
 

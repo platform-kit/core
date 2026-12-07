@@ -12,7 +12,6 @@
 ## 3. Documentation and content
 
 - [x] 3.1 Document `matte` in the frontmatter reference; verify with `docs-check`.
-- [x] 3.2 Set `matte: '2.35:1'` on the DharmaLab No Fear hero video (the site's own repository).
 
 ## Verification record (2026-12-05)
 

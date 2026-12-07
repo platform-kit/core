@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal.md](./proposal.md) for motivation. Core already has an ownership boundary test that rejects downstream-site identity and specifically asserts that product-oriented `PURPOSE.md` and `FEATURES.md` do not exist. The requested source copies describe DharmaLab, so they are not suitable for Core without being rewritten from Core's own contracts and evidence.
+See [proposal.md](./proposal.md) for motivation. Core already has an ownership boundary test that rejects downstream-site identity and specifically asserts that product-oriented `PURPOSE.md` and `FEATURES.md` do not exist. The requested source copies describe a managed site, so they are not suitable for Core without being rewritten from Core's own contracts and evidence.
 
 ## Goals / Non-Goals
 
@@ -15,7 +15,7 @@ See [proposal.md](./proposal.md) for motivation. Core already has an ownership b
 
 **Non-Goals:**
 
-- Move DharmaLab product copy into Core, or rename DharmaLab-specific assessments and features as PlatformKit capabilities.
+- Move a managed site's product copy into Core, or rename site-specific assessments and features as PlatformKit capabilities.
 - Treat a spec, a passing unit test, or a file's presence as proof that a feature works in production.
 - Run a production deploy, alter the site repository, or force-push as part of verification.
 
@@ -23,9 +23,9 @@ See [proposal.md](./proposal.md) for motivation. Core already has an ownership b
 
 ### Write Core-owned documents rather than copy site-owned ones
 
-Use the existing DharmaLab documents only as evidence that the expected pair of files was missing, not as draft text. Derive the Core purpose from `kit-principles`; derive the feature inventory from current capability specs, module declarations/manifests, generic fixtures, and their named tests. Organize by what a site owner or reader can do, not by source tree or service names. Avoid promises that depend on DharmaLab data, enabled modules, production credentials, or behavior that the specs mark unverified.
+Use the existing a managed site documents only as evidence that the expected pair of files was missing, not as draft text. Derive the Core purpose from `kit-principles`; derive the feature inventory from current capability specs, module declarations/manifests, generic fixtures, and their named tests. Organize by what a site owner or reader can do, not by source tree or service names. Avoid promises that depend on a managed site data, enabled modules, production credentials, or behavior that the specs mark unverified.
 
-**Alternative:** Copy the documents unchanged and allow-list their names. Rejected because that would weaken the ownership boundary and misdescribe a DharmaLab product as Core.
+**Alternative:** Copy the documents unchanged and allow-list their names. Rejected because that would weaken the ownership boundary and misdescribe a managed site's product as Core.
 
 ### Preserve the boundary check
 

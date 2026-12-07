@@ -9,7 +9,7 @@ Today every person a site pays is paid the same way: an administrator presses Se
 - **A payout arrangement per person**, set by an administrator on the person in **Sales → Payouts**:
   - **Paid by hand**: as today; an administrator sends what is payable.
   - **Paid automatically**: what is payable is sent without anybody pressing Send, as soon as it may be sent and their payout account is ready.
-  - **Held for**: how long after the money comes in their earnings become payable. Blank uses the site's hold from the provider policy (30 days in DharmaLab's).
+  - **Held for**: how long after the money comes in their earnings become payable. Blank uses the site's hold from the provider policy (30 days in a managed site's).
 - **A person with no arrangement is paid by hand, on the site's hold**: exactly today's behaviour, so nothing changes until an administrator sets one.
 - **The schedule sends automatic payouts** hourly. A failed send is kept with the processor's message and tried again on the next run. Nothing is sent to an account that is not ready.
 - **A changed arrangement applies from then on.** A new hold applies to earnings recorded after the change; lines already recorded keep the date they were given.

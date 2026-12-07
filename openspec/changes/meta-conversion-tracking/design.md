@@ -7,7 +7,7 @@
 - Public pages mount module code directly. `App.vue` imports a module's exported component and shows it behind `moduleOn()`, as it does `SupportWidget`. The core slots (`admin-screen`, `admin-rail`) are for the admin only.
 - The analytics client already keeps the browser's choices in its own store (`dl.optout` beside the anonymous id), and the ingest door is the one channel from browser to server. It takes the signed-in user from the session.
 - Public site identity, such as the name and the Twitter handle, lives in `content/site.md`, edited through the admin's content pipeline. Server secrets and settings for social live in Vault and in the module's own rows, reached through its functions.
-- DharmaLab is hosted on Render, which sends no country header, so region detection cannot rely on one.
+- A managed site is hosted on Render, which sends no country header, so region detection cannot rely on one.
 - Meta credentials for social are entered in the admin and kept in Vault, not in environment variables. Tracking follows the same pattern.
 
 ## Goals / Non-Goals

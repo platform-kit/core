@@ -23,7 +23,7 @@ Verified by: `packages/kit/build/strings.test.mts`
 - **WHEN** an administrator edits a string and then resets it to the default
 - **THEN** the site's file no longer contains that field
 
-Verified by: the editor driven in a browser on DharmaLab: a change to a default saved one field, Reset removed it
+Verified by: the editor driven in a browser on a managed site: a change to a default saved one field, Reset removed it
 
 ### Requirement: The theme's default strings are the kit's own words
 

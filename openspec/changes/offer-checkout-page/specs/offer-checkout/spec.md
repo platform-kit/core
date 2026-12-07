@@ -9,14 +9,14 @@ The kit SHALL serve `/checkout/<sku>` for every published offer, whether or not 
 - **WHEN** a site with the store module off shows a membership sold in 3-month terms, and a signed-out reader chooses the monthly term, agrees to it and continues
 - **THEN** they are asked to sign in, and once signed in they are taken to the payment provider for that term
 
-Verified by: DharmaLab's Group Mentorship driven in a browser
+Verified by: a managed site's Group Mentorship driven in a browser
 
 #### Scenario: an old store link
 
 - **WHEN** the store module is off and a reader opens `/store/products/<sku>`
 - **THEN** they see that offer's checkout page
 
-Verified by: DharmaLab driven in a browser; `build/module-routes.test.mts`
+Verified by: a managed site driven in a browser; `build/module-routes.test.mts`
 
 ### Requirement: A checkout left unfinished can be followed up
 
@@ -27,4 +27,4 @@ When a signed-in person opens a checkout, the kit SHALL record the offer it is f
 - **WHEN** a reader opens a checkout for an offer and leaves, and later pays for that offer
 - **THEN** `abandoned-checkout` matches them after leaving and not after paying, and `/checkout` opened in between shows that offer
 
-Verified by: DharmaLab in a browser and against its database (the rule checked before and after a paid purchase, inside a transaction rolled back)
+Verified by: a managed site in a browser and against its database (the rule checked before and after a paid purchase, inside a transaction rolled back)

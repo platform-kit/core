@@ -107,7 +107,7 @@ Once nothing is left in the old layout, the old paths and file lists are removed
 
 ## Downstream
 
-DharmaLab's 41 imports each map to a module front door or a named shared export. The mapping table goes into the upgrade note for this change. The pinned fetched checkout is updated in DharmaLab's own repository, not here.
+A managed site's 41 imports each map to a module front door or a named shared export. The mapping table goes into the upgrade note for this change. The pinned fetched checkout is updated in a managed site's own repository, not here.
 
 ## Language, data, controls, motion
 

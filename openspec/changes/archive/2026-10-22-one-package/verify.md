@@ -8,6 +8,6 @@ Applied on 2026-10-21 at James's request. Not archived: read it, then `/opsx:arc
 | from GitHub | **passed** | `npx --yes github:platform-kit/core#main --help` from an empty folder listed the commands (about a minute). It runs the pushed `main`, so the renamed package reaches it with the next push. |
 | one name | **passed** | `one-package.test.mjs`: no tracked file outside history names the retired packages. |
 
-Also checked: `deploy-pins.test.mjs`, `source-cli.test.mjs` and `workspace-root.test.mjs` pass against the one package; the brochure site builds; DharmaLab's app builds (`vite build`, 32 s) with its dependency changed to `github:platform-kit/core#main`, in its own checkout, uncommitted. `docs-check.mjs` passes on all 88 pages.
+Also checked: `deploy-pins.test.mjs`, `source-cli.test.mjs` and `workspace-root.test.mjs` pass against the one package; the brochure site builds; a managed site's app builds (`vite build`, 32 s) with its dependency changed to `github:platform-kit/core#main`, in its own checkout, uncommitted. `docs-check.mjs` passes on all 88 pages.
 
 The release workflow no longer publishes to GitHub Packages, which accepts scoped names only; GitHub serves the package as `github:platform-kit/core#<tag>`.

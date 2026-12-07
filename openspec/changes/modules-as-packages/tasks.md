@@ -21,7 +21,7 @@
 ### Packages and the public interface
 - [ ] Package `exports` reduced to the module front doors and the named shared mechanics. Verified by `module-boundaries.test.mts` against a fixture site.
 - [ ] Each module folder made a workspace package `@platformkit/<key>` under the kit's one version. Verified by a clean `npm install` and the static lane.
-- [ ] DharmaLab's 41 internal imports mapped to front doors or shared exports, as a table in the upgrade note.
+- [ ] a managed site's 41 internal imports mapped to front doors or shared exports, as a table in the upgrade note.
 
 ### Documentation
 - [ ] Docs: modules, building a module, the theme, overrides, the CLI reference, and every page whose sources moved; `docs/ARCHITECTURE.md` and `docs/AUDIT.md` item 13–14. Verified by `docs-check.mjs`.

@@ -2,7 +2,7 @@
 
 ## Why
 
-A member's card has a private half, seen only by that person and staff. The kit leaves it empty unless a site writes panels for it, and the only panels written are DharmaLab's: what somebody has read, has bought, and where the diagnostic placed them. Every fact they show is the kit's own, so every other site, the demo included, shows an empty half. Profiles in the products the kit replaces show a member's activity, and staff their orders, as a matter of course.
+A member's card has a private half, seen only by that person and staff. The kit leaves it empty unless a site writes panels for it, and the only panels written are a managed site's: what somebody has read, has bought, and where the diagnostic placed them. Every fact they show is the kit's own, so every other site, the demo included, shows an empty half. Profiles in the products the kit replaces show a member's activity, and staff their orders, as a matter of course.
 
 ## What Changes
 
@@ -13,7 +13,7 @@ A member's card has a private half, seen only by that person and staff. The kit 
 - Each asks the kit's existing rule (that person, or staff) before reading.
 - A site rewords them through its strings, turns any off, adds its own, and sets the order.
 - **Bought** and the admin's person page read purchases from one source.
-- **BREAKING for DharmaLab:** its panels become the kit's. It deletes its copies and keeps its wording as string overrides.
+- **BREAKING for a managed site:** its panels become the kit's. It deletes its copies and keeps its wording as string overrides.
 
 ### The theme's default words
 
@@ -33,7 +33,7 @@ Each title has a form for your own card and for somebody else's, and each panel 
 
 ## Review focus
 
-The module gates (Working especially), the shared purchase source, and DharmaLab's cards unchanged after it deletes its copies.
+The module gates (Working especially), the shared purchase source, and a managed site's cards unchanged after it deletes its copies.
 
 ## Capabilities
 
@@ -50,5 +50,4 @@ None.
 - Surfaces: the community member card (both themes, phone and desktop) and the admin person page.
 - Kit and theme: three panels, their data reads, module gates, theme strings.
 - Demo: cards gain Read and Bought.
-- DharmaLab (its own repository): deletes its panels, keeps its words.
 - Docs: the extension model and community pages.

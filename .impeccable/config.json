@@ -3,16 +3,6 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": [
-      {
-        "rule": "border-accent-on-rounded",
-        "value": "*",
-        "files": [
-          "sites/external/dharmalab-site/src/components/landing/LandingRows.vue"
-        ],
-        "createdAt": "2026-12-06T01:19:13.321Z",
-        "reason": "Claude: the flagged borders are CSS triangles drawing play glyphs (.rf-play::after, .rf-vplay::after), not accent borders; lines predate this change"
-      }
-    ]
+    "ignoreValues": []
   }
 }

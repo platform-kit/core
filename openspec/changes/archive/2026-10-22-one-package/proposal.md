@@ -2,7 +2,7 @@
 
 ## Why
 
-PlatformKit is meant to be one thing from one repository, but it publishes as two npm packages, the engine (`@platform-kit/kit`) and the theme (`@platform-kit/movable-types`), with two names, two versions to keep in step, and two dependencies for every site. Neither has been published, so a separately owned site cannot install them at all, and DharmaLab's checkout has been running on whatever packages the workspace happened to hold.
+PlatformKit is meant to be one thing from one repository, but it publishes as two npm packages, the engine (`@platform-kit/kit`) and the theme (`@platform-kit/movable-types`), with two names, two versions to keep in step, and two dependencies for every site. Neither has been published, so a separately owned site cannot install them at all, and a managed site's checkout has been running on whatever packages the workspace happened to hold.
 
 ## What Changes
 
@@ -12,7 +12,7 @@ PlatformKit is meant to be one thing from one repository, but it publishes as tw
   - from GitHub: `npx github:platform-kit/core#<branch-or-tag> dev`.
 - **BREAKING:** sites depend on `platformkit` alone, from npm or as `github:platform-kit/core#<ref>`. Imports change from `@platform-kit/kit/…` to `platformkit/…`, and the theme from `@platform-kit/movable-types` to `platformkit/theme`.
 - The release publishes one package. The two scoped names are retired.
-- The workspace's fixture sites, the docs and the CLI's source route move to the new name. DharmaLab moves in its own repository.
+- The workspace's fixture sites, the docs and the CLI's source route move to the new name. A managed site moves in its own repository.
 
 ## Non-goals
 

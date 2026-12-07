@@ -9,7 +9,7 @@
 
 - [x] 2.1 The `form` function, for a `retake-missed` form whose last finished attempt by this person failed, copies that attempt's right answers into the new attempt when it is created, and `get` names them (`carried`), for a new attempt and for one in progress.
 - [x] 2.2 The runner passes over every slide whose questions are all carried, ends on the last slide still asked, and spaces the progress over the slides asked.
-- [x] 2.3 In a course lesson, failing a `retake-missed` quiz offers to retake the missed questions. Verified in a browser on DharmaLab's final quiz: failed at 19 of 25, the retake asked only the six missed (q3 q7 q11 q14 q20 q25), carried the other 19 and passed at 25 of 25, completing the course.
+- [x] 2.3 In a course lesson, failing a `retake-missed` quiz offers to retake the missed questions. Verified in a browser on a managed site's final quiz: failed at 19 of 25, the retake asked only the six missed (q3 q7 q11 q14 q20 q25), carried the other 19 and passed at 25 of 25, completing the course.
 
 ## 3. Documentation
 

@@ -168,7 +168,7 @@ Where any row of a Pricing section can be paid both in full and monthly, the sec
 - **WHEN** a Pricing section lists a monthly membership and two offers sold in 3-month terms, and the reader chooses "Pay monthly"
 - **THEN** both term offers show their monthly price with the full price said under it, and the monthly membership shows its price unchanged
 
-Verified by: rendering the DharmaLab pricing page in both states, at desktop and phone widths
+Verified by: rendering a managed site's pricing page in both states, at desktop and phone widths
 
 ### Requirement: A price change keeps existing subscribers unless the offer says to move them
 
