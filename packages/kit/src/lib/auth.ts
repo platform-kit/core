@@ -12,7 +12,7 @@
  * cloud sync (src/lib/sync.js); signing out detaches it and leaves the local
  * copy for the guest.
  */
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { identityBus } from './identity.js'
 import { supabase, configured } from './supabase.js'
 /* get_my_entitlements (40-commerce.sql): what this person holds, by class, product, credit and tier, and their plan */
@@ -84,6 +84,9 @@ export const myFace = ref<any>(null)
    answered (or refused) — the header shows nothing that depends on the person until this is true, so
    the buttons arrive together instead of popping in one database answer at a time */
 export const authSettled = ref(false)
+/* the same, to wait on: resolves once the person and their reads are known. `await authSettled` awaits a ref, which
+   returns at once, so a reader asked as a guest whoever they were */
+export const whenSettled = (): Promise<void> => authSettled.value ? Promise.resolve() : new Promise((done) => { const stop = watch(authSettled, (v) => { if (v) { stop(); done() } }) })
 /*
  * WHO IS HERE, SAID ONCE, TO WHOEVER HOLDS SOMETHING OF THEIRS.
  *

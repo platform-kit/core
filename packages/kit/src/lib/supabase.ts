@@ -8,7 +8,7 @@
  * `configured` is false when the env is absent (e.g. a build with no backend),
  * so callers can degrade to the anonymous, local-only app instead of throwing.
  */
-import { createClient } from '@supabase/supabase-js'
+import { createClient, navigatorLock } from '@supabase/supabase-js'
 import type { Database } from '../../supabase/functions/_shared/database.types.ts'
 
 export const url = import.meta.env.VITE_SUPABASE_URL || ''
@@ -16,9 +16,33 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
 
 export const configured = Boolean(url && key)
 
+/*
+ * THE SESSION'S LOCK, WITH AN END. supabase-js guards the stored session with a lock shared by every tab of the site
+ * (navigator.locks) and waits for it with no limit. A browser freezes a tab in the background and the frozen tab keeps
+ * the lock it held, so a page opened beside one sat on getSession() forever: no session, the header waiting for who
+ * is here, a member drawn as a guest until a reload. The wait now ends after three seconds (a tab really refreshing holds it well under one) and the read goes ahead
+ * without the lock; two tabs refreshing at once fall inside the server's refresh-token reuse interval.
+ */
+const LOCK_WAIT_MS = 3000
+/* once a wait has run out the lock is taken to be orphaned: for the next minute it is used only when it is free at
+   once, so every read after the first is not made to wait its own three seconds */
+let lockStuckUntil = 0
+const sessionLock = async <R>(name: string, acquireTimeout: number, fn: () => Promise<R>): Promise<R> => {
+  if (typeof navigator === 'undefined' || !navigator.locks) return fn()
+  const wait = Date.now() < lockStuckUntil ? 0 : acquireTimeout < 0 ? LOCK_WAIT_MS : acquireTimeout
+  try { return await navigatorLock(name, wait, fn) }
+  /* the browser ends a wait with an AbortError (the signal navigatorLock aborts); a lock that is not free at once
+     with supabase's own timeout error */
+  catch (e: any) {
+    if (!(e && (e.isAcquireTimeout || e.name === 'AbortError'))) throw e
+    lockStuckUntil = Date.now() + 60000
+    return fn()
+  }
+}
+
 export const supabase = configured
   ? createClient<Database>(url, key, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, lock: sessionLock },
     })
   : null
 

@@ -17,7 +17,7 @@
 import { computed, ref, watch, onMounted } from 'vue'
 import { route, ROUTES, navigate } from 'platformkit/lib/router.js'
 import { us } from 'platformkit/lib/content.js'
-import { isSignedIn, authSettled } from 'platformkit/lib/auth.js'
+import { isSignedIn, whenSettled } from 'platformkit/lib/auth.js'
 import { me, loadMe, saveMe, nameFree, usernameOk, personOf, uploadAvatar } from 'platformkit/lib/account.js'
 import { faceOf } from 'platformkit/lib/avatar.js'
 import { offeringsOf, managedOf } from 'platformkit/lib/booking.js'
@@ -175,7 +175,7 @@ const joinedWhen = (iso: string|number|Date) => { try { return new Date(iso).toL
 
 /* where the site sells the network, whether this reader may follow anybody (network.access) — asked once
    who they are is known */
-onMounted(async () => { await authSettled; mineLoad(); teamsLoad(); if (NETWORK) admission().catch(() => {}) })
+onMounted(async () => { await whenSettled(); mineLoad(); teamsLoad(); if (NETWORK) admission().catch(() => {}) })
 watch([mine, isSignedIn], () => { mineLoad(); teamsLoad() })
 
 /* a username is an address, so it is checked as it is typed rather than refused on save */

@@ -50,18 +50,28 @@ const ok = () => !!(supabase && configured)
 /* the database decides (network_admitted, over network.access; community_admitted for every other gated
    place); a site that sells nothing is open */
 const GATED = (site.community && site.community.gated) || []
+/* ONLY THE NEWEST ANSWER, AND ONLY FOR WHOEVER IS STILL HERE. The nav and the column both ask, and a question put
+   while the session was still unknown is a guest's: answering after the member's, it once left a signed-in member on
+   the join card until a reload */
+let asked = 0
 export async function admission() {
+  const n = ++asked, who = me()
+  let failed = false   /* a request that failed (a stale token, the network) says nothing about this person: what was known stands */
   const grants = site.network && site.network.access
   const places = GATED.length && ok()
-    ? Promise.all(GATED.map(async (k) => [k, (await supabase!.rpc('community_admitted', { p_place: k })).data !== false]))
+    ? Promise.all(GATED.map(async (k) => { const r = await supabase!.rpc('community_admitted', { p_place: k }); if (r.error) failed = true; return [k, r.data !== false] }))
     : Promise.resolve([])
-  if (!grants || !ok()) { net.access = { read: true, write: true, known: true } }
-  else {
-    const ask = async (g: string) => (await supabase!.rpc('network_admitted', { p_user: me(), p_grant: g })).data === true
+  let access = { read: true, write: true, known: true }
+  if (grants && ok()) {
+    const ask = async (g: string) => { const r = await supabase!.rpc('network_admitted', { p_user: who, p_grant: g }); if (r.error) failed = true; return r.data === true }
     const [read, write] = await Promise.all([ask('read'), ask('write')])
-    net.access = { read, write, known: true }
+    access = { read, write, known: true }
   }
-  net.places = Object.fromEntries(await places)
+  const admitted = Object.fromEntries(await places)
+  if (n !== asked || who !== me()) return net.access   /* a later question, or somebody else, answers instead */
+  if (failed && net.access.known) return net.access
+  net.access = access
+  net.places = admitted
   return net.access
 }
 
