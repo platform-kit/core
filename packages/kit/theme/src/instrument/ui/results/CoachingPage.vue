@@ -285,7 +285,7 @@ const when = (iso: string|number|Date) => { try { return new Intl.DateTimeFormat
 .sess { margin: 0 0 var(--s3); padding: 0; min-height: 80px }
 .sess-group + .sess-group { margin-top: var(--s2) }
 .sess h3 { font-size: 14.5px; font-weight: 700; color: var(--qink); margin: 0 0 8px }
-.sess-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border: 1px solid var(--qhair); border-radius: 12px; background: var(--qcard); margin-bottom: 8px }
+.sess-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border: 1px solid var(--qhair); border-radius: 12px; background: var(--qcard-fill, var(--qcard)); margin-bottom: 8px }
 .sess-company { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline; font-size: 13px; color: var(--qink2); padding-top: 4px }
 .sess-company b { font-weight: 600; color: var(--qink3); font-size: 12px }
 .sess-row.off { opacity: .6 }
@@ -307,7 +307,7 @@ const when = (iso: string|number|Date) => { try { return new Intl.DateTimeFormat
 .sess-ask em { font-style: normal; color: var(--lvcatch, #dd3b3b) }
 .which-one.moving { display: flex; align-items: center; gap: 12px; flex-wrap: wrap } .which-one.moving b, .which-one.moving span { display: inline; margin: 0 }
 .sess-none { font-size: 14px; color: var(--qink3); margin: 0 0 var(--s3) }
-.bf { border: 1px solid var(--qhair); border-radius: 14px; background: var(--qcard); margin: 0 0 var(--s3); padding: 0; overflow: hidden }   /* padding 0: the global stylesheet gives a section its own */
+.bf { border: 1px solid var(--qhair); border-radius: 14px; background: var(--qcard-fill, var(--qcard)); margin: 0 0 var(--s3); padding: 0; overflow: hidden }   /* padding 0: the global stylesheet gives a section its own */
 .bf-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; font: inherit; text-align: left; padding: 14px 16px; background: none; border: 0; color: var(--qink); cursor: pointer }
 .bf-title { font-weight: 700; font-size: 15px } .bf-sum { font-size: 13px; color: var(--qink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .bf-btn { font-size: 13px; color: var(--qink2); padding: 6px 12px; border: 1px solid var(--qhair); border-radius: 999px; white-space: nowrap }
 .bf-body { padding: 4px 16px 16px; border-top: 1px dashed var(--qhair) }

@@ -131,7 +131,7 @@ async function refresh() {
 </template>
 
 <style scoped>
-.pe { border: 1px solid var(--qhair); border-radius: 14px; background: var(--qcard); margin: 0 0 var(--s3); padding: 0; overflow: hidden }   /* padding 0: the global stylesheet gives a section its own */
+.pe { border: 1px solid var(--qhair); border-radius: 14px; background: var(--qcard-fill, var(--qcard)); margin: 0 0 var(--s3); padding: 0; overflow: hidden }   /* padding 0: the global stylesheet gives a section its own */
 .pe-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; font: inherit; text-align: left; padding: 14px 16px; background: none; border: 0; color: var(--qink); cursor: pointer }
 .pe-title { font-weight: 700; font-size: 15px }
 .pe-sum { font-size: 13px; color: var(--qink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }

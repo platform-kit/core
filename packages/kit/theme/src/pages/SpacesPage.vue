@@ -1728,7 +1728,13 @@ vueWatch(() => open.messages.length, () => { if (open.id && view.value === 'chan
   --pl-r: 18px; --pl-r-in: 14px;
   --pl-shadow: 0 1px 2px #0000000a, 0 18px 40px -28px #00000066;
   --pl-title: clamp(26px, 3vw, 34px);
+  /* the card's fill: its ground rising to a lit corner, so a card reads as a surface and not a flat tint. By day the
+     corner is white; by night only a breath lighter than the card, or a dark card would turn grey. */
+  --pl-card-hi: #fff;
+  --pl-fill: linear-gradient(45deg, var(--pl-card), var(--pl-card-hi));
 }
+html[data-theme='dark'] .sp-page { --pl-card-hi: color-mix(in srgb, var(--pl-card), #fff 6%) }
+@media (prefers-color-scheme: dark) { html:not([data-theme='light']) .sp-page { --pl-card-hi: color-mix(in srgb, var(--pl-card), #fff 6%) } }
 @media (max-width: 760px) { .sp-page { --pl-x: 16px; --pl-top: 20px; --pl-bottom: 56px; --pl-gap: 12px } }
 /* Home as an overview: the page's own ground, and the feed beneath the cards one column, as wide as they are */
 .sp-home { background: var(--paper) }
