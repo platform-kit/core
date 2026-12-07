@@ -1,8 +1,8 @@
-# An assistant's commit lands in the kit only when the person asked for PlatformKit work. The assistant's prompt
-# hook records, in .git/claude-platformkit, whether the person's latest message named PlatformKit; Claude Code sets
-# CLAUDECODE in every shell it runs. Without that, the work belongs in the site the person was working on.
-if [ -n "$CLAUDECODE" ] && [ "$(cat "$(git rev-parse --git-dir)/claude-platformkit" 2>/dev/null)" != "yes" ]; then
-  echo "pre-commit: refused — the assistant may commit to PlatformKit only when the latest request names PlatformKit." >&2
+# The kit never references a site, so an assistant writes the kit only where no site is present. Claude Code sets
+# CLAUDECODE in every shell it runs; a commit from such a shell is refused in a checkout that has a site fetched into
+# sites/external. Kit work is done in a separate kit checkout (a git worktree) that holds no site.
+if [ -n "$CLAUDECODE" ] && [ -n "$(ls -A sites/external 2>/dev/null | grep -v '^\.DS_Store$')" ]; then
+  echo "pre-commit: refused — an assistant commits to PlatformKit only from a checkout with no site in sites/external." >&2
   exit 1
 fi
 npx lint-staged

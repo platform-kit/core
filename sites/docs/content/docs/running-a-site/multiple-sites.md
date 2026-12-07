@@ -92,7 +92,7 @@ A site fetched into `sites/external/` is a separate project, and its name, addre
 
 To check by hand, run `node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/site-boundary.mjs` from the workspace root. It prints each file and line that names a site and exits with 1. With no site fetched, as in a clean clone or CI, there is nothing to refuse.
 
-A word check only finds a site's work after it has landed. A feature meant for one site can be described entirely in technical terms. So **pre-commit** also guards the decision: in a shell run by Claude Code (one where `CLAUDECODE` is set), it refuses the commit unless the person's latest request named PlatformKit, which the assistant's prompt hook records in `.git/claude-platformkit`. Without that request, the work belongs in the site it was asked for, that site's own `openspec/` changes included. A person's own terminal is not affected.
+A word check only finds a site's work after it has landed, and a feature meant for one site can be described entirely in technical terms. So the boundary is also where the work is done. **pre-commit** refuses a commit from a shell run by Claude Code (one where `CLAUDECODE` is set) in any checkout that has a site in `sites/external/`. An assistant does kit work in a separate kit checkout (a git worktree) that holds no site, from a brief that describes only the kit's capability. A request that needs both is split: the site's half goes to the site's own repository and `openspec/`, and the kit's half here, naming no site. A person's own terminal is not affected.
 
 ## Build and deploy a site independently
 
