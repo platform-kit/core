@@ -1,3 +1,10 @@
+# An assistant's commit lands in the kit only when the person asked for PlatformKit work. The assistant's prompt
+# hook records, in .git/claude-platformkit, whether the person's latest message named PlatformKit; Claude Code sets
+# CLAUDECODE in every shell it runs. Without that, the work belongs in the site the person was working on.
+if [ -n "$CLAUDECODE" ] && [ "$(cat "$(git rev-parse --git-dir)/claude-platformkit" 2>/dev/null)" != "yes" ]; then
+  echo "pre-commit: refused — the assistant may commit to PlatformKit only when the latest request names PlatformKit." >&2
+  exit 1
+fi
 npx lint-staged
 node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/docs-check.mjs --staged --no-message-rule
 
