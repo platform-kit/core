@@ -15,12 +15,12 @@ test('site caption renderers are named, site-local Vue components', () => {
   try {
     fs.mkdirSync(path.join(root, 'src'), { recursive: true })
     fs.writeFileSync(path.join(root, 'src', 'Captions.vue'), '<template><span /></template>')
-    assert.deepEqual(captionRenderersOf({ media: { captionRenderers: { dharma: './src/Captions.vue' } } }, root), {
-      dharma: './src/Captions.vue',
+    assert.deepEqual(captionRenderersOf({ media: { captionRenderers: { house: './src/Captions.vue' } } }, root), {
+      house: './src/Captions.vue',
     })
     assert.throws(() => captionRenderersOf({ media: { captionRenderers: { 'Bad Key': './src/Captions.vue' } } }, root), /kebab-case/)
-    assert.throws(() => captionRenderersOf({ media: { captionRenderers: { dharma: '../Captions.vue' } } }, root), /inside the site root/)
-    assert.throws(() => captionRenderersOf({ media: { captionRenderers: { dharma: './src/missing.vue' } } }, root), /not an existing \.vue file/)
+    assert.throws(() => captionRenderersOf({ media: { captionRenderers: { house: '../Captions.vue' } } }, root), /inside the site root/)
+    assert.throws(() => captionRenderersOf({ media: { captionRenderers: { house: './src/missing.vue' } } }, root), /not an existing \.vue file/)
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }
@@ -28,10 +28,10 @@ test('site caption renderers are named, site-local Vue components', () => {
 
 test('custom caption settings validate against the site renderer registry', () => {
   const collections = (captions: unknown) => ({ articles: [{ path: 'articles/example', media: [{ captions }] }] })
-  const good = checkContent(collections({ mode: 'overlay', renderer: 'dharma', language: 'pt-BR' }), { captionRendererKeys: ['dharma'] })
+  const good = checkContent(collections({ mode: 'overlay', renderer: 'house', language: 'pt-BR' }), { captionRendererKeys: ['house'] })
   assert.deepEqual(good, [])
 
-  const unknown = checkContent(collections({ mode: 'overlay', renderer: 'missing' }), { captionRendererKeys: ['dharma'] })
+  const unknown = checkContent(collections({ mode: 'overlay', renderer: 'missing' }), { captionRendererKeys: ['house'] })
   assert.equal(unknown.length, 1)
   assert.match(unknown[0].said, /unregistered caption renderer/)
 

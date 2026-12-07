@@ -6,7 +6,7 @@ OpenSpec specifications under `openspec/specs/` describe current platform behavi
 
 ## Repository boundaries
 
-PlatformKit owns `packages/kit`, `packages/kit/theme`, shared workspace tooling, and the generic demo and documentation sites. A downstream site owns its content, configuration, site-specific code, tests, documentation, and product requirements. Do not add a downstream site's identity or product details to PlatformKit's maintained docs, configuration, or specifications.
+PlatformKit owns `packages/kit`, `packages/kit/theme`, shared workspace tooling, and the generic demo and documentation sites. A downstream site owns its content, configuration, site-specific code, tests, documentation, and product requirements. Do not add a downstream site's identity or product details to PlatformKit's maintained docs, configuration, or specifications. A site's own work for a kit change (its tasks, its verification) is recorded in that site's repository. The commit hooks and `packages/kit/build/site-boundary.test.mts` refuse any file, path or commit message that names a fetched site; the names come from the sites, never from the kit.
 
 Separately owned sites are fetched into the local managed-site area. They are not npm workspaces, and package releases and production deployments run from the site's own repository.
 

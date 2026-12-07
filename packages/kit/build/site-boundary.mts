@@ -1,0 +1,127 @@
+/*
+ * THE KIT NAMES NO SITE (AGENTS.md, "Repository boundaries").
+ *
+ * A downstream site's name, address and own words never go into PlatformKit's repository: not a file, not a path,
+ * not a commit message. The words to refuse cannot be written here, or the kit would name the sites it refuses, so
+ * they come from the sites themselves: every site fetched into `sites/external/` gives its name (the `name:` of its
+ * platformkit.config.js) and the first word of its folder, and may list more words in its own repository, one per
+ * line, in `.platformkit/boundary` (# starts a comment). With no site fetched (a clean clone, CI) there is nothing
+ * to refuse and every check passes.
+ *
+ *   --staged             the files and paths a commit is about to record (the pre-commit hook)
+ *   --message-file <f>   a commit's message (the commit-msg hook)
+ *   --outgoing           every commit a push would send: messages, paths and added lines (the pre-push hook)
+ *   (nothing)            every tracked file and path, as the working tree holds them (build/site-boundary.test.mts)
+ *
+ * A match prints where it is and exits 1.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+
+export type Hit = { where: string; term: string }
+
+/* the words every fetched site gives; lower case, four letters or more, so no short word matches by accident */
+export function siteTerms(root: string): string[] {
+  const dir = path.join(root, 'sites', 'external')
+  if (!fs.existsSync(dir)) return []
+  const terms = new Set<string>()
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isDirectory() || e.name.startsWith('.')) continue
+    const site = path.join(dir, e.name)
+    terms.add(e.name.split(/[-_.]/)[0])
+    const config = path.join(site, 'platformkit.config.js')
+    if (fs.existsSync(config)) {
+      const m = fs.readFileSync(config, 'utf8').match(/^\s*name:\s*['"]([^'"]+)['"]/m)
+      if (m) terms.add(m[1])
+    }
+    const own = path.join(site, '.platformkit', 'boundary')
+    if (fs.existsSync(own)) for (const l of fs.readFileSync(own, 'utf8').split('\n')) { const t = l.replace(/#.*/, '').trim(); if (t) terms.add(t) }
+  }
+  return [...new Set([...terms].map((t) => t.toLowerCase()))].filter((t) => t.length >= 4).sort()
+}
+
+export function find(text: string, terms: string[], where: string): Hit[] {
+  if (!terms.length || !text) return []
+  const low = text.toLowerCase(), hits: Hit[] = []
+  for (const term of terms) {
+    for (let i = low.indexOf(term); i !== -1; i = low.indexOf(term, i + term.length))
+      hits.push({ where: `${where}:${low.slice(0, i).split('\n').length}`, term })
+  }
+  return hits
+}
+
+const git = (root: string, args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+const blob = (root: string, sha: string) => execFileSync('git', ['cat-file', 'blob', sha], { cwd: root, maxBuffer: 1 << 28 })
+const binary = (buf: Buffer) => buf.subarray(0, 8000).includes(0)
+const inText = (buf: Buffer, terms: string[], where: string) => (binary(buf) ? [] : find(buf.toString('utf8'), terms, where))
+
+/* what a commit is about to record: each staged file's path and its staged text (a link's text is its target) */
+export function checkStaged(root: string, terms = siteTerms(root)): Hit[] {
+  if (!terms.length) return []
+  const changed = new Set(git(root, ['diff', '--cached', '--name-only', '--diff-filter=ACMR']).split('\n').filter(Boolean))
+  const hits: Hit[] = []
+  for (const line of git(root, ['ls-files', '--stage']).split('\n').filter(Boolean)) {
+    const [meta, file] = line.split('\t')
+    if (!changed.has(file)) continue
+    hits.push(...find(file, terms, `${file} (its path)`), ...inText(blob(root, meta.split(' ')[1]), terms, file))
+  }
+  return hits
+}
+
+/* every tracked file, as it stands in the working tree, so the test sees an edit before it is committed */
+export function checkTree(root: string, terms = siteTerms(root)): Hit[] {
+  if (!terms.length) return []
+  const hits: Hit[] = []
+  for (const file of git(root, ['ls-files']).split('\n').filter(Boolean)) {
+    hits.push(...find(file, terms, `${file} (its path)`))
+    const full = path.join(root, file)
+    if (!fs.existsSync(full)) continue
+    const st = fs.lstatSync(full)
+    if (st.isSymbolicLink()) hits.push(...find(fs.readlinkSync(full), terms, `${file} (its link)`))
+    else if (st.isFile()) hits.push(...inText(fs.readFileSync(full), terms, file))
+  }
+  return hits
+}
+
+export function checkMessage(text: string, terms: string[]): Hit[] {
+  return find(text.split('\n').filter((l) => !l.startsWith('#')).join('\n'), terms, 'the commit message')
+}
+
+/* every commit a push would send: its message, the paths it touches and the lines it adds */
+export function checkOutgoing(root: string, terms = siteTerms(root)): Hit[] {
+  if (!terms.length) return []
+  let range = '@{u}..HEAD'
+  try { git(root, ['rev-parse', '--verify', '-q', '@{u}']) } catch { range = 'HEAD' }
+  const hits: Hit[] = []
+  for (const sha of git(root, ['rev-list', range]).split('\n').filter(Boolean)) {
+    const at = `commit ${sha.slice(0, 8)}`
+    hits.push(...find(git(root, ['log', '-1', '--format=%B', sha]), terms, `${at} message`))
+    let file = ''
+    for (const l of git(root, ['show', '--format=', '--no-color', '--unified=0', sha]).split('\n')) {
+      if (l.startsWith('+++ b/')) { file = l.slice(6); hits.push(...find(file, terms, `${at} ${file} (its path)`)) }
+      else if (l.startsWith('+') && !l.startsWith('+++')) hits.push(...find(l, terms, `${at} ${file}`).map((h) => ({ ...h, where: `${at} ${file}` })))
+    }
+  }
+  return hits
+}
+
+export function report(hits: Hit[], what: string): string {
+  const uniq = [...new Map(hits.map((h) => [h.where + h.term, h])).values()]
+  return `\nsite-boundary: ${what} names a managed site (${[...new Set(uniq.map((h) => h.term))].join(', ')}).\n` +
+    `A site's name, address and own words stay in its own repository (AGENTS.md, Repository boundaries).\n` +
+    uniq.slice(0, 40).map((h) => `  ${h.where}`).join('\n') + (uniq.length > 40 ? `\n  … and ${uniq.length - 40} more` : '') + '\n'
+}
+
+/* run as a script, by either name: the hooks call it as .mjs and the loader serves this .mts */
+const bare = (f: string) => path.resolve(f).replace(/\.m?[jt]s$/, "")
+if (process.argv[1] && bare(process.argv[1]) === bare(new URL(import.meta.url).pathname)) {
+  const root = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim()
+  const terms = siteTerms(root), a = process.argv.slice(2)
+  let hits: Hit[] = [], what = 'the repository'
+  if (a.includes('--staged')) { hits = checkStaged(root, terms); what = 'this commit' }
+  else if (a.includes('--message-file')) { hits = checkMessage(fs.readFileSync(a[a.indexOf('--message-file') + 1], 'utf8'), terms); what = 'this commit message' }
+  else if (a.includes('--outgoing')) { hits = checkOutgoing(root, terms); what = 'this push' }
+  else hits = checkTree(root, terms)
+  if (hits.length) { process.stderr.write(report(hits, what)); process.exit(1) }
+}

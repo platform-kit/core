@@ -22,6 +22,11 @@ sources:
     packages/kit/build/dev-owner.mts,
     packages/kit/build/rewrites.mts,
     packages/kit/build/sites-host.test.mts,
+    packages/kit/build/site-boundary.mts,
+    packages/kit/build/site-boundary.test.mts,
+    .husky/pre-commit,
+    .husky/commit-msg,
+    .husky/pre-push,
     packages/kit/build/site-repositories.test.mts,
     packages/kit/build/deploy-pins.mts,
     packages/kit/build/deploy-pins.test.mts,
@@ -75,6 +80,17 @@ Generic fixtures under `sites/` continue to work without a remote. A fetched sit
 If a run ends without its normal cleanup, the next `platformkit dev` takes over only resources recorded for this checkout. It waits for earlier site servers and their function servers to finish stopping, and its one line names each resource it clears: a site by its port, the front door by its port, or a stale run record if no live resource remains. A second attached run is refused, and any listener the kit cannot verify is left untouched.
 
 The same goes for testing. `npm run test:e2e` gives every registered site with a backend a test stack of its own — built fresh from that site's files, on ports and project names that never meet the development ones — and runs its end-to-end checks there, several sites side by side (`--only <site>` for some). A site's checks reach only its own stack. The run happens in a container built from the workspace's files and each fetched site's, as git lists them: the fetched checkout's pin is verified on the host before the image is built, and inside the container the site is those files, not a checkout.
+
+## Keep a site's name out of the kit
+
+A site fetched into `sites/external/` is a separate project, and its name, address and own words never go into the PlatformKit repository. The workspace checks this at every commit. The words come from the fetched sites themselves, so the kit never lists them: each site gives its name (the `name` in its config file) and the first word of its folder, and it can add more in its own repository, one per line, in `.platformkit/boundary` (a `#` starts a comment).
+
+- **pre-commit** refuses a staged file whose text or path holds one of the words.
+- **commit-msg** refuses a commit message that holds one.
+- **pre-push** checks every commit being sent, so a commit made with `--no-verify` is still caught.
+- `build/site-boundary.test.mts` checks every tracked file, path and link, so the test suite catches a leak too.
+
+To check by hand, run `node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/site-boundary.mjs` from the workspace root. It prints each file and line that names a site and exits with 1. With no site fetched, as in a clean clone or CI, there is nothing to refuse.
 
 ## Build and deploy a site independently
 

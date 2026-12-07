@@ -72,7 +72,7 @@ test('preview duration survives the media-track editor round trip', () => {
 })
 
 test('custom caption settings survive the media-track editor round trip', () => {
-  const captions = { mode: 'overlay' as const, renderer: 'dharma', language: 'en', options: { tone: 'warm' } }
+  const captions = { mode: 'overlay' as const, renderer: 'house', language: 'en', options: { tone: 'warm' } }
   const track = { src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', type: 'video', captions }
   const draft = toMediaTrackDraft(track)
 

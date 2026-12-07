@@ -1,2 +1,5 @@
 npx lint-staged
 node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/docs-check.mjs --staged --no-message-rule
+
+# A managed site's name never goes into the kit: the names come from the sites fetched into sites/external.
+node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/site-boundary.mjs --staged
