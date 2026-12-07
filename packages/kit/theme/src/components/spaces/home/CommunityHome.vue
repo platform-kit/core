@@ -203,7 +203,7 @@ const settled = computed(() => waitedOut.value || (postsKnown.value && cards.val
      reach nothing outside Home -->
 <style>
 .cmh .hc { position: relative; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; min-height: 100%; margin: 0; padding: 20px 22px 22px;
-  border: 1px solid var(--hair); border-radius: var(--pl-r, 16px); background: var(--pl-fill, var(--pl-card, var(--paper))); box-shadow: var(--pl-shadow, none); color: var(--ink); }
+  border: 1px solid var(--pl-line, var(--hair)); border-radius: var(--pl-r, 16px); background: var(--pl-fill, var(--pl-card, var(--paper))); box-shadow: var(--pl-shadow, none); color: var(--ink); }
 .cmh .hc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 4px; padding: 0; border: 0; background: none; }
 .cmh .hc-kicker { max-width: none; margin: 0; font-family: inherit; font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--ink3); font-weight: 500; }
 .cmh .hc-more { font-size: 13.5px; color: var(--ink3); text-decoration: none; white-space: nowrap; }
