@@ -136,7 +136,7 @@ try {
     assert.match(config, /proxy_pass http:\/\/host\.docker\.internal:5173;/)
   })
   test('proxy mode accepts selected fetched sites absent from the front-door image', () => {
-    const portFile = platformkitRuntimePath(fixture, 'dev', 'dharmalab-site.port')
+    const portFile = platformkitRuntimePath(fixture, 'dev', 'example-site.port')
     fs.mkdirSync(path.dirname(portFile), { recursive: true })
     fs.writeFileSync(portFile, '5176\n')
     const result = configureHosts({
@@ -145,11 +145,11 @@ try {
       templateDir: path.join(fixture, 'templates'),
       env: {
         PLATFORMKIT_DOMAIN: 'localhost',
-        PLATFORMKIT_SITES: 'docs,dharmalab-site',
+        PLATFORMKIT_SITES: 'docs,example-site',
         PLATFORMKIT_SITES_MODE: 'proxy',
       },
     })
-    assert.match(result.config, /server_name dharmalab-site\.localhost;/)
+    assert.match(result.config, /server_name example-site\.localhost;/)
     assert.match(result.config, /proxy_pass http:\/\/host\.docker\.internal:5176;/)
   })
   test('the development directory opt-in cannot change file-mode or default production apex behavior', () => {

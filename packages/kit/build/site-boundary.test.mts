@@ -2,67 +2,23 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { workspaceRoot } from './sites.mjs'
+import { siteTerms, find, checkTree, checkMessage, report } from './site-boundary.mjs'
 
 const ROOT = workspaceRoot(process.cwd())
-const forbidden = /site-brand-reference-sentinel/gi
-const textExtensions = new Set(['.md', '.yaml', '.yml', '.json', '.js', '.mjs', '.toml', '.conf'])
-const skipDirectories = new Set(['.git', 'node_modules', 'dist', 'coverage'])
 
-function filesUnder(directory: string, relative = ''): string[] {
-  const files = []
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-    const childRelative = path.join(relative, entry.name)
-    const child = path.join(directory, entry.name)
-    if (entry.isDirectory()) {
-      if (skipDirectories.has(entry.name)) continue
-      files.push(...filesUnder(child, childRelative))
-    } else if (entry.isFile() && textExtensions.has(path.extname(entry.name))) {
-      files.push(child)
-    }
-  }
-  return files
-}
+/* the scanner itself, on made-up words: a site named in a file or a message is found; with no site fetched there
+   is nothing to refuse */
+assert.equal(find('see Example-House.net', ['example-house'], 'f').length, 1, 'a name is found whatever its case')
+assert.equal(find('line one\nexamplehouse here', ['examplehouse'], 'f')[0].where, 'f:2', 'a hit names its line')
+assert.equal(checkMessage('Fix the examplehouse card\n# examplehouse in a comment', ['examplehouse']).length, 1, 'a message is checked, its comment lines are not')
+assert.deepEqual(find('anything', [], 'f'), [], 'no site fetched: nothing to refuse')
 
-const maintainedPaths = [
-  'AGENTS.md',
-  'README.md',
-  'package.json',
-  'package-lock.json',
-  '.gitignore',
-  '.gitattributes',
-  '.prettierignore',
-  '.dockerignore',
-  'deploy/README.md',
-  'deploy',
-  'openspec/config.yaml',
-  'docs',
-  'sites/docs/content/docs',
-  'sites/brochure',
-  'sites/club',
-  'sites/demo',
-  'packages/kit',
-  'openspec/specs',
-  'openspec/changes',
-  '.github',
-  '.devcontainer',
-]
-
-const missing = maintainedPaths.filter((relative) => !fs.existsSync(path.join(ROOT, relative)))
-assert.deepEqual(missing, [], 'maintained PlatformKit documentation and configuration roots must exist')
-
-const scannedFiles = maintainedPaths.flatMap((relative) => {
-  const full = path.join(ROOT, relative)
-  return fs.statSync(full).isDirectory() ? filesUnder(full, relative) : [full]
-}).filter((file) => path.basename(file) !== 'site-boundary.test.mts')
-const matches = scannedFiles.flatMap((file) => {
-  const content = fs.readFileSync(file, 'utf8')
-  return [...content.matchAll(forbidden)].map((match) => {
-    const line = content.slice(0, match.index).split('\n').length
-    return `${path.relative(ROOT, file)}:${line}`
-  })
-})
-assert.deepEqual(matches, [], 'current PlatformKit-owned material must not identify a downstream site')
-assert.match('site-brand-reference-sentinel', forbidden, 'the boundary scanner must recognize its sentinel')
+/* the repository: no tracked file, path or link names a site fetched into sites/external. The names come from the
+   sites themselves (build/site-boundary.mts), so this file names none */
+const terms = siteTerms(ROOT)
+const hits = checkTree(ROOT, terms)
+assert.deepEqual(hits, [], terms.length ? report(hits, 'the repository') : '')
+console.log(terms.length ? `site-boundary: no tracked file names any of the ${terms.length} fetched site(s)` : 'site-boundary: no site fetched, so there is nothing to refuse')
 
 const workspace = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 assert.deepEqual(workspace.workspaces, [
@@ -89,4 +45,3 @@ for (const document of ['TODO.md', 'SHEET.md', 'MODEL.md']) {
   )
 }
 
-console.log(`site-boundary: ${scannedFiles.length} maintained files checked`)

@@ -7,3 +7,6 @@
 #
 # commit-msg is handed the message file as $1, which is the whole reason it exists.
 node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/docs-check.mjs --staged --message-file "$1"
+
+# nor into a commit's message
+node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/site-boundary.mjs --message-file "$1"

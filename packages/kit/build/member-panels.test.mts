@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gatesOf, arrange } from '../src/lib/member-panels.js'
+import { siteTerms, find } from './site-boundary.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 let pass = 0, fail = 0
@@ -34,7 +35,8 @@ const words = fs.readFileSync(path.join(HERE, '..', 'theme', 'src', 'content', '
 for (const k of ['working', 'read', 'bought']) for (const s of ['-title', '-title-own', '-none', '-none-own']) ok(`the theme words ${k}${s}`, new RegExp(`^${k}${s}: .+$`, 'm').test(words))
 const panelsDir = path.join(HERE, '..', 'theme', 'src', 'components', 'spaces', 'panels')
 const src = fs.readdirSync(panelsDir).map((f) => fs.readFileSync(path.join(panelsDir, f), 'utf8')).join('\n')
-ok('no site is named in the kit\'s panels', !/dharma/i.test(src))
+/* the names come from the fetched sites (build/site-boundary.mts), so this file names none */
+ok('no site is named in the kit\'s panels', find(src, siteTerms(path.resolve(HERE, '..', '..', '..')), 'panels').length === 0)
 ok('Working names levels from the site\'s instrument, never by a key of its own', /from '#site\/instrument'/.test(src) && /(?:LEVELS|\(LEVELS as any\))\[lv\]\.name/.test(src))
 
 console.log(fail ? `member-panels: ${fail} failed, ${pass} passed` : `member-panels: all ${pass} checks passed`)

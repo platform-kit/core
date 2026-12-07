@@ -211,7 +211,7 @@ async function runSite(site: any, reserved: any) {
     if (paysByStripe && !/^sk_test_/.test(pay.STRIPE_SECRET_KEY || '')) throw new Error('no Stripe test key (STRIPE_SECRET_KEY=sk_test_…) — the site takes payments through Stripe and its checkout tests run in Stripe\'s test mode; set it in the run\'s environment, the site\'s .env or the workspace\'s')
 
     /* its dependencies installed: a fetched site is not a workspace, and its checkout needs its own npm ci — without it the
-       app compiled nothing that imported one (DharmaLab's admin, over @tiptap/extension-underline) and every browser check
+       app compiled nothing that imported one (a managed site's admin, over @tiptap/extension-underline) and every browser check
        timed out waiting for a page that had answered 500 */
     {
       const pkg = JSON.parse(readEnv(path.join(site.directory, 'package.json')) || '{}')

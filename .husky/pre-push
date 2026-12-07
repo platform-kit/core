@@ -5,6 +5,9 @@ if [ -n "$CLAUDECODE" ]; then
   echo "pre-push: refused — pushes from the assistant's shell are not allowed (main auto-deploys)." >&2
   exit 1
 fi
+# Every commit this push sends: its message, its paths and the lines it adds name no managed site (a commit made
+# with --no-verify skipped the pre-commit check; this is the last place to catch it).
+node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/site-boundary.mjs --outgoing || exit 1
 # Husky owns core.hooksPath, so Git LFS's own pre-push hook is never installed:
 # without this line a push sends the audio store's pointers and not the objects,
 # and every clone (the deploy box first) fails to check out. Git LFS reads the

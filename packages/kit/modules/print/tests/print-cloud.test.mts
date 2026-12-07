@@ -75,7 +75,7 @@ async function seed() {
   return true
 }
 /* print.json AS IT WAS, put back at the end: this test sets a book and posts pictures under made-up names (chapter "X",
-   page-9.jpg), and on a site's own stack those were left in its print.json — DharmaLab's carried them into its repository */
+   page-9.jpg), and on a site's own stack those were left in its print.json — one site carried them into its repository */
 const { createClient: cc } = await import('@supabase/supabase-js')
 const restoreDb = cc(API, STACK.service, { auth: { persistSession: false } })
 const { data: printedBefore } = await restoreDb.from('content').select('*').eq('path', 'content/store/print.json').maybeSingle()
