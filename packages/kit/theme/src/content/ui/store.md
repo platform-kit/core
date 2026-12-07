@@ -163,6 +163,9 @@ pricing-pay-monthly: Pay monthly
 pricing-pay-save: save up to {amount}
 pricing-per-full: / month
 pricing-per-monthly: / month
+pricing-per-month: / month
+pricing-per-week: / week
+pricing-per-once: / once
 pricing-term: {months} months
 pricing-note-full: {total} paid in full, or {amount} a month
 pricing-note-monthly: or {total} paid in full

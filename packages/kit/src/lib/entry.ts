@@ -24,7 +24,7 @@ const KEYS: any = {
   wiki: ['published', 'title', 'description', 'order', 'tags', 'cover', 'author', 'date', 'updated', 'related', 'media', 'canAccess', 'comments'],
   docs: ['published', 'title', 'description', 'order', 'tags', 'cover', 'author', 'date', 'updated', 'related', 'media', 'canAccess', 'comments'],
   ads: ['published', 'title', 'button', 'href', 'headline', 'image', 'media', 'placement', 'priority', 'audience', 'topics', 'concepts', 'match', 'minTopicViews', 'cooldownHours'],
-  products: ['published', 'title', 'subtitle', 'sku', 'key', 'kind', 'billing', 'period', 'price', 'currency', 'trial', 'once', 'payments', 'chat-hours', 'sessions', 'book', 'tier', 'rank', 'image', 'gallery', 'collections', 'sizes', 'options', 'variants', 'unsold', 'tracked', 'backorder', 'badge', 'compare', 'rating', 'reviews', 'featured', 'order', 'tags', 'comments'],
+  products: ['published', 'title', 'subtitle', 'sku', 'key', 'kind', 'billing', 'period', 'price', 'currency', 'trial', 'once', 'payments', 'chat-hours', 'features', 'cta', 'sessions', 'book', 'tier', 'rank', 'image', 'gallery', 'collections', 'sizes', 'options', 'variants', 'unsold', 'tracked', 'backorder', 'badge', 'compare', 'rating', 'reviews', 'featured', 'order', 'tags', 'comments'],
   prices: ['published', 'title', 'kind', 'status', 'currency', 'starts', 'ends', 'priority', 'rules', 'prices'],
   promotions: ['published', 'title', 'kind', 'status', 'method', 'value', 'target', 'allocation', 'max_quantity', 'applies', 'starts', 'ends', 'rules', 'budget'],
   pages: ['published', 'title', 'route', 'seoTitle', 'description', 'image', 'sections', 'progress', 'footer', 'owner'],
@@ -33,7 +33,7 @@ const KEYS: any = {
   companions: ['published', 'book', 'insight', 'statement', 'statementArea', 'statementLevel', 'generated', 'quizzed', 'summaryWords', 'gatedFrom'],
   achievements: ['published', 'title', 'sub', 'icon', 'colour', 'cover', 'canAccess', 'shown', 'order', 'when', 'media'],
   experiments: ['title', 'kind', 'active', 'goal', 'ends', 'winner', 'variants'],
-  storefront: ['heroEyebrow', 'heroTitle', 'heroSubtitle', 'heroImage', 'heroTheme', 'heroCta', 'heroHref', 'heroCta2', 'heroHref2', 'collections', 'featured', 'shelves', 'showMembership', 'heroBooks', 'showEditions', 'showCollections', 'showFeatured', 'showOnline', 'shipping'],
+  storefront: ['heroEyebrow', 'heroTitle', 'heroSubtitle', 'heroImage', 'heroTheme', 'heroCta', 'heroHref', 'heroCta2', 'heroHref2', 'collections', 'featured', 'shelves', 'showMembership', 'heroBooks', 'showEditions', 'showCollections', 'showFeatured', 'showOnline', 'shipping', 'rungs'],
   collections: ['published', 'title', 'subtitle', 'image', 'order', 'featured', 'products'],
   books: ['published', 'fullText', 'title', 'author', 'cover', 'share', 'description', 'introduction', 'introduced', 'date', 'year', 'difficulty', 'canAccess', 'print', 'guestChapters', 'authenticatedChapters', 'paidChapters', 'subscribedChapters', 'tags', 'book_id', 'topics', 'concepts', 'comments', 'gatedFrom'],
 }
@@ -102,7 +102,7 @@ export function toEntry(collection: string, row: any, ctx: any) {
       delete e.tags; delete e.canAccess; return opt(e)
     }
     case 'products': {
-      const e = { ...document(d, { access: false }), billing: d.billing || 'once', currency: d.currency || 'usd', payments: arr(d.payments), sessions: arr(d.sessions).map((r) => ({ type: String((r && r.type) || ''), weekly: num(r && r.weekly, 0), monthly: num(r && r.monthly, 0) })), gallery: arr(d.gallery), collections: arr(d.collections), sizes: arr(d.sizes), options: arr(d.options).map((o) => ({ name: String((o && o.name) || ''), values: arr(o && o.values) })), variants: (d.variants && typeof d.variants === 'object') ? d.variants : {}, unsold: arr(d.unsold), tracked: bool(d.tracked, false), backorder: bool(d.backorder, false), featured: bool(d.featured, false), order: num(d.order, 99), price: num(d.price, 0), path, ...rendered(md, ctx, { length: 160, raw: true }), id: id(path, 'store/products') }
+      const e = { ...document(d, { access: false }), billing: d.billing || 'once', currency: d.currency || 'usd', payments: arr(d.payments), features: arr(d.features), sessions: arr(d.sessions).map((r) => ({ type: String((r && r.type) || ''), weekly: num(r && r.weekly, 0), monthly: num(r && r.monthly, 0) })), gallery: arr(d.gallery), collections: arr(d.collections), sizes: arr(d.sizes), options: arr(d.options).map((o) => ({ name: String((o && o.name) || ''), values: arr(o && o.values) })), variants: (d.variants && typeof d.variants === 'object') ? d.variants : {}, unsold: arr(d.unsold), tracked: bool(d.tracked, false), backorder: bool(d.backorder, false), featured: bool(d.featured, false), order: num(d.order, 99), price: num(d.price, 0), path, ...rendered(md, ctx, { length: 160, raw: true }), id: id(path, 'store/products') }
       e.unit_amount = Math.round(e.price * 100); delete e.metadata; delete e.canAccess; return opt(e)
     }
     case 'prices': {
@@ -174,7 +174,7 @@ export function toEntry(collection: string, row: any, ctx: any) {
       columns: arr(d.footer.columns).map((c) => ({ title: c.title, links: arr(c.links) })),
       capture: d.footer.capture || {}, social: arr(d.footer.social), small: arr(d.footer.small), call: d.footer.call || {},
     }) : undefined, raw: md })
-    case 'storefront': return opt({ ...d, collections: arr(d.collections), featured: arr(d.featured), shelves: arr(d.shelves), showMembership: bool(d.showMembership, true), heroBooks: arr(d.heroBooks), showEditions: bool(d.showEditions, true), showCollections: bool(d.showCollections, true), showFeatured: bool(d.showFeatured, true), showOnline: bool(d.showOnline, true) })
+    case 'storefront': return opt({ ...d, collections: arr(d.collections), featured: arr(d.featured), shelves: arr(d.shelves), showMembership: bool(d.showMembership, true), heroBooks: arr(d.heroBooks), showEditions: bool(d.showEditions, true), showCollections: bool(d.showCollections, true), showFeatured: bool(d.showFeatured, true), showOnline: bool(d.showOnline, true), rungs: d.rungs && typeof d.rungs === 'object' && !Array.isArray(d.rungs) ? d.rungs : {} })
     case 'companions': {
       const { chapters } = parseCompanionBody(md)
       const out = chapters.map((c: any) => ({ title: c.title, summaryMd: c.summaryMd, summary: c.summaryMd ? ctx.render(c.summaryMd) : '', essence: c.essence, quiz: c.quiz, words: c.summaryMd.split(/\s+/).filter(Boolean).length }))

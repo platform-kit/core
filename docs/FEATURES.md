@@ -331,6 +331,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - The Billing page lists each plan or term with payments made and left, when a term ends, and anything owed. A member is reminded a week before every term ends, with what follows and what it costs, and can turn renewal off there. An administrator sees the same on the person's page in the admin.
 - When a membership's price changes, existing members keep their price unless the site chooses to move them; then each is emailed 30 days ahead (or as the site sets) and moved at the first renewal at least that far away.
 - On the Pricing page, one switch shows every program paid in full or monthly, with the saving, read straight from the product files.
+- A pricing card that names an offer takes its name, line, features, button and price from that offer's file, so the pricing page and every landing page show the same card; a free plan is written once and named on each page.
 
 ### Usage-based billing
 

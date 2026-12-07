@@ -3,7 +3,8 @@ import type { PropType } from 'vue'
 import { ref, computed, watch } from 'vue'
 import { md } from './md.js'
 import { withBooker } from 'platformkit/lib/booking.js'
-import { products as PRODUCTS } from '#content'
+import { products as PRODUCTS, storefront as STOREFRONT } from '#content'
+import { resolveRung } from 'platformkit/lib/pricing-rungs.js'
 import { us } from 'platformkit/lib/content.js'
 import { isSignedIn, plan, planKey, planNextKey, planNextAt, refreshEntitlements } from 'platformkit/lib/auth.js'
 import { subscribe, checkout, openPortal, money } from 'platformkit/lib/commerce.js'
@@ -78,7 +79,7 @@ const tagged = (t: { tags: string|any[] }) => !toggled.value || !Array.isArray(t
 /* the rungs marked `more` wait for the button; once pressed, they stay */
 const opened = ref(false)
 const shown = (t: { tags: string|any[]; more?: boolean }) => (opened.value || !t.more) && tagged(t)
-const waiting = computed(() => !opened.value && props.tiers.some((t: any) => t && t.more && tagged(t)))
+const waiting = computed(() => !opened.value && tiers.value.some((t: any) => t && t.more && tagged(t)))
 /* a feature line written "- Priority support" is one the rung lacks: drawn crossed */
 const featLines = (t: { features: any }) => (t.features || []).map((f: string) => (/^-\s+/.test(f) ? { text: f.replace(/^-\s+/, ''), off: true } : { text: f, off: false }))
 const chosen = ref(0)
@@ -87,6 +88,11 @@ const selTotal = computed(() => rows.value.reduce((n, t, i) => n + (ticked.value
 /* HOW TO PAY: the switch's words are the store's strings; the prices a rung's own, or its offer's terms */
 const PU = computed(() => (us('store').product || {}).ui || {})
 const PAY_KEYS = ['full', 'monthly'] as const
+/* THE RUNGS AS THE READER SEES THEM (openspec: store-pricing): a rung naming a sku reads its words from that offer's
+   file, a `use` rung is the storefront's named one, and whatever the page writes wins; a `use` naming nothing is no card */
+const NAMED = ((STOREFRONT as any) && (STOREFRONT as any).rungs) || {}
+const termedOf = (t: any) => { const o = t && t.sku ? PRODUCTS.find((p: { sku: any }) => p.sku === t.sku) : null; return !!o && waysToPay(o).some((w) => w.plan === 'full') && waysToPay(o).some((w) => w.plan === 'monthly') }
+const tiers = computed(() => (props.tiers || []).map((t: any) => resolveRung(t, PRODUCTS as any, NAMED, PU.value, termedOf(t))).filter(Boolean))
 const payKey = ref<string>(PAY_KEYS.includes(props.payDefault as any) ? props.payDefault : 'full')
 const fillIn = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.split(`{${k}}`).join(String(x)), s || '')
 const cash = (minor: number, currency = 'usd') => new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.toUpperCase(), maximumFractionDigits: minor % 100 ? 2 : 0 }).format(minor / 100)
@@ -108,12 +114,13 @@ function pricesOf(t: any, offer: any): Record<string, { price: string; per: stri
     monthly: { price: cash(monthly.amount, cur), per: fillIn(PU.value['pricing-per-monthly'], { months }), term, note: fillIn(PU.value['pricing-note-monthly'], { months, total: cash(full.amount, cur) }), total: monthly.amount * monthly.payments },
   }
 }
-const rows = computed(() => props.tiers.map((t0) => {
+const rows = computed(() => tiers.value.map((t0: any) => {
   const prices = pricesOf(t0, t0.sku ? PRODUCTS.find((p: { sku: any }) => p.sku === t0.sku) : null)
   const alt = prices ? prices[payKey.value] ?? null : null
   /* a hand-written price may name its own offer (monthly and yearly as two products): the button buys that */
   const t = alt?.sku ? { ...t0, sku: alt.sku } : t0
-  const offer = t.sku ? PRODUCTS.find((p: { sku: any }) => p.sku === t.sku) : null
+  /* a rung that writes its own link follows it: its offer only describes it (a trial booked on its own page) */
+  const offer = t.sku && !t.href ? PRODUCTS.find((p: { sku: any }) => p.sku === t.sku) : null
   const subscription = !!offer && offer.billing === 'subscription'
   /* a rung is the reader's by the offer's key, so a renamed sku still finds its subscriber */
   const current = subscription && !!planKey.value && planKey.value === offer.key
@@ -125,7 +132,7 @@ const rows = computed(() => props.tiers.map((t0) => {
   const trialDays = Number(offer && offer.trial) || 0
   /* AN OFFER THAT GATES ITS CHECKOUT (openspec: applications-and-intro-calls): its button says Apply, Book a call, or
      where the reader's application stands, until checkout is open for them */
-  const base = t0.sku ? PRODUCTS.find((p: { sku: any }) => p.sku === t0.sku) : null
+  const base = t0.sku && !t0.href ? PRODUCTS.find((p: { sku: any }) => p.sku === t0.sku) : null
   const gate = base ? stateOf(base) : 'buy'
   const gateLabel = gate === 'buy' || gate === 'open' ? '' : (AW.value[gate] || '')
   return { ...t, gate, gateSku: base ? base.sku : '', prices, priceText: alt ? alt.price : t.price || '', perText: alt ? alt.per : t.per || '', termText: alt ? alt.term : t.term || '', note: alt ? alt.note : t.note || '', link: withBooker(t.href || ''), buys: !!offer, current, pending, switching, trialDays,

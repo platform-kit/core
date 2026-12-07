@@ -29,7 +29,7 @@ sources:
     packages/kit/theme/src/components/media/AudioPlayerCard.vue,
     packages/kit/theme/src/components/media/AudioProgress.vue,
   ]
-reviewed: 2026-12-04
+reviewed: 2026-12-06
 ---
 
 Every shared record is a markdown file with a frontmatter block; the admin edits the fields as a form. `published` (boolean, default true) is on every collection and is omitted below. A field marked _build_ is written by the build, not by a person. Site-defined model records use the keys declared by that model's `fields` list; those vary by site and are not shared collection fields. This page covers shared content fields; the repository-level purpose and feature overviews are tracked separately and do not define a site's content models.
@@ -160,7 +160,7 @@ The body is the text, split into chapters at `# ` headings, with `==marks=={colo
 
 ## Products — `content/store/products/*.md`
 
-`title`, `subtitle`, `sku` (slug), `key` (8 hex), `kind` (book · good · membership · session · form — a form names the sku it is paid for with `#! paid = <sku>`), `billing` (once · subscription), `period` (weekly · monthly), `price` (dollars), `currency` (usd), `chat-hours`, `sessions` (a membership's sessions included: rows of `type`, `weekly`, `monthly`), `book` (for an unlock), `tier`, `rank`, `image`, `gallery`, `collections`, `badge`, `featured`, `order`, `tags`, `compare` (an old price as written, struck through beside the price), `rating` (0–5), `reviews` (how many, said beside the stars on a card and a Spotlight) and
+`title`, `subtitle`, `features` (the lines a pricing card lists for the offer, plain text as written), `cta` (the card's button words), `sku` (slug), `key` (8 hex), `kind` (book · good · membership · session · form — a form names the sku it is paid for with `#! paid = <sku>`), `billing` (once · subscription), `period` (weekly · monthly), `price` (dollars), `currency` (usd), `chat-hours`, `sessions` (a membership's sessions included: rows of `type`, `weekly`, `monthly`), `book` (for an unlock), `tier`, `rank`, `image`, `gallery`, `collections`, `badge`, `featured`, `order`, `tags`, `compare` (an old price as written, struck through beside the price), `rating` (0–5), `reviews` (how many, said beside the stars on a card and a Spotlight) and
 `comments` (whether the page takes them). The body's `## ` sections are the product page's details.
 
 An optional `usage` block names a billable unit and its provider-cost rate. One-time offers may
@@ -291,7 +291,7 @@ What comes off, and of what:
 
 ## The storefront — `content/store/storefront.md`
 
-`heroEyebrow`, `heroTitle` (required), `heroSubtitle`, `heroImage`, `heroTheme` (kept for old files; the hero wears the site's ground now), `heroCta`, `heroHref`, `heroCta2`, `heroHref2`, `collections`, `featured`, `shelves`, `heroBooks`, `showMembership`, `showEditions`, `showCollections`, `showFeatured`, `showOnline`, `shipping` (`countries` | `exclude`, `default`, `overrides`, `methods[] { level, label, plus?, days? }`).
+`heroEyebrow`, `heroTitle` (required), `heroSubtitle`, `heroImage`, `heroTheme` (kept for old files; the hero wears the site's ground now), `heroCta`, `heroHref`, `heroCta2`, `heroHref2`, `collections`, `featured`, `shelves`, `heroBooks`, `showMembership`, `showEditions`, `showCollections`, `showFeatured`, `showOnline`, `rungs` (pricing cards with no offer behind them, by name; a Pricing section lists one with `use: <name>`), `shipping` (`countries` | `exclude`, `default`, `overrides`, `methods[] { level, label, plus?, days? }`).
 
 ## Pages — `content/pages/*.md`
 
