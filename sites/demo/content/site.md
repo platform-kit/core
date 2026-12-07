@@ -1,4 +1,5 @@
 ---
+
 name: Northlight Press
 tagline: Short books, read whole.
 description: A small press for short, practical books on attention, craft and rest — read online chapter by chapter, kept as a member, printed for the shelf.

@@ -37,7 +37,7 @@ supabase/functions/cal-webhook/strings.json
 supabase/templates/
 supabase/.temp/
 # vite writes one of these beside the config each time it loads it
-vite.config.js.timestamp-*
+vite.config.*.timestamp-*
 supabase/functions/_shared/content/
 sites/*/dist/
 # a site under sites/ keeps its assembled supabase tree out of the monorepo (assemble.mjs makes it; its config.toml is its own)
