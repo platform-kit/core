@@ -20,7 +20,7 @@
 import { computed, ref, watch, onMounted } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { route, ROUTES, navigate } from 'platformkit/lib/router.js'
-import { isSignedIn, authSettled } from 'platformkit/lib/auth.js'
+import { isSignedIn, whenSettled } from 'platformkit/lib/auth.js'
 import { has } from 'platformkit/lib/spaces/settings.js'   /* features.notifications: off, the address is the feed */
 import { setHead } from 'platformkit/lib/seo.js'
 import { net, timeline, discover, findPeople, loadThread, notifications, communityNotes, lastSeen, markSeen, loadSpaces, admission } from 'platformkit/lib/network/api.js'
@@ -203,7 +203,7 @@ const focusPost = computed(() => (thread.value ? net.posts[thread.value.focus] :
 
 /* ---------------------------------------------------------------- what drives each view */
 async function show() {
-  await authSettled
+  await whenSettled()
   /* where the site sells the network, whether this reader is inside its grants */
   await admission().catch(() => {})
   if (!net.access.read && !(SPACES && view.value === 'notes')) return
