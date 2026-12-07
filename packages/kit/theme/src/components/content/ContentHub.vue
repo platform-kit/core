@@ -294,7 +294,9 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
 /* the page's heading over its lanes: the global header padding is a page header's, not this one's */
 .hub > header { padding-bottom: 0; margin-bottom: 32px }
 .hub > header + .lane { padding-top: 0 }
-.lane { margin: 0 0 54px }
+/* lanes sit close: 32px either side of the rule between them, not the page sections' 56px plus a margin */
+.lane { margin: 0; padding-bottom: 32px }
+.lane + .lane { padding-top: 32px }
 /* the nudge card: one strip, never a card that pushes the shelf down */
 .find { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin: 0 auto 30px; padding: 14px 20px; border: 1px solid var(--hair); border-radius: 14px; background: color-mix(in srgb, var(--accent2) 6%, var(--paper)) }
 .find-txt { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; min-width: 200px }
