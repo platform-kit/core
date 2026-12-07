@@ -149,6 +149,34 @@ test('standard video fades to silence and locks at the preview boundary', () => 
   preview.dispose()
 })
 
+test('a volume chosen during the preview is used, fades in proportion, and returns after unlocking', () => {
+  const media = new FakeVideoMedia()
+  media.paused = false
+  const preview = createVideoPreviewController(media, 30, () => {})
+
+  /* the reader turns it down to 0.4 early in the preview: that is what plays */
+  media.currentTime = 5
+  media.volume = 0.4
+  media.dispatchEvent(new Event('volumechange'))
+  media.dispatchEvent(new Event('timeupdate'))
+  assert.ok(Math.abs(media.volume - 0.4) < 0.0001)
+
+  /* halfway through the fade it is half of what they chose, not half of full */
+  media.currentTime = 28.75
+  media.dispatchEvent(new Event('timeupdate'))
+  assert.ok(Math.abs(media.volume - 0.2) < 0.0001)
+  /* the audio players' fade is the same sum (WaveAudio, ProviderAudio) */
+  assert.ok(Math.abs(previewVolumeFor(0.4, 28.75, 30) - 0.2) < 0.0001)
+
+  /* the gate, then access: full playback at the volume they chose */
+  media.currentTime = 30
+  media.dispatchEvent(new Event('timeupdate'))
+  assert.equal(media.volume, 0)
+  preview.release()
+  assert.ok(Math.abs(media.volume - 0.4) < 0.0001)
+  preview.dispose()
+})
+
 test('seeking a standard video past its preview locks it without a corrective seek', () => {
   const media = new FakeVideoMedia()
   let locks = 0
