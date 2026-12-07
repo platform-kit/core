@@ -3,7 +3,13 @@
     "deny": [
       "Bash(git push:*)",
       "Bash(git push)",
-      "Bash(gh pr merge:*)"
+      "Bash(gh pr merge:*)",
+      "WebFetch(domain:dharmalab.net)",
+      "WebFetch(domain:*.dharmalab.net)",
+      "WebFetch(domain:*.supabase.co)",
+      "WebFetch(domain:api.supabase.com)",
+      "WebFetch(domain:api.render.com)",
+      "WebFetch(domain:dashboard.render.com)"
     ]
   },
   "hooks": {
@@ -30,6 +36,16 @@
       }
     ],
     "PreToolUse": [
+      {
+        "matcher": "Bash|WebFetch|mcp__claude-in-chrome__.*|mcp__Claude_Browser__.*|mcp__remote-devices__Claude_Browser__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/no-production.mjs",
+            "onFailure": "block"
+          }
+        ]
+      },
       {
         "matcher": "Bash",
         "hooks": [
