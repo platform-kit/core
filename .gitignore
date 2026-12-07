@@ -106,3 +106,10 @@ packages/kit/.compiled.json
 .claude/backups/
 .claude/design-briefs/
 .claude/design-references/
+
+# A managed site's own Claude setup (agents, hooks, settings, briefs) lives in that site's repository;
+# here those paths are links to it and never part of the kit.
+.claude/settings.json
+.claude/hooks
+.claude/agents
+.claude/copy
