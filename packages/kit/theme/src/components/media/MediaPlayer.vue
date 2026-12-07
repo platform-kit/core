@@ -7,7 +7,7 @@ import { matteRatio } from 'platformkit/lib/media-matte.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { CAPTION_RENDERERS } from '#site/media-renderers'
 import { playerOf } from '../../lib/embed.js'
-import { CaptionLookupError, retryCaptions, LEAD_LOWER, authoredTrack, bridgeOverlayTracks, displayCue, type OverlayPick, overlayCaptionsWanted, loadCaptionTrack, suppressProviderCaptions, type CaptionInvoke, type CaptionTrack } from '../../lib/media-captions.js'
+import { CaptionLookupError, retryCaptions, LEAD_LOWER, authoredTrack, bridgeOverlayTracks, displayCue, type OverlayPick, overlayCaptionsWanted, loadCaptionTrack, isEnglishCode, suppressProviderCaptions, type CaptionInvoke, type CaptionTrack } from '../../lib/media-captions.js'
 import CaptionLayer from './CaptionLayer.vue'
 import { nudgeCuedYouTubePlayback, warmProviderMedia, type ProviderMediaElement } from '../../lib/provider-media.js'
 import { createVideoPreviewController, type PreviewVideoElement, type VideoPreviewController } from '../../lib/video-preview.js'
@@ -252,6 +252,8 @@ const saved = typeof localStorage === 'undefined' ? null : savedChoice()
 const captionCustom = ref(saved ? saved.custom : true)
 const captionLanguage = ref(saved?.language || (props.captions as any)?.language || '')
 const captionsOff = ref(!!saved?.off)
+/* the reader has picked captions for this source, here or on an earlier visit */
+let chosen = !!saved
 const captionTrack = shallowRef<CaptionTrack | null>(null)
 const captionState = ref<'idle' | 'loading' | 'ready' | 'unavailable'>('idle')
 const rendererFailed = ref(false)
@@ -287,6 +289,9 @@ async function loadCaptions() {
     const invoke = supabase.functions.invoke.bind(supabase.functions) as CaptionInvoke, language = captionLanguage.value || undefined
     const track = await retryCaptions(() => loadCaptionTrack(invoke, props.src, language), { live: () => ask === lookup && !unmounted })
     if (ask !== lookup) return
+    /* ON BY DEFAULT ONLY IN ENGLISH. A track nobody chose, in another language, is offered in the menu but not shown:
+       a reader never meets a caption in a language they did not pick (an authored track, the site's own, is above) */
+    if (!language && !chosen && !isEnglishCode(track.language)) { captionCustom.value = false; captionsOff.value = true }
     captionTrack.value = track
     captionState.value = 'ready'
   } catch (reason) {
@@ -309,6 +314,7 @@ function chooseCaptions(value: string) {
   saveChoice()
 }
 function saveChoice() {
+  chosen = true
   try { localStorage.setItem(choiceKey.value, JSON.stringify({ custom: captionCustom.value, language: captionLanguage.value, off: captionsOff.value })) } catch { /* private mode: the choice lasts the page */ }
 }
 

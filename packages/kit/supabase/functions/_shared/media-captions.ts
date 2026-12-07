@@ -56,9 +56,14 @@ export function selectCaptionLanguage(languages: CaptionLanguage[], requested?: 
     if (exact) return exact
     throw new Error('language_not_available')
   }
+  /* nothing asked for: English, then the provider's own default, then the first listed. A provider lists its tracks in
+     no useful order (YouTube put Bengali first on an English talk), so the first is the last resort, never the rule */
+  const english = languages.find((language) => isEnglishCode(language.code))
+  if (english) return english
   const preferred = fallback?.trim().toLowerCase()
   return (preferred && languages.find((language) => language.code.toLowerCase() === preferred || language.label.toLowerCase() === preferred)) || languages[0] || null
 }
+export const isEnglishCode = (code: string) => /^en(?:-|$)/i.test(String(code || '').trim())
 
 export const CAPTION_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 /* a transcript changes only when its file does, and the file's size is part of its cache key */

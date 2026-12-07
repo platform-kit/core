@@ -7,7 +7,7 @@ import { captionRenderersOf } from './site.mjs'
 import { checkContent } from './content-rules.mjs'
 import { mediaSourceKey, mediaSourceOf } from '../supabase/functions/_shared/media-duration.js'
 import { CAPTION_CACHE_TTL_MS, MAX_CAPTION_BYTES, TRANSCRIPT_CACHE_TTL_MS, answerCaptionRequest, captionSourceKey, hostedAudioOf, transcriptionCues, parseWebVtt, parseYouTubeJson3, uniqueCaptionLanguages, resolveCaptions, selectCaptionLanguage, type CaptionCache, type CaptionProviders, type CaptionTrackData } from '../supabase/functions/_shared/media-captions.js'
-import { CaptionLookupError, captionRetryDelay, retryCaptions, captionTrackOf, cueAt, overlayCaptionsWanted, loadCaptionTrack, parseVtt, sameOrigin, suppressProviderCaptions, visualizerCaptions, visualizerOf, wordTimes } from '../theme/src/lib/media-captions.js'
+import { CaptionLookupError, isEnglishCode, captionRetryDelay, retryCaptions, captionTrackOf, cueAt, overlayCaptionsWanted, loadCaptionTrack, parseVtt, sameOrigin, suppressProviderCaptions, visualizerCaptions, visualizerOf, wordTimes } from '../theme/src/lib/media-captions.js'
 import { clockLevels, paletteAt } from '../theme/src/lib/visualizer-scene.js'
 
 test('site caption renderers are named, site-local Vue components', () => {
@@ -84,6 +84,17 @@ test('caption language selection prefers a requested code and otherwise follows 
   assert.equal(selectCaptionLanguage(languages, 'pt-BR')?.code, 'pt-br')
   assert.equal(selectCaptionLanguage(languages, undefined, 'en')?.code, 'en')
   assert.throws(() => selectCaptionLanguage(languages, 'de'), /language_not_available/)
+})
+
+test('with no language asked for, English is chosen wherever the provider lists it, before its default or its first', () => {
+  /* YouTube listed Bengali first on an English talk, and the player showed Bengali */
+  const listed = [{ code: 'bn', label: 'Bengali' }, { code: 'de', label: 'German' }, { code: 'en-gb', label: 'English (UK)' }]
+  assert.equal(selectCaptionLanguage(listed, undefined)?.code, 'en-gb')
+  assert.equal(selectCaptionLanguage(listed, undefined, 'de')?.code, 'en-gb')
+  const noEnglish = [{ code: 'bn', label: 'Bengali' }, { code: 'de', label: 'German' }]
+  assert.equal(selectCaptionLanguage(noEnglish, undefined, 'de')?.code, 'de')
+  assert.equal(selectCaptionLanguage(noEnglish, undefined)?.code, 'bn')
+  assert.equal(isEnglishCode('en'), true); assert.equal(isEnglishCode('en-US'), true); assert.equal(isEnglishCode('eng'), false); assert.equal(isEnglishCode('bn'), false)
 })
 
 test('caption resolution only fetches published sources and caches by requested language', async () => {
