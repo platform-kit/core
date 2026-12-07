@@ -141,7 +141,7 @@ const summary = computed(() => { const w = (usual.value || hours.value).weekly |
 </template>
 
 <style scoped>
-.ch { border: 1px solid var(--qhair); border-radius: 14px; background: var(--qcard); margin: 0 0 var(--s3); padding: 0; overflow: hidden }
+.ch { border: 1px solid var(--qhair); border-radius: 14px; background: var(--qcard-fill, var(--qcard)); margin: 0 0 var(--s3); padding: 0; overflow: hidden }
 .ch-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; font: inherit; text-align: left; padding: 14px 16px; background: none; border: 0; color: var(--qink); cursor: pointer }
 .ch-title { font-weight: 700; font-size: 15px }
 .ch-sum { font-size: 13px; color: var(--qink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
