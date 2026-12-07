@@ -66,7 +66,7 @@ const won = computed(() => rows.value.filter((r: { tier: any }) => r.tier))
 .tp-cta { display: inline-block; font-size: 13.5px; font-weight: 600; color: var(--qink); text-decoration: none; border: 1px solid var(--qhair); border-radius: 999px; padding: 8px 16px }
 .tp-cta:hover { border-color: var(--qink2) }
 .tp-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
-.tp-row { display: flex; align-items: center; gap: 16px; padding: 16px 18px; text-decoration: none; color: inherit; background: var(--qcard-fill, var(--qcard)); border: 1px solid var(--qhair); border-radius: 16px;
+.tp-row { display: flex; align-items: center; gap: 16px; padding: 16px 18px; text-decoration: none; color: inherit; background: var(--qcard); border: 1px solid var(--qhair); border-radius: 16px;
   transition: transform .2s ease, box-shadow .2s ease }
 .tp-row:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -16px #0006 }
 .tp-text { display: flex; flex-direction: column; min-width: 0; flex: 1 }
