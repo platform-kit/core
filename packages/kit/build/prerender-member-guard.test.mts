@@ -10,7 +10,7 @@ const baked = `<!doctype html><html><head>${memberGuard()}</head><body><div id="
 const browser = await launch()
 try {
   const ctx = await context(browser)
-  await ctx.route('http://site.test/**', (r) => r.fulfill({ contentType: 'text/html', body: baked }))
+  await ctx.route('http://site.test/**', (r: import('playwright').Route) => r.fulfill({ contentType: 'text/html', body: baked }))
   const page = await ctx.newPage()
   const shown = () => page.evaluate(() => getComputedStyle(document.getElementById('app')!).visibility)
 
@@ -20,7 +20,7 @@ try {
   await page.evaluate(() => localStorage.setItem('sb-abc123-auth-token', '{}'))
   await page.goto('http://site.test/courses')
   assert.equal(await shown(), 'hidden', 'a member does not see the guest page')
-  assert.ok(await page.evaluate((id) => !!document.getElementById(id), MEMBER_GUARD_ID))
+  assert.ok(await page.evaluate((id: string) => !!document.getElementById(id), MEMBER_GUARD_ID))
   await page.waitForTimeout(3200)
   assert.equal(await shown(), 'visible', 'shown after three seconds whatever happens')
 
