@@ -274,6 +274,11 @@ export async function kitConfig(): Promise<any> {
         path: s.path(),
         title: s.string(),
         subtitle: s.string().optional(),          /* one line under the title */
+        /* WHAT ITS PRICING CARD SAYS, written once here (openspec: store-pricing): the lines and the button. A
+           Pricing rung that names this sku reads them, so every page that lists the offer says the same thing;
+           nothing on the card is derived from any other field. */
+        features: s.array(s.string()).default([]),
+        cta: s.string().optional(),
         /* the offer itself — this file is the source of truth, and Stripe is made to
            match it (build/catalog.mjs → supabase/functions/_shared/catalog.json; the
            checkout function and the deploy push it): `sku` is OUR slug, the product's
@@ -1172,6 +1177,9 @@ export async function kitConfig(): Promise<any> {
         showCollections: s.boolean().default(true),   /* the "shop by collection" tiles */
         showFeatured: s.boolean().default(true),      /* the featured rail */
         showOnline: s.boolean().default(true),        /* the book online as a way to have it: off, the store is the printed books alone */
+        /* pricing rungs with no offer behind them (a free plan) that several pages show, written once and named
+           on a page as `use: <name>` (openspec: store-pricing) */
+        rungs: s.record(s.string(), s.any()).default({}),
         /* where the store ships and what it charges (src/lib/shipping.js): a whitelist of
            countries or a blacklist, a default price with per-country overrides, and the
            methods a buyer may choose (the printer's levels; the first is the default) */
