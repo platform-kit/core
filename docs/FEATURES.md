@@ -10,6 +10,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 
 - Develop, build, test and deploy a site from the site's own repository; the site never becomes part of PlatformKit.
 - Run several sites side by side in development, each on its own local address (`<site>.localhost`), with a directory page of every local site and a live preview of each.
+- Work on a site and PlatformKit together without the site leaking into the framework: every PlatformKit commit is checked for a fetched site's name and reviewed by a model for its content, its motivation or a feature only it uses, and a push checks every commit it sends.
 - Start a site with or without its database and backend functions; a new dev run cleans up after one that was closed abruptly, and one command stops everything a dev run started.
 - Fetch separately owned sites into the workspace at a pinned version, and move to a newer version on purpose.
 - Use exact published PlatformKit releases, or run PlatformKit straight from its public source; PlatformKit is one package with its default theme inside it, so the engine and the theme always match.

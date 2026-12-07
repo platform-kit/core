@@ -24,6 +24,8 @@ sources:
     packages/kit/build/sites-host.test.mts,
     packages/kit/build/site-boundary.mts,
     packages/kit/build/site-boundary.test.mts,
+    packages/kit/build/boundary-review.mts,
+    packages/kit/build/boundary-review.test.mts,
     .husky/pre-commit,
     .husky/commit-msg,
     .husky/pre-push,
@@ -92,7 +94,17 @@ A site fetched into `sites/external/` is a separate project, and its name, addre
 
 To check by hand, run `node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/site-boundary.mjs` from the workspace root. It prints each file and line that names a site and exits with 1. With no site fetched, as in a clean clone or CI, there is nothing to refuse.
 
-A word check only finds a site's work after it has landed. A feature meant for one site can be described entirely in technical terms. So **pre-commit** also guards the decision: in a shell run by Claude Code (one where `CLAUDECODE` is set), it refuses the commit unless the person's latest request named PlatformKit, which the assistant's prompt hook records in `.git/claude-platformkit`. Without that request, the work belongs in the site it was asked for, that site's own `openspec/` changes included. A person's own terminal is not affected.
+A word check only finds a site's name. It misses a site's book used as sample data, a spec that explains what one site needs, and a feature worded in purely technical terms that only one site wanted. So **pre-commit** also has a model review the staged change (`build/boundary-review.mts`). It reads what each fetched site is from `sites/external/` (its config, readme and the titles of its compiled content) and refuses three things:
+
+- a site's content anywhere in the kit, sample data and fixtures included;
+- a site's motivation in a spec, doc or comment;
+- a capability shaped around one site, including a new export whose only caller is in a fetched site.
+
+Each refusal names the file and what to move. The review runs the `claude` CLI headless, with no tools or settings. Where the CLI is not installed it is skipped with a note. A person may skip it for one commit with `PLATFORMKIT_SKIP_BOUNDARY_REVIEW=1`.
+
+An assistant working in the workspace splits each request into its kit and site parts before writing anything, and the person approves that split. In a shell run by Claude Code (one where `CLAUDECODE` is set), **pre-commit** refuses a kit commit unless the approved split has kit work, which the assistant's hooks record in `.git/claude-platformkit`. For an assistant the review is never skipped.
+
+**pre-push** checks the commits being pushed, as Git names them to the hook, not the branch that happens to be checked out.
 
 ## Build and deploy a site independently
 
