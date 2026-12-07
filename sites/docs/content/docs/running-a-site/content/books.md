@@ -13,7 +13,7 @@ sources:
     packages/kit/modules/enrichment/build/enrich.mts,
     packages/kit/build/cover.mts,
     packages/kit/src/lib/book-art.ts,
-    packages/kit/supabase/functions/_shared/enrich,
+    packages/kit/modules/enrichment/build/pipeline.mts,
     packages/kit/modules/enrichment/build/cache.mts,
     packages/kit/build/llm.mts,
     packages/kit/src/lib/companion-body.ts,
