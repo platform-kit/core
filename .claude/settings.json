@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/no-production.mjs",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/no-production.mjs\"",
             "onFailure": "block"
           }
         ]
