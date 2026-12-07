@@ -11,4 +11,9 @@
 - [ ] 2.3 Files-only hosts: the same webhook calls the host's deploy hook.
 - [ ] 2.4 Remove the Chrome prerender sidecar and its crawler branch from the nginx deployment; update `build/share-cloud.test.mts`.
 - [x] 3.1 Documentation: dev-build-and-deploy, testing, the deploy pages, and the theme authoring rule for server rendering; docs-check passes.
-- [ ] 3.2 A whole DharmaLab build on its test stack (`site-build-pages.e2e.mjs`) and a browser check of the home page, an article and pricing, light and dark, 1440 and 390.
+- [x] 3.2 A whole DharmaLab build on its test stack (`site-build-pages.e2e.mjs`) and a browser check of the home page, an article and pricing, light and dark, 1440 and 390.
+
+## Verification of 3.2 (2026-12-06)
+
+- `site-build-pages.e2e.mjs` on DharmaLab's test stack: every one of 40 addresses in the sitemap has a page. The first runs found two faults, both fixed: the functions' `#site` had no default export (eight functions failed to boot), and the pages step ran `prerender.mjs`, whose guard compared it with its own `.mts` URL and so wrote nothing.
+- Browser, a production build baked by the pages step: the home page, an article and pricing at 1440 light and 390 dark are each the baked page for their address, taken over by the app (`__vue_app__` on `#app`), in the chosen theme, with no page error; the article and pricing draw their footer, the home page has none by its own `footer: false`.
