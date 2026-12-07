@@ -10,7 +10,8 @@
  *
  *   --staged             the files and paths a commit is about to record (the pre-commit hook)
  *   --message-file <f>   a commit's message (the commit-msg hook)
- *   --outgoing           every commit a push would send: messages, paths and added lines (the pre-push hook)
+ *   --outgoing           every commit a push would send: messages, paths and added lines (the pre-push hook, which
+ *                        passes on the refs Git gives it on stdin, so the commits checked are the ones being pushed)
  *   (nothing)            every tracked file and path, as the working tree holds them (build/site-boundary.test.mts)
  *
  * A match prints where it is and exits 1.
@@ -88,13 +89,30 @@ export function checkMessage(text: string, terms: string[]): Hit[] {
   return find(text.split('\n').filter((l) => !l.startsWith('#')).join('\n'), terms, 'the commit message')
 }
 
+const ZERO = /^0+$/
+
+/* the commits a push sends. Git gives the pre-push hook one line per ref, "<local ref> <local sha> <remote ref>
+   <remote sha>": a new remote ref sends what no remote branch has; an update sends what the remote ref lacks; a
+   deletion sends nothing. With no refs given (run by hand) it is the current branch against its upstream. */
+export function outgoingCommits(root: string, refs = ''): string[] {
+  const lines = refs.split('\n').map((l) => l.trim().split(/\s+/)).filter((f) => f.length === 4)
+  const ranges: string[][] = []
+  if (lines.length) {
+    for (const [, local, , remote] of lines) {
+      if (ZERO.test(local)) continue
+      ranges.push(ZERO.test(remote) ? [local, '--not', '--remotes'] : [`${remote}..${local}`])
+    }
+  } else {
+    try { git(root, ['rev-parse', '--verify', '-q', '@{u}']); ranges.push(['@{u}..HEAD']) } catch { ranges.push(['HEAD']) }
+  }
+  return [...new Set(ranges.flatMap((r) => git(root, ['rev-list', ...r]).split('\n').filter(Boolean)))]
+}
+
 /* every commit a push would send: its message, the paths it touches and the lines it adds */
-export function checkOutgoing(root: string, terms = siteTerms(root)): Hit[] {
+export function checkOutgoing(root: string, terms = siteTerms(root), refs = ''): Hit[] {
   if (!terms.length) return []
-  let range = '@{u}..HEAD'
-  try { git(root, ['rev-parse', '--verify', '-q', '@{u}']) } catch { range = 'HEAD' }
   const hits: Hit[] = []
-  for (const sha of git(root, ['rev-list', range]).split('\n').filter(Boolean)) {
+  for (const sha of outgoingCommits(root, refs)) {
     const at = `commit ${sha.slice(0, 8)}`
     hits.push(...find(git(root, ['log', '-1', '--format=%B', sha]), terms, `${at} message`))
     let file = ''
@@ -121,7 +139,7 @@ if (process.argv[1] && bare(process.argv[1]) === bare(new URL(import.meta.url).p
   let hits: Hit[] = [], what = 'the repository'
   if (a.includes('--staged')) { hits = checkStaged(root, terms); what = 'this commit' }
   else if (a.includes('--message-file')) { hits = checkMessage(fs.readFileSync(a[a.indexOf('--message-file') + 1], 'utf8'), terms); what = 'this commit message' }
-  else if (a.includes('--outgoing')) { hits = checkOutgoing(root, terms); what = 'this push' }
+  else if (a.includes('--outgoing')) { hits = checkOutgoing(root, terms, process.stdin.isTTY ? '' : fs.readFileSync(0, 'utf8')); what = 'this push' }
   else hits = checkTree(root, terms)
   if (hits.length) { process.stderr.write(report(hits, what)); process.exit(1) }
 }

@@ -1,8 +1,8 @@
-# An assistant's commit lands in the kit only when the person asked for PlatformKit work. The assistant's prompt
-# hook records, in .git/claude-platformkit, whether the person's latest message named PlatformKit; Claude Code sets
-# CLAUDECODE in every shell it runs. Without that, the work belongs in the site the person was working on.
+# An assistant's kit commit needs the person's approval of the work's split into kit and site parts. The assistant's
+# own hooks record in .git/claude-platformkit whether the approved split has kit work; Claude Code sets CLAUDECODE
+# in every shell it runs. A person's own terminal is not affected.
 if [ -n "$CLAUDECODE" ] && [ "$(cat "$(git rev-parse --git-dir)/claude-platformkit" 2>/dev/null)" != "yes" ]; then
-  echo "pre-commit: refused — the assistant may commit to PlatformKit only when the latest request names PlatformKit." >&2
+  echo "pre-commit: refused — the assistant may commit to PlatformKit only after the person approved a split with kit work." >&2
   exit 1
 fi
 npx lint-staged
@@ -10,3 +10,7 @@ node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/docs-chec
 
 # A managed site's name never goes into the kit: the names come from the sites fetched into sites/external.
 node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/site-boundary.mjs --staged
+
+# A model reviews the staged change against the fetched sites and refuses site work: a site's content, a site's
+# motivation, or a feature only a site uses (build/boundary-review.mts).
+node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/boundary-review.mjs --staged
