@@ -9,7 +9,7 @@ sources:
     packages/kit/build/suppliers.test.mts,
     packages/kit/modules/print/build/print.mts,
     packages/kit/modules/print/build,
-    packages/kit/src/lib/print,
+    packages/kit/modules/print/lib,
     packages/kit/modules/print/ui/admin/pdf-pages.ts,
     packages/kit/modules/print/functions/print-render,
     packages/kit/modules/print/build/model.mts,
@@ -164,7 +164,7 @@ A book's `print:` block (its schema is in `velite.mjs`; `lib/print-offers.js` re
 
    **The measuring and the crop are shared, because there are two browsers.** How much text each
    page holds (a full page told from an opener) and the type area of the whole file (ONE box for
-   every page — a box per page gave every picture its own size) are `src/lib/print/pdf-shots.js`:
+   every page — a box per page gave every picture its own size) are `modules/print/lib/pdf-shots.ts`:
    the build's headless Chromium inlines that file into the page it drives, and the administrator's
    own browser imports it directly. A cloud-only deployment has no build box and never will, so the
    pictures are drawn at the moment an edition is set, by the browser that already has the interior
