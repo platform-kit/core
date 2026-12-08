@@ -6,7 +6,7 @@
  * puts the words in the same chunk as the code that shows them, and a page loads the scopes of the code it runs.
  *
  *   virtual:pk-strings/<scope>     → registers { site, theme } for the scope with lib/strings.ts
- *   content/strings/<lang>/<ns>.md?pk-catalog → the catalog as i18next reads it: its front matter, and its body as _body,
+ *   content/strings/<lang>/<ns>.md?pk-catalog → the catalog as `t()` reads it: its front matter, and its body as _body,
  *                                    parsed here rather than by a YAML parser in every page (lib/content.ts)
  *
  * A scope read before its module is imported cannot happen: the import is added to the module that reads it, and an
@@ -16,6 +16,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
+import { fileURLToPath } from 'node:url'
+
+/* The kit's own files are scanned wherever they are installed. A site that takes the kit from npm (every production
+   build) has it under node_modules; skipping node_modules whole left every kit component without its words. Other
+   packages under node_modules are not scanned. */
+const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+export const ownCode = (id: string) => id.includes('/node_modules/platformkit/') || id.startsWith(KIT + '/') || id.startsWith(KIT + path.sep)
 
 const PUBLIC = 'virtual:pk-strings/', ID = '\0pk-strings/'
 /* us('scope') and ug('scope', …), however the function is reached ($setup.us, _unref(us), a plain call, or us2 where the
@@ -56,7 +63,7 @@ export function stringsSplit(root: string, stringDirs: string | string[]): Plugi
       name: 'platformkit-strings-imports',
       enforce: 'post',
       transform(code, id) {
-        if (id.startsWith(ID) || id.includes('/node_modules/') || (!id.startsWith('\0') && !/\.(m?[jt]sx?|vue)(\?|$)/.test(id))) return null
+        if (id.startsWith(ID) || (id.includes('/node_modules/') && !ownCode(id)) || (!id.startsWith('\0') && !/\.(m?[jt]sx?|vue)(\?|$)/.test(id))) return null
         if (id.split('?')[0] === strings || !code.includes('us(') && !code.includes('ug(')) return null
         const scopes = scopesIn(code)
         if (!scopes.length) return null
