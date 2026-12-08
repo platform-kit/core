@@ -10,6 +10,10 @@ import { takeServerHead } from 'platformkit/lib/seo.js'
 import { look } from 'platformkit/lib/look.js'
 import { siteFooterOff } from 'platformkit/lib/chrome.js'
 import { loadPageCode } from './lib/page-code.js'
+import { buildVariant, builtTests } from 'platformkit/lib/experiments.js'
+import { VueQueryPlugin } from '@tanstack/vue-query'
+import { makeQueryClient, pageData } from 'platformkit/lib/page-data.js'
+import { avatarsReady } from 'platformkit/lib/avatar.js'
 
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -35,14 +39,24 @@ function headTags(h: any) {
   return { title: h.title || '', tags: t.join('\n    ') }
 }
 
-export async function render(url: string, opts: { onError?: (e: unknown, where: string) => void } = {}) {
+/* opts.variants: for a page under a running A/B test, which variant to render, by experiment (the first when none is
+   named); tests: each running test the render dealt, so the build renders its other variants beside it */
+export async function render(url: string, opts: { onError?: (e: unknown, where: string) => void; variants?: Record<string, string> } = {}) {
+  for (const k of Object.keys(buildVariant)) delete buildVariant[k]
+  Object.assign(buildVariant, opts.variants || {})
+  builtTests.length = 0
   setServerPath(url)
   takeServerHead()   /* nothing left over from the page before */
   /* a page's hold on the shared chrome is released when it unmounts, which never happens here: each render starts clean */
   siteFooterOff.value = false
   /* the page's code first, as the browser fetches it before taking the page over (lib/page-code.ts) */
   await loadPageCode(route.value)
+  /* the faces are drawn into the file, not left as initials (lib/avatar.ts) */
+  await avatarsReady()
   const app = createSSRApp(App)
+  /* the page's data: each query a page starts is awaited, and what it answered goes into the page file (lib/page-data.ts) */
+  const queryClient = makeQueryClient()
+  app.use(VueQueryPlugin, { queryClient })
   /* a component that fails on the server is reported, never rendered half-way into a file: the caller decides */
   const errors: unknown[] = []
   app.config.errorHandler = (e, _i, info) => { errors.push(e); if (opts.onError) opts.onError(e, info) }
@@ -55,5 +69,5 @@ export async function render(url: string, opts: { onError?: (e: unknown, where: 
      the teleport's markers from body.firstChild, finds #app instead, and replaces the page with the teleport. A teleport into an
      element of the page itself (#id, .class) is drawn by the browser once that element exists. */
   const teleports = (ctx.teleports && ctx.teleports.body) || ''
-  return { html, title: head.title, head: head.tags, look: look.value, path: route.value, teleports }
+  return { html, title: head.title, head: head.tags, look: look.value, path: route.value, teleports, tests: builtTests.map((t) => ({ ...t })), data: pageData(queryClient) }
 }

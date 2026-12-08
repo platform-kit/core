@@ -33,6 +33,9 @@ sources:
     packages/kit/vite/index.mts,
     packages/kit/build/steps.mts,
     packages/kit/build/steps.test.mts,
+    packages/kit/vite/entry-split.mts,
+    packages/kit/src/lib/full-entries.ts,
+    packages/kit/build/page-delivery.test.mts,
   ]
 reviewed: 2026-12-05
 ---
@@ -45,7 +48,9 @@ Collections are content declarations. In deployments that use a database, databa
 
 The browser bundle includes the collection fields imported by application code. To avoid loading the searchable library text with the initial page, the search corpus is a separate chunk fetched on demand.
 
-`search-index.js` exposes the corpus through `corpus()`, which dynamically imports the search data. The search palette, book finder, and live preview use this accessor so they share the same array; preview edits update the corpus used by search. Companions expose parsed chapters without retaining a duplicate raw body. Books still include their raw text and companions their parsed chapters in collection records.
+The largest fields are not in the bundle either. `vite/entry-split.mts` serves the books and companions collections as a light index (a book without its raw text and introduction, with `rawChars` in their place; a companion's chapters as title, essence and whether a quiz exists) and puts each whole record in its own chunk. Code that needs a whole record asks for it by key: `fullEntry(collection, key)` loads it once, and `useFullEntry` does the same as a page query, so a page rendered at build time carries the record in its page data and the browser never fetches the chunk for it (`src/lib/full-entries.ts`).
+
+`search-index.js` exposes the corpus through `corpus()`, which dynamically imports the search data. The search palette, book finder, and live preview use this accessor so they share the same array; preview edits update the corpus used by search. Companions expose parsed chapters without retaining a duplicate raw body. The whole records, a book with its raw text and a companion with its parsed chapters, stay in their own chunks, as above.
 
 ## Adding a content type
 

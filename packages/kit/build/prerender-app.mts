@@ -55,24 +55,39 @@ export async function keepAddress(dist: string, route: string, shell: string): P
 }
 
 /*
- * NO FLASH OF THE OTHER VARIANT. A page under a running A/B test is baked with whichever variant the build's browser
- * was dealt; a visitor dealt the other one would see the baked one, then the app's swap. The baked copy is kept (search
- * engines read it) but hidden until the app has drawn this visitor's variant (LandingPage removes the style), and shown
- * regardless after three seconds, so a failed script never leaves a blank page.
+ * THE VISITOR'S VARIANT BEFORE THE FIRST PAINT, WITH NOTHING TO WAIT FOR. A page under a running A/B test is written
+ * with every variant: the first in #app (what search engines read), each other one in a <template> after it. A script
+ * in <head> reads the visitor's variant, or deals one by the test's weights, and keeps it where the experiments module
+ * reads it (lib/experiments.ts decide(): the key dl.exp.v1, in the store's mirror dl.kv, or alone where there is no
+ * mirror yet, which the store lifts on its first run). When it is not the one in #app, the script hides #app, and a
+ * second script, directly after #app, puts that variant's markup in place and shows it, while the page is still being
+ * read. Both run before anything paints; the app then takes over the variant it finds, which is the one it draws.
  */
 export const EXPERIMENT_GUARD_ID = 'pk-exp-hide'
-export const experimentGuard = () =>
-  `<style id="${EXPERIMENT_GUARD_ID}">#app{visibility:hidden}</style><script>setTimeout(function(){var s=document.getElementById('${EXPERIMENT_GUARD_ID}');if(s)s.remove()},3000)</script>`
+type Test = { id: string; shown: string; variants: Array<{ key: string; weight: number }> }
+const scriptJson = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c')
+export const variantChooser = (test: Test) =>
+  `<script>(function(){try{var T=${scriptJson(test)},K='dl.exp.v1',M='dl.kv',ls=localStorage,raw=ls.getItem(M),mir=raw?JSON.parse(raw):null,a={};` +
+  `try{a=JSON.parse((mir?mir[K]:ls.getItem(K))||'null')||{}}catch(e){}` +
+  `var c=a[T.id]&&a[T.id].variant,ok=T.variants.some(function(v){return v.key===c});` +
+  `if(!ok){var tot=0;T.variants.forEach(function(v){tot+=v.weight>0?v.weight:0});c=T.variants[0].key;` +
+  `if(tot){var r=Math.random()*tot;for(var i=0;i<T.variants.length;i++){r-=T.variants[i].weight>0?T.variants[i].weight:0;if(r<=0){c=T.variants[i].key;break}}if(r>0)c=T.variants[T.variants.length-1].key}` +
+  `a[T.id]={variant:c,at:Date.now()};var s=JSON.stringify(a);if(mir){mir[K]=s;ls.setItem(M,JSON.stringify(mir))}else ls.setItem(K,s)}` +
+  `if(c!==T.shown){document.documentElement.setAttribute('data-pk-variant',c);document.write('<style id="${EXPERIMENT_GUARD_ID}">#app{visibility:hidden}</style>')}}catch(e){}})()</script>`
+export const variantSwap = () =>
+  `<script>(function(){var c=document.documentElement.getAttribute('data-pk-variant');if(!c)return;var t=document.getElementById('pk-variant-'+c),a=document.getElementById('app');if(t&&a)a.innerHTML=t.innerHTML;var s=document.getElementById('${EXPERIMENT_GUARD_ID}');if(s)s.remove()})()</script>`
 
 /*
  * NO FLASH OF THE GUEST'S PAGE FOR A MEMBER. Every baked page is what an anonymous visitor gets. A browser holding a
  * Supabase session (its `sb-<project>-auth-token` key) hides #app before the first paint, and the app lifts it once it
- * knows who is signed in and has drawn their page (app.ts, on authSettled); after three seconds it is lifted regardless,
- * so a failed script never leaves a blank page. Crawlers and guests hold no session and see the baked page at once.
+ * knows who is signed in and has drawn their page (app.ts, on authSettled). A member never sees the guest's page: it is
+ * lifted early only when the app cannot come (a script that fails to load, an error before the app is up), and after
+ * thirty seconds as the last resort for an app that hangs without failing. Crawlers and guests hold no session and see
+ * the baked page at once.
  */
 export const MEMBER_GUARD_ID = 'pk-member-hide'
 export const memberGuard = () =>
-  `<script>try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})){document.write('<style id="${MEMBER_GUARD_ID}">#app{visibility:hidden}</style>');setTimeout(function(){var s=document.getElementById('${MEMBER_GUARD_ID}');if(s)s.remove()},3000)}}catch(e){}</script>`
+  `<script>try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})){document.write('<style id="${MEMBER_GUARD_ID}">#app{visibility:hidden}</style>');var lift=function(){var s=document.getElementById('${MEMBER_GUARD_ID}');if(s)s.remove()};addEventListener('error',function(e){var t=e&&e.target;if((t&&t.tagName==='SCRIPT')||(e instanceof ErrorEvent&&!(document.getElementById('app')||{}).__vue_app__))lift()},true);addEventListener('unhandledrejection',function(){if(!(document.getElementById('app')||{}).__vue_app__)lift()});setTimeout(lift,30000)}}catch(e){}</script>`
 
 /*
  * THE READER'S THEME BEFORE THE FIRST PAINT. A written page paints before any module runs, so the choice main.ts applies
@@ -105,7 +120,7 @@ const text = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g
 
 /* THE PAGE AS A FILE: the shell with the page's markup in #app, its own head, and the guards. Built from the shell
    every time, so nothing of one page reaches the next. */
-export function pageFile(shell: string, route: string, out: { html: string; title: string; head: string; look: string; teleports?: string }) {
+export function pageFile(shell: string, route: string, out: { html: string; title: string; head: string; look: string; teleports?: string; data?: string }, ab?: { test: Test; variants: Record<string, string> }) {
   let doc = shell.replace(/<html([^>]*)>/i, (_m, a) => {
     const kept = String(a).replace(/\s(data-prerendered|data-look)="[^"]*"/g, '')
     return `<html${kept} data-prerendered="${attr(route)}"${out.look ? ` data-look="${attr(out.look)}"` : ''}>`
@@ -118,12 +133,15 @@ export function pageFile(shell: string, route: string, out: { html: string; titl
     doc = doc.replace(/[ \t]*<meta\s+(?:name|property)="(?:description|robots|og:[^"]+|twitter:[^"]+)"[^>]*>\s*\n?/gi, '')
       .replace(/[ \t]*<link\s+rel="canonical"[^>]*>\s*\n?/gi, '')
   }
-  /* a page under a running A/B test stays hidden until the app has drawn the visitor's own variant; a browser with a
-     session holds the guest's page hidden until the app has drawn the member's own (prerender-app.mts) */
-  const guards = (out.html.includes('data-experiment') ? experimentGuard() : '') + memberGuard()
+  /* a page under a running A/B test deals the visitor's variant before the first paint; a browser with a session holds
+     the guest's page hidden until the app has drawn the member's own (prerender-app.mts) */
+  const guards = (ab ? variantChooser(ab.test) : '') + memberGuard()
   doc = doc.replace(/<\/head>/i, `    ${out.head}\n    ${guards}\n  </head>`)
   if (!/<div id="app"><\/div>/.test(doc)) throw new Error('the shell has no empty <div id="app"></div>')
-  doc = doc.replace('<div id="app"></div>', () => `<div id="app">${out.html}</div>`)
+  const others = ab ? Object.entries(ab.variants).map(([k, html]) => `<template id="pk-variant-${attr(k)}">${html}</template>`).join('') + variantSwap() : ''
+  /* the page's data, read by the app before it takes the page over (lib/page-data.ts) */
+  const data = out.data ? `<script id="pk-data" type="application/json">${out.data}</script>` : ''
+  doc = doc.replace('<div id="app"></div>', () => `<div id="app">${out.html}</div>${others}${data}`)
   /* what the page teleported to <body>, as the body's very first child: the browser takes a body teleport over from
      body.firstChild, so with #app first it would take #app for the teleport and remove the page (Vue's SSR guide) */
   return out.teleports ? doc.replace(/<body([^>]*)>\s*/i, (_m, a) => `<body${a}>${out.teleports}`) : doc

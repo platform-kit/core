@@ -17,7 +17,7 @@ const server = await createServer({ root: ROOT, configFile: false, logLevel: 'er
 let pass = 0, fail = 0
 const ok = (msg: string, cond: boolean) => { if (cond) pass++; else { fail++; console.log('  FAIL  ' + msg) } }
 const dir = path.join(ROOT, '.platformkit', 'site')
-const ids = ['#site', '#site/looks', '#site/landing', '#site/app', '#site/routes', '#site/nav', '#site/analytics', '#site/instrument', '#site/recommendations', '#site/admin', '#site/member', '#site/permissions', '#site/desk']
+const ids = ['#site', '#site/looks', '#site/landing', '#site/landing-schemas', '#site/app', '#site/routes', '#site/nav', '#site/analytics', '#site/instrument', '#site/recommendations', '#site/admin', '#site/member', '#site/permissions', '#site/desk']
 for (const id of ids) {
   const r = await server.pluginContainer.resolveId(id)
   const file = r && r.id

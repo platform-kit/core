@@ -14,6 +14,9 @@ import { look, applyLook } from 'platformkit/lib/look.js'
 import { route } from 'platformkit/lib/router.js'
 import { loadPageCode } from './lib/page-code.js'
 import { hydrating } from 'platformkit/lib/hydration.js'
+import { VueQueryPlugin } from '@tanstack/vue-query'
+import { makeQueryClient, startFromPage } from 'platformkit/lib/page-data.js'
+import { avatarsReady } from 'platformkit/lib/avatar.js'
 
 /* the site's look (content/site.md, or ?look= for this visit) goes on the root
    before the app mounts, so the first paint is already in it */
@@ -35,6 +38,10 @@ try {
 } catch (e) { /* no document */ }
 
 const app = hydrate ? createSSRApp(App) : createApp(App)
+/* the page's data (lib/page-data.ts): the client starts from what the page file carries, so taking it over fetches nothing */
+const queryClient = makeQueryClient()
+startFromPage(queryClient)
+app.use(VueQueryPlugin, { queryClient })
 
 function start() {
   /* restore any signed-in session and follow later changes; not awaited, so
@@ -82,7 +89,9 @@ if (import.meta.env.DEV) {
    While it takes the page over, the app draws the server's version of anything dealt per visitor (an A/B variant) and the
    guest's page; the visitor's own and the session follow as ordinary changes (lib/hydration.ts). */
 if (hydrate) {
-  loadPageCode(route.value).then(() => {
+  /* a page baked with drawn faces takes the drawing first, so the take-over finds the same faces (lib/avatar.ts) */
+  const faces = document.querySelector('#app img[src^="data:image/svg+xml"]') ? avatarsReady() : null
+  Promise.all([loadPageCode(route.value), faces]).then(() => {
     hydrating.value = true
     app.mount('#app')
     return nextTick()

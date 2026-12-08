@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { moduleOn } from 'platformkit/lib/modules.js'
 import { ROUTES, STORE_ON, DOCS_ONLY, ACCOUNTS_ON, isPageRoute, appPath, QUIZ_PATH, APP_BASE } from '../router.js'
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { t, us } from 'platformkit/lib/content.js'
 import { set as store } from 'platformkit/lib/store.js'
-import CommandK from '../components/content/CommandK.vue'
 import SiteMark from '../components/SiteMark.vue'
 import { site as SITE_RAW, spaces as SPACES_RAW } from '#content'
 /* the site's name, from content/site.md */
@@ -23,7 +22,9 @@ import { themeNav } from '../lib/theme-nav.js'
 import site, { modules } from '#site'   /* the site's header, when it says (platformkit.config.js nav) */
 import { siteFooterOff } from 'platformkit/lib/chrome.js'
 /* the foot of every page: the Footer section, drawn by the layout because it is chrome */
-import LandingFooter from '../components/landing/LandingFooter.vue'
+/* the footer is drawn on the server; its code (and the markdown renderer it uses) is not needed to show the page, and
+   is taken over when it arrives, its markup kept as it is meanwhile (openspec: page-delivery) */
+const LandingFooter = defineAsyncComponent(() => import('../components/landing/LandingFooter.vue'))
 
 /*
  * THE HEADER'S LINKS, in three layers — the theme's own by rule, the site's config, and a nav in
@@ -241,7 +242,29 @@ function closeAcct(e: any) { if (acctOpen.value && !(e.target.closest && e.targe
 onMounted(() => document.addEventListener('click', closeAcct))
 onUnmounted(() => document.removeEventListener('click', closeAcct))
 
+/* THE SEARCH PALETTE IS NOT PART OF THE PAGE (openspec: page-delivery): closed, it draws nothing, so neither side renders it
+   until the page is taken over and idle, and its code (the search, the players its previews use) is not in what the page
+   loads first. A press before then — its button, Cmd-K, window.DLsearch — fetches it and opens it once it is in. */
+const CommandK = defineAsyncComponent(() => import('../components/content/CommandK.vue'))
 const palette = ref<any>(null)
+const paletteOn = ref(false)
+let paletteWanted: any = null
+function openPalette(preset?: any) {
+  if (palette.value) return palette.value.show(preset)
+  paletteWanted = preset || true
+  paletteOn.value = true
+}
+watch(palette, (p) => { if (p && paletteWanted) { const x = paletteWanted; paletteWanted = null; p.show(x === true ? undefined : x) } })
+function paletteKey(e: any) { if (!palette.value && (e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === 'k') { e.preventDefault(); openPalette() } }
+onMounted(() => {
+  document.addEventListener('keydown', paletteKey)
+  if (!(window as any).DLsearch) (window as any).DLsearch = openPalette
+  const later = () => { paletteOn.value = true }
+  const w: any = window
+  if (document.readyState === 'complete') (w.requestIdleCallback ? w.requestIdleCallback(later, { timeout: 4000 }) : setTimeout(later, 1500))
+  else window.addEventListener('load', () => (w.requestIdleCallback ? w.requestIdleCallback(later, { timeout: 4000 }) : setTimeout(later, 1500)), { once: true })
+})
+onUnmounted(() => { document.removeEventListener('keydown', paletteKey); if ((window as any).DLsearch === openPalette) delete (window as any).DLsearch })
 
 /* the mobile nav menu: the links collapse behind a hamburger below 700px */
 const menuOpen = ref(false)
@@ -293,7 +316,7 @@ const props = defineProps({
       </a>
 
         <button type="button" class="sitesearch" aria-label="Search everything"
-                @click="palette && palette.show()">
+                @click="openPalette()">
           <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true">
             <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
             <path d="M13.5 13.5 L17.5 17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -316,7 +339,7 @@ const props = defineProps({
         </a>
         <!-- the pricing page is a landing page; unpublished, it has no route and no link -->
         <button type="button" class="sitetheme sitesearch-m" aria-label="Search everything"
-                @click="palette && palette.show()">
+                @click="openPalette()">
           <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
             <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
             <path d="M13.5 13.5 L17.5 17.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -455,7 +478,7 @@ const props = defineProps({
     <LandingFooter v-if="FOOTER && !siteFooterOff" :key="current" class="lproot sitefoot" v-bind="FOOTER" />
   </div>
 
-  <CommandK ref="palette" />
+  <CommandK v-if="paletteOn" ref="palette" />
 </template>
 
 <style scoped>

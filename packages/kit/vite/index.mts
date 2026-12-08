@@ -42,6 +42,9 @@ import { tailwindConfig } from './tailwind.config.js'
 import { resolveSiteHomeHead } from '../src/lib/seo-head.js'
 import { loadEnv } from 'vite'
 import { siteFile } from '../build/site-file.mjs'
+import { entrySplit } from './entry-split.mjs'
+import { stringsSplit } from './strings-split.mjs'
+const builtContentVersion = (root: string) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'node_modules', '.cache', 'platformkit', 'content-version.json'), 'utf8')).version || '' } catch { return '' } }
 import type { Plugin } from 'vite'
 
 /* the package's types have no "type": "module", so under NodeNext its default import reads as the CommonJS namespace;
@@ -89,7 +92,7 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
   const overrides = resolveOverrides(c, theme)
   const overrideFiles = new Set(Object.values(overrides))
   /* a virtual id must not hold a '#': the browser would read it as a fragment */
-  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/instrument', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/media-renderers', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens', 'site/share-records'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
+  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/landing-schemas', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/instrument', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/media-renderers', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens', 'site/share-records'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
   const abs = (p: string) => path.resolve(c.root, p)
   const J = JSON.stringify
   /* where the generated modules are written (see writeFiles below), and how one imports a site's file from there:
@@ -176,10 +179,16 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
       /* and the site's own landing section types: `sections`, a module exporting SECTIONS (name → component), and `schemas`, one exporting
          SECTION_SCHEMAS (name → schema entry) with no component in it, so the admin server can read it under Node */
       const L = c.landing || {}
-      const sec = (L.sections ? `import { SECTIONS as SS } from ${J(from(L.sections))}\nexport const SECTIONS = SS\n` : 'export const SECTIONS = {}\n') + (L.schemas ? `import * as SC from ${J(from(L.schemas))}\nexport const SECTION_SCHEMAS = SC.SECTION_SCHEMAS || {}\nexport const STAGE_SCHEMAS = SC.STAGE_SCHEMAS || {}\n` : 'export const SECTION_SCHEMAS = {}\nexport const STAGE_SCHEMAS = {}\n')
+      const sec = L.sections ? `import { SECTIONS as SS } from ${J(from(L.sections))}\nexport const SECTIONS = SS\n` : 'export const SECTIONS = {}\n'
       /* and the site's stages for the hero's visual: `stages`, a module exporting STAGES (key → component); their schemas are STAGE_SCHEMAS in `schemas` */
       const stg = L.stages ? `import { STAGES as ST } from ${J(from(L.stages))}\nexport const STAGES = ST\n` : 'export const STAGES = {}\n'
       return withSkins.map(([n, l], i) => `import { SKINS as s${i} } from ${J(from((l as any).skins))}`).join('\n') + `\nexport const SKINS_BY_LOOK = { ${withSkins.map(([n], i) => `${J(n)}: s${i}`).join(', ')} }\n` + sec + stg
+    }
+    /* the schemas apart (#site/landing-schemas): they are the page builder's and the admin server's, and a schema module
+       runs its validators' library when it is imported, so with the sections it would be in the code of every page */
+    if (id === V['#site/landing-schemas']) {
+      const L = c.landing || {}
+      return L.schemas ? `import * as SC from ${J(from(L.schemas))}\nexport const SECTION_SCHEMAS = SC.SECTION_SCHEMAS || {}\nexport const STAGE_SCHEMAS = SC.STAGE_SCHEMAS || {}\n` : 'export const SECTION_SCHEMAS = {}\nexport const STAGE_SCHEMAS = {}\n'
     }
     if (id === V['#site/app']) {
       /* the site's own /app tabs: a module (app.tabs: './src/….js') exporting `tabs` — each { key, module?, component, start?, props?, on?, first?, label?, card? } —
@@ -205,7 +214,9 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
       const strange = (c.routes || []).filter((r: { module: any }) => r.module && !keys.includes(r.module))
       if (strange.length) throw new Error('a route is gated on a module no manifest declares: ' + strange.map((r: any) => `${r.path} → ${r.module}`).join(', '))
       const routes = (c.routes || []).filter((r: { module: string|number }) => !r.module || (c.modules || {})[r.module] !== false)
-      return routes.map((r: any, i: any) => `import R${i} from ${J(from(r.component))}`).join('\n') + `\nexport const routes = [${routes.map((r: any, i: any) => `{ ...${J({ path: r.path, prefix: !!r.prefix })}, component: R${i} }`).join(', ')}]\n`
+      /* each its own chunk, as every page is: fetched before the page is drawn (theme/src/lib/page-code.ts), never part of
+         what every other page loads */
+      return `import { defineAsyncComponent } from 'vue'\n` + routes.map((r: any, i: any) => `const R${i} = defineAsyncComponent(() => import(${J(from(r.component))}))`).join('\n') + `\nexport const routes = [${routes.map((r: any, i: any) => `{ ...${J({ path: r.path, prefix: !!r.prefix })}, component: R${i} }`).join(', ')}]\n`
     }
     if (id === V['#site/nav']) {
       /* THE MIDDLE LAYER. The header has three — the theme's own by rule, this, and a nav in
@@ -701,6 +712,9 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
         worker: { format: 'es' },
         /* IN_BROWSER_TTS, LOCKDOWN_MODE and CONTENT_STORE are the client flags read by name */
         envPrefix: ['VITE_', 'IN_BROWSER_TTS', 'LOCKDOWN_MODE', 'CONTENT_STORE'],
+        /* the version of the content the build was made from (build/content-export.mts): a browser fetches the live rows
+           only when the site's content is at another (src/lib/content-live.ts); none in a build without one */
+        define: { __PK_CONTENT_VERSION__: JSON.stringify(builtContentVersion(c.root)) },
         /* the print compiler's Deno specifier (modules/print/build/typeset/wasm-compiler.js), which the browser's half shares: here it is the
            package itself, pinned to the same version */
         resolve: { alias: { '#content': path.resolve(c.root, '.velite'), '#site/content': path.resolve(c.root, 'content'), '@': theme.src, 'npm:@myriaddreamin/typst-ts-web-compiler@0.7.0': '@myriaddreamin/typst-ts-web-compiler' } },
@@ -713,6 +727,9 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
     fonts(c.root),
     site(c, theme, keys, pages, moduleMap),
     ...(withContent ? [velite(c)] : []),
+    /* the large collections as a light index, each record whole in its own chunk (vite/entry-split.mts) */
+    entrySplit(c.root),
+    ...stringsSplit(c.root, theme.stringDirs),
     adminServer(),
     uploads(),
     appStylesheets(),

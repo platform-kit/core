@@ -11,7 +11,6 @@
  * running length. stop() closes everything and gives { blob, seconds }.
  */
 import { reactive } from 'vue'
-import { Mp3Writer } from '../mp3.js'
 
 /* Is there a usable microphone? The same four checks the instrument's voice
    makes (engine/voice.js), kept here so the chat does not pull the instrument
@@ -39,6 +38,8 @@ export function createRecorder() {
     const AC = window.AudioContext || (window as any).webkitAudioContext
     ctx = new AC()
     if (ctx.state === 'suspended') { try { await ctx.resume() } catch (e) { /* will resume on gesture */ } }
+    /* the encoder is fetched when a recording starts: every composer asks micUsable, and none needs the encoder to draw */
+    const { Mp3Writer } = await import('../mp3.js')
     writer = new Mp3Writer(ctx.sampleRate)
     samples = 0
     src = ctx.createMediaStreamSource(stream)

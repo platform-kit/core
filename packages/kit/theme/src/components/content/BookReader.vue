@@ -8,7 +8,8 @@ import { loadDoc, bookShelf, bookCard, coverTint, us } from 'platformkit/lib/con
 import Book3D from '../Book3D.vue'
 import { inject } from 'vue'
 import { get as stored, set as store } from 'platformkit/lib/store.js'
-import { companionFor, chapterCompanion, insightFor, summaryTime, useCompanion } from 'platformkit/lib/companions.js'
+import { companionFor, chapterCompanion, insightFor, summaryTime, useCompanion, holdCompanion } from 'platformkit/lib/companions.js'
+import { fullEntry } from 'platformkit/lib/full-entries.js'
 import { readerBook } from 'platformkit/lib/gated.js'
 import { masteryOf, chapterResult, masteryRev } from 'platformkit/lib/mastery.js'
 /* the words a chapter is read with, and the name its recording has — shared with
@@ -126,6 +127,8 @@ async function load() {
     ? ((preview as any).value ? { data: (preview as any).value, body: (preview as any).value.raw || '' } : null)
     : await loadDoc('books', props.slug)
   if (!d) { missing.value = true; return }
+  /* the companion's summaries and quizzes are in its record whole, fetched with the book (lib/full-entries.ts) */
+  if (!preview) holdCompanion(await fullEntry('companions', props.slug).catch(() => null))
   missing.value = false
   fm.value = d.data || {}
   chapters.value = bookChapters(d.body)

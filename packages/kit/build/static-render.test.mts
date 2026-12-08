@@ -58,10 +58,14 @@ assert.match(doc, /<html lang="en" data-prerendered="\/zq\/page" data-look="zq">
 /* the teleported markup is the body's first child, where the browser looks for it when it takes the page over */
 assert.match(doc, /<body><!--teleport start anchor--><div class="zq-overlay"><\/div><!--teleport anchor-->/)
 
-/* the guards: a member's browser always, the experiment's only under a running test; the theme script first in <head> */
+/* the guards: a member's browser always; the variant scripts and the other variants only under a running test; the theme script first in <head> */
 assert.ok(doc.includes(MEMBER_GUARD_ID))
-assert.ok(!doc.includes(EXPERIMENT_GUARD_ID), 'no experiment, no experiment guard')
-assert.ok(pageFile(shell, '/zq', { ...out, html: '<section data-experiment="t">x</section>' }).includes(EXPERIMENT_GUARD_ID))
+assert.ok(!doc.includes(EXPERIMENT_GUARD_ID) && !doc.includes('pk-variant-'), 'no experiment, no variant scripts')
+{
+  const ab = pageFile(shell, '/zq', { ...out, html: '<section data-experiment="t">a</section>' }, { test: { id: 't', shown: 'a', variants: [{ key: 'a', weight: 1 }, { key: 'b', weight: 1 }] }, variants: { b: '<section data-experiment="t">b</section>' } })
+  assert.ok(ab.includes('<div id="app"><section data-experiment="t">a</section></div><template id="pk-variant-b"><section data-experiment="t">b</section></template><script>'), 'the other variant after #app, the swap after it')
+  assert.ok(ab.indexOf('dl.exp.v1') < ab.indexOf('</head>'), 'the variant is dealt in <head>')
+}
 assert.match(doc, /<head>\n\s*<script>try\{var t=JSON\.parse\(localStorage\.getItem\('dl\.kv'\)/)
 
 /* each page from the shell: nothing of the one before */

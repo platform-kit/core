@@ -6,6 +6,7 @@ sources:
   [
     packages/kit/src/lib/account.ts,
     packages/kit/src/lib/avatar.ts,
+    packages/kit/src/lib/avatar-draw.ts,
     packages/kit/build/site-avatar-node.mts,
     packages/kit/theme/src/pages/PersonPage.vue,
     packages/kit/theme/src/components/AvatarPicker.vue,

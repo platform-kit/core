@@ -7,7 +7,9 @@
  */
 /* Slots for a look's skin: `head` (the words above) and `entries` (the cards or the list). */
 import { computed } from 'vue'
-import * as CONTENT from '#content'
+/* the content models and their entries only (vite/entry-split.mts): the whole of #content would be every collection */
+// @ts-ignore the plugin's virtual module
+import CONTENT from 'virtual:pk-content/models'
 import { ROUTES } from '../../router.js'
 import { us } from 'platformkit/lib/strings.js'
 const props = defineProps({

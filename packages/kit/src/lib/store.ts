@@ -123,10 +123,29 @@ export function onReconcile(fn: (keys: any) => void) {
   return () => { const i = reconcileFns.indexOf(fn); if (i >= 0) reconcileFns.splice(i, 1) }
 }
 
+/* LORO WITHOUT HOLDING THE PAGE. The package's default browser build fetches its WebAssembly with a synchronous
+   XMLHttpRequest: until that megabyte arrives the browser cannot paint, run a timer or answer a click. The web build
+   fetches it asynchronously. Node (the server render, the tests) keeps the package's own entry. */
+async function loadLoro(): Promise<typeof import('loro-crdt')> {
+  if (typeof window === 'undefined') return import('loro-crdt')
+  const web: any = await import('loro-crdt/web')
+  await web.default()
+  return web
+}
+
+/* the document is made once the page has loaded and the browser is idle, so its download never competes with what
+   the page shows; the synchronous view above answers every read until then */
+const afterLoad = () => new Promise<void>((done) => {
+  if (typeof window === 'undefined') return done()
+  const idle = () => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(() => done(), { timeout: 2000 }) : setTimeout(done, 1))
+  if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true })
+})
+
 /* the document, once it exists, for the backend sync this layer is built for */
 export let ready = (async function init() {
   try {
-    const { LoroDoc } = await import('loro-crdt')
+    await afterLoad()
+    const { LoroDoc } = await loadLoro()
     const d = new LoroDoc()
     try {
       const b64 = localStorage.getItem(SNAP_KEY)
@@ -207,7 +226,7 @@ export async function reset() {
   persistMirror()
   if (!doc) return
   try {
-    const { LoroDoc } = await import('loro-crdt')
+    const { LoroDoc } = await loadLoro()
     const d = new LoroDoc()
     const m = d.getMap('state')
     for (const k in kept) m.set(k, kept[k])

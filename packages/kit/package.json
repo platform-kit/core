@@ -32,6 +32,10 @@
       "node": "./build/site-landing-node.mjs",
       "default": "./build/site-landing-node.mjs"
     },
+    "#site/landing-schemas": {
+      "node": "./build/site-landing-node.mjs",
+      "default": "./build/site-landing-node.mjs"
+    },
     "#site/app": {
       "node": "./build/site-app-node.mjs",
       "default": "./build/site-app-node.mjs"
@@ -111,6 +115,7 @@
     "@primevue/themes": "^4.5.4",
     "@scalar/api-reference": "^1.70.0",
     "@supabase/supabase-js": "^2.78.0",
+    "@tanstack/vue-query": "^5.108.6",
     "@templatical/editor": "^0.39.0",
     "@templatical/renderer": "^0.39.0",
     "@ternlight/base": "^0.1.1",

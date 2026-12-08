@@ -5,7 +5,9 @@ import { md } from './md.js'
 /* a phone or tablet gets a still in each tile instead of the loop: iOS draws its own
    play button over an autoplaying video, which is not the picture. Coarse pointer or a
    narrow window says phone; the stills are named on the call (coachImage / clientImage). */
-const mobile = ref(false)
+/* drawn as a phone until the app has mounted: the server cannot know, and a desktop's video, with its poster and its
+   file, would otherwise start downloading on every phone before the page is the app's */
+const mobile = ref(true)
 let mq: any = null
 function readMobile() { mobile.value = !!(mq && mq.matches) }
 onMounted(() => { if (typeof matchMedia === 'undefined') return; mq = matchMedia('(pointer: coarse), (max-width: 760px)'); readMobile(); mq.addEventListener('change', readMobile) })

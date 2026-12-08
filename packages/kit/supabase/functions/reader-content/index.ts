@@ -9,6 +9,9 @@
  *
  *   POST { collection: 'books', slug }                → { raw, companion } the book cut to the reader's chapters
  *   POST { collection: 'articles'|'wiki'|'docs', slug } → { body } the page's markdown, or 403
+ *   POST { action: 'version' }                         → { version } the digest of those rows as a guest reads them
+ *                                                        (_shared/content-version.ts): a browser built from the same
+ *                                                        version fetches no rows
  *   POST { action: 'rows' }                            → { rows } cloud mode's published rows as a guest may have
  *                                                        them (lib/content-live.js) — every row, drafts too, for an
  *                                                        administrator, whose preview reads them whole
@@ -20,7 +23,8 @@ import { classOf, allowedBy } from '../_shared/access.ts'
 import { readableChapters, sentText, splitChapters, publicRow, companionTextFor } from '../_shared/gate.ts'
 import { parseCompanionBody, serialiseCompanionBody } from '../_shared/pipe/src/lib/companion-body.js'
 import type { Database } from '../_shared/database.types.ts'
-import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
+import { serve } from '../_shared/serve.ts'
+import { VERSION_COLUMNS, contentVersion } from '../_shared/content-version.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const COMPANION = { parseCompanionBody, serialiseCompanionBody }
 
@@ -52,6 +56,13 @@ async function rows(req: Request) {
   return json({ rows: (data ?? []).map((r) => publicRow(r, books, COMPANION)) }, 200)
 }
 
+/* the version of the published rows; the same columns, filter and order as the build's (_shared/content-version.ts) */
+async function version() {
+  const { data, error } = await admin.from('content').select(VERSION_COLUMNS).is('deleted_at', null).eq('published', true).not('text', 'is', null).order('path')
+  if (error) return fail('content could not be read', 500)
+  return json({ version: await contentVersion(data ?? []) }, 200)
+}
+
 serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return fail('method not allowed', 405)
@@ -59,6 +70,7 @@ serve(async (req: Request) => {
   try {
     /* the rows are cloud mode's; a site whose content is files has none, and is answered with none */
     if (body.action === 'rows') return await rows(req)
+    if (body.action === 'version') return await version()
 
     const collection = String(body.collection ?? ''), slug = String(body.slug ?? '')
     if (!(collection === 'books' || PAGES.has(collection)) || !slug) return fail('collection and slug are required', 400)

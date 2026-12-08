@@ -184,7 +184,7 @@ export const bookHref = (slug: string) => { const p = products.value.find((x: an
 function plainArt(b: any) {
   const src = b && b.cover ? (typeof b.cover === 'string' ? b.cover : b.cover.src) : ''
   if (!src) return null
-  const chars = (b.raw || '').length || (b.chapters || []).length * 1800
+  const chars = (b.raw || '').length || b.rawChars || (b.chapters || []).length * 1800   /* the index carries the text's length (vite/entry-split.mts) */
   return { slug: b.slug, title: b.title, author: b.author || '', art: src, fallbackArt: src, dims: null, binding: 'softcover',
     jacket: false, cloth: '', foil: '', foilArt: '', edges: null, sheets: [], trim: '6x9',
     pages: Math.max(24, Math.round(chars / 1800)) }

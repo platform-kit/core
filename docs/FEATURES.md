@@ -31,6 +31,8 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - Keep server keys on the server: the site's published files are checked to carry none of its secret keys, only the public ones the browser needs.
 - Deploy to Netlify, Render, an nginx container, Apache, Vercel or Cloudflare Pages with ready-made routing setups.
 - In cloud mode, show search engines and link previews pages published since the last build.
+- Pages are written at build time with the data they show and appear before any script runs; each page loads only its own code, words and content, and the rest of the app follows after it is up.
+- A visitor never sees one version of a page and then another: an A/B test's variant is chosen before the first paint, a signed-in reader sees their own page first, never the guest's, and content published after the build shows on the next page they open, not under the one on screen.
 - Close the whole site to everyone except administrators while it is being worked on (lockdown).
 - Reset a local database to a known state that keeps the developer's own account, roles, membership and spaces.
 
