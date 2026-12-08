@@ -7,7 +7,7 @@
  * before. Conversions are sent from the server; the Pixel sends PageView and nothing else, and no advanced matching.
  */
 import { onMounted, watch } from 'vue'
-import { configured, publicFunctionsUrl } from 'platformkit/lib/supabase.js'
+import { configured, publicFunctionsUrl } from 'platformkit/lib/supabase-env.js'
 import { route } from 'platformkit/lib/router.js'
 import { consentYes, enableAdvertising, report } from 'platformkit/lib/consent.js'
 import { IN_PREVIEW } from 'platformkit/lib/analytics.js'

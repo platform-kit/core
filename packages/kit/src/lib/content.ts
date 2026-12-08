@@ -10,10 +10,9 @@
  * shapes Velite's output for the components, keeping the same public API those
  * components already use.
  *
- * String catalogs are the exception: content/strings/<lang>/<ns>.md are i18next
- * resources, not documents, so they keep their own light loader below.
+ * String catalogs are the exception: content/strings/<lang>/<ns>.md are keyed
+ * catalogs, not documents, so they keep their own light loader below.
  */
-import i18next from 'i18next'
 import { articles as ARTICLES, wiki as WIKI, docs as DOCS, books as BOOKS } from '#content'
 import { STORE_ON } from './router.js'
 import { corpus } from './search-index.js'
@@ -35,20 +34,30 @@ for (const path in catalogFiles) {
   resources[lng][ns] = catalogFiles[path]
 }
 
-i18next.init({
-  lng: 'en', fallbackLng: 'en', resources, defaultNS: 'site',
-  interpolation: { escapeValue: false }, returnNull: false,
-})
+/* The catalogs are read the way i18next reads them — `ns:key`, the `site` namespace by default, a dotted path into
+   the catalog, `{{name}}` filled from the options, the key itself when nothing is found, English as the fallback —
+   by these few lines rather than the library, which the first page would otherwise load for its navigation words. */
+let lang = 'en'
+const lookup = (lng: string, ns: string, path: string): any =>
+  path.split('.').reduce((o: any, k) => (o && typeof o === 'object' ? o[k] : undefined), resources[lng]?.[ns])
+const translate = (key: string, options?: any): any => {
+  const at = key.indexOf(':')
+  const ns = at > 0 ? key.slice(0, at) : 'site', path = at > 0 ? key.slice(at + 1) : key
+  let v = lookup(lang, ns, path)
+  if (v == null && lang !== 'en') v = lookup('en', ns, path)
+  if (v == null) return options?.defaultValue ?? path
+  return typeof v === 'string' && options ? v.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, n) => (options[n] ?? m)) : v
+}
 
 /* app-UI strings (content/app/ui/*.md) — re-exported so the content-library
    components read their labels from the same place the instrument does */
 import { us, ug } from './strings.js'
 export { us, ug }
 
-export const t: (key: string, options?: any) => any = (key, options) => i18next.t(key, options)
-export const setLanguage = (lng: string|undefined) => i18next.changeLanguage(lng)
+export const t: (key: string, options?: any) => any = translate
+export const setLanguage = (lng: string|undefined) => { lang = lng || 'en'; return Promise.resolve() }
 export function useT(ns: string): (key: string, options?: any) => any {
-  return ns ? (key, options) => i18next.t(ns + ':' + key, options) : t
+  return ns ? (key, options) => translate(ns + ':' + key, options) : t
 }
 
 /* ------------------------------------------------------------ documents ---- */

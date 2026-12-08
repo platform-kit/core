@@ -6,7 +6,7 @@
  * the counters it already returns are the badge — nothing here counts anything.
  */
 import { ref, watch } from 'vue'
-import { supabase, configured } from '../supabase.js'
+import { configured, getSupabase } from '../supabase-env.js'
 import { session } from '../auth.js'
 import { moduleOn } from '../modules.js'
 import { badgeOf, waitingOf, type UnreadRow } from './model.js'
@@ -19,9 +19,9 @@ let started = false
 
 export async function refresh() {
   /* and nothing to ask where the site has no spaces (module-switch-removes-backend) */
-  if (!supabase || !configured || !session.value || !moduleOn('spaces')) { inSpaces.value = false; mentions.value = 0; waiting.value = 0; return }
+  if (!configured || !session.value || !moduleOn('spaces')) { inSpaces.value = false; mentions.value = 0; waiting.value = 0; return }
   try {
-    const { data, error } = await supabase.rpc('space_unread')
+    const { data, error } = await (await getSupabase()).rpc('space_unread')
     if (error) return
     const rows = (data || []) as UnreadRow[]
     inSpaces.value = rows.length > 0
@@ -31,7 +31,7 @@ export async function refresh() {
 }
 
 export function startSpacesWatch() {
-  if (started || !supabase || !configured || typeof document === 'undefined') return   /* the server render: no session, no tab */
+  if (started || !configured || typeof document === 'undefined') return   /* the server render: no session, no tab */
   started = true
   watch(session, (s) => { if (s) refresh(); else { inSpaces.value = false; mentions.value = 0; waiting.value = 0 } }, { immediate: true })
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session.value) refresh() })

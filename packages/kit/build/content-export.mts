@@ -139,13 +139,14 @@ export function metaOf(rel: string, text: string) {
  */
 export const CONTENT_VERSION_FILE = path.join('node_modules', '.cache', 'platformkit', 'content-version.json')
 export async function writeContentVersion(root: string, url: string, key: string) {
-  const { VERSION_QUERY, contentVersion } = await import('../supabase/functions/_shared/content-version.ts')
+  const { VERSION_QUERY, contentVersion, collectionVersions } = await import('../supabase/functions/_shared/content-version.ts')
   const r = await fetch(url.replace(/\/+$/, '') + '/rest/v1/content?' + VERSION_QUERY, { headers: { apikey: key, Authorization: 'Bearer ' + key } })
   const file = path.join(root, CONTENT_VERSION_FILE)
   if (!r.ok) { try { fs.rmSync(file) } catch { /* none */ } return null }   /* no version: the browser fetches the rows, as before */
-  const version = await contentVersion(await r.json())
+  const rows = await r.json()
+  const version = await contentVersion(rows)
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, JSON.stringify({ version }))
+  fs.writeFileSync(file, JSON.stringify({ version, collections: await collectionVersions(rows) }))
   return version
 }
 

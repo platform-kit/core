@@ -7,7 +7,7 @@
  * stream to conversations they are in); the open thread bumps it directly.
  */
 import { ref, watch } from 'vue'
-import { supabase, configured } from '../supabase.js'
+import { configured, getSupabase } from '../supabase-env.js'
 import { session, isProvider, canAccess } from '../auth.js'
 import { moduleOn } from '../modules.js'
 
@@ -22,16 +22,21 @@ let timer: any = null
 export const chatOn = () => moduleOn('coaching') && !!session.value && (isProvider.value || canAccess('subscribed'))
 
 export async function refresh() {
-  if (!supabase || !configured || !session.value || !moduleOn('coaching')) { unread.value = 0; return }
+  if (!configured || !session.value || !moduleOn('coaching')) { unread.value = 0; return }
   try {
-    const { data, error } = await supabase.rpc('chat_unread')
+    const { data, error } = await (await getSupabase()).rpc('chat_unread')
     if (!error) unread.value = Number(data) || 0
   } catch (e) { /* offline: keep the last count */ }
 }
 export function bump(n: number) { unread.value = Math.max(0, unread.value + (n || 0)) }
 
-function listen() {
-  if (channel || !supabase || !session.value) return
+/* the client is loaded first; a watch stopped while it loaded is not started */
+let wanted = false
+async function listen() {
+  wanted = true
+  if (channel || !configured || !session.value) return
+  const supabase = await getSupabase()
+  if (channel || !wanted || !session.value) return
   channel = supabase.channel('chat:unread')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: row }) => {
       if (row.sender_id === session.value.user.id) return
@@ -43,11 +48,12 @@ function listen() {
     .subscribe((status) => { if (status === 'SUBSCRIBED') refresh() })
 }
 function unlisten() {
-  if (channel) { try { supabase!.removeChannel(channel) } catch (e) { /* gone */ } channel = null }
+  wanted = false
+  if (channel) { const c = channel; channel = null; getSupabase().then((sb) => sb.removeChannel(c)).catch(() => { /* gone */ }) }
 }
 
 export function startUnreadWatch() {
-  if (started || !supabase || !configured || typeof document === 'undefined') return   /* the server render: no session, no tab */
+  if (started || !configured || typeof document === 'undefined') return   /* the server render: no session, no tab */
   started = true
   watch(session, (s) => { if (s) { refresh(); listen() } else { unread.value = 0; unlisten() } }, { immediate: true })
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session.value) refresh() })

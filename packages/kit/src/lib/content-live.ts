@@ -34,6 +34,7 @@ export const bundle = () => (bundleLoad ||= (async () => {
   return CONTENT
 })())
 import { loadedCorpus } from './search-index.js'
+import { changedCollections } from '../../supabase/functions/_shared/content-version.js'
 
 export const loaded = { at: null, rows: 0, collections: [], error: null as string | null, editions: false }
 const SINGLE = new Set(['site', 'storefront'])
@@ -44,7 +45,7 @@ export async function load({ timeout = 8000 } = {}) {
 }
 
 /* the published rows, or null when they cannot be had */
-async function fetchRows(timeout: number): Promise<any[] | null> {
+async function fetchRows(timeout: number, collections?: string[]): Promise<any[] | null> {
   if (!CLOUD) return null
   const { supabase, configured } = await import('./supabase.js')
   if (!configured || !supabase) return null
@@ -52,7 +53,7 @@ async function fetchRows(timeout: number): Promise<any[] | null> {
   try {
     /* through reader-content, not the table: a reader is sent the published rows cut to what a guest may read
        (_shared/gate.js), an administrator every row whole for the preview; nobody else reads the table */
-    const q = supabase.functions.invoke('reader-content', { body: { action: 'rows' } })
+    const q = supabase.functions.invoke('reader-content', { body: collections ? { action: 'rows', collections } : { action: 'rows' } })
     const r: any = await Promise.race([q, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), timeout))])
     if (r.error) throw r.error
     rows = (r.data && r.data.rows) || []
@@ -144,6 +145,9 @@ export async function applyHeld() {
 // Replaced at build time with the version of the content the pages were built from.
 declare const __PK_CONTENT_VERSION__: string | undefined
 const BUILT_VERSION: string = typeof __PK_CONTENT_VERSION__ === 'string' ? __PK_CONTENT_VERSION__ : ''
+/* and each collection's, so only the collections that changed are fetched */
+declare const __PK_CONTENT_COLLECTIONS__: Record<string, string> | undefined
+const BUILT_COLLECTIONS: Record<string, string> = typeof __PK_CONTENT_COLLECTIONS__ === 'object' && __PK_CONTENT_COLLECTIONS__ ? __PK_CONTENT_COLLECTIONS__ : {}
 /* whether a session is stored, read without the network (the supabase client keeps it under sb-<project>-auth-token) */
 const signedIn = async () => { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)) } catch { return false } }
 let snapshotBefore = ''
@@ -152,14 +156,17 @@ export async function refresh(opts: { timeout?: number } = {}) {
   if (!CLOUD) return null
   /* the content as built is the content now: one small answer, and no rows (_shared/content-version.ts). A signed-in
      administrator is sent every row, drafts too, for the preview, and always loads them. */
+  let only: string[] | undefined
   if (BUILT_VERSION && !(await signedIn())) {
     try {
       const { supabase } = await import('./supabase.js')
       const r: any = await supabase!.functions.invoke('reader-content', { body: { action: 'version' } })
       if (!r.error && r.data && r.data.version === BUILT_VERSION) return null
+      /* a collection removed whole sends no rows and is left as built until the next deploy, as before */
+      if (!r.error && r.data) { const list = changedCollections(BUILT_COLLECTIONS, r.data.collections); only = list?.length ? list : undefined }
     } catch { /* unanswered: the rows say */ }
   }
-  const rows = await fetchRows(opts.timeout ?? 15000)
+  const rows = await fetchRows(opts.timeout ?? 15000, only)
   if (!rows) return null
   heldRows = rows
   /* what putting them in place needs, fetched now so the next page waits on nothing */

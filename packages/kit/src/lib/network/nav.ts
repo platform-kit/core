@@ -5,7 +5,7 @@
  * list (community_unread, 98-community.sql) where the spaces are on, else the network's own.
  */
 import { ref, watch } from 'vue'
-import { supabase, configured } from '../supabase.js'
+import { configured, getSupabase } from '../supabase-env.js'
 import { session } from '../auth.js'
 import { moduleOn } from '../modules.js'
 
@@ -15,15 +15,15 @@ export const unread = ref(0)
 let started = false
 
 export async function refresh() {
-  if (!supabase || !configured || !session.value) { unread.value = 0; return }
+  if (!configured || !session.value) { unread.value = 0; return }
   try {
-    const { data, error } = await supabase.rpc(READ)
+    const { data, error } = await (await getSupabase()).rpc(READ)
     if (!error) unread.value = Number(data) || 0
   } catch (e) { /* offline: keep what we had */ }
 }
 
 export function startNetworkWatch() {
-  if (started || !supabase || !configured || typeof document === 'undefined') return   /* the server render: no session, no tab */
+  if (started || !configured || typeof document === 'undefined') return   /* the server render: no session, no tab */
   started = true
   watch(session, (s) => { if (s) refresh(); else unread.value = 0 }, { immediate: true })
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session.value) refresh() })

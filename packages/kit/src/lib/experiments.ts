@@ -20,7 +20,7 @@
  */
 import { experiments as ALL } from '#content'
 import { get as storeGet, set as storeSet } from './store.js'
-import { supabase, configured } from './supabase.js'
+import { configured, getSupabase } from './supabase-env.js'
 import type { Json } from '../../supabase/functions/_shared/database.types.ts'
 import { capture } from './analytics.js'
 
@@ -58,7 +58,7 @@ async function refresh(name: string) {
   if (!configured || refreshing[name]) return
   refreshing[name] = true
   try {
-    const { data, error } = await supabase!.rpc('experiment_state', { name })
+    const { data, error } = await (await getSupabase()).rpc('experiment_state', { name })
     if (!error && data) { const all = read(STATE_KEY); all[name] = { ...(data as { experiment: string; started_at: string | null; variants: Json }), at: Date.now() }; write(STATE_KEY, all) }   /* experiment_state (30-analytics.sql) */
   } catch (e) { /* offline */ } finally { refreshing[name] = false }
 }

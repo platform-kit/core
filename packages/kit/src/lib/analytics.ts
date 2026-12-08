@@ -26,7 +26,7 @@
  * the time zone and the language (lib/arrival.js) — which is what the dashboard's
  * channels, campaigns, devices and hours are read from.
  */
-import { configured, publicFunctionsUrl } from './supabase.js'
+import { configured, publicFunctionsUrl } from './supabase-env.js'
 import { session } from './auth.js'
 import { get as storeGet, set as storeSet } from './store.js'
 import { recordView } from './ads.js'

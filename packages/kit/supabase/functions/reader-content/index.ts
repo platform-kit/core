@@ -9,10 +9,12 @@
  *
  *   POST { collection: 'books', slug }                → { raw, companion } the book cut to the reader's chapters
  *   POST { collection: 'articles'|'wiki'|'docs', slug } → { body } the page's markdown, or 403
- *   POST { action: 'version' }                         → { version } the digest of those rows as a guest reads them
+ *   POST { action: 'version' }                         → { version, collections } the digest of those rows as a guest
+ *                                                        reads them, and each collection's own
  *                                                        (_shared/content-version.ts): a browser built from the same
  *                                                        version fetches no rows
- *   POST { action: 'rows' }                            → { rows } cloud mode's published rows as a guest may have
+ *   POST { action: 'rows', collections? }              → { rows } cloud mode's published rows as a guest may have
+ *                                                        them, only the collections named when a list is given;
  *                                                        them (lib/content-live.js) — every row, drafts too, for an
  *                                                        administrator, whose preview reads them whole
  */
@@ -24,7 +26,7 @@ import { readableChapters, sentText, splitChapters, publicRow, companionTextFor 
 import { parseCompanionBody, serialiseCompanionBody } from '../_shared/pipe/src/lib/companion-body.js'
 import type { Database } from '../_shared/database.types.ts'
 import { serve } from '../_shared/serve.ts'
-import { VERSION_COLUMNS, contentVersion } from '../_shared/content-version.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
+import { VERSION_COLUMNS, contentVersion, collectionVersions } from '../_shared/content-version.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const COMPANION = { parseCompanionBody, serialiseCompanionBody }
 
@@ -44,11 +46,13 @@ async function entitlementsOf(req: Request) {
   return data as { class?: string; products?: string[] } | null
 }
 
-async function rows(req: Request) {
+async function rows(req: Request, only?: string[]) {
   const user = await getUser(req)
   const isAdmin = user ? (await asReader(req).rpc('is_admin').then((r) => r.data === true, () => false)) : false
   let q = admin.from('content').select('collection, slug, path, published, data, body, text').is('deleted_at', null).order('path')
   if (!isAdmin) q = q.eq('published', true).not('text', 'is', null)
+  /* the collections a browser found changed; a companion is cut by its book, so the two travel together */
+  if (!isAdmin && only?.length) q = q.in('collection', only.some((c) => c === 'books' || c === 'companions') ? [...new Set([...only, 'books', 'companions'])] : only)
   const { data, error } = await q
   if (error) return fail('content could not be read', 500)
   if (isAdmin) return json({ rows: data ?? [] })
@@ -60,7 +64,7 @@ async function rows(req: Request) {
 async function version() {
   const { data, error } = await admin.from('content').select(VERSION_COLUMNS).is('deleted_at', null).eq('published', true).not('text', 'is', null).order('path')
   if (error) return fail('content could not be read', 500)
-  return json({ version: await contentVersion(data ?? []) }, 200)
+  return json({ version: await contentVersion(data ?? []), collections: await collectionVersions(data ?? []) }, 200)
 }
 
 serve(async (req: Request) => {
@@ -69,7 +73,7 @@ serve(async (req: Request) => {
   const body = await req.json().catch(() => ({}))
   try {
     /* the rows are cloud mode's; a site whose content is files has none, and is answered with none */
-    if (body.action === 'rows') return await rows(req)
+    if (body.action === 'rows') return await rows(req, Array.isArray(body.collections) ? body.collections.map(String).slice(0, 200) : undefined)
     if (body.action === 'version') return await version()
 
     const collection = String(body.collection ?? ''), slug = String(body.slug ?? '')

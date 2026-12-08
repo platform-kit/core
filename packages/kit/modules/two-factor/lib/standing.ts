@@ -8,7 +8,7 @@
  * the kit keeps no secret and checks no code of its own.
  */
 import { ref, computed, watch } from 'vue'
-import { supabase } from 'platformkit/lib/supabase.js'
+import { configured, getSupabase } from 'platformkit/lib/supabase-env.js'
 import { session } from 'platformkit/lib/auth.js'
 import { requirementsOf, routeRequired, type Requirement } from '../../../supabase/functions/_shared/two-factor.js'
 
@@ -32,12 +32,12 @@ export const required = computed(() => !!standing.value && standing.value.requir
 
 let reading: Promise<void> | null = null
 export function refresh() {
-  if (!supabase || !session.value) { standing.value = null; apps.value = []; level.value = { current: null, next: null }; loaded.value = !!supabase; return Promise.resolve() }
+  if (!configured || !session.value) { standing.value = null; apps.value = []; level.value = { current: null, next: null }; loaded.value = configured; return Promise.resolve() }
   reading = (async () => {
     const [s, l, f] = await Promise.all([
-      supabase!.rpc('two_factor_standing'),
-      supabase!.auth.mfa.getAuthenticatorAssuranceLevel(),
-      supabase!.auth.mfa.listFactors(),
+      (await getSupabase()).rpc('two_factor_standing'),
+      (await getSupabase()).auth.mfa.getAuthenticatorAssuranceLevel(),
+      (await getSupabase()).auth.mfa.listFactors(),
     ])
     const raw: any = s.data || {}
     standing.value = s.error ? null : { offered: !!raw.offered, required: requirementsOf(raw.required), enrolled: !!raw.enrolled }
@@ -58,18 +58,18 @@ export const verifiedApps = computed(() => apps.value.filter((a) => a.status ===
    unconfirmed one left over from an abandoned setup is removed first, so they never pile up against the limit. */
 export async function startSetup(name: string) {
   await refresh()
-  for (const a of apps.value.filter((x) => x.status === 'unverified')) await supabase!.auth.mfa.unenroll({ factorId: a.id }).catch(() => {})
+  for (const a of apps.value.filter((x) => x.status === 'unverified')) await (await getSupabase()).auth.mfa.unenroll({ factorId: a.id }).catch(() => {})
   /* a name is unique among a person's apps: a second "Backup" is "Backup 2" */
   const taken = new Set(apps.value.filter((x) => x.status === 'verified').map((x) => x.name))
   let friendly = name, n = 1
   while (taken.has(friendly)) friendly = `${name} ${++n}`
-  const { data, error } = await supabase!.auth.mfa.enroll({ factorType: 'totp', friendlyName: friendly })
+  const { data, error } = await (await getSupabase()).auth.mfa.enroll({ factorType: 'totp', friendlyName: friendly })
   if (error) throw error
   return { factorId: data.id, qr: (data as any).totp.qr_code as string, secret: (data as any).totp.secret as string, uri: (data as any).totp.uri as string }
 }
 /* confirming it with a first code: the session becomes aal2 and the person's other sessions are signed out */
 export async function confirmSetup(factorId: string, code: string) {
-  const { error } = await supabase!.auth.mfa.challengeAndVerify({ factorId, code: code.replace(/\s+/g, '') })
+  const { error } = await (await getSupabase()).auth.mfa.challengeAndVerify({ factorId, code: code.replace(/\s+/g, '') })
   if (error) throw error
   await refresh()
 }
@@ -78,7 +78,7 @@ export async function enterCode(code: string) {
   const clean = code.replace(/\s+/g, '')
   let last: any = null
   for (const a of verifiedApps.value) {
-    const { error } = await supabase!.auth.mfa.challengeAndVerify({ factorId: a.id, code: clean })
+    const { error } = await (await getSupabase()).auth.mfa.challengeAndVerify({ factorId: a.id, code: clean })
     if (!error) { await refresh(); return }
     last = error
   }
@@ -86,8 +86,8 @@ export async function enterCode(code: string) {
 }
 /* removing an app: the platform asks for a session that has passed the second step */
 export async function removeApp(factorId: string) {
-  const { error } = await supabase!.auth.mfa.unenroll({ factorId })
+  const { error } = await (await getSupabase()).auth.mfa.unenroll({ factorId })
   if (error) throw error
-  await supabase!.auth.refreshSession()
+  await (await getSupabase()).auth.refreshSession()
   await refresh()
 }

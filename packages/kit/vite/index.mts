@@ -42,9 +42,9 @@ import { tailwindConfig } from './tailwind.config.js'
 import { resolveSiteHomeHead } from '../src/lib/seo-head.js'
 import { loadEnv } from 'vite'
 import { siteFile } from '../build/site-file.mjs'
-import { entrySplit } from './entry-split.mjs'
+import { entrySplit, startupCheck } from './entry-split.mjs'
 import { stringsSplit } from './strings-split.mjs'
-const builtContentVersion = (root: string) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'node_modules', '.cache', 'platformkit', 'content-version.json'), 'utf8')).version || '' } catch { return '' } }
+const builtContent = (root: string) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'node_modules', '.cache', 'platformkit', 'content-version.json'), 'utf8')) || {} } catch { return {} } }
 import type { Plugin } from 'vite'
 
 /* the package's types have no "type": "module", so under NodeNext its default import reads as the CommonJS namespace;
@@ -714,7 +714,7 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
         envPrefix: ['VITE_', 'IN_BROWSER_TTS', 'LOCKDOWN_MODE', 'CONTENT_STORE'],
         /* the version of the content the build was made from (build/content-export.mts): a browser fetches the live rows
            only when the site's content is at another (src/lib/content-live.ts); none in a build without one */
-        define: { __PK_CONTENT_VERSION__: JSON.stringify(builtContentVersion(c.root)) },
+        define: { __PK_CONTENT_VERSION__: JSON.stringify(builtContent(c.root).version || ''), __PK_CONTENT_COLLECTIONS__: JSON.stringify(builtContent(c.root).collections || {}) },
         /* the print compiler's Deno specifier (modules/print/build/typeset/wasm-compiler.js), which the browser's half shares: here it is the
            package itself, pinned to the same version */
         resolve: { alias: { '#content': path.resolve(c.root, '.velite'), '#site/content': path.resolve(c.root, 'content'), '@': theme.src, 'npm:@myriaddreamin/typst-ts-web-compiler@0.7.0': '@myriaddreamin/typst-ts-web-compiler' } },
@@ -729,6 +729,7 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
     ...(withContent ? [velite(c)] : []),
     /* the large collections as a light index, each record whole in its own chunk (vite/entry-split.mts) */
     entrySplit(c.root),
+    startupCheck(c.root),
     ...stringsSplit(c.root, theme.stringDirs),
     adminServer(),
     uploads(),
