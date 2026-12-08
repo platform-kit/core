@@ -3,7 +3,7 @@ import type { PropType } from 'vue'
 import { ref, computed, watch } from 'vue'
 import { md } from './md.js'
 import { withBooker } from 'platformkit/lib/booking.js'
-import { products as PRODUCTS, storefront as STOREFRONT } from '#content'
+import { storefront as STOREFRONT } from '#content'
 import { resolveRung } from 'platformkit/lib/pricing-rungs.js'
 import { us } from 'platformkit/lib/content.js'
 import { isSignedIn, plan, planKey, planNextKey, planNextAt, refreshEntitlements } from 'platformkit/lib/auth.js'
@@ -12,6 +12,9 @@ import { stateOf, applyHref, callHref } from 'platformkit/lib/admissions.js'
 import { toast } from 'platformkit/lib/toast.js'
 import { glyph } from './icons.js'
 import { waysToPay } from 'platformkit/lib/payment-plans.js'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const PRODUCTS = (): any[] => contentEntries('products')
 /*
  * Pricing: the value ladder. Every rung is the page's own words — a name, a
  * price and its period as written, a line, the features, a button — and the
@@ -91,8 +94,8 @@ const PAY_KEYS = ['full', 'monthly'] as const
 /* THE RUNGS AS THE READER SEES THEM (openspec: store-pricing): a rung naming a sku reads its words from that offer's
    file, a `use` rung is the storefront's named one, and whatever the page writes wins; a `use` naming nothing is no card */
 const NAMED = ((STOREFRONT as any) && (STOREFRONT as any).rungs) || {}
-const termedOf = (t: any) => { const o = t && t.sku ? PRODUCTS.find((p: { sku: any }) => p.sku === t.sku) : null; return !!o && waysToPay(o).some((w) => w.plan === 'full') && waysToPay(o).some((w) => w.plan === 'monthly') }
-const tiers = computed(() => (props.tiers || []).map((t: any) => resolveRung(t, PRODUCTS as any, NAMED, PU.value, termedOf(t))).filter(Boolean))
+const termedOf = (t: any) => { const o = t && t.sku ? PRODUCTS().find((p: { sku: any }) => p.sku === t.sku) : null; return !!o && waysToPay(o).some((w) => w.plan === 'full') && waysToPay(o).some((w) => w.plan === 'monthly') }
+const tiers = computed(() => (props.tiers || []).map((t: any) => resolveRung(t, PRODUCTS() as any, NAMED, PU.value, termedOf(t))).filter(Boolean))
 const payKey = ref<string>(PAY_KEYS.includes(props.payDefault as any) ? props.payDefault : 'full')
 const fillIn = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.split(`{${k}}`).join(String(x)), s || '')
 const cash = (minor: number, currency = 'usd') => new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.toUpperCase(), maximumFractionDigits: minor % 100 ? 2 : 0 }).format(minor / 100)
@@ -115,12 +118,12 @@ function pricesOf(t: any, offer: any): Record<string, { price: string; per: stri
   }
 }
 const rows = computed(() => tiers.value.map((t0: any) => {
-  const prices = pricesOf(t0, t0.sku ? PRODUCTS.find((p: { sku: any }) => p.sku === t0.sku) : null)
+  const prices = pricesOf(t0, t0.sku ? PRODUCTS().find((p: { sku: any }) => p.sku === t0.sku) : null)
   const alt = prices ? prices[payKey.value] ?? null : null
   /* a hand-written price may name its own offer (monthly and yearly as two products): the button buys that */
   const t = alt?.sku ? { ...t0, sku: alt.sku } : t0
   /* a rung that writes its own link follows it: its offer only describes it (a trial booked on its own page) */
-  const offer = t.sku && !t.href ? PRODUCTS.find((p: { sku: any }) => p.sku === t.sku) : null
+  const offer = t.sku && !t.href ? PRODUCTS().find((p: { sku: any }) => p.sku === t.sku) : null
   const subscription = !!offer && offer.billing === 'subscription'
   /* a rung is the reader's by the offer's key, so a renamed sku still finds its subscriber */
   const current = subscription && !!planKey.value && planKey.value === offer.key
@@ -132,7 +135,7 @@ const rows = computed(() => tiers.value.map((t0: any) => {
   const trialDays = Number(offer && offer.trial) || 0
   /* AN OFFER THAT GATES ITS CHECKOUT (openspec: applications-and-intro-calls): its button says Apply, Book a call, or
      where the reader's application stands, until checkout is open for them */
-  const base = t0.sku && !t0.href ? PRODUCTS.find((p: { sku: any }) => p.sku === t0.sku) : null
+  const base = t0.sku && !t0.href ? PRODUCTS().find((p: { sku: any }) => p.sku === t0.sku) : null
   const gate = base ? stateOf(base) : 'buy'
   const gateLabel = gate === 'buy' || gate === 'open' ? '' : (AW.value[gate] || '')
   return { ...t, gate, gateSku: base ? base.sku : '', prices, priceText: alt ? alt.price : t.price || '', perText: alt ? alt.per : t.per || '', termText: alt ? alt.term : t.term || '', note: alt ? alt.note : t.note || '', link: withBooker(t.href || ''), buys: !!offer, current, pending, switching, trialDays,
@@ -155,26 +158,26 @@ const AW = computed(() => ((us('checkout').admission || {}).card || {}))
 async function buy(t: { buys: any; sku: string; current: any; pending: any; name: string; gate?: string; gateSku?: string }) {
   if (!t.buys || busy.value) return
   /* gated: apply, book the call, or see where the application stands on the offer's own page */
-  const base = t.gateSku ? PRODUCTS.find((p: { sku: any }) => p.sku === t.gateSku) : null
+  const base = t.gateSku ? PRODUCTS().find((p: { sku: any }) => p.sku === t.gateSku) : null
   if (base && t.gate === 'apply') { window.location.assign(applyHref(base)); return }
   if (base && t.gate === 'call') { window.location.assign(callHref(base)); return }
   if (base && t.gate && t.gate !== 'buy' && t.gate !== 'open') { window.location.assign('/checkout/' + encodeURIComponent(base.sku)); return }
   /* an offer sold in terms or on a plan is bought on its own checkout page (openspec: offer-checkout-page), where what
      is agreed to is shown — with the way the switch shows already chosen, and before any sign-in: the page asks for one itself */
-  const sold = PRODUCTS.find((p: { sku: any }) => p.sku === t.sku)
+  const sold = PRODUCTS().find((p: { sku: any }) => p.sku === t.sku)
   if (sold && waysToPay(sold).length) {
     window.location.assign('/checkout/' + encodeURIComponent(t.sku) + '?pay=' + payKey.value)
     return
   }
   if (!isSignedIn.value) { pending = t.sku; if ((window as any).DLauth) (window as any).DLauth.open({ intent: 'buy' }); return }
-  const offer = PRODUCTS.find((p: { sku: any }) => p.sku === t.sku)
+  const offer = PRODUCTS().find((p: { sku: any }) => p.sku === t.sku)
   busy.value = t.sku
   try {
     /* the plan they are on: its button opens the portal (cancel, cards, invoices) */
     if (t.current) { await openPortal(); return }
     if (offer.billing === 'subscription') {
       /* the rung a step down is waiting for: pressing it again calls the step down off (their own plan, asked for again) */
-      const own = PRODUCTS.find((p: { key: any }) => p.key === planKey.value)
+      const own = PRODUCTS().find((p: { key: any }) => p.key === planKey.value)
       const d = await subscribe(t.pending ? (own ? own.sku : plan.value) : t.sku)
       if (d && d.switched) {
         await refreshEntitlements().catch(() => {})
@@ -397,6 +400,8 @@ const cell = (c: string|null) => (c == null || c === '' ? 'blank' : YES.test(Str
 .lpr-in { animation: lprin .38s cubic-bezier(.2, .8, .2, 1) both }
 @keyframes lprin { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
 @media (prefers-reduced-motion: reduce) { .lpr-in { animation: none } }
+/* cards on screen when the page arrives stand as drawn (atlas.css, .lpnow): rising in again would read as a second load */
+:global(.lprv.lpnow) .lpr-in { animation: none }
 .lpr-featured { outline: 2px solid var(--accent); outline-offset: -1px }
 .lpr-flag { position: absolute; top: -12px; left: 26px; font-family: var(--m); font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
   color: var(--paper); background: var(--accent); border-radius: 999px; padding: 5px 10px; line-height: 1 }

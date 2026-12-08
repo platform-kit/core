@@ -4,7 +4,7 @@ import { checkout } from 'platformkit/lib/commerce.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { resolveUsageUnit } from 'platformkit/lib/usage-unit.js'
 import { us } from 'platformkit/lib/content.js'
-import { products } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 import {
   HYPERSWITCH_V2_BROWSER_UNAVAILABLE_CODE,
   confirmPaymentMethodManagementSession,
@@ -49,7 +49,7 @@ function hyperswitchV2UnavailableMessage(error: any) {
     : ''
 }
 
-const usageOffers = computed(() => (products || []).filter((offer: any) => offer.published !== false && offer.usage))
+const usageOffers = computed(() => contentEntries('products').filter((offer: any) => offer.published !== false && offer.usage))
 const usagePacks = computed(() => usageOffers.value.filter((offer: any) =>
   offer.billing === 'once' && Number(offer.usage?.grant) > 0,
 ))

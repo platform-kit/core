@@ -11,11 +11,13 @@ import { md } from './md.js'
  */
 import { computed } from 'vue'
 import { marked } from 'marked'
-import { books as BOOKS } from '#content'
 import { chapterCompanion } from 'platformkit/lib/companions.js'
 import { useFullEntry } from 'platformkit/lib/full-entries.js'
 import { bookChapters } from 'platformkit/lib/speech.js'
 import Trophy from '../Trophy.vue'
+import { bookIndex } from 'platformkit/lib/content.js'
+/* the content through its queries (lib/content-query.ts) */
+const BOOKS = (): any[] => bookIndex()
 /*
  * Slots for a look's skin (src/lib/look.js): `head`, `formats` (the three chapter cards) and `after` (extras, fine line, button). Each wraps a whole block and
  * hands the skin the same data the default markup uses, so a look can rebuild that
@@ -38,7 +40,7 @@ const props = defineProps({
 /* the chapter's markdown as the reader would show it, marks as wavy underlines */
 const marks = (s: string) => String(s || '').replace(/==(?=\S)([\s\S]*?\S)==(?:\{([a-z]+)\})?/g, (_, t, c) => '<mark class="sys-mark sug-' + (c || 'sun') + '">' + t + '</mark>')
 const html = (mdText: string, paragraphs: number|undefined) => marked.parse(marks(String(mdText || '').split(/\n{2,}/).filter((p) => p.trim()).slice(0, paragraphs).join('\n\n')))
-const book = computed(() => (BOOKS || []).find((b: { slug: string }) => b.slug === props.book) || null)
+const book = computed(() => BOOKS().find((b: { slug: string }) => b.slug === props.book) || null)
 /* the book's text and the companion's summaries are their records whole, written into the page with it (lib/full-entries.ts) */
 const wholeBook = useFullEntry('books', () => props.book)
 const wholeCompanion = useFullEntry('companions', () => props.book)

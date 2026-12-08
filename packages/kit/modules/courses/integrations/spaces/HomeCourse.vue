@@ -8,7 +8,10 @@
  * The one under way leads; with one course, it is drawn large beside its cover. A course the reader may not open yet
  * is still offered: its page says what opens it. Words: ## home in the courses strings.
  */
-import { ref, computed, onMounted } from 'vue'
+import { computed, watch } from 'vue'
+import { user } from 'platformkit/lib/auth.js'
+import { pageQuery } from 'platformkit/lib/page-data.js'
+import { libraryQueries } from '../../ui/course-ui.js'
 import { us } from 'platformkit/lib/content.js'
 import { navigate, COURSES_PLACE_BASE } from 'platformkit/lib/router.js'
 import { rpc, fill, pct, day, leadOf } from '../../ui/course-ui.js'
@@ -17,20 +20,17 @@ import '../../ui/courses.css'
 
 const emit = defineEmits(['state'])
 const W = computed(() => us('courses').home.main)
-const list = ref<any[]>([])
 const LIMIT = 3
 
 const stateOf = (c: any) => (c.completed_at ? 'done' : c.enrolled && (c.done > 0 || c.next) ? 'going' : 'new')
-onMounted(async () => {
-  let all: any[] = []
-  try { all = (await rpc('courses_list')) || [] } catch { all = [] }
-  /* under way first, most recently worked in; then not started; then finished */
-  const rank: any = { going: 0, new: 1, done: 2 }
-  list.value = all.map((c) => ({ ...c, state: stateOf(c) }))
-    .sort((a, b) => rank[a.state] - rank[b.state] || String(b.last_at || '').localeCompare(String(a.last_at || '')))
-    .slice(0, LIMIT)
-  emit('state', list.value.length ? 'ready' : 'empty')
-})
+/* the library's own read (course-ui.ts), awaited, so the card is drawn with its courses (lib/page-data.ts, pageQuery) */
+const listQ = await pageQuery(libraryQueries(computed(() => (user.value ? user.value.id : null))).list as any)
+/* under way first, most recently worked in; then not started; then finished */
+const rank: any = { going: 0, new: 1, done: 2 }
+const list = computed<any[]>(() => (((listQ.data.value as any[]) || []).map((c) => ({ ...c, state: stateOf(c) })))
+  .sort((a, b) => rank[a.state] - rank[b.state] || String(b.last_at || '').localeCompare(String(a.last_at || '')))
+  .slice(0, LIMIT))
+watch(list, (l) => emit('state', l.length ? 'ready' : 'empty'), { immediate: true })
 
 const one = computed(() => list.value.length === 1)
 const anyGoing = computed(() => list.value.some((c) => c.state === 'going'))

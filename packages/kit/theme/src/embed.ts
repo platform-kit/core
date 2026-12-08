@@ -38,7 +38,8 @@ function mount(el: any) {
 }
 function mountAll() { document.querySelectorAll('[data-platformkit-form]:not([data-platformkit-mounted])').forEach(mount) }
 /* the stylesheet beside the script, once */
-const me: any = document.currentScript
+/* the script tag, held by the bundle's wrapper before the first await (build/form-embed.mts): by now currentScript is gone */
+const me: any = (window as any).__pkFormScript || document.currentScript
 if (me && me.src && !document.querySelector('link[data-platformkit-form-css]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = me.src.replace(/form\.js(\?.*)?$/, 'form.css'); l.setAttribute('data-platformkit-form-css', ''); document.head.appendChild(l) }
 setFormClient(supabase, typeof location !== 'undefined' ? location.origin : '')
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAll); else mountAll()

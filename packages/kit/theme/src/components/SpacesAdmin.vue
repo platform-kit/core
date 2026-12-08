@@ -29,7 +29,7 @@ import { supabase } from 'platformkit/lib/supabase.js'
 import { session } from 'platformkit/lib/auth.js'
 import { encryptedOf } from 'platformkit/lib/spaces/model.js'
 import { moduleOn } from 'platformkit/lib/modules.js'
-import { products, sessions } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 import pipe from '../lib/admin/api.js'
 import SpaceAvatar from './spaces/SpaceAvatar.vue'
 import SpaceIcon from './spaces/SpaceIcon.vue'
@@ -76,10 +76,10 @@ const space = computed(() => (doc.value ? doc.value.data : null))
 const EN = computed(() => us('spaces').encryption)
 const sealed = (c: any) => encryptedOf((c && c.data) || {}, space.value || {})
 const row = computed(() => rows.value.find((r: { slug: string }) => r.slug === slug.value) || null)
-const tiers = computed(() => [...new Set(products.filter((p: any) => p.kind === 'membership' && p.tier).map((p: any) => p.tier))])
-const offers = computed(() => products.filter((p: any) => p.sku).map((p: any) => ({ sku: p.sku, key: p.key, title: p.title || p.sku })))
+const tiers = computed(() => [...new Set(contentEntries('products').filter((p: any) => p.kind === 'membership' && p.tier).map((p: any) => p.tier))])
+const offers = computed(() => contentEntries('products').filter((p: any) => p.sku).map((p: any) => ({ sku: p.sku, key: p.key, title: p.title || p.sku })))
 /* the booking types a room's rule may hang a window on — the only way in that looks FORWARD */
-const bookables = computed(() => (sessions || []).filter((s: { published: boolean }) => s.published !== false).map((s: any) => ({ slug: s.slug, title: s.title || s.slug })))
+const bookables = computed(() => contentEntries('sessions').filter((s: { published: boolean }) => s.published !== false).map((s: any) => ({ slug: s.slug, title: s.title || s.slug })))
 
 const say = (m: string) => { note.value = m; setTimeout(() => { if (note.value === m) note.value = '' }, 2600) }
 async function run(fn: any, done?: any) {

@@ -29,7 +29,7 @@ import SocialNav from '../components/network/SocialNav.vue'
 import SocialAside from '../components/network/SocialAside.vue'
 import { unread as netUnread, refresh as refreshNetUnread } from 'platformkit/lib/network/nav.js'
 import { us } from 'platformkit/lib/content.js'
-import { summon, mayRun, COMMANDS, BOTS, runs as agentRuns, runsHere, whyFailed } from 'platformkit/lib/agents/api.js'
+import { summon, mayRun, commands, bots, runs as agentRuns, runsHere, whyFailed } from 'platformkit/lib/agents/api.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { session, isSignedIn, isSupport, isProvider, isStaff, canAccess, onIdentity, myFace } from 'platformkit/lib/auth.js'
 import site, { modules, places as SITE_PLACES } from '#site'
@@ -50,7 +50,7 @@ import {
   makePoll, vote, unvote, closePoll, chooseOffer, votes, loadVotes, firstReplies,
 } from 'platformkit/lib/spaces/api.js'
 import { toast } from 'platformkit/lib/toast.js'
-import { spaces as declaredSpaces } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 import { daySections, runsOf, badgesBySpace, dmTitle, sidedRoom, mentionsOf, unreadOf, mutedNow, plainBody, BOT_PICK, ROLE_PICK } from 'platformkit/lib/spaces/model.js'
 import { commandOf, isTyping, stepRoom } from 'platformkit/lib/spaces/keys.js'
 /* THE COMMUNITY'S OWN LOOK AND BEHAVIOUR, from content/community.md: its six colours stamped on the
@@ -103,12 +103,12 @@ const me = computed(() => (session.value && session.value.user && session.value.
 /* THE COMMANDS THIS PERSON MAY RUN HERE. Compiled from content/commands/*.md, gated by what the
    reader holds — the same audience grammar as everything else — and offered by the composer's `/`.
    What each one asks its bot is not here: that stays in the file and is filled in by the worker. */
-const myCommands = computed(() => (COMMANDS as any).filter((c: any) =>
+const myCommands = computed(() => commands().filter((c: any) =>
   (c.surfaces || ['spaces']).includes('spaces') && mayRun(c.audience)))
 
 /* THE BOTS THAT ANSWER TO THEIR NAME HERE. A bot is summoned by being named, like a colleague, but
    only where its own file says `hears: mention` — otherwise naming it is just words about it. */
-const myBots = computed(() => (BOTS as any).filter((b: any) =>
+const myBots = computed(() => bots().filter((b: any) =>
   (b.surfaces || []).includes('spaces')
   && (b.hears || []).some((h: any) => h.kind === 'mention')
   && mayRun(b.audience)))
@@ -129,7 +129,7 @@ function watchBot(name: any) {
     const all = await runsHere(open.id)
     const bad = all.find((r) => r.mine && r.status === 'failed' && r.error)
     if (bad) {
-      const b = (BOTS as any).find((x: any) => x.slug === bad.bot)
+      const b = bots().find((x: any) => x.slug === bad.bot)
       botTrouble.value = { name: (b && b.name) || bad.bot, why: whyFailed(bad.error) }
       clearInterval(watching)
     }
@@ -148,7 +148,7 @@ onBeforeUnmount(() => clearInterval(watching))
 async function runCommand({ name, bot, args }: any) {
   if (!bot || !open.id) return
   botTrouble.value = null
-  const its = (BOTS as any).find((x: any) => x.slug === bot)
+  const its = bots().find((x: any) => x.slug === bot)
   const shown = (its && its.name) || bot
   const said = await summon(bot, { surface: 'spaces', channel: open.id, root: open.id, command: name, args })
   if (said && said.error) { botTrouble.value = { name: shown, why: said.error }; return }
@@ -597,7 +597,7 @@ const spaceTabs = computed(() => {
 /* WHAT THE SPACE IS, in one line under its name: the first paragraph of its own file, its marks
    taken off — the words it is offered with on Browse spaces, not new ones */
 const spaceLine = computed(() => {
-  const d = space.value && (declaredSpaces || []).find((x: any) => x.slug === space.value.slug)
+  const d = space.value && contentEntries('spaces').find((x: any) => x.slug === space.value.slug)
   if (!d) return ''
   /* .velite/spaces.json is written by velite (the body as html) and by the spaces compile (the body
      as markdown, `about`), whichever ran last; either is read */

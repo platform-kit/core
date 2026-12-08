@@ -2,9 +2,11 @@
 import { computed } from 'vue'
 import { ARTICLES_BASE, articleHref } from 'platformkit/lib/articles-path.js'
 import { md } from './md.js'
-import { articles as ARTICLES } from '#content'
 import { us } from 'platformkit/lib/strings.js'
 import SectionHead from './SectionHead.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const ARTICLES = (): any[] => contentEntries('articles')
 /*
  * Articles: the latest writing, from the site's own articles — as many as the page says, newest
  * first, a tag to keep to when the page names one — as cards (the cover, the title, a line, the
@@ -24,7 +26,7 @@ const props = defineProps({
 })
 const W = (us('sections').articles || {}).card || {}
 const items = computed(() => {
-  const all = (ARTICLES || []).filter((a: { published: boolean; tags: any }) => a.published !== false && (!props.tag || (a.tags || []).includes(props.tag)))
+  const all = ARTICLES().filter((a: { published: boolean; tags: any }) => a.published !== false && (!props.tag || (a.tags || []).includes(props.tag)))
   all.sort((a: { date: any }, b: { date: any }) => String(b.date || '').localeCompare(String(a.date || '')))
   return all.slice(0, Math.max(1, props.limit))
 })

@@ -13,9 +13,11 @@ import '#site/looks'   /* every palette the site declares */
 import { look, applyLook } from 'platformkit/lib/look.js'
 import { route } from 'platformkit/lib/router.js'
 import { loadPageCode } from './lib/page-code.js'
+import { startPrefetch } from './lib/prefetch.js'
 import { hydrating } from 'platformkit/lib/hydration.js'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { makeQueryClient, startFromPage } from 'platformkit/lib/page-data.js'
+import { useClient, loadPageData } from 'platformkit/lib/content-query.js'
 import { avatarsReady } from 'platformkit/lib/avatar.js'
 
 /* the site's look (content/site.md, or ?look= for this visit) goes on the root
@@ -32,8 +34,6 @@ try {
   const root = document.getElementById('app')
   if (pre && pre === here && root && root.firstElementChild) {
     hydrate = true
-    /* the page is already on screen: taking it over must not fade it in a second time (atlas.css, App.vue) */
-    document.documentElement.classList.add('pk-baked')
   } else if (root) root.innerHTML = ''
 } catch (e) { /* no document */ }
 
@@ -41,6 +41,7 @@ const app = hydrate ? createSSRApp(App) : createApp(App)
 /* the page's data (lib/page-data.ts): the client starts from what the page file carries, so taking it over fetches nothing */
 const queryClient = makeQueryClient()
 startFromPage(queryClient)
+useClient(queryClient)
 app.use(VueQueryPlugin, { queryClient })
 
 function start() {
@@ -53,6 +54,8 @@ function start() {
   initAuthNotices()
   /* the event batcher + unload flush (and PostHog, only if a key is configured) */
   initAnalytics()
+  /* the pages its links open, fetched ahead of the press (lib/prefetch.ts) */
+  startPrefetch()
 }
 /* A PAGE TAKEN OVER starts the session only once it is: the server drew the guest's page, and hydration keeps whatever
    the server wrote (a class, an attribute) without comparing it again, so a session that had settled first would leave
@@ -96,7 +99,20 @@ if (hydrate) {
     app.mount('#app')
     return nextTick()
   }).then(() => { hydrating.value = false; start() })
-} else app.mount('#app')
+} else {
+  /* A PAGE DRAWN HERE (no written page: the dev server, an address made after the build, a member's own page) is drawn
+     once, whole. Mounted at once, the header drew over an empty page, the session's buttons and face settled into it, and
+     the page arrived a moment later: three versions of one page. So the first page's data and code (its sections, its
+     styles) and the session are waited for, the screen stays as the browser left it meanwhile, and then the app draws
+     the page as it stays. The session's wait is capped: a network that never answers draws the guest's page. */
+  const settled = new Promise<void>((done) => {
+    if (authSettled.value) return done()
+    const stop = watch(authSettled, (v) => { if (v) { stop(); done() } })
+    setTimeout(done, 3000)
+  })
+  Promise.all([loadPageData(route.value).catch(() => {}), loadPageCode(route.value).catch(() => {}), avatarsReady(), settled])
+    .catch(() => {}).then(() => app.mount('#app'))   /* the page is drawn when it resolves (App.vue, <Suspense>) */
+}
 
 /* a baked page is the guest's; a browser with a session kept it hidden (build/prerender-app.mts, memberGuard) until
    the app knows who is here and has drawn their page */

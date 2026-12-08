@@ -11,9 +11,11 @@
 import { computed } from 'vue'
 import Trophy from '../../../components/Trophy.vue'
 import { us } from '../strings.js'
-import { books as BOOKS } from '#content'
 import { companions } from 'platformkit/lib/companions.js'
 import { masteryOf, masteryRev } from 'platformkit/lib/mastery.js'
+import { bookIndex } from 'platformkit/lib/content.js'
+/* the content through its queries (lib/content-query.ts) */
+const BOOKS = (): any[] => bookIndex()
 const T = us('library').trophy
 const P = T.page || {}
 const order: any = { gold: 0, silver: 1, bronze: 2 }
@@ -22,7 +24,7 @@ const when = (ms: string|number|Date) => { try { return new Date(ms).toLocaleDat
 const rows = computed(() => {
   void masteryRev.value
   return companions().map((c: { book: any }) => {
-    const b = (BOOKS || []).find((x: { slug: any }) => x.slug === c.book)
+    const b = BOOKS().find((x: { slug: any }) => x.slug === c.book)
     const m = masteryOf(c.book)
     /* the next trophy and the chapters it takes: bronze for the first, silver at half, gold for all */
     const next = !m.tier ? ['bronze', 1] : m.tier === 'bronze' ? ['silver', Math.ceil(m.total / 2)] : m.tier === 'silver' ? ['gold', m.total] : null

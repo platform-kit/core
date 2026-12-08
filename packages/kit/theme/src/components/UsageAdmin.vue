@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { products } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 import { us } from 'platformkit/lib/content.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 
@@ -9,7 +9,7 @@ const state = ref('loading')
 const fault = ref('')
 const retrying = ref(false)
 const report = ref<any>({ usage: [], inference: [], unresolved: [] })
-const offers = computed(() => products || [])
+const offers = computed(() => contentEntries('products'))
 const safeReportsExist = computed(() => report.value.unresolved.some((item: any) => (item as any).status === 'pending'))
 
 const money = (micros: any, currency = 'usd') => new Intl.NumberFormat(undefined, {

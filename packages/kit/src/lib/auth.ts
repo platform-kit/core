@@ -24,7 +24,7 @@ type Held = {
   plan_amount: number | null; expires_at: string | null
 }
 import { attachSync, detachSync, pushNow } from './sync.js'
-import { products as PRODUCTS } from '#content'
+import { entries } from './content-query.js'
 import { get as storeGet, set as storeSet, del as storeDel, reset as resetStore } from './store.js'
 import { clear as clearCart } from './cart.js'
 import { toast } from './toast.js'
@@ -235,7 +235,7 @@ export const planNextAt = computed(() => (entitlements.value && entitlements.val
 /* paid sessions bought and not yet booked: { 'session:<sku>': n } */
 export const credits = computed(() => (entitlements.value && entitlements.value.credits) || {})
 /* credits are kept by the offer's key; asked for by sku, as the sessions name it */
-const keyOf = (sku: any) => { const p = (PRODUCTS || []).find((x: any) => x.sku === sku); return p && p.key ? p.key : sku }
+const keyOf = (sku: any) => { const p = entries('products').find((x: any) => x.sku === sku); return p && p.key ? p.key : sku }
 export const creditsFor = (sku: any) => Number(credits.value['session:' + keyOf(sku)] || 0)
 
 const redirectTo = (target = '') => {

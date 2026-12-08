@@ -15,15 +15,15 @@
  * Words from spaces.md (## discover).
  */
 import { computed, ref, onMounted } from 'vue'
+import { entryOf } from 'platformkit/lib/full-entries.js'
 import MessageText from '../chat/MessageText.vue'
 import { messageBlocks } from 'platformkit/lib/chat/markup.js'
 import { us } from 'platformkit/lib/content.js'
 import { ROUTES } from '../../router.js'
 import { discover, lookInvite, acceptInvite, askToJoin } from 'platformkit/lib/spaces/api.js'
-import { forms } from '#content'
 import FormRun from '../forms/FormRun.vue'
 import { isSignedIn } from 'platformkit/lib/auth.js'
-import { products } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 import SpaceIcon from './SpaceIcon.vue'
 
 const props = defineProps({ token: { type: String, default: '' } })
@@ -54,11 +54,11 @@ onMounted(async () => {
    staff), and an invitation only when there is no other way at all. */
 function wayIn(set: { tier: any; product: any; entitlement: any }) {
   if (set.tier) {
-    const offer = products.find((p: { kind: string; tier: any }) => p.kind === 'membership' && p.tier === set.tier)
+    const offer = contentEntries('products').find((p: { kind: string; tier: any }) => p.kind === 'membership' && p.tier === set.tier)
     return { rank: 1, word: (W.value['with-membership'] || '').replace('{name}', offer ? offer.title : set.tier), href: offer ? '/store/products/' + offer.sku : '/pricing' }
   }
   if (set.product) {
-    const offer = products.find((p: { key: any }) => p.key === set.product)
+    const offer = contentEntries('products').find((p: { key: any }) => p.key === set.product)
     return { rank: 1, word: (W.value['buy-it'] || '').replace('{name}', offer ? offer.title : ''), href: offer ? '/store/products/' + offer.sku : null }
   }
   if (set.entitlement) return { rank: 0, word: W.value['with-any-membership'], href: '/pricing' }
@@ -99,7 +99,7 @@ const sent = ref('')            /* accepted | waiting, once it has gone */
 
 const doorForm = computed(() => {
   const slug = door.value && door.value.joining && door.value.joining.form
-  return slug ? forms.find((x: { slug: any }) => x.slug === slug) || null : null
+  return slug ? entryOf('forms', slug) || null : null
 })
 /* what the button says, and whether there is anything to say at all */
 function doorOf(sp: { joining: any; mine: any; asked: string }) {

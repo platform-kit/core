@@ -20,6 +20,10 @@
       "node": "./build/content-node.mjs",
       "default": "./.velite/index.js"
     },
+    "#content-manifest": {
+      "node": "./build/content-manifest-node.mjs",
+      "default": "./build/content-manifest-node.mjs"
+    },
     "#site": {
       "node": "./build/site-node.mjs",
       "default": "./build/site-node.mjs"

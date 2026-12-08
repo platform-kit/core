@@ -7,7 +7,7 @@
  * This only looks.
  */
 import { ref } from 'vue'
-import { achievements as COMPILED } from '#content'
+import { entries } from './content-query.js'
 import { supabase, configured } from './supabase.js'
 import { session } from './auth.js'
 
@@ -15,7 +15,8 @@ import { session } from './auth.js'
    row that says who has earned what calls it `slug`, because that is what the table's key is. One
    of the two had to give, and it is this one — so nothing downstream ever has to remember which
    side of the wire it is looking at. */
-export const catalogue = (COMPILED || []).map((a: { slug: any; id: any }) => ({ ...a, slug: a.slug || a.id }))
+/* the achievements the content declares (lib/content-query.ts) */
+export const catalogue = (): any[] => entries('achievements').map((a: { slug: any; id: any }) => ({ ...a, slug: a.slug || a.id }))
 /* AND THE RULES NO FILE DECLARES: every quiz in a course earns an achievement the achievements push declares from
    the course itself (openspec: courses), so it is in the database and not among the compiled files. They are read
    once, from the table anybody may read, and join the catalogue the pages and profiles show. */
@@ -26,12 +27,12 @@ export async function loadCatalogue() {
   looked = true
   const { data, error } = await supabase!.from('achievements').select('slug, title, sub, icon, colour, cover, shown, position')
   if (error) { looked = false; return extra.value }
-  const known = new Set(catalogue.map((a: { slug: any }) => a.slug))
+  const known = new Set(catalogue().map((a: { slug: any }) => a.slug))
   extra.value = (data || []).filter((a: { slug: unknown }) => !known.has(a.slug)).map((a: { position: any }) => ({ ...a, order: a.position }))
   return extra.value
 }
-export const allAwards = () => [...catalogue, ...extra.value]
-export const awardOf = (slug: any) => catalogue.find((a: { slug: any }) => a.slug === slug) || extra.value.find((a: { slug: any }) => a.slug === slug) || null
+export const allAwards = () => [...catalogue(), ...extra.value]
+export const awardOf = (slug: any) => catalogue().find((a: { slug: any }) => a.slug === slug) || extra.value.find((a: { slug: any }) => a.slug === slug) || null
 
 export const mine = ref<any>([])
 let asked = ''

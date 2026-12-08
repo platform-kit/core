@@ -5,7 +5,7 @@ import { isSignedIn, user } from 'platformkit/lib/auth.js'
 import { us } from 'platformkit/lib/content.js'
 import { alertFor, mayShowUsageAlert } from 'platformkit/lib/usage-alert.js'
 import { route, ROUTES } from '../router.js'
-import { products } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 import { hasPublishedMeteredUsagePlan } from '../lib/usage-eligibility.js'
 import LandingAnnouncement from './landing/LandingAnnouncement.vue'
 /*
@@ -18,11 +18,11 @@ import LandingAnnouncement from './landing/LandingAnnouncement.vue'
  * published metered plan never asks.
  */
 const W = computed(() => ((us('usage').page || {}).alert || {}))
-const relevant = hasPublishedMeteredUsagePlan(products)
+const relevant = computed(() => hasPublishedMeteredUsagePlan(contentEntries('products')))
 const attention = ref<any>(null)
 
 async function ask() {
-  if (!relevant || !isSignedIn.value) { attention.value = null; return }
+  if (!relevant.value || !isSignedIn.value) { attention.value = null; return }
   try {
     const { data, error } = await supabase!.functions.invoke('usage-topup', { body: { action: 'attention' } })
     attention.value = error ? null : alertFor(data?.attention)

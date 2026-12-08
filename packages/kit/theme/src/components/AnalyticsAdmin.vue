@@ -24,12 +24,15 @@ import './analytics.css'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
-import { experiments as EXPERIMENTS, products as PRODUCTS } from '#content'
 import { statusOf, endsAt } from 'platformkit/lib/experiments.js'
 import { TYPEN } from '#site/instrument'   /* the site's vocabulary for a reading, or the kit's empty default */
 import { modules } from '#site'
 import AdminHead from './admin/AdminHead.vue'
 import UsageAdmin from './UsageAdmin.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const EXPERIMENTS = (): any[] => contentEntries('experiments')
+const PRODUCTS = (): any[] => contentEntries('products')
 /* what the site has on decides what the dashboard reports: no store, no store card; no instrument, no diagnostic */
 const STORE_ON = moduleOn('store'), MEMBERS_ON = moduleOn('memberships'), INSTRUMENT_ON = moduleOn('instrument'), FORMS_ON = moduleOn('forms'), SESSIONS_ON = moduleOn('sessions')
 
@@ -120,7 +123,7 @@ const pct1 = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0)
 const per100 = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0)
 const secs = (s: number) => (s >= 60 ? Math.floor(s / 60) + 'm ' + Math.round(s % 60) + 's' : Math.round(s || 0) + 's')
 /* a top product arrives as its sku — the offer's own slug; the product file names it */
-const offerName = (sku: any) => { const o = PRODUCTS.find((x: any) => x.sku === sku); return o ? o.title : sku }
+const offerName = (sku: any) => { const o = PRODUCTS().find((x: any) => x.sku === sku); return o ? o.title : sku }
 /* a day arrives as a date, or a timestamp at midnight: the first ten characters are the date either way */
 const dayKey = (d: any) => String(d || '').slice(0, 10)
 const day = (d: any) => { const t = new Date(dayKey(d) + 'T00:00:00'); return isNaN(t.getTime()) ? '' : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) }
@@ -248,7 +251,7 @@ const typesOption = computed(() => {
 /* experiments: rate, leader, lift — and status, dates and the declared winner
    from the experiment's own record (content/experiments) when it still exists */
 const experiments = computed(() => ((data.value && data.value.experiments) || []).map((e: { started_at: string }) => {
-  const rec = (EXPERIMENTS || []).find((x: any) => x.id === (e as any).experiment) || null
+  const rec = EXPERIMENTS().find((x: any) => x.id === (e as any).experiment) || null
   const vs = ((e as any).variants || []).map((v: { exposures: number; conversions: number }) => ({ ...v, rate: v.exposures ? v.conversions / v.exposures : 0 }))
   const leader = vs.slice().sort((a: { rate: number }, b: { rate: number }) => b.rate - a.rate)[0] || null
   const others = vs.filter((v: any) => v !== leader)

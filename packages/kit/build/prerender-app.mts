@@ -86,8 +86,10 @@ export const variantSwap = () =>
  * the baked page at once.
  */
 export const MEMBER_GUARD_ID = 'pk-member-hide'
+/* with no session stored the visitor is a guest before anything runs: <html data-guest> lets the header that waits for
+   the session (atlas.css, .settling) be in place at the first paint, since the guest's header is the one written */
 export const memberGuard = () =>
-  `<script>try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})){document.write('<style id="${MEMBER_GUARD_ID}">#app{visibility:hidden}</style>');var lift=function(){var s=document.getElementById('${MEMBER_GUARD_ID}');if(s)s.remove()};addEventListener('error',function(e){var t=e&&e.target;if((t&&t.tagName==='SCRIPT')||(e instanceof ErrorEvent&&!(document.getElementById('app')||{}).__vue_app__))lift()},true);addEventListener('unhandledrejection',function(){if(!(document.getElementById('app')||{}).__vue_app__)lift()});setTimeout(lift,30000)}}catch(e){}</script>`
+  `<script>try{if(Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})){document.write('<style id="${MEMBER_GUARD_ID}">#app{visibility:hidden}</style>');var lift=function(){var s=document.getElementById('${MEMBER_GUARD_ID}');if(s)s.remove()};addEventListener('error',function(e){var t=e&&e.target;if((t&&t.tagName==='SCRIPT')||(e instanceof ErrorEvent&&!(document.getElementById('app')||{}).__vue_app__))lift()},true);addEventListener('unhandledrejection',function(){if(!(document.getElementById('app')||{}).__vue_app__)lift()});setTimeout(lift,30000)}else document.documentElement.setAttribute('data-guest','')}catch(e){}</script>`
 
 /*
  * THE READER'S THEME BEFORE THE FIRST PAINT. A written page paints before any module runs, so the choice main.ts applies
@@ -120,7 +122,26 @@ const text = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g
 
 /* THE PAGE AS A FILE: the shell with the page's markup in #app, its own head, and the guards. Built from the shell
    every time, so nothing of one page reaches the next. */
-export function pageFile(shell: string, route: string, out: { html: string; title: string; head: string; look: string; teleports?: string; data?: string }, ab?: { test: Test; variants: Record<string, string> }) {
+/*
+ * THE STYLES A PAGE DRAWS WITH, in its head. The shell links only the app's own stylesheets; a page's components live in
+ * chunks loaded by the app, so without this the page's HTML would be painted unstyled until the app had loaded them. The
+ * build's module map (dist/.vite/ssr-manifest.json, build.ssrManifest) names the files of every module the server render
+ * drew; each stylesheet the shell does not already link is linked, in the order drawn, and the browser paints nothing
+ * before they are in.
+ */
+export function stylesOf(manifest: Record<string, string[]>, modules: Iterable<string>, shell: string) {
+  const seen = new Set<string>()
+  const links: string[] = []
+  for (const m of modules) for (const file of manifest[m] || []) {
+    if (!file.endsWith('.css') || seen.has(file)) continue
+    seen.add(file)
+    if (shell.includes(`href="${file}"`)) continue
+    links.push(`<link rel="stylesheet" crossorigin href="${attr(file)}">`)
+  }
+  return links.join('\n    ')
+}
+
+export function pageFile(shell: string, route: string, out: { html: string; title: string; head: string; look: string; teleports?: string; data?: string; styles?: string }, ab?: { test: Test; variants: Record<string, string> }) {
   let doc = shell.replace(/<html([^>]*)>/i, (_m, a) => {
     const kept = String(a).replace(/\s(data-prerendered|data-look)="[^"]*"/g, '')
     return `<html${kept} data-prerendered="${attr(route)}"${out.look ? ` data-look="${attr(out.look)}"` : ''}>`
@@ -136,7 +157,7 @@ export function pageFile(shell: string, route: string, out: { html: string; titl
   /* a page under a running A/B test deals the visitor's variant before the first paint; a browser with a session holds
      the guest's page hidden until the app has drawn the member's own (prerender-app.mts) */
   const guards = (ab ? variantChooser(ab.test) : '') + memberGuard()
-  doc = doc.replace(/<\/head>/i, `    ${out.head}\n    ${guards}\n  </head>`)
+  doc = doc.replace(/<\/head>/i, `    ${out.styles ? out.styles + '\n    ' : ''}${out.head}\n    ${guards}\n  </head>`)
   if (!/<div id="app"><\/div>/.test(doc)) throw new Error('the shell has no empty <div id="app"></div>')
   const others = ab ? Object.entries(ab.variants).map(([k, html]) => `<template id="pk-variant-${attr(k)}">${html}</template>`).join('') + variantSwap() : ''
   /* the page's data, read by the app before it takes the page over (lib/page-data.ts) */

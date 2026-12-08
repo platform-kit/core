@@ -8,6 +8,7 @@
  * questions and their kinds from the compiled form. Wears the analytics idiom (analytics.css). Words: `## forms` in
  * content/app/ui/analytics.md, the states `## page`.
  */
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import { ref, computed, onMounted, watch } from 'vue'
 import VChart from 'vue-echarts'
 import { base, tokens, PALETTE, chartKind, timeSeries, timeAxis } from '../lib/charts-theme.js'
@@ -16,7 +17,9 @@ import './analytics.css'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
-import { forms as FORMS } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const FORMS = (): any[] => contentEntries('forms')
 
 const props = defineProps({ name: { type: String, default: '' } })
 const emit = defineEmits(['open', 'back', 'responses'])
@@ -37,7 +40,6 @@ async function load() {
   stats.value = data || []
   state.value = 'ok'
 }
-onMounted(load)
 watch([isSignedIn, days], load)
 const chartKey = ref(0)
 onMounted(() => { const mo = new MutationObserver(() => chartKey.value++); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }) })
@@ -51,7 +53,7 @@ const day = (d: string) => { const t = new Date(dayKey(d) + 'T00:00:00'); return
 const when = (d: string|number|Date) => { if (!d) return FM['last-none']; const t = new Date(d); return t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + t.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) }
 const rangeLabel = computed(() => H.range.replace('{days}', days.value))
 function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() }
-const formOf = (slug: string) => (FORMS || []).find((x: { slug: any }) => x.slug === slug)
+const formOf = (slug: string) => FORMS().find((x: { slug: any }) => x.slug === slug)
 const formTitle = (slug: string) => { const f = formOf(slug); return f ? f.title : slug }
 const kindWord = (k: string|number) => FM['kind-' + (({ text: 'text', url: 'text', tel: 'text', password: 'text', email: 'email', number: 'number', select: 'choice', choice: 'choice', picture: 'choice', rating: 'scale', scale: 'scale', datetime: 'date', date: 'date', time: 'date', file: 'file' } as any)[k] || 'text')] || k
 /* a question as asked, a template's variable ({$ name $}) shown as an ellipsis */
@@ -63,7 +65,7 @@ const isScale = (k: string) => ['rating', 'scale', 'number'].includes(k)
 const index = computed(() => {
   const seen = stats.value || []
   const rows = seen.map((s: any) => ({ ...s, title: formTitle(s.form) }))
-  for (const f of FORMS || []) if (!seen.some((s: { form: any }) => s.form === f.slug)) rows.push({ form: f.slug, title: f.title, started: 0, finished: 0, completion: 0, last_at: null, series: [] })
+  for (const f of FORMS()) if (!seen.some((s: { form: any }) => s.form === f.slug)) rows.push({ form: f.slug, title: f.title, started: 0, finished: 0, completion: 0, last_at: null, series: [] })
   return rows
 })
 
@@ -127,6 +129,8 @@ const questions = computed(() => {
     return { name: q.name, question: plainQ(q), kind: q.kind, kindWord: kindWord(q.kind), answered: a.answered, reached: reachedOf(q.slide), rows, avg, free: !(isChoice(q.kind) || scale) }
   })
 })
+/* what it shows, awaited, so it is drawn with it (lib/page-data.ts, firstLoad) */
+await firstLoad(load)
 </script>
 
 <template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
+import { publishedEntryOf } from 'platformkit/lib/full-entries.js'
 /*
  * Booking a session in the app, in two questions: WHAT (a splash of the ways to
  * book, when there is more than one — the call, what it includes or costs, a
@@ -17,12 +18,12 @@ import type { PropType } from 'vue'
  */
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import FormRun from '../../../components/forms/FormRun.vue'
-import { forms as FORMS } from '#content'
 import { us } from '../strings.js'
 import { openTimes, bookSession, bookForOthers, placeOf } from 'platformkit/lib/booking.js'
 import { shows, lengthsOf } from 'platformkit/supabase/functions/_shared/sessions/page.js'
 import { payAndBook, money } from 'platformkit/lib/commerce.js'
 import { refreshEntitlements, isSignedIn } from 'platformkit/lib/auth.js'
+/* the content through its queries (lib/content-query.ts) */
 
 /* host: a host booking for people — every option offered, the invitees named, no judge and nothing paid */
 const props = defineProps({ options: { type: Array as PropType<any[]>, default: () => [] }, moving: { type: Object as PropType<any>, default: null }, host: { type: Boolean, default: false }, requireAuthToBook: { type: Boolean, default: true } })
@@ -173,7 +174,7 @@ function shift(n: number) { const m = new Date(month.value); m.setMonth(m.getMon
 const asked = computed(() => {
   const slug = option.value && option.value.form
   if (!slug) return null
-  return (FORMS || []).find((x: any) => x.slug === slug && x.published !== false) || null
+  return publishedEntryOf('forms', slug) || null
 })
 const response = ref<any>(null)
 function answered(e: any) { response.value = (e && e.response) || null; step.value = 'confirm'; error.value = '' }

@@ -9,7 +9,6 @@
 import { computed, inject, watch, nextTick, onBeforeUnmount, watchEffect } from 'vue'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import { ROUTES } from '../router.js'
-import { pages as PAGES } from '#content'
 import { SECTIONS, resolve, preloadSections } from '../components/landing/index.js'
 import { look } from 'platformkit/lib/look.js'
 import { initLanding } from '../components/landingEffects.js'
@@ -17,12 +16,15 @@ import { choosePage, expose } from 'platformkit/lib/experiments.js'
 import { headForPage } from 'platformkit/lib/seo.js'
 import ScrollProgress from '../components/landing/ScrollProgress.vue'
 import { siteFooterOff } from 'platformkit/lib/chrome.js'
+import { askContent, readContent } from 'platformkit/lib/content-query.js'
+import { pagesAtQuery } from 'platformkit/lib/content.js'
 
 const props = defineProps({ path: { type: String, default: '/' } })
 /* the sections every page on this route names, each variant's included, fetched before the page is drawn (lib/page-code.ts) */
-defineOptions({ preload: (path: string) => preloadSections(PAGES.filter((p: { route: string }) => p.route === path).flatMap((p: any) => p.sections || []), look.value) })
+/* the pages themselves through their query (lib/content.ts, pagesAtQuery): the page file carries them */
+defineOptions({ preload: async (path: string) => preloadSections(((await askContent(pagesAtQuery, path)) || []).flatMap((p: any) => p.sections || []), look.value) })
 const preview = inject<any>('dl-preview', null)
-const page = computed(() => (preview ? preview.value : choosePage(PAGES.filter((p: { route: string }) => p.route === props.path))))
+const page = computed(() => (preview ? preview.value : choosePage(readContent(pagesAtQuery, props.path) || [])))
 /* a variant dealt by a running A/B test: the page file carries every variant and puts this visitor's in place before the first paint (build/prerender-app.mts) */
 const experimentShown = computed(() => (!preview && page.value?.experiment && ['assigned', 'built'].includes(page.value?.decided) ? page.value.experiment : undefined))
 /* each section as the current look renders it; the key carries the look so a

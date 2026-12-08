@@ -41,7 +41,7 @@ Verified by: a kit test of the prerender output
 - **WHEN** a site with books and their companions is built
 - **THEN** the bundle holds each book's index entry without its text, each record whole is its own chunk, and a page that shows a chapter carries that book in its page data
 
-Verified by: `page-delivery.test.mts` (the light index, each record whole); Playwright on a production build: a page that renders a chapter carries it in `pk-data`, and the browser takes it over without fetching the book's chunk
+Verified by: `page-delivery.test.mts` (every collection a file of data, the query layer, the content check); Playwright on a production build: a page that renders a chapter carries it in `pk-data`, and the browser takes it over without fetching the book's chunk
 
 ### Requirement: The app takes over a page from its own payload
 
@@ -89,3 +89,29 @@ Each route SHALL be its own code chunk. A landing page SHALL load the code of it
 - **THEN** the scripts loaded before the take-over hold that page's sections and the scopes they read, and no other page's sections, overlays or collections
 
 Verified by: `page-delivery.test.mts` (loaders, scope split, literal scopes); the Rollup report on the site's build (what is in the startup graph); Playwright: the page is taken over with no mismatch and no `[strings]` error on every written page
+
+### Requirement: Content reaches a page through queries, never through its code
+A page SHALL get its content through named content queries (`src/lib/content-query.ts`). The server render SHALL answer every query and write the answers into the page and into a data file beside it (`/_data/<route>.json`), and the app SHALL fetch that file before it draws the page after another. A query that takes no argument SHALL also have its answer written at build (`/_data/q/<name>.json`). A list collection SHALL NOT be part of any chunk of code, inside it or imported statically by it, and the build SHALL fail naming the collection and the chunk. A collection of one record is configuration and MAY be imported by code.
+
+#### Scenario: a page drawn after another is drawn whole
+- **WHEN** a reader opens a built page from another page
+- **THEN** the app fetches that page's data file before it swaps pages, and the page is drawn with its content in place, never empty and then filled
+
+#### Scenario: a collection imported by a page's code fails the build
+- **WHEN** a page's code imports a list collection from `#content`
+- **THEN** the build fails naming the collection and the chunk
+
+Verified by: `page-delivery.test.mts`; every built page of the demo and of a site opened in a browser, taken over with no hydration mismatch (`site-pages-run.e2e.mts`).
+
+### Requirement: The next page is fetched before the click
+The app SHALL fetch the data file and code of every page an in-app link opens before the link is pressed: when the link comes into view, while the browser is idle, and at once when the pointer rests on it or it takes focus. It SHALL NOT prefetch when the connection asks to save data or is 2G, or for a link marked `data-no-prefetch`. Hashed files (scripts, styles, fonts, images) SHALL be cached for a year; pages and data files SHALL be revalidated on each visit, so a deploy never pairs an old page with new code.
+
+#### Scenario: a link in view
+- **WHEN** a page with an in-app link to another page has loaded and the browser is idle
+- **THEN** that page's data file and code are fetched, and pressing the link fetches neither again
+
+#### Scenario: a link the pointer rests on
+- **WHEN** the pointer rests on an in-app link whose page has not been fetched
+- **THEN** its data file and code are fetched before the press
+
+Verified by: the demo opened in Chromium; the request log after load, after a hover and after a click.

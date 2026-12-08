@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { firstLoad } from 'platformkit/lib/page-data.js'
 /*
  * A PERSON. Two pages that are one route, because they are one thing seen from two sides:
  *
@@ -131,7 +132,9 @@ const mine = computed(() => !handle.value)
 /* ----- somebody else's page ----- */
 const them = ref<any>(null)
 const looking = ref(true)
-watch(handle, async (h) => {
+let personLoad: Promise<void> = Promise.resolve()
+watch(handle, (h) => { personLoad = loadPerson(h) }, { immediate: true })
+async function loadPerson(h: any) {
   if (!h) { them.value = null; looking.value = false; return }
   looking.value = true
   try {
@@ -143,7 +146,7 @@ watch(handle, async (h) => {
       ? [...(await managedOf(h).catch(() => [])), ...(await offeringsOf(h).catch(() => []))]
       : []
   } catch { them.value = null } finally { looking.value = false }
-}, { immediate: true })
+}
 watch(them, (t) => {
   if (t) setHead({ title: t.name, description: t.about || '' })
   loadNetwork(t)
@@ -230,6 +233,8 @@ async function upload(file: any) {
   try { draft.value.avatar = await uploadAvatar(file) } catch (e) { err.value = (e as any).message || String(e) }
 }
 const clearFace = () => { draft.value.avatar = null }
+/* the person, and the reader's own settings on their own page, awaited, so the page is drawn with them (lib/page-data.ts) */
+await firstLoad(async () => { await personLoad; await whenSettled(); await Promise.all([mineLoad(), teamsLoad()]) })
 </script>
 
 <template>

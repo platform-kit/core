@@ -11,7 +11,9 @@
 import { moduleOn } from 'platformkit/lib/modules.js'
 import { z } from 'zod/v3'
 import { SECTION_SCHEMAS as SITE_SCHEMAS, STAGE_SCHEMAS } from '#site/landing-schemas'   /* the site's own section types' schemas, and its stages' for the hero's visual (platformkit.config.js landing.schemas) */
-import { forms as FORMS, models as MODELS } from '#content'   /* the forms a Form section may choose from; the models an Entries section may */
+/* the forms a Form section may choose from; the models an Entries section may: their names, from the content's manifest (vite/entry-split.mts) */
+// @ts-ignore made by the build (vite/entry-split.mts)
+import { formSlugs, sectionModels } from '#content-manifest'
 import { modules } from '#site'
 
 const line = (label: string) => z.string().min(1, 'Required').describe(label)
@@ -33,7 +35,7 @@ const STAGE_KEYS = Object.keys(STAGE_SCHEMAS || {})
 const VISUAL_KINDS = ['none', 'image', 'video', 'player', 'frame', 'phone', 'laptop', ...STAGE_KEYS] as [string, ...string[]]
 
 /* the forms by slug, for the Form section's choice; with none (or the module off) the section is not offered */
-const FORM_SLUGS = (FORMS || []).map((f: any) => f.slug)
+const FORM_SLUGS: string[] = formSlugs
 const FORM_SECTION = moduleOn('forms') && FORM_SLUGS.length ? {
   Form: {
     group: 'People',
@@ -52,7 +54,7 @@ const FORM_SECTION = moduleOn('forms') && FORM_SLUGS.length ? {
 } : {}
 
 /* the content models with the section delivery on, for the Entries section's choice; with none (or the module off) the section is not offered */
-const ENTRY_MODELS = moduleOn('models') ? (MODELS || []).filter((m: any) => m.deliver && m.deliver.section).map((m: any) => m.key) : []
+const ENTRY_MODELS: string[] = moduleOn('models') ? sectionModels : []
 const ENTRIES_SECTION = ENTRY_MODELS.length ? {
   Entries: {
     group: 'From the site',

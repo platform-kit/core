@@ -15,7 +15,7 @@ import { us } from "../strings.js";
 import { supabase, configured } from "platformkit/lib/supabase.js";
 import { isSignedIn, user, isProvider } from "platformkit/lib/auth.js";
 import { sessionOptions, loadOfferings, cancelSession, markNoShow, placeOf, eventOfType, schedulerOf, answerBooking, companyOf } from "platformkit/lib/booking.js";
-import { sessions as ALL_SESSIONS } from "#content";
+import { entries as contentEntries } from "platformkit/lib/content-query.js";
 import { recordingFor } from "platformkit/lib/recordings.js";
 import site from "#site";
 /* framed: drawn inside another surface's own header (the community's coaching place), so the page's banner is left off */
@@ -76,7 +76,7 @@ const placeLine = (b: any) => placeOf(b.where, B);
 /* a host books for people: every published type, offered whatever the host's own tier */
 const HW = us("library").coaching.host || {};
 const forOthers = ref(false);
-const hostOptions = computed(() => (ALL_SESSIONS || []).filter((s: { published: boolean; }) => s.published !== false).sort((a: any, b: any) => (a.order || 99) - (b.order || 99)).map((s: any) => ({ ...s, event: eventOfType(s), scheduler: schedulerOf(s), blocked: false, paid: false, credits: 0 })));
+const hostOptions = computed(() => contentEntries("sessions").filter((s: { published: boolean; }) => s.published !== false).sort((a: any, b: any) => (a.order || 99) - (b.order || 99)).map((s: any) => ({ ...s, event: eventOfType(s), scheduler: schedulerOf(s), blocked: false, paid: false, credits: 0 })));
 function onBookedFor() { load(); }
 const madeBy = (b: any) => (b.made_by_name ? fill(HW["made-by"], { name: b.made_by_name }) : "");
 /* a room on this site opens in this tab (the router takes the click); a link elsewhere opens a new one */

@@ -14,6 +14,7 @@
  * cards, the prerender, or for the staff.
  */
 import { ref, watch } from 'vue'
+import { entries } from 'platformkit/lib/content-query.js'
 import { route, INTERRUPT_ROUTES } from 'platformkit/lib/router.js'
 import { session, onIdentity } from 'platformkit/lib/auth.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
@@ -28,14 +29,14 @@ const SHOWN_KEY = 'dl.support.shown'
 const SITE_KEY = 'dl.support.site'      /* sessionStorage: when this session began */
 const SEEN_KEY = 'dl.support.seen'      /* the store: this browser has been here before */
 
-export const PROMPTS: any = Object.values(import.meta.glob('#content/support-prompts.json', { eager: true, import: 'default' }))[0] || []
+export const PROMPTS = (): any[] => entries('support-prompts')
 
 export const teaser = ref<any>(null)         /* the prompt on show, or null */
 /* the panel's resting prompt (`when: default`) — the first published one whose audience holds for
    this reader; asked for when the panel opens, since a signed-in reader's audience is the server's */
 export const fallback = ref<any>(null)
 export async function resolveDefault() {
-  for (const p of PROMPTS.filter((x: { default: any }) => x.default)) { if (await audienceOk(p) === true) { fallback.value = p; return p } }
+  for (const p of PROMPTS().filter((x: { default: any }) => x.default)) { if (await audienceOk(p) === true) { fallback.value = p; return p } }
   fallback.value = null
   return null
 }
@@ -111,7 +112,7 @@ async function tick() {
   const now = Date.now()
   const ctx = { onSite: (now - siteStart) / 1000, pageTime: (now - pageStart) / 1000, path: route.value, signedIn: !!session.value, returning, cart: cartItems.value.length > 0 }
   const had = shown()
-  for (const p of PROMPTS) {
+  for (const p of PROMPTS()) {
     if (had.includes(p.id) || !holds(p.when, ctx)) continue
     const ok = await audienceOk(p)
     if (route.value !== ctx.path || quiet(route.value)) return
@@ -128,7 +129,7 @@ async function tick() {
 }
 
 export function startPrompts() {
-  if (typeof window === 'undefined' || ticker || !PROMPTS.length) return
+  if (typeof window === 'undefined' || ticker || !PROMPTS().length) return
   begin()
   watch(route, (p) => { pageStart = Date.now(); newPageView(p) }, { immediate: true })
   ticker = setInterval(() => { if (document.visibilityState === 'visible') tick() }, 1000)

@@ -187,16 +187,17 @@
 
 <script setup lang="ts">
 import type { PropType } from 'vue'
+import { publishedEntryOf } from 'platformkit/lib/full-entries.js'
 import { computed, ref, watch } from 'vue'
 import { ROUTES } from 'platformkit/lib/router.js'
 import { bookShelf, coverTint } from 'platformkit/lib/content.js'
 import { bookCoverOf } from 'platformkit/lib/book-art.js'
-import { forms as FORMS } from '#content'
 import MarkdownDoc from 'platformkit/theme/components/MarkdownDoc.vue'
 import MediaBlock from 'platformkit/theme/components/content/MediaBlock.vue'
 import FormRun from 'platformkit/theme/components/forms/FormRun.vue'
 import CourseIcon from './CourseIcon.vue'
 import { words, fill, pct, day, modulesOf, kindOf, stateOf, markOf, nextOpening, pointerHref, sitePlayer, useMeasures } from './course-ui.js'
+/* the content through its queries (lib/content-query.ts) */
 
 const props = defineProps({
   base: { type: String, required: true },
@@ -249,7 +250,7 @@ const goWord = computed(() => (({ article: S.value['read-article'], form: S.valu
    already passed, the reader's best. Finishing it is recorded by the server as the response completes, so the course
    is only asked again. Try again and Take it again start the form afresh — after a failed attempt, a quiz that says
    `retake-missed` asks only the questions it got wrong; a retake never undoes the lesson. */
-const formDoc = computed(() => (props.lesson && props.lesson.kind === 'form' ? (FORMS || []).find((f: any) => f.slug === props.lesson.ref && f.published !== false) || null : null))
+const formDoc = computed(() => (props.lesson && props.lesson.kind === 'form' ? publishedEntryOf('forms', props.lesson.ref) || null : null))
 const passMark = computed(() => (formDoc.value && formDoc.value.model.kit && formDoc.value.model.kit.pass) || 0)
 const result = ref<any>(null), runs = ref(0)
 /* a quiz that, failed, is retaken only where it was missed (`#! on-failure = retake-missed`) */
@@ -266,7 +267,7 @@ function onForm({ grade }: any) {
 function again() { result.value = null; runs.value++ }
 /* A TEXT LESSON'S WORKBOOK FORM: the form named by the lesson, kept and revised. Finishing it says it is saved; the
    lesson itself is finished by the reader, and waits for the form where the course says its answers are required. */
-const workDoc = computed(() => (props.lesson && props.lesson.form ? (FORMS || []).find((f: any) => f.slug === props.lesson.form && f.published !== false) || null : null))
+const workDoc = computed(() => (props.lesson && props.lesson.form ? publishedEntryOf('forms', props.lesson.form) || null : null))
 const workSaved = ref(false), workRuns = ref(0)
 /* a form about each row of an earlier list: the row it is on (the top one unless the reader picks another), the rows, and which are done */
 const workItem = ref(''), workAbout = ref<{ items: string[]; item: string; done: string[] }>({ items: [], item: '', done: [] })

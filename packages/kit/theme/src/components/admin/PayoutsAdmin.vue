@@ -21,9 +21,11 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { TRIGGERS, AMOUNTS, ruleFault } from 'platformkit/lib/payouts.js'
-import { sessions as SESSIONS } from '#content'
 import AdminHead from './AdminHead.vue'
 import { user } from 'platformkit/lib/auth.js'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const SESSIONS = (): any[] => contentEntries('sessions')
 
 const W = computed(() => us('payouts').page.main)
 const P = computed(() => us('payouts').page.person)
@@ -36,7 +38,7 @@ const openId = ref(''), person = ref<any>(null), editing = ref(false), draft = r
 const money = (c: any, cur: any) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: String(cur || 'usd').toUpperCase() }).format((Number(c) || 0) / 100) } catch (e) { return String(c) } }
 const when = (d: string|number|Date) => { try { return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(new Date(d)) } catch (e) { return '' } }
 const forever = (d: string|number|Date) => !d || new Date(d).getTime() > Date.now() + 100 * 365 * 864e5
-const TYPES = computed(() => (SESSIONS || []).filter((s: { published: boolean }) => s.published !== false).map((s: any) => s.slug))
+const TYPES = computed(() => SESSIONS().filter((s: { published: boolean }) => s.published !== false).map((s: any) => s.slug))
 
 async function call(action: string, body?: any) {
   const { data, error: e } = await supabase!.functions.invoke('payouts', { body: { action, ...(body || {}) } })

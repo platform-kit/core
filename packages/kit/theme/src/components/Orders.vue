@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import type { AdminReturns } from 'platformkit/lib/admin/shapes.js'
 /*
  * Orders — EVERY sale, and what has happened to it since: what was on it, what has been paid,
@@ -24,9 +25,13 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn, onIdentity } from 'platformkit/lib/auth.js'
-import { books as BOOKS, products as PRODUCTS } from '#content'
 import { formatOffers, parseVariant, PRINTED } from 'platformkit/lib/print-offers.js'
 import AdminHead from './admin/AdminHead.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+import { bookIndex } from 'platformkit/lib/content.js'
+/* the content through its queries (lib/content-query.ts) */
+const BOOKS = (): any[] => bookIndex()
+const PRODUCTS = (): any[] => contentEntries('products')
 
 const T = us('orders')
 const H = T.orders.head, ST = T.orders.status, R = T.orders.row
@@ -36,8 +41,8 @@ const fill = (s: any, m: any) => String(s || '').replace(/\{(\w+)\}/g, (_, k) =>
 /* every sku the site sells → its title and kind: the products, then each book's formats */
 const OFFERS = (() => {
   const m = new Map()
-  for (const p of PRODUCTS || []) m.set(p.sku, { title: p.title, kind: p.kind, book: p.book || '' })
-  for (const b of BOOKS || []) for (const f of formatOffers(b)) m.set(f.sku, { title: b.title, kind: f.kind, format: f.format, book: b.slug })
+  for (const p of PRODUCTS()) m.set(p.sku, { title: p.title, kind: p.kind, book: p.book || '' })
+  for (const b of BOOKS()) for (const f of formatOffers(b)) m.set(f.sku, { title: b.title, kind: f.kind, format: f.format, book: b.slug })
   return m
 })()
 const offerOf = (r: any) => OFFERS.get(r.sku) || { title: r.sku || r.key || '—', kind: 'good' }
@@ -102,7 +107,6 @@ function listen() {
   }
   channel.subscribe()
 }
-onMounted(load)
 onIdentity(load)
 onBeforeUnmount(() => { if (channel) supabase!.removeChannel(channel); channel = null })
 
@@ -161,6 +165,8 @@ const lineTitle = (l: any) => (OFFERS.get(l.sku) || {}).title || l.title || l.sk
 const lineShape = (l: any) => l.variant_title || variantOf(l)
 const stripeUrl = (r: any) => (/^cs_(live|test)_/.test(r.checkout_session || '') ? 'https://dashboard.stripe.com/checkout/sessions/' + r.checkout_session : '')
 function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() }
+/* what it shows, awaited, so it is drawn with it (lib/page-data.ts, firstLoad) */
+await firstLoad(load)
 </script>
 
 <template>

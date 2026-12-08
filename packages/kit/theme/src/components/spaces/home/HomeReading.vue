@@ -15,8 +15,8 @@ import { signals } from '#site/recommendations'
 const emit = defineEmits(['state'])
 const W = computed(() => us('spaces').home.main)
 const LIMIT = 3
-const shelf = bookShelf()
-const bySlug: any = Object.fromEntries(shelf.map((b: any) => [b.slug, b]))
+const shelf = computed(() => bookShelf())
+const bySlug = computed<any>(() => Object.fromEntries(shelf.value.map((b: any) => [b.slug, b])))
 const library = (ROUTES as any).content ? (ROUTES as any).content + '/books' : '/content/books'
 const hrefOf = (slug: string) => library + '/' + slug
 
@@ -29,14 +29,14 @@ if (isSignedIn.value) hydrate()
 const pick = computed(() => {
   void sessionRev.value
   const withProg = (b: any) => ({ ...b, prog: bookProgress(b.slug) })
-  const reading = shelf.map(withProg).filter((b: any) => b.prog.opened && b.prog.pct < 100).sort((a: any, b: any) => b.prog.pct - a.prog.pct)
+  const reading = shelf.value.map(withProg).filter((b: any) => b.prog.opened && b.prog.pct < 100).sort((a: any, b: any) => b.prog.pct - a.prog.pct)
   const sig: any = (() => { try { return signals() } catch { return null } })()
-  const named = ((sig && sig.prescribed) || []).map((h: string) => bySlug[String(h).split('/').filter(Boolean).pop() || '']).filter(Boolean)
+  const named = ((sig && sig.prescribed) || []).map((h: string) => bySlug.value[String(h).split('/').filter(Boolean).pop() || '']).filter(Boolean)
   const books: any[] = [], seen = new Set<string>()
   const take = (list: any[]) => { for (const b of list) { if (books.length >= LIMIT) return; if (seen.has(b.slug)) continue; seen.add(b.slug); books.push(withProg(b)) } }
   take(reading)
   take(dropFinished(named))
-  take(dropFinished(shelf))
+  take(dropFinished(shelf.value))
   const kind = reading.length ? 'reading' : named.length ? 'suggested' : 'library'
   return { kind, books }
 })

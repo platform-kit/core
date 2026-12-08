@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import type { AdminReturns } from 'platformkit/lib/admin/shapes.js'
+import { entryOf } from 'platformkit/lib/full-entries.js'
 /*
  * Bookings — every session cal.com mirrored into bookings (the webhook's projection: the attendee,
  * the coach, the time, what became of it), upcoming first and then the past, read with the admin's
@@ -12,17 +14,19 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn, onIdentity } from 'platformkit/lib/auth.js'
-import { sessions as SESSIONS, forms as FORMS } from '#content'
 import { recordingFor, fetchAgain } from 'platformkit/lib/recordings.js'
 import { placeOf, eventOfType, schedulerOf } from 'platformkit/lib/booking.js'
 import SessionBooker from '../instrument/ui/results/SessionBooker.vue'
 import AdminHead from './admin/AdminHead.vue'
-import { products as GATE_PRODUCTS } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const SESSIONS = (): any[] => contentEntries('sessions')
+const GATE_PRODUCTS = (): any[] => contentEntries('products')
 
 const T = us('orders')
 /* the call an offer requires before its checkout (openspec: applications-and-intro-calls) */
 const AR = (us('checkout').review || {}).main || {}
-const gatingCall = (r: any) => (GATE_PRODUCTS || []).some((p: any) => p.before && p.before.call && p.before['call-required'] && (p.before.call === r.event || p.before.call === r.type))
+const gatingCall = (r: any) => GATE_PRODUCTS().some((p: any) => p.before && p.before.call && p.before['call-required'] && (p.before.call === r.event || p.before.call === r.type))
 const unfit = ref<Record<string, boolean>>({})
 async function notAFit(r: any) {
   const { error } = await supabase!.functions.invoke('admissions', { body: { op: 'not-a-fit', booking: r.uid } })
@@ -35,7 +39,7 @@ const placeLine = (r: any) => placeOf(r.where, BW)
 const others = (r: any) => (r.attendee_emails || []).filter((e: string) => e && e.toLowerCase() !== String(r.email || '').toLowerCase())
 /* a host books for people from the desk too: the booker in its host mode over every published type */
 const booking = ref(false)
-const hostOptions = computed(() => (SESSIONS || []).filter((s: { published: boolean }) => s.published !== false).sort((a: any, b: any) => (a.order || 99) - (b.order || 99)).map((s: any) => ({ ...s, event: eventOfType(s), scheduler: schedulerOf(s), blocked: false, paid: false, credits: 0 })))
+const hostOptions = computed(() => SESSIONS().filter((s: { published: boolean }) => s.published !== false).sort((a: any, b: any) => (a.order || 99) - (b.order || 99)).map((s: any) => ({ ...s, event: eventOfType(s), scheduler: schedulerOf(s), blocked: false, paid: false, credits: 0 })))
 const fillW = (t: any, m: { [x: string]: string }) => String(t || '').replace(/\{(\w+)\}/g, (_, k) => (m[k] == null ? '' : m[k]))
 const H = T.bookings.head, ST = T.bookings.status, RF = T.bookings.refused, R = T.bookings.row
 const fill = (s: any, m: any) => String(s || '').replace(/\{(\w+)\}/g, (_, k) => (m[k] == null ? '' : m[k]))
@@ -84,7 +88,6 @@ function listen() {
     await names([p.new])
   }).subscribe()
 }
-onMounted(load)
 onIdentity(load)
 onBeforeUnmount(() => { if (channel) supabase!.removeChannel(channel); channel = null })
 
@@ -100,7 +103,7 @@ const shown = computed(() => (tab.value === 'upcoming' ? upcoming.value : tab.va
 const counts = computed(() => ({ upcoming: upcoming.value.length, past: past.value.length, all: rows.value.length }))
 
 /* the booking type: the session record whose cal.com link ends in the event slug the webhook recorded */
-const typeOf = (r: any) => { const s = (SESSIONS || []).find((x: any) => (r.type && x.slug === r.type) || (x.url && r.event && String(x.url).split('?')[0].replace(/\/+$/, '').endsWith('/' + r.event))); return (s && s.title) || r.title || r.event || '—' }
+const typeOf = (r: any) => { const s = SESSIONS().find((x: any) => (r.type && x.slug === r.type) || (x.url && r.event && String(x.url).split('?')[0].replace(/\/+$/, '').endsWith('/' + r.event))); return (s && s.title) || r.title || r.event || '—' }
 const who = (id: string|number) => (id && people.value[id]) || null
 const attendee = (r: any) => { const p = who(r.user_id); return p ? { name: p.name, email: p.email, account: true } : { name: r.name || '', email: r.email || (r.attendee_emails || [])[0] || '', account: false } }
 const coach = (r: any) => { const p = who(r.provider_id); return p ? p.name + (p.email ? ' · ' + p.email : '') : r.provider_email || '—' }
@@ -116,14 +119,14 @@ const answers = ref<any>({})
    question: the form document has the words, so the desk shows those and falls back to the key
    only for a field that has since been renamed away. */
 function labelOf(slug: any, field: any) {
-  const doc = (FORMS || []).find((x: any) => x.slug === slug)
+  const doc = entryOf('forms', slug)
   const found = ((doc && doc.model && doc.model.fields) || []).find((x: any) => x.name === field)
   const q = found && (found.question || (found.params && found.params.question))
   return q && q !== '...' ? q : field
 }
 /* and in the order the form asks them, not the order the rows came back */
 function orderOf(slug: any) {
-  const doc = (FORMS || []).find((x: any) => x.slug === slug)
+  const doc = entryOf('forms', slug)
   return ((doc && doc.model && doc.model.fields) || []).map((x: any) => x.name)
 }
 async function loadAnswers(rows: any) {
@@ -143,6 +146,8 @@ async function loadAnswers(rows: any) {
 const answersOf = (r: { response_id: string|number }) => (r.response_id && answers.value[r.response_id]) || []
 const minutes = (r: { start_at: string|number|Date; end_at: string|number|Date }) => { const a = new Date(r.start_at), b = new Date(r.end_at); const n = Math.round((b.getTime() - a.getTime()) / 60000); return n > 0 ? fill(R.minutes, { n }) : '' }
 function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() }
+/* what it shows, awaited, so it is drawn with it (lib/page-data.ts, firstLoad) */
+await firstLoad(load)
 </script>
 
 <template>

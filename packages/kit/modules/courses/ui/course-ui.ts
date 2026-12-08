@@ -140,3 +140,12 @@ export async function loadCourse(slug: any) {
 }
 export const keepCourse = (slug: any, s: any) => { if (s && s.slug) states[slug] = s }
 export const forgetCourses = () => { for (const k of Object.keys(states)) delete states[k] }
+
+
+/* THE LIBRARY'S READS, as page queries (lib/page-data.ts, pageQuery): the courses this reader sees, and what has been
+   shared with them as a coach (nothing for anyone else, or where there are no forms). Keyed by the reader, so signing
+   in or out asks again. */
+export const libraryQueries = (reader: { value: string | null }) => ({
+  list: { queryKey: ['courses_list', reader], queryFn: async () => { try { return (await rpc('courses_list')) || [] } catch (e) { console.warn('courses:', (e as any).message || e); return [] } } },
+  shared: { queryKey: ['course_workbooks_shared', reader], queryFn: async () => (reader.value ? (await rpc('course_workbooks_shared').catch(() => [])) || [] : []) },
+})

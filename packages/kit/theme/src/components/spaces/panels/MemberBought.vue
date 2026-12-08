@@ -5,27 +5,23 @@
  * is still something they bought. No Stripe id and no card of any kind is among them.
  * Words from the theme's content/ui/spaces.md (## member-panels), which a site rewords in its own.
  */
-import { ref, watch, computed } from 'vue'
+import { computed } from 'vue'
+import { pageQuery } from 'platformkit/lib/page-data.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { us } from 'platformkit/lib/content.js'
-import { products } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 
 const props = defineProps({ user: { type: String, default: '' }, mine: { type: Boolean, default: false } })
 const W = computed(() => us('spaces')['member-panels'].main)
-const rows = ref<any>([])
-const done = ref(false)
-
-watch(() => props.user, async (id) => {
-  done.value = false
-  rows.value = []
-  if (!id) return
-  const { data } = await supabase!.rpc('member_bought', { p_user: id })
-  rows.value = data || []
-  done.value = true
-}, { immediate: true })
+/* awaited, so the panel is drawn with its rows (lib/page-data.ts, pageQuery); another person is another answer */
+const who = computed(() => props.user)
+const q = await pageQuery({ queryKey: ['member_bought', who], enabled: computed(() => !!who.value),
+  queryFn: async () => { const { data } = await supabase!.rpc('member_bought', { p_user: who.value }); return data || [] } })
+const rows = computed<any[]>(() => (q.data.value as any[]) || [])
+const done = computed(() => !!who.value && q.isFetched.value)
 
 const titleOf = (sku: any) => {
-  const p = (products || []).find((x: { sku: any }) => x.sku === sku)
+  const p = contentEntries('products').find((x: { sku: any }) => x.sku === sku)
   return (p && p.title) || sku
 }
 const money = (n: number, cur: any) => (typeof n === 'number'

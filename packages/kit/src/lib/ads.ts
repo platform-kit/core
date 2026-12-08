@@ -22,7 +22,7 @@
  * keeps out of the main bundle on purpose — so it is imported lazily, only when
  * an ad is actually being chosen.
  */
-import { ads as ALL } from '#content'
+import { entries } from './content-query.js'
 import { userClass } from './auth.js'
 import { get as storeGet, set as storeSet } from './store.js'
 import { filterAds } from './experiments.js'
@@ -84,7 +84,7 @@ export async function pickAd({ placement, pageTopics = [] }: any = {}) {
   const page = new Set(pageTopics || [])
   const scored = []
   /* an ad under test appears here only as the variant this visitor was dealt */
-  for (const b of filterAds(ALL)) {
+  for (const b of filterAds(entries('ads'))) {
     /* an ad that sends people to the store is nothing without one */
     if (!STORE_ON && b.href && (b.href === ROUTES.store || b.href.startsWith(ROUTES.store + '/') || b.href.startsWith(ROUTES.store + '?'))) continue
     /* 'both' is modal and inline; the footer is its own placement */

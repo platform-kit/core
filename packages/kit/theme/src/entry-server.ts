@@ -13,6 +13,8 @@ import { loadPageCode } from './lib/page-code.js'
 import { buildVariant, builtTests } from 'platformkit/lib/experiments.js'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { makeQueryClient, pageData } from 'platformkit/lib/page-data.js'
+import { useClient, allCollections } from 'platformkit/lib/content-query.js'
+export { dataFileOf, builtAnswers as answers, builtAnswerOf as answerOf } from 'platformkit/lib/content-query.js'
 import { avatarsReady } from 'platformkit/lib/avatar.js'
 
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -57,10 +59,13 @@ export async function render(url: string, opts: { onError?: (e: unknown, where: 
   /* the page's data: each query a page starts is awaited, and what it answered goes into the page file (lib/page-data.ts) */
   const queryClient = makeQueryClient()
   app.use(VueQueryPlugin, { queryClient })
+  /* the content's queries answer from every collection, held here, into this render's client (lib/content-query.ts) */
+  useClient(queryClient)
+  await allCollections()
   /* a component that fails on the server is reported, never rendered half-way into a file: the caller decides */
   const errors: unknown[] = []
   app.config.errorHandler = (e, _i, info) => { errors.push(e); if (opts.onError) opts.onError(e, info) }
-  const ctx: { teleports?: Record<string, string> } = {}
+  const ctx: { teleports?: Record<string, string>; modules?: Set<string> } = {}
   const html = await renderToString(app, ctx)
   const head = headTags(takeServerHead())
   if (errors.length) throw Object.assign(new Error(`server render of ${url} failed: ${(errors[0] as any)?.message || errors[0]}`), { errors })
@@ -69,5 +74,7 @@ export async function render(url: string, opts: { onError?: (e: unknown, where: 
      the teleport's markers from body.firstChild, finds #app instead, and replaces the page with the teleport. A teleport into an
      element of the page itself (#id, .class) is drawn by the browser once that element exists. */
   const teleports = (ctx.teleports && ctx.teleports.body) || ''
-  return { html, title: head.title, head: head.tags, look: look.value, path: route.value, teleports, tests: builtTests.map((t) => ({ ...t })), data: pageData(queryClient) }
+  return { html, title: head.title, head: head.tags, look: look.value, path: route.value, teleports, tests: builtTests.map((t) => ({ ...t })), data: pageData(queryClient),
+    /* every component the page drew (@vitejs/plugin-vue records each in ctx.modules): its styles are linked in the head (build/prerender-app.mts, stylesOf) */
+    modules: [...(ctx.modules || [])] }
 }

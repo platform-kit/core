@@ -23,7 +23,7 @@ import { supabase, configured } from '../supabase.js'
 import { session, isStaff, beforeSignOut, onIdentity } from '../auth.js'
 import { modules } from '#site'
 import { sources as registeredSources } from '#site/desk'
-import { products } from '#content'
+import { entries } from '../content-query.js'
 import { tierRank } from '../storefront.js'
 import { sourcesOn, sortDesk, deskBadge, filterDesk, sourcesIn, doneSet } from './shape.js'
 import * as support from './support.js'
@@ -114,7 +114,7 @@ async function gather(name: string) {
   /* no promise: the desk's wait is how long somebody has been left without a REPLY, and a comment
      waiting to be decided is not overdue in fifteen minutes. It says how long it has waited. */
   else if (name === 'comments') result = comments.rowsOf(await comments.list(supabase!), {})
-  else if (name === 'coaching') result = coaching.rowsOf(await coaching.list(supabase), { products, rank: tierRank, me: uid(), marks })
+  else if (name === 'coaching') result = coaching.rowsOf(await coaching.list(supabase), { products: entries('products'), rank: tierRank, me: uid(), marks })
   else if (EXTRA_ADAPTERS.some((adapter) => adapter.id === name)) {
     const response = await ADAPTERS[name].list(supabase, marks)
     const found = response.rows || []

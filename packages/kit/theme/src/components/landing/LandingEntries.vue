@@ -9,7 +9,7 @@
 import { computed } from 'vue'
 /* the content models and their entries only (vite/entry-split.mts): the whole of #content would be every collection */
 // @ts-ignore the plugin's virtual module
-import CONTENT from 'virtual:pk-content/models'
+import { entries as entriesOf } from 'platformkit/lib/content-query.js'
 import { ROUTES } from '../../router.js'
 import { us } from 'platformkit/lib/strings.js'
 const props = defineProps({
@@ -21,9 +21,9 @@ const props = defineProps({
   limit: { type: Number, default: 0 },          /* 0 = every entry */
 })
 const W = (us('models').pages || {}).index || {}
-const MODELS = CONTENT.models || []
-const model = computed(() => MODELS.find((m: { key: string; deliver: { section: any } }) => m.key === props.model && m.deliver && m.deliver.section) || null)
-const entries = computed(() => { if (!model.value) return []; const c = (CONTENT as any)['models_' + model.value.key.replace(/-/g, '_')]; const list = Array.isArray(c) ? c : c ? [c] : []; return props.limit > 0 ? list.slice(0, props.limit) : list })
+/* the models and their entries through the content's queries (lib/content-query.ts) */
+const model = computed(() => entriesOf('models').find((m: { key: string; deliver: { section: any } }) => m.key === props.model && m.deliver && m.deliver.section) || null)
+const entries = computed(() => { if (!model.value) return []; const list = entriesOf('models_' + model.value.key.replace(/-/g, '_')); return props.limit > 0 ? list.slice(0, props.limit) : list })
 const titleOf = (e: { [x: string]: any; slug: any }) => String(e[model.value.title] || e.slug)
 const summaryField = computed(() => (model.value ? model.value.fields.find((f: { kind: string }) => f.kind === 'long-text' || f.kind === 'markdown') : null))
 const summaryOf = (e: { [x: string]: any }) => (summaryField.value && e[summaryField.value.key] ? String(e[summaryField.value.key]).replace(/[#*_>`]/g, '').split('\n').find((l) => l.trim()) || '' : '')

@@ -9,15 +9,15 @@ const host = (() => { try { return new URL(((Array.isArray(SITE_RAW) ? SITE_RAW[
   <div class="lpdev" :class="'lpdev-' + kind">
     <template v-if="kind === 'phone'">
       <span class="lpdev-notch"></span>
-      <span class="lpdev-screen"><video v-if="video" :src="video" autoplay muted loop playsinline></video><img v-else-if="image" :src="image" :alt="alt" decoding="async" /></span>
+      <span class="lpdev-screen"><video v-if="video" :src="video" autoplay muted loop playsinline></video><img v-else-if="image" :src="image" :alt="alt" fetchpriority="high" /></span>
     </template>
     <template v-else-if="kind === 'laptop'">
-      <span class="lpdev-lid"><span class="lpdev-screen"><video v-if="video" :src="video" autoplay muted loop playsinline></video><img v-else-if="image" :src="image" :alt="alt" decoding="async" /></span></span>
+      <span class="lpdev-lid"><span class="lpdev-screen"><video v-if="video" :src="video" autoplay muted loop playsinline></video><img v-else-if="image" :src="image" :alt="alt" fetchpriority="high" /></span></span>
       <span class="lpdev-base"><i></i></span>
     </template>
     <template v-else>
       <span class="lpdev-bar"><span class="lpdots"><i></i><i></i><i></i></span><span v-if="host" class="lpdev-addr">{{ host }}</span></span>
-      <span class="lpdev-screen"><video v-if="video" :src="video" autoplay muted loop playsinline></video><img v-else-if="image" :src="image" :alt="alt" decoding="async" /></span>
+      <span class="lpdev-screen"><video v-if="video" :src="video" autoplay muted loop playsinline></video><img v-else-if="image" :src="image" :alt="alt" fetchpriority="high" /></span>
     </template>
   </div>
 </template>

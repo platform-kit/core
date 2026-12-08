@@ -18,7 +18,7 @@
  * an hour); `active: false` → paused, everyone gets the first variant; else
  * running.
  */
-import { experiments as ALL } from '#content'
+import { entries } from './content-query.js'
 import { get as storeGet, set as storeSet } from './store.js'
 import { configured, getSupabase } from './supabase-env.js'
 import type { Json } from '../../supabase/functions/_shared/database.types.ts'
@@ -32,7 +32,8 @@ const STATE_TTL = 60 * 60 * 1000
 const read = (k: string) => { try { return JSON.parse(storeGet(k) || 'null') || {} } catch (e) { return {} } }
 const write = (k: string, v: any) => { try { storeSet(k, JSON.stringify(v)) } catch (e) { /* full */ } }
 
-export const experiments = () => ALL || []
+/* the running tests the content declares (lib/content-query.ts) */
+export const experiments = (): any[] => entries('experiments')
 
 /* the experiment (and the variant entry) that shows this page or ad, if any */
 export function experimentFor(kind: string, itemId: any) {

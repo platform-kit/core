@@ -1,6 +1,6 @@
 /*
  * The embed script: the theme's src/embed.js — a form of this site mounted on another site's page —
- * built as one file, dist/form.js (IIFE, Vue and the runner inside) with dist/form.css beside it, after
+ * built as one file, dist/form.js (one plain script, Vue and the runner inside) with dist/form.css beside it, after
  * the site's own build and before the prerender, so /form.js is served with the site. The kit's own
  * Vite plugins, in library mode; nothing of the site's bundle is touched (the dist is not emptied).
  * Run by `platformkit build` with the forms module on, and by hand: node build/form-embed.mjs
@@ -57,11 +57,20 @@ await build({
     /* a step of the SITE phase: velite and everything derived from it are already written, and
        rebuilding them here cost three extra runs of the search index's embeddings per build */
     ...(await platformkit({ config: c, content: false })),
+    /* ONE CLASSIC SCRIPT THAT MAY AWAIT. A module of the runner may await its content at its top (lib/content-query.ts,
+       contentOf), which no IIFE can hold. The bundle is built as one ES module with nothing imported or exported, then
+       wrapped in an async function: the same code, run by a plain <script>, so the snippet on other sites never changes.
+       The script tag is kept first, while document.currentScript still names it. */
+    { name: 'embed-classic-script', enforce: 'post',
+      renderChunk(code) {
+        if (/^\s*(import\s[^(]|export\s)/m.test(code)) throw new Error('the form embed bundle still imports or exports a module; it cannot run as a plain script')
+        return { code: `(async () => {\n"use strict";\nwindow.__pkFormScript = document.currentScript;\n${code}\n})().catch((e) => console.error('[platformkit form]', e));\n`, map: null }
+      } },
   ],
   define: { 'process.env.NODE_ENV': '"production"' },
   build: {
     outDir: 'dist', emptyOutDir: false, cssCodeSplit: false, sourcemap: false,
-    lib: { entry, name: 'PlatformKitForm', formats: ['iife'], fileName: () => 'form.js' },
+    lib: { entry, name: 'PlatformKitForm', formats: ['es'], fileName: () => 'form.js' },
     rollupOptions: { output: { assetFileNames: (a) => (a.name && a.name.endsWith('.css') ? 'form.css' : 'form-[name][extname]'), inlineDynamicImports: true } },
   },
 })
