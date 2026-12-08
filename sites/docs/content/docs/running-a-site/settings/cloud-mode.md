@@ -22,6 +22,9 @@ sources:
     packages/kit/build/forms.mts,
     packages/kit/supabase/functions/_shared/mjml.ts,
     packages/kit/build/emails-compile.mts,
+    packages/kit/supabase/functions/_shared/content-version.ts,
+    packages/kit/theme/src/main.ts,
+    packages/kit/theme/src/App.vue,
   ]
 reviewed: 2026-12-04
 ---
@@ -42,7 +45,7 @@ Sign in at the live site's `/admin` with an account allowed to edit content. In 
 
 There is one draft per record. Saving again replaces that record's previous draft. Publishing a single record makes just that record live; Content → Publishing lets an editor review and publish all pending changes together.
 
-When a visitor loads or refreshes the live site, the app reads published content from the database, so the edit does not require a site build. A visitor receives it through a function that leaves out gated text, and the text of a book that publishes only its summaries; only administrators read the content rows whole. A page that was already open may need a refresh. A small number of machine-only tasks, such as generating spoken-book recordings, still need a checkout or deploy process; the admin indicates when an action cannot run there.
+The build records a version of the published content: a digest of the published rows, written to `node_modules/.cache/platformkit/content-version.json` after the content export. When a visitor loads the live site, the page shows the content it was built with; once the page has loaded and the browser is idle, the app asks `reader-content` for the current version. When it differs, the app reads the published content from the database and holds it; the page on screen never changes, and the next page the visitor opens is drawn with the edit, so the edit does not require a site build. A signed-in visitor always reads the rows, since the content they may see is not the content the page was built with. A visitor receives it through a function that leaves out gated text, and the text of a book that publishes only its summaries; only administrators read the content rows whole. A page that was already open may need a refresh. A small number of machine-only tasks, such as generating spoken-book recordings, still need a checkout or deploy process; the admin indicates when an action cannot run there.
 
 Landing pages use the same section rules as file-built pages: a section marked `hidden: true` stays editable in the admin but is omitted from the page visitors receive.
 

@@ -7,11 +7,24 @@
  * This is separate from the results-interpretation copy in content/app/**\/results.md
  * and never touches it.
  */
-import { ui as UI } from '#content'
-import { groups as THEME } from '#site/strings-default'
-
+/*
+ * EACH SCOPE ARRIVES WITH THE CODE THAT READS IT (vite/strings-split.mts, openspec: page-delivery). A module that calls
+ * us('x') or ug('x', …) is given the import of scope x, which registers the site's words for it and the theme's here
+ * (addScope) before that module's own code runs; a page loads the scopes of the code it runs and no others.
+ */
 const BY: any = {}
-;(UI || []).forEach((f: { scope: string|number; groups: any; }) => { BY[f.scope] = f.groups })
+const THEME: any = {}
+const known = new Set<string>()
+export function addScope(scope: string, site: any, theme: any) {
+  known.add(scope)
+  BY[scope] = site || undefined
+  THEME[scope] = theme || undefined
+  delete merged[scope]
+}
+/* the `ui` collection as the live layer left it (lib/content-live.ts): the site's words for every scope it carries */
+export function setSiteScopes(list: Array<{ scope: string; groups: any }>) {
+  for (const f of list || []) if (f && f.scope) { known.add(f.scope); BY[f.scope] = f.groups; delete merged[f.scope] }
+}
 
 /*
  * THE THEME'S OWN WORDS ARE THE FLOOR, and this is what makes a missing string impossible rather
@@ -30,6 +43,7 @@ const BY: any = {}
  * field. The site still wins wherever it has said anything, and no component carries an English
  * word to fall back on.
  */
+const merged: any = {}
 const under = (over: object, base: { [x: string]: any; }) => {
   if (!base) return over || {}
   if (!over) return base
@@ -39,10 +53,13 @@ const under = (over: object, base: { [x: string]: any; }) => {
   }
   return out
 }
-const merged: any = {}
+/* a scope read that no module registered: its reader names it some way the build cannot see (vite/strings-split.mts),
+   so its words are not on the page. Said once per scope, as an error, so a check that reads the console fails on it. */
+const unknown = new Set<string>()
 const scopeOf = (scope: string|number) => {
   if (merged[scope]) return merged[scope]
-  merged[scope] = under(BY[scope], (THEME || {})[scope])
+  if (!known.has(String(scope)) && !unknown.has(String(scope))) { unknown.add(String(scope)); console.error('[strings] the scope ' + String(scope) + ' was read before its words were loaded: name the scope as written in the call') }
+  merged[scope] = under(BY[scope], THEME[scope])
   return merged[scope]
 }
 

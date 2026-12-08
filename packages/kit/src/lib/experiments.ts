@@ -23,7 +23,6 @@ import { get as storeGet, set as storeSet } from './store.js'
 import { supabase, configured } from './supabase.js'
 import type { Json } from '../../supabase/functions/_shared/database.types.ts'
 import { capture } from './analytics.js'
-import { building } from './hydration.js'
 
 const ASSIGN_KEY = 'dl.exp.v1'        /* { [experiment]: { variant, at } } */
 const STATE_KEY = 'dl.expstate.v1'    /* { [experiment]: { at, started_at, variants: [...] } } */
@@ -122,9 +121,15 @@ function tag(item: { id: any }, exp: { kind: string; goal: any; id: any }, d: { 
     goal: adClick ? item.id : (exp.goal || '/app'), goalType: adClick ? 'cta_click' : 'pageview' }
 }
 
-/* THE BUILT PAGE'S DECISION: what the server renders and the browser takes over. A running test shows its first variant,
-   marked 'built' so the build hides it behind the guard until the visitor's own is drawn; an ended or paused test shows
-   what every visitor sees. Never assigns: that is the visitor's, made once the page is theirs (lib/hydration.ts). */
+/* THE BUILD RENDERS EVERY VARIANT. A page under a running test is written with all of its variants (build/prerender-app.mts):
+   the server renders the variant named here (the first when none is), and notes each running test it dealt, so the build
+   can render the others beside it. Set and read by the server render only (theme/src/entry-server.ts). */
+export const buildVariant: Record<string, string> = {}
+export const builtTests: Array<{ id: string; shown: string; variants: Array<{ key: string; weight: number }> }> = []
+
+/* THE BUILT PAGE'S DECISION: what the server renders. A running test shows the variant the build asked for, marked
+   'built'; an ended or paused test shows what every visitor sees. Never assigns: the visitor's variant is dealt by the
+   page file's own script before the first paint, with the same weights and the same key as decide() below. */
 function built(exp: { variants: never[]; id: string }) {
   const vs: any[] = exp.variants || []
   if (!vs.length) return null
@@ -132,7 +137,9 @@ function built(exp: { variants: never[]; id: string }) {
   const status = statusOf(exp, state)
   if (status === 'ended') { const w = winnerOf(exp, state); if (w) return { variant: w, decided: 'winner' } }
   if (status === 'paused') return { variant: vs[0], decided: 'control' }
-  return { variant: vs[0], decided: 'built' }
+  const v = vs.find((x) => x.key === buildVariant[exp.id]) || vs[0]
+  if (!builtTests.some((t) => t.id === exp.id)) builtTests.push({ id: exp.id, shown: v.key, variants: vs.map((x) => ({ key: x.key, weight: x.weight })) })
+  return { variant: v, decided: 'built' }
 }
 
 /* the page to show for a route, out of the pages that share it */
@@ -142,7 +149,9 @@ export function choosePage(cands: any[]) {
     if (exp.kind !== 'page') continue
     const mine = (exp.variants || []).filter((v: { item: any }) => cands.some((p: { id: any }) => p.id === v.item))
     if (!mine.length) continue
-    const d = building() ? built({ ...exp, variants: mine }) : decide({ ...exp, variants: mine })
+    /* the server renders the build's variant; the browser, taking the page over too, the visitor's own: the page file's
+       script has already dealt it and put its markup in place, so the take-over finds what it draws */
+    const d = typeof window === 'undefined' ? built({ ...exp, variants: mine }) : decide({ ...exp, variants: mine })
     const page = d && cands.find((p: { id: any }) => p.id === d.variant.item)
     if (page) return tag(page, exp, d)
   }

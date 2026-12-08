@@ -14,8 +14,7 @@
  * resources, not documents, so they keep their own light loader below.
  */
 import i18next from 'i18next'
-import { load as yamlLoad } from 'js-yaml'
-import { articles as ARTICLES, wiki as WIKI, docs as DOCS, books as BOOKS, ui as UI } from '#content'
+import { articles as ARTICLES, wiki as WIKI, docs as DOCS, books as BOOKS } from '#content'
 import { STORE_ON } from './router.js'
 import { corpus } from './search-index.js'
 import { OFF_PALETTE, offPalette } from './search-rows.js'
@@ -23,25 +22,17 @@ import { scoreRow } from './rank.js'
 import { get as stored } from './store.js'
 
 /* ------------------------------------------------------------- strings ---- */
-function parseFrontmatter(raw: any) {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw)
-  if (!m) return { data: {}, body: raw }
-  let data = {}
-  try { data = yamlLoad(m[1]) || {} } catch (e) { data = {} }
-  return { data, body: raw.slice(m[0].length) }
-}
-
-const catalogFiles = import.meta.glob('/content/strings/*/*.md', {
-  query: '?raw', import: 'default', eager: true,
+/* each catalog read at build time into its resource (vite/strings-split.mts): no YAML parser in the browser */
+const catalogFiles: Record<string, any> = import.meta.glob('/content/strings/*/*.md', {
+  query: '?pk-catalog', import: 'default', eager: true,
 })
 
 const resources: any = {}
 for (const path in catalogFiles) {
   const [, lng, ns] = /\/content\/strings\/([^/]+)\/([^/]+)\.md$/.exec(path) || []
   if (!lng) continue
-  const { data, body } = parseFrontmatter(catalogFiles[path])
   resources[lng] = resources[lng] || {}
-  resources[lng][ns] = { ...data, ...(body.trim() ? { _body: body.trim() } : {}) }
+  resources[lng][ns] = catalogFiles[path]
 }
 
 i18next.init({
@@ -51,7 +42,8 @@ i18next.init({
 
 /* app-UI strings (content/app/ui/*.md) — re-exported so the content-library
    components read their labels from the same place the instrument does */
-export { us, ug } from './strings.js'
+import { us, ug } from './strings.js'
+export { us, ug }
 
 export const t: (key: string, options?: any) => any = (key, options) => i18next.t(key, options)
 export const setLanguage = (lng: string|undefined) => i18next.changeLanguage(lng)
@@ -172,8 +164,7 @@ export function dropFinished(list: any[], min = 3) {
 
 /* ---- concepts: the coarse browse themes (app/ui/concepts.md) ---- */
 export function concepts() {
-  const scope = (UI || []).find((x: { scope: string }) => x.scope === 'concepts')
-  const list = scope ? scope.groups.list || {} : {}
+  const list = us('concepts').list || {}
   return Object.keys(list).map((slug) => ({ slug, name: list[slug].name || slug }))
 }
 export function booksForConcept(slug: any) {
@@ -184,7 +175,9 @@ export function booksForConcept(slug: any) {
 /* ---- one document ---- */
 export async function loadDoc(collection: string, id: any) {
   if (collection === 'books') {
-    const b = BOOKS.find((x: { slug: any }) => x.slug === id)
+    /* the bundle holds the book's index; its text is in the record whole (lib/full-entries.ts) */
+    const { fullEntry } = await import('./full-entries.js')
+    const b = await fullEntry('books', id)
     return b ? { data: b, body: b.raw, readingTime: b.metadata && b.metadata.readingTime } : null
   }
   const e = (COLLECTION[collection] || []).find((x: { id: any }) => x.id === id)

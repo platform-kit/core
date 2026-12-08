@@ -12,6 +12,8 @@
  * cloud sync (src/lib/sync.js); signing out detaches it and leaves the local
  * copy for the guest.
  */
+/* a member's reads, begun while the app's code was arriving (lib/auth-early.ts) */
+import { early } from './auth-early.js'
 import { ref, computed, watch } from 'vue'
 import { identityBus } from './identity.js'
 import { supabase, configured } from './supabase.js'
@@ -139,7 +141,7 @@ async function refreshRole() {
   if (!configured || !session.value) { clearRoles(); emailVerified.value = false; roleKnown.value = false; myFace.value = null; return }
   roleKnown.value = false
   try {
-    const { data } = await supabase!.from('profiles').select('roles, role, email_verified_at, email, avatar, avatar_style, avatar_seed, avatar_options').eq('id', session.value.user.id).maybeSingle()
+    const { data } = await (early('profile', session.value.user.id) || supabase!.from('profiles').select('roles, role, email_verified_at, email, avatar, avatar_style, avatar_seed, avatar_options').eq('id', session.value.user.id).maybeSingle())
     /*
      * THE FACE, THROUGH THE FUNCTION. A select cannot answer the seed a person has when they have
      * chosen none — the database makes it from their address, and every other surface is given it
@@ -147,7 +149,7 @@ async function refreshRole() {
      * nobody else was looking at, which reads as the site showing the wrong avatar, because it is.
      */
     try {
-      const { data: mine } = await supabase!.rpc('my_profile')
+      const { data: mine } = await (early('face', session.value.user.id) || supabase!.rpc('my_profile'))
       myFace.value = mine || null
     } catch { myFace.value = data ? { id: session.value.user.id, email: data.email, avatar: data.avatar, avatar_style: data.avatar_style, avatar_seed: data.avatar_seed, avatar_options: data.avatar_options } : null }
     /* `role` is what this replaced: read as a fallback so the app works against a database the
@@ -181,7 +183,7 @@ export const entitlements = ref(readCached())
 export async function refreshEntitlements() {
   if (!configured || !session.value) { entitlements.value = null; return }
   try {
-    const { data, error } = await supabase!.rpc('get_my_entitlements')
+    const { data, error } = await (early('entitlements', session.value.user.id) || supabase!.rpc('get_my_entitlements'))
     if (error || !data) return
     entitlements.value = { ...(data as Held), at: Date.now() }
     storeSet(ENT_KEY, JSON.stringify(entitlements.value))

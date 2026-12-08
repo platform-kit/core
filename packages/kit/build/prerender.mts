@@ -62,6 +62,14 @@ async function writeForms() {
 /* THE SERVER RENDERER (openspec: static-rendering): the theme's entry-server, loaded through the site's own vite config
    so its content, aliases and plugins are the build's. A production server: DEV is false, so no editing affordance of
    the local CMS reaches a file. The kit is never external here, since its pages are .vue and .ts. */
+/* two renders' page data as one: each query once (lib/page-data.ts) */
+function mergeData(a?: string, b?: string) {
+  if (!a || !b) return a || b || ''
+  const x = JSON.parse(a), y = JSON.parse(b), seen = new Set(x.queries.map((q: any) => q.queryHash))
+  for (const q of y.queries) if (!seen.has(q.queryHash)) x.queries.push(q)
+  return JSON.stringify(x).replace(/</g, '\\u003c')
+}
+
 async function serverRenderer() {
   process.env.NODE_ENV = 'production'
   const { createServer } = await import('vite')
@@ -70,7 +78,7 @@ async function serverRenderer() {
     server: { middlewareMode: true, hmr: false, ws: false }, ssr: { noExternal: ['platformkit'] },
   })
   const mod: any = await vite.ssrLoadModule('platformkit/theme/entry-server.ts')
-  return { render: mod.render as (url: string) => Promise<{ html: string; title: string; head: string; look: string; path: string; teleports: string }>, close: () => vite.close() }
+  return { render: mod.render as (url: string, opts?: { variants?: Record<string, string> }) => Promise<{ html: string; title: string; head: string; look: string; path: string; teleports: string; data?: string; tests?: Array<{ id: string; shown: string; variants: Array<{ key: string; weight: number }> }> }>, close: () => vite.close() }
 }
 
 async function main() {
@@ -139,7 +147,15 @@ async function main() {
     }
     for (const h of linksIn(out.html)) { const a = addressOf(h, site); if (a) found.add(a) }
     if (!overwrite && await ownPage(r)) return 'kept'
-    baked.push(await write(r, pageFile(shell, r, out)))
+    /* a page under a running A/B test carries every variant, so the visitor's own is in place before the first paint */
+    const test = out.tests && out.tests[0]
+    const variants: Record<string, string> = {}
+    if (test) for (const v of test.variants) if (v.key !== test.shown) {
+      const other = await renderer.render(r, { variants: { [test.id]: v.key } })
+      variants[v.key] = other.html
+      out.data = mergeData(out.data, other.data)   /* whichever variant the visitor gets, its data is in the page */
+    }
+    baked.push(await write(r, pageFile(shell, r, out, test ? { test, variants } : undefined)))
     return 'page'
   }
   const t0 = Date.now()

@@ -13,6 +13,7 @@ import { computed } from 'vue'
 import { marked } from 'marked'
 import { books as BOOKS } from '#content'
 import { chapterCompanion } from 'platformkit/lib/companions.js'
+import { useFullEntry } from 'platformkit/lib/full-entries.js'
 import { bookChapters } from 'platformkit/lib/speech.js'
 import Trophy from '../Trophy.vue'
 /*
@@ -38,13 +39,16 @@ const props = defineProps({
 const marks = (s: string) => String(s || '').replace(/==(?=\S)([\s\S]*?\S)==(?:\{([a-z]+)\})?/g, (_, t, c) => '<mark class="sys-mark sug-' + (c || 'sun') + '">' + t + '</mark>')
 const html = (mdText: string, paragraphs: number|undefined) => marked.parse(marks(String(mdText || '').split(/\n{2,}/).filter((p) => p.trim()).slice(0, paragraphs).join('\n\n')))
 const book = computed(() => (BOOKS || []).find((b: { slug: string }) => b.slug === props.book) || null)
+/* the book's text and the companion's summaries are their records whole, written into the page with it (lib/full-entries.ts) */
+const wholeBook = useFullEntry('books', () => props.book)
+const wholeCompanion = useFullEntry('companions', () => props.book)
 const chapter = computed(() => {
-  const b = book.value
+  const b = wholeBook.value
   if (!b) return null
   const parts = bookChapters(b.raw)   /* the reader's own split */
   return (props.chapter && parts.find((c) => c.title === props.chapter)) || parts[0] || null
 })
-const companion = computed(() => (book.value && chapter.value ? chapterCompanion(book.value.slug, chapter.value.title) : null))
+const companion = computed(() => (book.value && chapter.value ? chapterCompanion(book.value.slug, chapter.value.title, wholeCompanion.value) : null))
 const text = computed(() => (chapter.value ? html(chapter.value.md, 2) : ''))
 const sentences = (mdText: string, n: number|undefined) => { const p = String(mdText || '').split(/\n{2,}/).find((x) => x.trim()) || ''; const m = p.match(/[^.!?]+[.!?]+(\s|$)/g); return m ? m.slice(0, n).join('').trim() : p }
 const summary = computed(() => (companion.value ? html(sentences(companion.value.summaryMd, 2), 1) : ''))

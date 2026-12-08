@@ -1,4 +1,4 @@
-/* #site/landing under Node: no skins, no section components and no stage components (the browser's), but the
+/* #site/landing and #site/landing-schemas under Node: no skins, no section components and no stage components (the browser's), but the
    site's section schemas and its stages' schemas, which the admin server validates a page against
    (platformkit.config.js landing.schemas: SECTION_SCHEMAS, and STAGE_SCHEMAS for the hero's visual) */
 import path from 'node:path'

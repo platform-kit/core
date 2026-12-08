@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, onErrorCaptured, type Component } from 'vue'
-import '@videojs/html/video/player'
-import '@videojs/html/video/skin'
 import { us } from 'platformkit/lib/content.js'
 import { matteRatio } from 'platformkit/lib/media-matte.js'
 import { supabase } from 'platformkit/lib/supabase.js'
@@ -57,6 +55,10 @@ async function register() {
   else if (provider.value === 'vimeo') await import('@videojs/html/media/vimeo-video')
   ready.value = true
 }
+/* the player's elements are defined once a player is on the page: the library is a third of a megabyte that no page
+   needs before it is on screen. Until then <video-player> and <video-skin> are plain elements around the <video>, and
+   every step that needs them waits for their definition (customElements.whenDefined) */
+onMounted(() => { import('@videojs/html/video/player'); import('@videojs/html/video/skin') })
 onMounted(register)
 watch(provider, () => { ready.value = false; register() })
 

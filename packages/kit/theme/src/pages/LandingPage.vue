@@ -10,7 +10,7 @@ import { computed, inject, watch, nextTick, onBeforeUnmount, watchEffect } from 
 import SiteLayout from '../layouts/SiteLayout.vue'
 import { ROUTES } from '../router.js'
 import { pages as PAGES } from '#content'
-import { SECTIONS, resolve } from '../components/landing/index.js'
+import { SECTIONS, resolve, preloadSections } from '../components/landing/index.js'
 import { look } from 'platformkit/lib/look.js'
 import { initLanding } from '../components/landingEffects.js'
 import { choosePage, expose } from 'platformkit/lib/experiments.js'
@@ -19,15 +19,12 @@ import ScrollProgress from '../components/landing/ScrollProgress.vue'
 import { siteFooterOff } from 'platformkit/lib/chrome.js'
 
 const props = defineProps({ path: { type: String, default: '/' } })
+/* the sections every page on this route names, each variant's included, fetched before the page is drawn (lib/page-code.ts) */
+defineOptions({ preload: (path: string) => preloadSections(PAGES.filter((p: { route: string }) => p.route === path).flatMap((p: any) => p.sections || []), look.value) })
 const preview = inject<any>('dl-preview', null)
 const page = computed(() => (preview ? preview.value : choosePage(PAGES.filter((p: { route: string }) => p.route === props.path))))
-/* a variant dealt by a running A/B test: the prerender hides its baked copy until this visitor's is drawn (build/prerender-app.mts) */
+/* a variant dealt by a running A/B test: the page file carries every variant and puts this visitor's in place before the first paint (build/prerender-app.mts) */
 const experimentShown = computed(() => (!preview && page.value?.experiment && ['assigned', 'built'].includes(page.value?.decided) ? page.value.experiment : undefined))
-/* the guard lifts once this visitor's own variant is drawn, not the built one the take-over found (lib/hydration.ts) */
-watch(page, (p) => {
-  if (import.meta.env.SSR || (p && p.decided === 'built')) return
-  nextTick(() => { document.getElementById('pk-exp-hide')?.remove() })
-}, { immediate: true, flush: 'post' })
 /* each section as the current look renders it; the key carries the look so a
    change of look remounts the sections (and restarts the effects below) */
 /* a section marked `hidden: true` stays in the page file and off the page (the admin preview included) */

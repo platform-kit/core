@@ -10,7 +10,7 @@
  */
 import { moduleOn } from 'platformkit/lib/modules.js'
 import { z } from 'zod/v3'
-import { SECTION_SCHEMAS as SITE_SCHEMAS, STAGE_SCHEMAS } from '#site/landing'   /* the site's own section types' schemas, and its stages' for the hero's visual (platformkit.config.js landing.schemas) */
+import { SECTION_SCHEMAS as SITE_SCHEMAS, STAGE_SCHEMAS } from '#site/landing-schemas'   /* the site's own section types' schemas, and its stages' for the hero's visual (platformkit.config.js landing.schemas) */
 import { forms as FORMS, models as MODELS } from '#content'   /* the forms a Form section may choose from; the models an Entries section may */
 import { modules } from '#site'
 

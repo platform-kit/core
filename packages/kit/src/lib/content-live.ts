@@ -1,5 +1,5 @@
 /*
- * Cloud mode's live layer: before the app's modules are evaluated, the rows of public.content are loaded and
+ * Cloud mode's live layer: once the page is up and the browser idle (theme/src/main.ts), the rows of public.content are loaded and
  * put into the bundled collections in place — `#content`'s arrays emptied and refilled, its single records
  * reassigned key by key — so every importer of `#content`, and every list a module makes of one at import
  * time, sees the content as the editors left it a moment ago, not as the last deploy built it. A reader is
@@ -11,26 +11,43 @@
  * than the last deploy. The prerendered html a crawler was served is the build's until the redeploy;
  * hydration replaces it.
  *
- *   load({ timeout }) → { rows, collections } | null      main.js awaits it before importing the app
+ *   load({ timeout }) → { rows, collections } | null      the rows into the bundle
+ *   refresh()                                               when the content changed since the build, its rows fetched and held
+ *   applyHeld()                                             the held rows put in place, before the next page is drawn (App.vue)
+ *   revision                                                bumped by such a change; the app keys the page on it (App.vue)
  *   loaded                                                  what the last load did, for the preview and the admin
  *   previewEntry(col, name, { data, content })              a draft as the entry, made here (the dev server compiles one through velite instead)
  */
-/* the switch read here rather than from router.js: that module makes its route lists of #content as it is
-   evaluated, so it must come after the load, with the rest of the app */
 const CLOUD = import.meta.env.CONTENT_STORE === 'cloud'
-import * as CONTENT from '#content'
+import { shallowRef } from 'vue'
+/* every collection, each imported by name only when rows are to be put in place, and each the same module the app
+   imports, so it is changed where the app reads it (vite/entry-split.mts). Holding #content whole would put every
+   collection in the chunk the app starts with (openspec: page-delivery). */
+let CONTENT: any = {}
+let bundleLoad: Promise<any> | null = null
+export const bundle = () => (bundleLoad ||= (async () => {
+  // @ts-ignore the plugin's virtual module
+  const loaders: Record<string, () => Promise<any>> = (await import('virtual:pk-content/loaders')).default
+  const names = Object.keys(loaders)
+  const lists = await Promise.all(names.map((n) => loaders[n]()))
+  CONTENT = Object.fromEntries(names.map((n, i) => [n, lists[i]]))
+  return CONTENT
+})())
 import { loadedCorpus } from './search-index.js'
 
 export const loaded = { at: null, rows: 0, collections: [], error: null as string | null, editions: false }
 const SINGLE = new Set(['site', 'storefront'])
 
 export async function load({ timeout = 8000 } = {}) {
+  const rows = await fetchRows(timeout)
+  return rows ? putRows(rows) : null
+}
+
+/* the published rows, or null when they cannot be had */
+async function fetchRows(timeout: number): Promise<any[] | null> {
   if (!CLOUD) return null
   const { supabase, configured } = await import('./supabase.js')
   if (!configured || !supabase) return null
-  const { renderer } = await import('./markdown.js')
-  const { toEntry, targetOf } = await import('./entry.js')
-  const { searchRows } = await import('./search-rows.js')
   let rows
   try {
     /* through reader-content, not the table: a reader is sent the published rows cut to what a guest may read
@@ -40,6 +57,17 @@ export async function load({ timeout = 8000 } = {}) {
     if (r.error) throw r.error
     rows = (r.data && r.data.rows) || []
   } catch (e: any) { loaded.error = String(e.message || e); return null }
+  return rows
+}
+
+/* the rows into the collections the app reads */
+async function putRows(rows: any[]) {
+  const { renderer } = await import('./markdown.js')
+  const { toEntry, targetOf } = await import('./entry.js')
+  const { searchRows } = await import('./search-rows.js')
+  /* the collections only now that there are rows to put in them */
+  await bundle()
+  snapshotBefore = snapshot()
   /*
    * AND THE DERIVED JSONS THAT ARE ALSO ROWS. `content/store/print.json` carries every book's set
    * editions — their pages, their quotes, their cover art, the pictures of their pages — and it is
@@ -92,8 +120,56 @@ export function apply(rows: string|any[], { renderer, toEntry, targetOf, searchR
   return { rows: rows.length, collections: Object.keys(by) }
 }
 
+/* THE LIVE ROWS AFTER THE PAGE, NEVER UNDER IT (openspec: page-delivery). The app has started from the built content, which
+   is what the page shows. When the content has changed since the build, the rows are fetched and held, and put in place
+   just before the next page is drawn (applyHeld, awaited by the app when it swaps pages): the page on screen never changes
+   under the reader, and every page they open after it is the edited one. The route list of the site's own pages is made
+   again with them. */
+export const revision = shallowRef(0)
+let heldRows: any[] | null = null
+export async function applyHeld() {
+  if (!heldRows) return
+  const rows = heldRows
+  heldRows = null
+  const r = await putRows(rows)
+  if (!r || snapshot() === snapshotBefore) return
+  /* the interface strings are registered per scope (lib/strings.ts): edited ones are put there too */
+  if (r.collections.includes('ui')) { const { setSiteScopes } = await import('./strings.js'); setSiteScopes(CONTENT.ui || []) }
+  if (r.collections.includes('pages')) {
+    const { PAGE_ROUTES } = await import('./router.js')
+    PAGE_ROUTES.clear(); for (const p of (CONTENT as any).pages || []) PAGE_ROUTES.add(p.route || '/')
+  }
+  revision.value++
+}
+// Replaced at build time with the version of the content the pages were built from.
+declare const __PK_CONTENT_VERSION__: string | undefined
+const BUILT_VERSION: string = typeof __PK_CONTENT_VERSION__ === 'string' ? __PK_CONTENT_VERSION__ : ''
+/* whether a session is stored, read without the network (the supabase client keeps it under sb-<project>-auth-token) */
+const signedIn = async () => { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)) } catch { return false } }
+let snapshotBefore = ''
+const snapshot = () => { try { return JSON.stringify(Object.keys(CONTENT).filter((k) => k !== 'default').map((k) => (CONTENT as any)[k])) } catch { return '' } }
+export async function refresh(opts: { timeout?: number } = {}) {
+  if (!CLOUD) return null
+  /* the content as built is the content now: one small answer, and no rows (_shared/content-version.ts). A signed-in
+     administrator is sent every row, drafts too, for the preview, and always loads them. */
+  if (BUILT_VERSION && !(await signedIn())) {
+    try {
+      const { supabase } = await import('./supabase.js')
+      const r: any = await supabase!.functions.invoke('reader-content', { body: { action: 'version' } })
+      if (!r.error && r.data && r.data.version === BUILT_VERSION) return null
+    } catch { /* unanswered: the rows say */ }
+  }
+  const rows = await fetchRows(opts.timeout ?? 15000)
+  if (!rows) return null
+  heldRows = rows
+  /* what putting them in place needs, fetched now so the next page waits on nothing */
+  bundle(); import('./markdown.js'); import('./entry.js'); import('./search-rows.js')
+  return { held: rows.length }
+}
+
 /* the admin's live preview in cloud mode: the draft through the same adapter, in the browser, no round trip */
 export async function previewEntry(col: any, name: any, { data, content }: any) {
+  await bundle()
   const { renderer } = await import('./markdown.js')
   const { toEntry, pathOf } = await import('./entry.js')
   const R = renderer()

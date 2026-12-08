@@ -13,6 +13,8 @@ sources:
     packages/kit/theme/src/components/CtaHost.vue,
     packages/kit/theme/src/components/AdCard.vue,
     packages/kit/theme/src/components/SiteClose.vue,
+    packages/kit/build/prerender.mts,
+    packages/kit/theme/src/entry-server.ts,
   ]
 reviewed: 2026-12-05
 ---
@@ -38,7 +40,7 @@ An **experiment** (Marketing → Experiments) is its own record, never a field o
 
 Its fields: **kind** (`page` or `ad`), **variants** (each a key, the page or ad it shows, and a weight), a **goal** (a path — the goal is a page view of it; for an ad experiment with no goal, a click on the ad), an **end date** (two weeks by default), a declared **winner**, **active**, and notes in the body.
 
-- Visitors are assigned a variant by weight and keep it (sticky). A prerendered page under a running page experiment carries the first variant and stays hidden until the visitor's own variant has drawn (at most three seconds), so nobody sees the other variant first.
+- Visitors are assigned a variant by weight and keep it (sticky). A prerendered page under a running page experiment carries every variant: the first in the page and the others as templates. A script in the head deals or reads the visitor's variant before anything is drawn, and a script right after the page swaps in that variant's markup before the first paint, so nobody sees the other variant and nothing is hidden while the app loads.
 - A **page** experiment chooses among the pages on one route; an **ad** experiment collapses to the visitor's variant before the ad picker scores.
 - The exposure is recorded once per session; the conversion is the goal.
 - **Paused** (active off) means everyone sees the first variant, not that the experiment is hidden.

@@ -130,7 +130,8 @@ watch(session, (s) => {
 })
 
 function onKey(e: { key: string }) { if (e.key === 'Escape' && open.value) hide() }
-onMounted(() => { if (!inline) (window as any).DLauth = { open: show, close: hide }; document.addEventListener('keydown', onKey) })
+/* the app's stand-in (App.vue) queued any sign-in asked for before this was in: each is opened now */
+onMounted(() => { if (!inline) { const was = (window as any).DLauth; (window as any).DLauth = { open: show, close: hide }; for (const o of (was && was.queued) || []) show(o) } document.addEventListener('keydown', onKey) })
 onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); if (!inline && (window as any).DLauth) delete (window as any).DLauth })
 </script>
 

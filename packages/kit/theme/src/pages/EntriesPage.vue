@@ -14,7 +14,9 @@ import SiteLayout from '../layouts/SiteLayout.vue'
 import MarkdownDoc from '../components/MarkdownDoc.vue'
 import Gate from '../components/Gate.vue'
 import SiteClose from '../components/SiteClose.vue'
-import * as CONTENT from '#content'
+/* the content models and their entries only (vite/entry-split.mts): the whole of #content would be every collection */
+// @ts-ignore the plugin's virtual module
+import CONTENT from 'virtual:pk-content/models'
 import { ROUTES } from '../router.js'
 import { setHead } from 'platformkit/lib/seo.js'
 import { us } from 'platformkit/lib/strings.js'

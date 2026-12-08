@@ -24,7 +24,7 @@ import { execSync, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { connect } from 'node:net'
 import path from 'node:path'
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, watch } from 'node:fs'
 import { loadEnv } from 'vite'
 import { platformkitRuntimePath } from './runtime-paths.mjs'
 import { loadSite, deploymentShape } from './site.mjs'
@@ -239,14 +239,42 @@ if (!flag('--no-functions') && !served && !noStack) {
 }
 const viteArgs = ['vite', '--port', String(port), '--strictPort']
 if (domain) viteArgs.push('--host', '0.0.0.0')
-procs.push(run('vite', 'npx', viteArgs))
+let vite = run('vite', 'npx', viteArgs)
+procs.push(vite)
 
+/* AN EDIT TO THE KIT'S VITE PLUGINS REACHES THE RUNNING SITE. Vite restarts itself when the site's own config changes,
+   but the kit's plugins (vite/*.mts) are a package to it: Node keeps the first copy it imported, so a plugin added or
+   changed is missing until the process starts again, and a module that relies on it fails to resolve. The site's Vite
+   is started again when one changes. Not for an installed kit: its folders are not anybody's to edit. */
+{
+  const kitVite = fileURLToPath(new URL('../vite/', import.meta.url))
+  if (!kitVite.includes(path.sep + 'node_modules' + path.sep)) {
+    let timer: any = null
+    const restartVite = () => {
+      if (closing) return
+      console.log('\x1b[2m[vite]\x1b[0m the kit\'s Vite plugins changed, starting the site\'s Vite again...')
+      const old = vite
+      restarting.add(old)
+      old.once('exit', () => { if (closing) return; vite = run('vite', 'npx', viteArgs); procs.splice(procs.indexOf(old), 1, vite) })
+      try { signalGroup(old, 'SIGTERM') } catch (e) { /* gone */ }
+    }
+    try {
+      const watcher = watch(kitVite, (_event, file) => {
+        if (!file || !/\.m?[jt]s$/.test(String(file)) || /\.test\./.test(String(file))) return
+        clearTimeout(timer); timer = setTimeout(restartVite, 300)
+      })
+      process.on('exit', () => watcher.close())
+    } catch (e) { /* no watching: a restart by hand picks the change up */ }
+  }
+}
+
+const restarting = new Set<any>()
 function run(name: string, cmd: string, cmdArgs: any[]|readonly string[]|undefined) {
   const p = spawnGroup(cmd, cmdArgs, { env, stdio: ['ignore', 'pipe', 'pipe'] })
   const tag = `\x1b[2m[${name}]\x1b[0m `
   const pipe = (stream: Readable, out: (NodeJS.WriteStream&{ fd: 1 })|(NodeJS.WriteStream&{ fd: 2 })) => { let buf = ''; stream.on('data', (d: string) => { buf += d; const lines = buf.split('\n'); buf = lines.pop()!; for (const l of lines) out.write(tag + l + '\n') }) }
   pipe(p.stdout, process.stdout); pipe(p.stderr, process.stderr)
-  p.on('exit', (code) => { if (code && code !== 0 && !closing) { console.error(`${tag}exited ${code}`); shutdown(code) } })
+  p.on('exit', (code) => { if (restarting.delete(p)) return; if (code && code !== 0 && !closing) { console.error(`${tag}exited ${code}`); shutdown(code) } })
   return p
 }
 let closing = false

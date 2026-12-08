@@ -132,10 +132,28 @@ export function metaOf(rel: string, text: string) {
   return { collection, slug, data, body, published }
 }
 
+/*
+ * THE VERSION THE BUILD IS MADE FROM, after the export: the digest of the published rows as a guest reads them
+ * (_shared/content-version.ts). The bundle carries it (vite/index.mts), and a browser fetches the live rows only when
+ * reader-content answers another. Kept with the build's other state, never in the checkout.
+ */
+export const CONTENT_VERSION_FILE = path.join('node_modules', '.cache', 'platformkit', 'content-version.json')
+export async function writeContentVersion(root: string, url: string, key: string) {
+  const { VERSION_QUERY, contentVersion } = await import('../supabase/functions/_shared/content-version.ts')
+  const r = await fetch(url.replace(/\/+$/, '') + '/rest/v1/content?' + VERSION_QUERY, { headers: { apikey: key, Authorization: 'Bearer ' + key } })
+  const file = path.join(root, CONTENT_VERSION_FILE)
+  if (!r.ok) { try { fs.rmSync(file) } catch { /* none */ } return null }   /* no version: the browser fetches the rows, as before */
+  const version = await contentVersion(await r.json())
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, JSON.stringify({ version }))
+  return version
+}
+
 if (isMain(import.meta.url)) {
   const { rowsStore } = await import('./store/rows.mjs')
   const { supabaseUrl, serviceKey } = await import('./supabase-env.mjs')
   const url = supabaseUrl(), key = serviceKey()
   if (!url || !key) { console.error('content-export: no database in reach (SUPABASE_URL / VITE_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)'); process.exit(1) }
   await exportRows(process.cwd(), rowsStore({ url, key, by: 'deploy' }), { dry: process.argv.includes('--dry'), log: console.log })
+  if (!process.argv.includes('--dry')) await writeContentVersion(process.cwd(), url, key)
 }

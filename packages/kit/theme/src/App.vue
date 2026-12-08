@@ -1,23 +1,39 @@
 <script setup lang="ts">
 import { moduleOn } from 'platformkit/lib/modules.js'
 import { mayInterrupt } from 'platformkit/lib/interrupt.js'
-import { watch, computed, ref, shallowRef } from 'vue'
+import { watch, computed, ref, shallowRef, onMounted, defineAsyncComponent } from 'vue'
 import { route, ROUTES, INTERRUPT_ROUTES, DEV, CMS, STORE_ON, siteRouteOf } from './router.js'
 import { warmSpeech } from 'platformkit/modules/tts/index.js'
-import AuthModal from './components/AuthModal.vue'
-import CtaHost from './components/CtaHost.vue'
-import CartDrawer from './components/store/CartDrawer.vue'
+/*
+ * THE OVERLAYS COME AFTER THE PAGE (openspec: page-delivery). The sign-in dialog, an ad, the cart and a member's payment
+ * notice draw nothing when a page is first shown — each opens on a press, a timer or the session — so neither side
+ * renders them until the page is taken over, and their code (the players an ad may hold, the store, the dialog) is not in
+ * what every page loads first. A sign-in asked for before the dialog's code is in is queued and opened when it is.
+ */
+const AuthModal = defineAsyncComponent(() => import('./components/AuthModal.vue'))
+const CtaHost = defineAsyncComponent(() => import('./components/CtaHost.vue'))
+const CartDrawer = defineAsyncComponent(() => import('./components/store/CartDrawer.vue'))
+const UsagePaymentAlert = defineAsyncComponent(() => import('./components/UsagePaymentAlert.vue'))
+const overlaysOn = ref(false)
+onMounted(() => {
+  const w: any = window
+  if (!w.DLauth) { const queued: any[] = []; w.DLauth = { open: (o?: any) => { queued.push(o) }, close: () => { queued.length = 0 }, queued } }
+  overlaysOn.value = true
+})
 import SiteToast from './components/SiteToast.vue'
-import UsagePaymentAlert from './components/UsagePaymentAlert.vue'
-import { SupportWidget } from 'platformkit/modules/support/index.js'
+/* the support launcher's code comes after the page; what the server drew of it stays as it is until then */
+const SupportWidget = defineAsyncComponent(() => import('platformkit/modules/support/index.js').then((m) => m.SupportWidget))
 import { MetaPixel } from 'platformkit/modules/social-publishing/index.js'
 import ConsentBanner from './components/ConsentBanner.vue'
 import { TwoFactorGate } from 'platformkit/modules/two-factor/index.js'
 import { pageview } from 'platformkit/lib/analytics.js'
+/* content published since the build, put in place when the next page is drawn (lib/content-live.ts) */
+import { revision as contentRevision, applyHeld as applyHeldContent } from 'platformkit/lib/content-live.js'
 import { pageAt, propsOf } from 'platformkit/lib/pages.js'
 /* every page this site shows: core's and each enabled module's, in the order they are tried (openspec: modules-as-packages).
    A page whose module is off is not in the table, so its chunk is never fetched. */
 import { PAGES } from '#site/pages'
+import { loadPageCode } from './lib/page-code.js'
 
 /* the page this address shows, what it is given, and when it is mounted afresh: a page keyed by the route at every
    address, any other once per place in the table, as each branch of a v-if chain was */
@@ -42,13 +58,13 @@ let slow: any = null
 let first = true
 watch(wanted, async (next) => {
   if (first) { first = false; shown.value = next; return }
-  const load = next && next.component && !next.component.__asyncResolved && next.component.__asyncLoader
-  if (load) {
-    clearTimeout(slow); slow = setTimeout(() => { loading.value = true }, 150)
-    try { await load() } catch { /* the page's own error state shows once it is swapped in */ }
-    clearTimeout(slow); loading.value = false
-    if (wanted.value !== next) return   /* somewhere else was asked for meanwhile: that one decides */
-  }
+  clearTimeout(slow); slow = setTimeout(() => { loading.value = true }, 150)
+  /* content published since the build, put in place before this page is drawn and never under the one on screen */
+  try { await applyHeldContent() } catch { /* the page as built */ }
+  /* the page's code and what it is drawn with (its sections): the same wait the first page has (lib/page-code.ts) */
+  try { await loadPageCode(route.value) } catch { /* the page's own error state shows once it is swapped in */ }
+  clearTimeout(slow); loading.value = false
+  if (wanted.value !== next) return   /* somewhere else was asked for meanwhile: that one decides */
   shown.value = next
 }, { immediate: true })
 
@@ -78,13 +94,15 @@ watch(route, () => document.documentElement.classList.remove('pk-baked'))
 
 <template>
   <!-- a usage payment that needs the customer, said above every page until it is settled -->
-  <UsagePaymentAlert />
+  <UsagePaymentAlert v-if="overlaysOn" />
   <div v-if="loading" class="route-loading" role="progressbar" aria-busy="true" aria-label="Loading" />
-  <component :is="shown.component" v-if="shown" :key="shown.key" v-bind="shown.props" />
+  <component :is="shown.component" v-if="shown" :key="shown.key + ':' + contentRevision" v-bind="shown.props" />
   <!-- global overlays, independent of which page rendered -->
-  <AuthModal />
-  <CtaHost />
-  <CartDrawer v-if="STORE_ON" />
+  <template v-if="overlaysOn">
+    <AuthModal />
+    <CtaHost />
+    <CartDrawer v-if="STORE_ON" />
+  </template>
   <SiteToast />
   <!-- the support chat's launcher, on every public page (it hides itself on the admin and for the staff) -->
   <!-- the launcher appears only where something may: a place of work is not a place to be sold to,

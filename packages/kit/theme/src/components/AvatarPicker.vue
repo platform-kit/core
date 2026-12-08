@@ -25,7 +25,7 @@ import type { PropType } from 'vue'
  */
 import { computed, ref, watch } from 'vue'
 import { us } from 'platformkit/lib/content.js'
-import { avatarUrl, AVATAR_STYLES, traitsOf, traitRows, isolate, offKey, isOff } from 'platformkit/lib/avatar.js'
+import { avatarUrl, AVATAR_STYLES, traitsOf, traitRows, isolate, offKey, isOff } from 'platformkit/lib/avatar-draw.js'
 
 const props = defineProps({
   /* what is on the profile now: the picture they uploaded, the style they picked, the parts they

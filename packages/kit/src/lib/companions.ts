@@ -1,4 +1,9 @@
 /*
+ * The bundle holds each companion as a light index (vite/entry-split.mts): per chapter its title, its essence lines and
+ * whether it has a quiz. A chapter's summary and quiz are in the companion whole, which a page asks for
+ * (lib/full-entries.ts, useFullEntry('companions', slug)) and hands to chapterCompanion; holdCompanion keeps one for the
+ * helpers below.
+ *
  * A book's companion: the chapter summaries and essences, the chapter quizzes,
  * the one-line insight shown wherever the book is recommended, and the
  * premise statement the teachings test asks. Compiled by velite from
@@ -20,11 +25,13 @@ export function useCompanion(slug: any, md: string|null) {
   sent.set(slug, { ...base, chapters: chapters.map((c: { summaryMd: any; }) => ({ ...c, summaryMd: c.summaryMd || '' })) })
 }
 export const forgetCompanions = () => sent.clear()
+/* a companion whole, fetched by its page: it stands over the index, under what a reader with access was sent */
+export function holdCompanion(c: any) { if (c && c.book && !c.__light && !sent.has(c.book)) sent.set(c.book, c) }
 
 export const companions = () => (ALL || []).map((c: { book: any; }) => sent.get(c.book) || c)
 export const companionFor = (slug: any) => sent.get(slug) || companions().find((c: { book: any; }) => c.book === slug) || null
-export const chapterCompanion = (slug: any, title: any) => {
-  const c = companionFor(slug)
+export const chapterCompanion = (slug: any, title: any, whole?: any) => {
+  const c = sent.get(slug) || whole || companionFor(slug)
   return c ? c.chapters.find((ch: { title: any; }) => ch.title === title) || null : null
 }
 export const insightFor = (slug: any) => (companionFor(slug) || {}).insight || ''

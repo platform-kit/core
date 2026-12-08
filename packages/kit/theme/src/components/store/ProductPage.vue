@@ -14,7 +14,6 @@
  * compiled product.
  */
 import { ref, computed, inject, watch } from 'vue'
-import { books as BOOKS } from '#content'
 import CommentThread from '../content/CommentThread.vue'
 import { us } from 'platformkit/lib/content.js'
 import { product, resolveProduct, related, collectionOf, ready, ships, hardcoverOf, byBook, editionOf, ONLINE } from 'platformkit/lib/storefront.js'
@@ -34,6 +33,7 @@ import { filesFor } from 'platformkit/lib/downloads.js'
 import { guestCart } from 'platformkit/lib/shipto.js'
 import { renderer } from 'platformkit/lib/markdown.js'
 import { chapterCompanion } from 'platformkit/lib/companions.js'
+import { useFullEntry } from 'platformkit/lib/full-entries.js'
 import { bookChapters } from 'platformkit/lib/speech.js'
 import * as cart from 'platformkit/lib/cart.js'
 import { capture, contentView } from 'platformkit/lib/analytics.js'
@@ -224,8 +224,11 @@ function previewHtml(markdown: any) {
   }
   return html
 }
+/* the printed book's text and its companion's summaries, for the page previews: their records whole (lib/full-entries.ts) */
+const wholeBook = useFullEntry('books', () => printP.value && printP.value.book)
+const wholeCompanion = useFullEntry('companions', () => printP.value && printP.value.book)
 function sourcePreview(page: any, title: any, marks = false) {
-  const book = BOOKS.find((entry: any) => entry.slug === (printP.value && printP.value.book))
+  const book = wholeBook.value
   if (!book) return {
     title, html: '', page: Number(page.page) || 0, number: null, chapterWord: HC['chapter-word'] || '',
     previewLabel: HC['shot-preview-label'] || '',
@@ -239,7 +242,7 @@ function sourcePreview(page: any, title: any, marks = false) {
     previewLabel: HC['shot-preview-label'] || '',
   }
 
-  const companion = chapterCompanion(book.slug, chapter.title)
+  const companion = chapterCompanion(book.slug, chapter.title, wholeCompanion.value)
   const summary = companion && companion.summaryMd
   const displayTitle = chapter.title.replace(/^(?:chapter\s+)?\d+[.:)]\s+/i, '').trim()
   let markdown

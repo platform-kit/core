@@ -41,9 +41,16 @@ try {
   const saved = stored('dl.theme')
   if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved
 } catch (e) { /* private mode */ }
-/* cloud mode (CONTENT_STORE=cloud): the rows of public.content are loaded into the bundled collections
-   BEFORE the app's modules are evaluated, so a list a module makes of a collection at import time is of the
-   live content; in git mode load() returns at once. The app is the module after this one. */
-import { load as loadContent } from 'platformkit/lib/content-live.js'
-await loadContent()
+/* THE APP AT ONCE. It starts from the content it was built with, which is what the page's HTML shows, so taking the page
+   over waits on nothing. In cloud mode (CONTENT_STORE=cloud) the live rows follow once the page has loaded and the
+   browser is idle; an edit made since the build is fetched then and put in place before the next page is drawn, never
+   under the page on screen (lib/content-live.ts). */
+import { refresh as refreshContent } from 'platformkit/lib/content-live.js'
+/* a member's own reads begin now, beside the app's code, not after it (lib/auth-early.ts) */
+import { start as startEarlyAuth } from 'platformkit/lib/auth-early.js'
+startEarlyAuth()
 await import('./app.js')
+{
+  const later = () => { const w: any = window; if (w.requestIdleCallback) w.requestIdleCallback(() => refreshContent(), { timeout: 3000 }); else setTimeout(() => refreshContent(), 200) }
+  if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true })
+}

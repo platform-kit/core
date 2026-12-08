@@ -31,7 +31,9 @@ ok('neither is an empty object rather than a throw', JSON.stringify(under(undefi
 /* and the real thing: strings.js must read a default layer at all */
 const { readFileSync } = await import('node:fs')
 const src = readFileSync(new URL('../src/lib/strings.ts', import.meta.url), 'utf8')
-ok('strings.js reads the theme\'s defaults', /from '#site\/strings-default'/.test(src))
+/* the theme's words reach each scope with the site's (vite/strings-split.mts gives addScope both) */
+const plugin = readFileSync(new URL('../vite/strings-split.mts', import.meta.url), 'utf8')
+ok('each scope carries the theme\'s defaults', /addScope\(\$\{JSON\.stringify\(scope\)\}, \$\{JSON\.stringify\(siteScope\(scope\)\)\}, \$\{JSON\.stringify\(await themeScope\(scope\)\)\}\)/.test(plugin))
 ok('…and merges them UNDER the compiled collection', /under\(BY\[scope\]/.test(src),
   'the other way round would let a stale default beat what the site actually says')
 

@@ -7,13 +7,15 @@
  * the page. A second address from the same person is refused by the form as "already answered"
  * — read here as done, since the person is on the list.
  */
-import { forms as FORMS } from '#content'
 import { postSlide } from 'platformkit/lib/forms/api.js'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const isEmail = (s: any) => EMAIL.test(String(s || '').trim())
 
-export function captureForm(slug: any) {
+/* the forms are read when an address is sent, not when the page is drawn: the field sits in the footer of every page,
+   and the whole collection with it would be in the code every page starts with (openspec: page-delivery) */
+export async function captureForm(slug: any) {
+  const FORMS: any[] = (await import('#content/forms.json')).default as any
   const f = (FORMS || []).find((x: any) => x.slug === slug && x.published !== false)
   const field = f && (f.model.fields || []).find((x: any) => x.kind === 'email')
   return f && field ? { form: f, field } : null
@@ -21,7 +23,7 @@ export function captureForm(slug: any) {
 
 /* resolves to 'done' | 'already'; rejects with the form's own message */
 export async function capture(slug: any, email: any, extra = {}) {
-  const c = captureForm(slug)
+  const c = await captureForm(slug)
   if (!c) { console.warn('[capture] no form with an email field:', slug); throw new Error('no form') }
   /* any other field the form has and the block gives (a first name), by the field's own name */
   const fields = c.form.model.fields || []

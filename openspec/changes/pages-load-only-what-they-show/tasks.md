@@ -1,0 +1,38 @@
+# Tasks
+
+## 1. Measure first
+
+- [x] 1.1 A Playwright measurement on a production cloud-mode build served as files, on the end-to-end stack: first paint, page visible, largest paint, time to interactive and JavaScript per page, desktop and throttled mobile. Recorded as the baseline (in the site's repository, which owns the numbers).
+
+## 2. Show the page at once
+
+- [x] 2.1 The prerender writes every variant of a running experiment's page, and inline scripts put the visitor's own in place before paint; the experiment guard is removed.
+- [x] 2.2 A signed-in visitor never sees the guest's page: the member guard stays, lifts only when the app has drawn their page or cannot start (thirty-second last resort), and the session, entitlements and profile are read while the app's code downloads (`auth-early.ts`).
+- [ ] 2.3 Bring `prerender-never-blank`'s delta in line with the member guard (no timer lift) before either change is archived.
+- [x] 2.4 The local store's CRDT library loads its WebAssembly asynchronously, after the page has loaded (its default browser build blocks the main thread).
+- [x] 2.5 The avatar generator, the video player and the MP3 encoder are fetched when first used, not on every page.
+
+## 3. Each page carries only its own data
+
+- [x] 3.1 TanStack Query is the page's data contract: the server render awaits a page's queries, the page carries what they answered (`pk-data`), and the browser starts from it.
+- [x] 3.2 Books and companions reach the app as a light index; each record whole is its own chunk, read through `useFullEntry`.
+- [x] 3.3 Interface strings load per scope with their code; each collection loads on first read; landing sections, skins and stages are per-page chunks; overlays, palette and footer load after the page is up.
+- [ ] 3.6 Still at startup: the Supabase client, i18next, the light book and companion indexes, pages, articles, products and print.
+- [ ] 3.4 A build check fails when any emitted chunk contains content.
+- [x] 3.5 Search builds its own index file, fetched on first search (already so).
+
+## 4. Nothing loaded up front
+
+- [x] 4.1 Remove the startup `loadContent()`: the app starts from the built content, and the live rows follow after the page has loaded.
+
+## 5. Published edits without a rebuild
+
+- [x] 5.1 `reader-content` answers the content's version; the build writes the version it was made from, and the bundle carries it.
+- [x] 5.2 The browser fetches the rows only when the version differs, holds them, and puts them in place before the next page is drawn; the page on screen never changes.
+- [ ] 5.3 Per-page payloads in storage, so a changed site fetches one page's data, not every row.
+- [ ] 5.4 Server shape: regeneration through `static-rendering`'s renderer and purge (its tasks 2.1–2.2).
+
+## 6. Verify
+
+- [x] 6.1 The measurement from 1.1 repeated; the Playwright checks (take-over, variants, reader, live edit, request log) pass; `page-delivery.test.mts` registered.
+- [x] 6.2 Docs updated (`docs-check`).
