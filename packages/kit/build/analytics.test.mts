@@ -19,7 +19,7 @@ const LINUX_FF = 'Mozilla/5.0 (X11; Linux x86_64; rv:127.0) Gecko/20100101 Firef
 
 ok('the tags off an address, lower-cased, the rest left alone', () => {
   assert.deepEqual(utmOf('/store?utm_source=Newsletter&utm_medium=email&utm_campaign=Autumn&x=1'), { source: 'newsletter', medium: 'email', campaign: 'autumn' })
-  assert.deepEqual(utmOf('https://example.com/a?utm_term=lao%20tzu&utm_content=cta-2'), { term: 'lao tzu', content: 'cta-2' })
+  assert.deepEqual(utmOf('https://example.com/a?utm_term=field%20guide&utm_content=cta-2'), { term: 'field guide', content: 'cta-2' })
   assert.equal(utmOf('/store'), null); assert.equal(utmOf(''), null)
 })
 ok('the browser families', () => {

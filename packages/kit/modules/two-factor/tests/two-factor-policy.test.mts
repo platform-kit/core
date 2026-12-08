@@ -12,7 +12,7 @@ import { matches, routeRequired, functionRequired, coversAdmin, requirementsOf, 
 import { twoFactorToml } from '../build/config.mjs'
 import matter from 'gray-matter'
 
-const catalog = { offers: { 'inner-circle': { key: 'inner-circle', kind: 'membership', tier: 'inner' }, 'mentorship': { key: 'mentorship', kind: 'product' } }, sessions: [{ slug: 'intro-call' }] }
+const catalog = { offers: { 'inner-circle': { key: 'inner-circle', kind: 'membership', tier: 'inner' }, 'residency': { key: 'residency', kind: 'product' } }, sessions: [{ slug: 'intro-call' }] }
 const C = (data: any) => compilePolicy(data, { catalog })
 
 /* ---- the default: offered to everyone, required of nobody ---- */
@@ -28,9 +28,9 @@ assert.deepEqual(admins.policy.require, [{ who: [{ role: ['admin'] }], routes: [
 assert.deepEqual(C({ offer: 'everyone' }).policy, { offer: 'everyone', require: [] }, 'optional for everyone')
 
 /* ---- the audience grammar, as every audience on the site writes it ---- */
-const mixed = C({ offer: [{ tier: 'inner' }, { bought: 'mentorship' }], require: [{ who: [{ role: ['admin', 'support'] }, { booking: 'intro-call' }], functions: ['payouts', 'social-*'] }] })
+const mixed = C({ offer: [{ tier: 'inner' }, { bought: 'residency' }], require: [{ who: [{ role: ['admin', 'support'] }, { booking: 'intro-call' }], functions: ['payouts', 'social-*'] }] })
 assert.deepEqual(mixed.faults, [])
-assert.deepEqual(mixed.policy.offer, [{ tier: 'inner' }, { product: 'mentorship' }], 'bought is written as the offer\'s key')
+assert.deepEqual(mixed.policy.offer, [{ tier: 'inner' }, { product: 'residency' }], 'bought is written as the offer\'s key')
 assert.deepEqual(mixed.policy.require[0].who, [{ role: ['admin', 'support'] }, { booking: 'intro-call' }])
 assert.deepEqual(C({ require: [{ routes: ['/app/*'] }] }).policy.require[0].who, [], 'no who: everyone signed in')
 

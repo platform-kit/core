@@ -262,7 +262,7 @@ export const SECTION_SCHEMAS: any = {
         tagline: opt('One line; blank reads the offer\'s subtitle'),
         features: z.array(z.string()).describe('What it includes, one per line ("- " before a line it lacks: drawn crossed); none reads the offer\'s features').optional(),
         cta: opt('Button label; blank reads the offer\'s cta'),
-        sku: opt('The offer this rung is: a product file\'s sku (group-coaching-monthly). The card reads its words and price from that file, so name the sku alone and write nothing else unless this page must differ; the button buys it, whether or not the store is on, unless a link is given'),
+        sku: opt('The offer this rung is: a product file\'s sku (member-monthly). The card reads its words and price from that file, so name the sku alone and write nothing else unless this page must differ; the button buys it, whether or not the store is on, unless a link is given'),
         href: opt('Button link, when the button does not buy (with a sku, the offer only describes the rung)'),
         featured: z.boolean().describe('The rung to draw attention to').optional(),
         wide: z.boolean().describe('Drawn as a band across the row, not a column — for a rung of a different kind (the free tier, a one-off)').optional(),
