@@ -64,18 +64,39 @@ export function stringsSplit(root: string, stringDirs: string | string[]): Plugi
       enforce: 'post',
       transform(code, id) {
         if (id.startsWith(ID) || (id.includes('/node_modules/') && !ownCode(id)) || (!id.startsWith('\0') && !/\.(m?[jt]sx?|vue)(\?|$)/.test(id))) return null
-        if (id.split('?')[0] === strings || !code.includes('us(') && !code.includes('ug(')) return null
+        if (isStrings(id, strings) || !code.includes('us(') && !code.includes('ug(')) return null
         const scopes = scopesIn(code)
         if (!scopes.length) return null
         return { code: scopes.map((s) => `import ${JSON.stringify(PUBLIC + s)};`).join('') + code, map: null }
+      },
+      /* and the build refuses a module of the site's or the kit's that reads a scope without importing its words: the
+         words would be missing in every page that runs it (a kit installed from npm once was, in every component) */
+      generateBundle() {
+        /* one registry: two copies of lib/strings (its .ts and its compiled .js) would split the words from their readers */
+        const copies = [...this.getModuleIds()].filter((id) => /\/src\/lib\/strings\.[jt]s$/.test(id.split('?')[0]) && ownCode(id))
+        if (copies.length > 1) this.error(`lib/strings is in the bundle twice, so words registered in one are not read from the other:\n  ${copies.join('\n  ')}`)
+        const lacking: string[] = []
+        for (const id of this.getModuleIds()) {
+          if (id.startsWith(ID) || isStrings(id, strings) || (id.includes('/node_modules/') && !ownCode(id))) continue
+          const info = this.getModuleInfo(id); const code = info?.code || ''
+          if (!code.includes('us(') && !code.includes('ug(')) continue
+          const has = new Set((info?.importedIds || []).filter((d) => d.startsWith(ID)).map((d) => d.slice(ID.length)))
+          const lack = scopesIn(code).filter((x) => !has.has(x))
+          if (lack.length) lacking.push(`${id.split('?')[0]} (${lack.join(', ')})`)
+        }
+        if (lacking.length) this.error(`${lacking.length} module(s) read interface strings without loading them:\n  ${lacking.slice(0, 20).join('\n  ')}`)
       },
     },
   ]
 }
 
-/* lib/strings.ts as this workspace or an installed kit has it */
+/* lib/strings as the kit's own code reaches it. The kit imports './strings.js'; an installed kit has the compiled strings.js
+   beside strings.ts and the bundler takes the .js, a workspace has only the .ts. A scope module that named the other file
+   registered its words in a second copy of the registry, which no component reads: every page of an installed kit was
+   drawn without its words. So the .js when it is there, the .ts only when it is not. */
 function fileOfStrings() {
-  const here = path.dirname(new URL(import.meta.url).pathname)
-  const ts = path.resolve(here, '../src/lib/strings.ts')
-  return fs.existsSync(ts) ? ts : path.resolve(here, '../src/lib/strings.js')
+  const here = path.dirname(fileURLToPath(import.meta.url))
+  const js = path.resolve(here, '../src/lib/strings.js')
+  return fs.existsSync(js) ? js : path.resolve(here, '../src/lib/strings.ts')
 }
+const isStrings = (id: string, strings: string) => id.split('?')[0].replace(/\.[jt]s$/, '') === strings.replace(/\.[jt]s$/, '')
