@@ -1,7 +1,8 @@
 /*
  * EACH PAGE CARRIES ONLY ITS OWN DATA (openspec: page-delivery).
  *
- *   · a large collection reaches the app as a light index, each record whole in its own module (vite/entry-split.mts)
+ *   · a collection is data, never code: fetched by itself, and a page's code may not import one (vite/entry-split.mts)
+ *   · a page asks its content through queries, answered from its file, its data file, or the collections (src/lib/content-query.ts)
  *   · what a server render's queries answered goes into the page, safe inside a <script>, and the browser's client
  *     starts from it without asking again (src/lib/page-data.ts)
  *   · a face is '' until the drawing has arrived, and drawn after it, never on the page's path (src/lib/avatar.ts)
@@ -14,7 +15,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { entrySplit, SPLIT } from '../vite/entry-split.mjs'
+import { entrySplit } from '../vite/entry-split.mjs'
 import { QueryClient } from '@tanstack/vue-query'
 import { makeQueryClient, pageData, startFromPage, PAGE_DATA_ID } from '../src/lib/page-data.js'
 
@@ -32,33 +33,24 @@ function fixture() {
   fs.writeFileSync(path.join(velite, 'index.js'), '')
   return { root, velite }
 }
-const moduleValue = (code: string) => JSON.parse(JSON.parse(/JSON\.parse\(("(?:[^"\\]|\\.)*")\)/.exec(code)![1]))
 
-test('a split collection reaches the app as a light index, each record whole in a module of its own', () => {
+test('every file of the content is a loader of its own, and the router is given names, never the content', () => {
   const { root, velite } = fixture()
+  fs.writeFileSync(path.join(velite, 'pages.json'), JSON.stringify([{ route: '/', sections: [{ big: 'x'.repeat(100) }] }, { route: '/about' }]))
+  fs.writeFileSync(path.join(velite, 'models.json'), JSON.stringify([{ key: 'recipes', deliver: { pages: true, section: true } }, { key: 'notes', deliver: {} }]))
+  fs.writeFileSync(path.join(velite, 'forms.json'), JSON.stringify([{ slug: 'contact', model: { fields: [] } }]))
   const p: any = entrySplit(root)
   const ctx = { addWatchFile() {} }
-  const index = path.join(velite, 'index.js')
-  /* the index's own import, and the alias as Vite has already resolved it, both reach the light collection */
-  assert.equal(p.resolveId('./books.json', index), '\0pk-light/books')
-  assert.equal(p.resolveId('#content/companions.json', 'any.ts'), '\0pk-light/companions')
-  assert.equal(p.resolveId(path.join(velite, 'books.json'), 'any.ts'), '\0pk-light/books', 'and the path the alias has already made of #content/books.json')
-  assert.equal(p.resolveId('./articles.json', index), null, 'a collection that is not split is left alone')
-  assert.equal(p.resolveId('#content/full', 'any.ts'), '\0pk-full-index')
-
-  const books = moduleValue(p.load.call(ctx, '\0pk-light/books'))
-  assert.deepEqual(books[0], { slug: 'quiet-room', title: 'The Quiet Room', chapters: 2, rawChars: 22, __light: true }, 'no text, no introduction; the length stays')
-  const comps = moduleValue(p.load.call(ctx, '\0pk-light/companions'))
-  assert.deepEqual(comps[0].chapters, [{ title: 'One', essence: ['sit'], hasQuiz: true }, { title: 'Two', essence: [], hasQuiz: false }], 'a chapter keeps its title, essence and whether it has a quiz')
-
-  const idx = p.load.call(ctx, '\0pk-full-index')
-  assert.match(idx, /"books": \{"quiet-room": \(\) => import\("virtual:pk-full\/books\/quiet-room"\), "field-guide": \(\) => import\("virtual:pk-full\/books\/field-guide"\)\}/)
-  assert.equal(p.resolveId('virtual:pk-full/books/quiet-room'), '\0pk-full/books/quiet-room')
-  const whole = moduleValue(p.load.call(ctx, '\0pk-full/books/quiet-room'))
-  assert.equal(whole.raw, '# One\n\nThe whole text.')
-  assert.equal(whole.introduction, 'Before the first chapter.')
-  assert.equal(whole.__light, undefined, 'the record whole is not marked light')
-  assert.deepEqual(Object.keys(SPLIT).sort(), ['books', 'companions'])
+  assert.equal(p.resolveId('virtual:pk-content/loaders'), '\0virtual:pk-content/loaders')
+  const loaders = p.load.call(ctx, '\0virtual:pk-content/loaders')
+  for (const n of ['books', 'companions', 'pages', 'models', 'forms']) assert.match(loaders, new RegExp(`"${n}": \\(\\) => import\\("#content/${n}\\.json"\\)`), n + ' is fetched by itself, never imported by code')
+  assert.equal(p.resolveId('#content/books.json', 'any.ts'), null, 'a collection is never swapped for a lighter one: a query answers what a page shows')
+  const manifest = p.load.call(ctx, '\0pk-content-manifest')
+  assert.match(manifest, /export const pageRoutes = \["\/","\/about"\]/)
+  assert.match(manifest, /export const entryModels = \["recipes"\]/)
+  assert.match(manifest, /export const sectionModels = \["recipes"\]/)
+  assert.match(manifest, /export const formSlugs = \["contact"\]/)
+  assert.doesNotMatch(manifest, /xxxx/, 'the pages\' sections stay in their file')
   fs.rmSync(root, { recursive: true, force: true })
 })
 
@@ -91,25 +83,6 @@ test('a face waits for its drawing, off the page\'s path, and is drawn once it h
   await avatarsReady()
   assert.match(avatarUrl('someone'), /^data:image\/svg\+xml;utf8,/)
   assert.equal(avatarUrl('someone'), avatarUrl('someone'), 'the same seed, the same face')
-})
-
-test('nothing takes the content whole: the live layer and the content models are given only the collections they name', () => {
-  const { root, velite } = fixture()
-  fs.writeFileSync(path.join(velite, 'index.js'), [
-    `export { default as books } from './books.json' with { type: 'json' }`,
-    `export { default as models } from './models.json' with { type: 'json' }`,
-    `export { default as models_recipes } from './models_recipes.json' with { type: 'json' }`,
-  ].join('\n'))
-  const p: any = entrySplit(root)
-  const ctx = { addWatchFile() {} }
-  assert.equal(p.resolveId('virtual:pk-content/loaders'), '\0virtual:pk-content/loaders')
-  const loaders = p.load.call(ctx, '\0virtual:pk-content/loaders')
-  assert.match(loaders, /"books": \(\) => import\("#content\/books\.json"\)/, 'each collection by the same id the app imports it by')
-  assert.match(loaders, /"models_recipes": \(\) => import\("#content\/models_recipes\.json"\)/)
-  const models = p.load.call(ctx, '\0virtual:pk-content/models')
-  assert.match(models, /import m0 from "#content\/models\.json"/)
-  assert.doesNotMatch(models, /books/, 'the content models alone, not every collection')
-  fs.rmSync(root, { recursive: true, force: true })
 })
 
 test('each page carries the interface words of the code it runs: a scope travels with its reader', async () => {
@@ -176,20 +149,41 @@ test('every interface-word read in the kit names its scope as written, so the bu
   assert.deepEqual(bad, [], 'a scope named by a variable cannot be found by the build')
 })
 
-test('a build fails when content rides in the chunks every page loads', async () => {
-  const { startupContent } = await import('../vite/entry-split.mjs')
+test('a build fails when a collection is part of a page\'s code; fetched as data, or one record of settings, it passes', async () => {
+  const { contentInCode } = await import('../vite/entry-split.mjs')
   const velite = '/site/.velite'
+  const single = (n: string) => n === 'site'
   const bundle: any = {
-    'app.js': { type: 'chunk', fileName: 'app.js', isEntry: true, imports: ['shared.js'], modules: { '/site/src/app.ts': { renderedLength: 900 } } },
-    'shared.js': { type: 'chunk', fileName: 'shared.js', imports: [], modules: { '/site/.velite/pages.json': { renderedLength: 2000 }, '\0pk-light/books': { renderedLength: 3000 } } },
-    'reader.js': { type: 'chunk', fileName: 'reader.js', imports: [], modules: { '/site/.velite/books.json': { renderedLength: 900000 } } },
+    'app.js': { type: 'chunk', fileName: 'app.js', imports: ['site.js'], modules: { '/site/src/app.ts': { renderedLength: 900 } } },
+    'site.js': { type: 'chunk', fileName: 'site.js', imports: [], modules: { '/site/.velite/site.json': { renderedLength: 200 } } },
+    'books.js': { type: 'chunk', fileName: 'books.js', imports: [], modules: { '/site/.velite/books.json': { renderedLength: 900000 } } },
+    'Shelf.js': { type: 'chunk', fileName: 'Shelf.js', imports: [], dynamicImports: ['books.js'], modules: { '/site/src/Shelf.vue': { renderedLength: 400 } } },
   }
-  assert.deepEqual(startupContent(bundle, velite), [], 'small files and light indexes at startup, whole records in a lazy chunk: nothing to report')
-  bundle['shared.js'].modules['/site/.velite/books.json'] = { renderedLength: 1000 }
-  bundle['shared.js'].modules['/site/.velite/articles.json'] = { renderedLength: 70000 }
-  bundle['shared.js'].modules['\0pk-light/companions'] = { renderedLength: 80000 }
-  const found = startupContent(bundle, velite).map((f: any) => f.module).sort()
-  assert.deepEqual(found, ['articles', 'books', 'companions'], 'a split collection whole at any size, and any content file past the limit')
+  assert.deepEqual(contentInCode(bundle, velite, single), [], 'settings with the code, a collection fetched by the query layer: nothing to report')
+  bundle['Shelf.js'].imports = ['books.js']
+  bundle['app.js'].modules['/site/.velite/products.json'] = { renderedLength: 1000 }
+  const found = contentInCode(bundle, velite, single).map((f: any) => f.collection + '@' + f.chunk).sort()
+  assert.deepEqual(found, ['books@Shelf.js', 'products@app.js'], 'a collection imported by a page\'s code, or inside it, at any size')
+})
+
+test('a content query is answered from the page\'s data, then from the collections, and names its answer for the build', async () => {
+  const { contentQuery, readContent, askContent, useClient, contentKey, dataFileOf, queryNamed } = await import('../src/lib/content-query.js')
+  const shelf = contentQuery('test.shelf', ['books'], ({ books }: any) => books.map((b: any) => b.slug))
+  const one = contentQuery('test.one', ['books'], ({ books }: any, slug: string) => books.find((b: any) => b.slug === slug) || null)
+  assert.equal(queryNamed('test.shelf'), shelf)
+  const client = new QueryClient()
+  useClient(client)
+  /* the page's file carried the answer: it is read as it is, nothing fetched */
+  client.setQueryData(contentKey(shelf, []), ['quiet-room'])
+  assert.deepEqual(readContent(shelf), ['quiet-room'])
+  assert.deepEqual(await askContent(shelf), ['quiet-room'])
+  /* an argument is part of the key */
+  client.setQueryData(contentKey(one, ['quiet-room']), { slug: 'quiet-room', title: 'The Quiet Room' })
+  assert.equal(readContent(one, 'quiet-room').title, 'The Quiet Room')
+  assert.deepEqual(contentKey(one, ['x']).slice(0, 2), ['content', 'test.one'])
+  assert.equal(dataFileOf('/'), '/_data/index.json')
+  assert.equal(dataFileOf('/content/books/'), '/_data/content/books.json')
+  assert.equal(dataFileOf('/q/books.shelf'), '/_data/q/books.shelf.json', 'an argument-less query\'s answer, written by the build')
 })
 
 test('a changed site fetches only the collections that changed', async () => {

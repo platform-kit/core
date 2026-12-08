@@ -13,7 +13,8 @@
  * replaces the generated default for everything else.
  */
 import { DOCS_BASE, DOCS_ONLY } from './router.js'
-import { site as SITE_RAW, articles, wiki, docs, books, products, collections, storefront } from '#content'
+import { site as SITE_RAW, storefront } from '#content'
+import { contentQuery, queryNamed, readContent, type ContentQuery } from './content-query.js'
 import { us } from './content.js'
 import { resolveHead } from './seo-head.js'
 import { ARTICLES_BASE } from './articles-path.js'
@@ -94,16 +95,25 @@ export function headForPage(p: any) {
   return setHead({ title: p.seoTitle || (p.route === '/' ? '' : p.title), description: p.description, image: p.image || SHARE.page(p.route), path: p.route || '/' })
 }
 
+/* what a page's head says of the entry it shows, asked of that entry's collection (lib/content-query.ts) */
+const HEAD_FIELDS = ['id', 'slug', 'title', 'author', 'description', 'subtitle', 'excerpt', 'share', 'image', 'cover']
+function headQuery(kind: string): ContentQuery<[string], any> {
+  return (queryNamed('head.' + kind) as ContentQuery<[string], any>) || contentQuery('head.' + kind, [kind], (c, id: string) => {
+    const e = (c[kind] || []).find((x: any) => (kind === 'books' ? (x.slug || x.id) : x.id) === id)
+    return e ? Object.fromEntries(HEAD_FIELDS.filter((k) => e[k] != null).map((k) => [k, e[k]])) : null
+  })
+}
+const entryHead = (kind: string, id: string): any => readContent(headQuery(kind), id) || null
+
 /* the library: the hub and indexes from the strings, an entry from itself */
 export function headForContent(kind: string, id: string) {
   const S = us('pages').seo || {}
   const idx: any = { hub: '/content', articles: ARTICLES_BASE, wiki: '/content/wiki', docs: DOCS_BASE, books: '/content/books' }
   if (!id || !idx[kind]) { const k = idx[kind] ? kind : (DOCS_ONLY ? 'docs' : 'hub'); return setHead({ title: (S[k] || {}).title, description: (S[k] || {}).description, path: idx[k] }) }
   const path = idx[kind] + '/' + id
-  const find = (col: any) => (col || []).find((e: { id: any }) => e.id === id)
-  if (kind === 'articles') { const a = find(articles); return setHead({ title: a && a.title, description: a && (a.description || strip(a.excerpt)), image: a && (a.share || SHARE.article(a.id)), path, type: 'article' }) }
-  if (kind === 'books') { const b = (books || []).find((e: { slug: any; id: any }) => (e.slug || e.id) === id); return setHead({ title: b && (b.author ? `${b.title} by ${b.author}` : b.title), description: b && b.description, image: b && (b.share || SHARE.book(b.slug || b.id)), path, type: 'book' }) }
-  const e = find(kind === 'wiki' ? wiki : docs)
+  if (kind === 'articles') { const a = entryHead('articles', id); return setHead({ title: a && a.title, description: a && (a.description || strip(a.excerpt)), image: a && (a.share || SHARE.article(a.id)), path, type: 'article' }) }
+  if (kind === 'books') { const b = entryHead('books', id); return setHead({ title: b && (b.author ? `${b.title} by ${b.author}` : b.title), description: b && b.description, image: b && (b.share || SHARE.book(b.slug || b.id)), path, type: 'book' }) }
+  const e = entryHead(kind === 'wiki' ? 'wiki' : 'docs', id)
   setHead({ title: e && e.title, description: e && (e.description || strip(e.excerpt)), image: e && (e.share || imageOf(e.cover) || SHARE.of(kind, id)), path, type: 'article' })
 }
 
@@ -111,8 +121,8 @@ export function headForContent(kind: string, id: string) {
 export function headForStore(kind: string, id: string) {
   const S = us('pages').seo || {}
   const sf = one(storefront) || {}
-  if (kind === 'products' && id) { const p = (products || []).find((x: { id: string }) => x.id === id); return setHead({ title: p && p.title, description: p && (p.subtitle || strip(p.excerpt)), image: p && (p.share || p.image || SHARE.of('products', id)), path: '/store/products/' + id, type: 'product' }) }
-  if (kind === 'collections' && id) { const c = (collections || []).find((x: { id: string }) => x.id === id); return setHead({ title: c && c.title, description: c && (c.subtitle || c.description), image: c && (c.share || c.image || SHARE.of('collections', id)), path: '/store/collections/' + id }) }
+  if (kind === 'products' && id) { const p = entryHead('products', id); return setHead({ title: p && p.title, description: p && (p.subtitle || strip(p.excerpt)), image: p && (p.share || p.image || SHARE.of('products', id)), path: '/store/products/' + id, type: 'product' }) }
+  if (kind === 'collections' && id) { const c = entryHead('collections', id); return setHead({ title: c && c.title, description: c && (c.subtitle || c.description), image: c && (c.share || c.image || SHARE.of('collections', id)), path: '/store/collections/' + id }) }
   if (kind === 'collections') return setHead({ title: (S.collections || {}).title, description: (S.collections || {}).description, path: '/store/collections' })
   setHead({ title: sf.heroTitle || (S.store || {}).title, description: sf.heroSubtitle || (S.store || {}).description, image: sf.heroImage, path: '/store' })
 }

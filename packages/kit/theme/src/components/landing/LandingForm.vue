@@ -6,7 +6,8 @@
  */
 /* Slots for a look's skin: `head` (the words above) and `form` (the runner). */
 import { computed, defineAsyncComponent } from 'vue'
-import { forms as FORMS } from '#content'
+import { publishedEntryOf } from 'platformkit/lib/full-entries.js'
+/* the content through its queries (lib/content-query.ts) */
 /* the runner and its logic engine come as their own chunk, fetched only where a Form section is on the page */
 const FormRun = defineAsyncComponent(() => import('../forms/FormRun.vue'))
 const props = defineProps({
@@ -15,7 +16,7 @@ const props = defineProps({
   lead: { type: String, default: '' },
   form: { type: String, default: '' },
 })
-const form = computed(() => (FORMS || []).find((f: { slug: string; published: boolean }) => f.slug === props.form && f.published !== false) || null)
+const form = computed(() => publishedEntryOf('forms', props.form) || null)
 </script>
 
 <template>

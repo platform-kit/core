@@ -14,10 +14,12 @@ import { supabase, configured as supabaseOn } from 'platformkit/lib/supabase.js'
 ModuleRegistry.registerModules([AllCommunityModule])
 const theme = useAgGridTheme()
 import { isSignedIn, onIdentity } from 'platformkit/lib/auth.js'
-import { forms as FORMS } from '#content'
 import { us, ug } from 'platformkit/lib/strings.js'
 import './admin-ui.css'
 import AdminHead from './AdminHead.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const FORMS = (): any[] => contentEntries('forms')
 /* the page's own name and its one line, from the admin's words — the same two the shell reads
    when it draws a head, so a page is never named twice in two files */
 const PAGE = { title: (ug('admin', 'rail').views || {})['form-responses'] || '', lead: (ug('admin', 'leads').main || {})['form-responses'] || '' }
@@ -41,7 +43,7 @@ async function load() {
 }
 onMounted(load)
 onIdentity((id: any) => { if (id) load() })
-const formsList = computed(() => [...new Set([...(FORMS || []).map((f: { slug: any }) => f.slug), ...rows.value.map((r: { form: any }) => r.form)])])
+const formsList = computed(() => [...new Set([...FORMS().map((f: { slug: any }) => f.slug), ...rows.value.map((r: { form: any }) => r.form)])])
 const shown = computed(() => rows.value.filter((r: { form: string; completed_at: any }) => (!form.value || r.form === form.value) && (status.value === 'all' || (status.value === 'done' ? !!r.completed_at : !r.completed_at))))
 const who = (r: any) => (r.user_id ? names.value[r.user_id] || r.user_id.slice(0, 8) : W.guest)
 const when = (s: string|number|Date) => (s ? new Date(s).toLocaleString() : '')
@@ -58,7 +60,7 @@ const columnDefs = computed<ColDef[]>(() => {
     { headerName: W.score, width: 96, type: 'numericColumn', valueGetter: (q: { data: { total: string; score: string } }) => (q.data.total ? q.data.score + '/' + q.data.total : '') },
   ]
 })
-const fieldsOf = (slug: any) => { const f = (FORMS || []).find((x: { slug: any }) => x.slug === slug); return f ? f.model.fields : [] }
+const fieldsOf = (slug: any) => { const f = FORMS().find((x: { slug: any }) => x.slug === slug); return f ? f.model.fields : [] }
 
 /* one response */
 const cur = computed(() => rows.value.find((r: { id: string }) => r.id === props.name) || null)

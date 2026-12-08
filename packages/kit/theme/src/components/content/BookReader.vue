@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, nextTick, defineAsyncComponent } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, onServerPrefetch, onBeforeUnmount, nextTick, defineAsyncComponent } from 'vue'
 import CommentThread from './CommentThread.vue'
 import { commentSubject } from 'platformkit/lib/comments.js'
 import { marked } from 'marked'
@@ -9,7 +9,7 @@ import Book3D from '../Book3D.vue'
 import { inject } from 'vue'
 import { get as stored, set as store } from 'platformkit/lib/store.js'
 import { companionFor, chapterCompanion, insightFor, summaryTime, useCompanion, holdCompanion } from 'platformkit/lib/companions.js'
-import { fullEntry } from 'platformkit/lib/full-entries.js'
+import { fullEntry, useFullEntry, entryOf } from 'platformkit/lib/full-entries.js'
 import { readerBook } from 'platformkit/lib/gated.js'
 import { masteryOf, chapterResult, masteryRev } from 'platformkit/lib/mastery.js'
 /* the words a chapter is read with, and the name its recording has — shared with
@@ -121,6 +121,9 @@ const fontStack = computed(() =>
 function setFont(k: any) { state.value.font = k; saveState() }
 
 /* ---- the book ---- */
+/* the book and its companion whole, asked while the page renders so its file carries them and load() below finds them here (lib/full-entries.ts) */
+useFullEntry('books', () => (preview ? '' : props.slug))
+useFullEntry('companions', () => (preview ? '' : props.slug))
 async function load() {
   gatedState.value = ''
   const d = preview
@@ -129,6 +132,24 @@ async function load() {
   if (!d) { missing.value = true; return }
   /* the companion's summaries and quizzes are in its record whole, fetched with the book (lib/full-entries.ts) */
   if (!preview) holdCompanion(await fullEntry('companions', props.slug).catch(() => null))
+  fill(d)
+  ch.value = Math.min(state.value.ch || 0, chapters.value.length - 1)
+  /* ?chapter=N opens the Nth chapter (counted from 1, the introduction not counted): where a course lesson sends somebody */
+  const asked = Number(new URLSearchParams(location.search).get('chapter'))
+  if (Number.isInteger(asked) && asked >= 1) ch.value = Math.min(asked - 1 + (chapters.value[0] && chapters.value[0].intro ? 1 : 0), chapters.value.length - 1)
+  fetchGated()
+  prepareSpeech().catch(() => {})
+  render()
+  if (!preview) contentView({ kind: 'book', id: props.slug, title: fm.value.title, topics: fm.value.topics, tags: fm.value.tags })
+}
+/*
+ * THE BOOK AS THE PAGE IS WRITTEN. Its title page is drawn from the record before anything runs: on the server once the
+ * record is in (onServerPrefetch), and in the browser at once from the record the page carries or the prefetch brought
+ * (lib/full-entries.ts). load() then adds what only a browser has (the reader's place, the gated chapters, the voice),
+ * so the page drawn first is the page that stays.
+ */
+const TEASER_ORDER = ['sun', 'ember', 'sky', 'ocean', 'leaf']
+function fill(d: any) {
   missing.value = false
   fm.value = d.data || {}
   chapters.value = bookChapters(d.body)
@@ -136,13 +157,6 @@ async function load() {
      words in either mode, never locked ahead of chapter one, keyed for its
      recording by INTRO_KEY rather than its editable label */
   if (fm.value.introduction) chapters.value.unshift({ key: INTRO_KEY, title: R.intro.label, md: String(fm.value.introduction).trim(), intro: true })
-  ch.value = Math.min(state.value.ch || 0, chapters.value.length - 1)
-  /* ?chapter=N opens the Nth chapter (counted from 1, the introduction not counted): where a course lesson sends somebody */
-  const asked = Number(new URLSearchParams(location.search).get('chapter'))
-  if (Number.isInteger(asked) && asked >= 1) ch.value = Math.min(asked - 1 + (chapters.value[0] && chapters.value[0].intro ? 1 : 0), chapters.value.length - 1)
-  fetchGated()
-  prepareSpeech().catch(() => {})
-
   /* pull every baked-in mark out of the raw markdown for the cover teaser */
   const found = []
   const re = /==(?=\S)([\s\S]*?\S)==(?:\{([a-z]+)\})?/g
@@ -153,23 +167,23 @@ async function load() {
     if (text) found.push({ text, color })
   }
   suggestions.value = found
-  rollTeaser()
-
-  render()
-  if (!preview) contentView({ kind: 'book', id: props.slug, title: fm.value.title, topics: fm.value.topics, tags: fm.value.tags })
+  if (!teaser.value.length) rollTeaser(true)
 }
+const asWritten = (b: any) => (b ? { data: b, body: b.raw || '' } : null)
+if (!preview) { const b = asWritten(entryOf('books', props.slug)); if (b) fill(b) }
+onServerPrefetch(async () => { if (!preview && !fm.value.title) { const b = asWritten(await fullEntry('books', props.slug).catch(() => null)); if (b) fill(b) } })
 onMounted(load)
 if (preview) watch(preview, load)
 
 /* one random mark of each colour present — re-rolled each time the cover shows,
    so the passages on offer change on every visit. Shown spirit-to-earth. */
-const TEASER_ORDER = ['sun', 'ember', 'sky', 'ocean', 'leaf']
-function rollTeaser() {
+/* the first showing takes each colour's first mark, the same on the server and in the browser; every return to the cover rolls */
+function rollTeaser(first = false) {
   const byColor: any = {}
   for (const s of suggestions.value) (byColor[s.color] || (byColor[s.color] = [])).push(s)
   teaser.value = TEASER_ORDER
     .filter((c) => byColor[c])
-    .map((c) => { const a = byColor[c]; return a[Math.floor(Math.random() * a.length)] })
+    .map((c) => { const a = byColor[c]; return a[first ? 0 : Math.floor(Math.random() * a.length)] })
 }
 function teaserText(t: any) {
   return t.length > 150 ? t.slice(0, 150).replace(/\s+\S*$/, '') + '…' : t

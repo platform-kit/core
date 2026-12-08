@@ -25,19 +25,19 @@ const PROG = us('library').progress.label
  */
 /* a shelf is shown when anything published is on it */
 const LANE_MIN = 1
-const articles = articleIndex().length >= LANE_MIN ? articleIndex().slice(0, 4) : []
+/* each lane read from its query (lib/content.ts): the page file carries the answers */
+const articles = computed(() => articleIndex().length >= LANE_MIN ? articleIndex().slice(0, 4) : [])
 const flatten = (node: any, out: any[] = []): any[] => {
   node.docs.forEach((d: any) => out.push(d))
   node.dirs.forEach((dir: any) => flatten(dir, out))
   return out
 }
-const wiki: any = flatten(docTree('wiki')).length >= LANE_MIN ? flatten(docTree('wiki')).slice(0, 6) : []
-const docs: any = flatten(docTree('docs')).length >= LANE_MIN ? flatten(docTree('docs')).slice(0, 6) : []
-const allBooks = bookShelf()
-const hasBooks = allBooks.length > 0
+const wiki = computed<any[]>(() => { const l = flatten(docTree('wiki')); return l.length >= LANE_MIN ? l.slice(0, 6) : [] })
+const docs = computed<any[]>(() => { const l = flatten(docTree('docs')); return l.length >= LANE_MIN ? l.slice(0, 6) : [] })
+const hasBooks = computed(() => bookShelf().length > 0)
 const BOOK_ROW = 7
 const configuredShelf = typeof siteRecommendations.hubBooks === 'function' ? siteRecommendations.hubBooks() : null
-const everythingShelf = hubBooksOf(allBooks, configuredShelf)
+const everythingShelf = computed(() => hubBooksOf(bookShelf(), configuredShelf))
 
 /* ---- discovery ---- */
 /* WHAT THIS READER IS, AND IT IS NOT FIXED AT SETUP. A reader who signs in on this page has a
@@ -104,7 +104,7 @@ const mode = computed(() => (concept.value === 'foryou' ? 'foryou' : 'all'))
 const conceptOptions = computed(() => (offerForYou.value ? [{ slug: 'foryou', name: HUB.toggle.foryou }] : []).concat([{ slug: 'all', name: HUB.browse['all-books'] }], concepts()))
 const conceptBooks = computed(() => {
   if (concept.value === 'foryou') return recBooks.value
-  const list = concept.value === 'all' ? everythingShelf : booksForConcept(concept.value)
+  const list = concept.value === 'all' ? everythingShelf.value : booksForConcept(concept.value)
   return dropFinished(list).slice(0, BOOK_ROW).map((b: any) => ({ ...b, prog: bookProgress(b.slug) }))
 })
 function picked() { chose = true; if (concept.value === 'foryou') rank() }
@@ -168,7 +168,7 @@ onMounted(async () => {
     if (offerForYou.value) { if (canRecommend.value) warmEmbedder(); if (askedView !== 'all' && isSignedIn.value) await show('foryou', false) }
   } finally { deciding.value = false }
 })
-const WAIT_ROW = Math.max(1, Math.min(BOOK_ROW, everythingShelf.length))
+const WAIT_ROW = computed(() => Math.max(1, Math.min(BOOK_ROW, everythingShelf.value.length)))
 /* somebody signed in on this page: they have a profile now where a moment ago they had none, so
    the view they were given as a guest is no longer the right one */
 /* the recommendations can arrive after this mounts (the session is rebuilt from the account's rows)

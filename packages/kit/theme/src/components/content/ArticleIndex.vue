@@ -19,18 +19,18 @@ import { lookUpAll, runtimeText, totalSeconds } from '../../lib/media-runtime.js
 const T = us('library').article.index
 const KINDS = ['text', 'audio', 'video', 'playlist'] as const
 type Kind = typeof KINDS[number]
-const all = articleIndex()
+const all = computed(() => articleIndex())
 const kindsOf = (a: any): Kind[] => pieceKinds(a.data.media)
-const present = KINDS.filter((k) => all.some((a: any) => kindsOf(a).includes(k)))
+const present = computed(() => KINDS.filter((k) => all.value.some((a: any) => kindsOf(a).includes(k))))
 const label: Record<Kind, string> = { text: T.text, audio: T.audio, video: T.video, playlist: T.playlists }
 const fromQuery = (): Kind[] => {
   if (typeof location === 'undefined') return []
   const q = new URLSearchParams(location.search)
-  if (q.has('media')) return present.filter((k) => k !== 'text')
-  return (q.get('kind') || '').split(',').filter((k): k is Kind => (present as readonly string[]).includes(k))
+  if (q.has('media')) return present.value.filter((k) => k !== 'text')
+  return (q.get('kind') || '').split(',').filter((k): k is Kind => (present.value as readonly string[]).includes(k))
 }
 const chosen = ref<Kind[]>(fromQuery())
-const articles = computed(() => chosen.value.length ? all.filter((a: any) => kindsOf(a).some((k) => chosen.value.includes(k))) : all)
+const articles = computed(() => chosen.value.length ? all.value.filter((a: any) => kindsOf(a).some((k) => chosen.value.includes(k))) : all.value)
 const hrefFor = (ks: Kind[]) => ARTICLES_BASE + (ks.length ? '?kind=' + KINDS.filter((k) => ks.includes(k)).join(',') : '')
 const setChosen = (ks: Kind[]) => {
   chosen.value = ks
@@ -53,7 +53,7 @@ const rest = () => articles.value.slice(1)
 /* a read piece gives its reading time; one with audio or video its running time (lib/media-runtime.ts), once every track is known */
 const RUNTIME = us('library').media.runtime
 const looked = ref<Record<string, number>>({})
-onMounted(async () => { looked.value = await lookUpAll(all.filter((a: any) => badge(a)).map((a: any) => a.data.media)) })
+onMounted(async () => { looked.value = await lookUpAll(all.value.filter((a: any) => badge(a)).map((a: any) => a.data.media)) })
 const lengthOf = (a: any) => { if (!badge(a)) return a.readingTime ? a.readingTime + ' min read' : ''; const s = totalSeconds(a.data.media, looked.value); return s ? runtimeText(s, RUNTIME) : '' }
 const meta = (a: any) => [a.date ? longDate(a.date) : '', lengthOf(a)].filter(Boolean)
 </script>

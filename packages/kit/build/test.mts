@@ -57,7 +57,7 @@ const KIT_TESTS = [
   ['proposal-trace.test.mts'],  /* what a proposal promises reaches a requirement: the Stripe bullet that named five things against deltas requiring one is how four features were never built, with every check green */
   ['docs-review-date.test.mts'],
   ['prerender-member-guard.test.mts'],  /* every page is baked whole as a guest gets it; a member's browser waits for their own */
-  ['page-delivery.test.mts'],   /* each page carries only its own data: the light index and each record whole, the page data a render writes and the browser starts from, faces off the page's path */
+  ['page-delivery.test.mts'],   /* each page carries only its own data: content through queries, never in code, the page data a render writes and the browser starts from, faces off the page's path */
   ['static-render.test.mts'],   /* a written page is its components as rendered, in the shell with its own head; the tools name no theme */
   ['hydration.test.mts'],   /* every page the server writes is taken over as written: no mismatch, no page error */
   ['checkout-params.test.mts'],  /* a trial, tax, the payment methods accepted and a quantity the buyer may change — four things Stripe always offered and the store never passed; and the assertion that an offer declaring none of them resolves to exactly what it did before */

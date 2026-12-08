@@ -12,8 +12,10 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, reactive } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn, onIdentity } from 'platformkit/lib/auth.js'
-import { books as BOOKS } from '#content'
 import AdminHead from 'platformkit/theme/components/admin/AdminHead.vue'
+import { bookIndex } from 'platformkit/lib/content.js'
+/* the content through its queries (lib/content-query.ts) */
+const BOOKS = (): any[] => bookIndex()
 
 const T = us('orders')
 const H = T.page.head
@@ -55,7 +57,7 @@ const OPEN = ['new', 'submitted', 'in_production'], TROUBLE = ['failed', 'reject
 const shown = computed(() => rows.value.filter((r: { status: string }) => filter.value === 'all' || (filter.value === 'open' ? OPEN.includes(r.status) : filter.value === 'shipped' ? r.status === 'shipped' : TROUBLE.includes(r.status))))
 const counts = computed(() => ({ all: rows.value.length, open: rows.value.filter((r: { status: string }) => OPEN.includes(r.status)).length, shipped: rows.value.filter((r: { status: string }) => r.status === 'shipped').length, trouble: rows.value.filter((r: { status: string }) => TROUBLE.includes(r.status)).length }))
 
-const bookTitle = (slug: any) => { const b = BOOKS.find((x: { slug: any }) => x.slug === slug); return b ? b.title : slug }
+const bookTitle = (slug: any) => { const b = BOOKS().find((x: { slug: any }) => x.slug === slug); return b ? b.title : slug }
 const when = (d: string|number|Date) => { const t = new Date(d); return isNaN(t.getTime()) ? '' : t.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }
 const addressLines = (a: { name: any; line1: any; line2: any; city: any; state: any; postal_code: any; country: any }) => [a.name, a.line1, a.line2, [a.city, a.state, a.postal_code].filter(Boolean).join(' '), a.country].filter((x) => x && String(x).trim())
 const money = (c: { print: any; currency: any; shipping: any }) => (c && typeof c.print === 'number' ? new Intl.NumberFormat(undefined, { style: 'currency', currency: c.currency || 'USD' }).format(c.print + (c.shipping || 0)) : '')

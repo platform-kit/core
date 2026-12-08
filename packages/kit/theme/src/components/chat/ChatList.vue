@@ -17,10 +17,12 @@ import type { PropType } from 'vue'
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { say, titleOf } from 'platformkit/lib/provider.js'
-import { products as PRODUCTS } from '#content'
 import { tierRank } from 'platformkit/lib/storefront.js'
 import { previewOf, whenOf, dueOf, spanOf, sortInbox } from 'platformkit/lib/chat/model.js'
 import ChatAvatar from './ChatAvatar.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const PRODUCTS = (): any[] => contentEntries('products')
 
 const props = defineProps({
   coach: { type: Boolean, default: false },       /* the reader is a coach */
@@ -48,10 +50,12 @@ const order = ref((() => { try { const o = localStorage.getItem('dl.chat.order')
 function setOrder(o: string) { order.value = o; try { localStorage.setItem('dl.chat.order', o) } catch (e) { /* private mode */ } }
 const rows = computed(() => (props.coach ? sortInbox(props.conversations, order.value) : props.conversations))
 /* the reply time a member's membership promises: their highest tier's product, else the paid session's */
-const HOURS: any = { tier: {}, session: 0 }
-for (const p of PRODUCTS) { if (p['chat-hours'] > 0) { if (p.kind === 'membership' && p.tier) HOURS.tier[p.tier] = Math.max(HOURS.tier[p.tier] || 0, p['chat-hours']); if (p.kind === 'session') HOURS.session = HOURS.session ? Math.min(HOURS.session, p['chat-hours']) : p['chat-hours'] } }
+const hours = computed(() => { const HOURS: any = { tier: {}, session: 0 }
+for (const p of PRODUCTS()) { if (p['chat-hours'] > 0) { if (p.kind === 'membership' && p.tier) HOURS.tier[p.tier] = Math.max(HOURS.tier[p.tier] || 0, p['chat-hours']); if (p.kind === 'session') HOURS.session = HOURS.session ? Math.min(HOURS.session, p['chat-hours']) : p['chat-hours'] } }
+return HOURS })
 const hoursFor = (peer: any) => {
   if (!peer) return 0
+  const HOURS = hours.value
   const tiers = (peer.tiers || []).filter((t: string|number) => HOURS.tier[t]).sort((a: any, b: any) => tierRank(b) - tierRank(a))
   if (tiers.length) return HOURS.tier[tiers[0]]
   return peer.session_chat ? HOURS.session : 0

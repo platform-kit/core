@@ -13,6 +13,7 @@
  * slot, and the site's community.homeCards — ordered with them. Words: ## home in the spaces scope.
  */
 import { ref, computed, onMounted, defineAsyncComponent, markRaw } from 'vue'
+import { pageQuery } from 'platformkit/lib/page-data.js'
 import { us } from 'platformkit/lib/content.js'
 import { user } from 'platformkit/lib/auth.js'
 import { supabase } from 'platformkit/lib/supabase.js'
@@ -93,15 +94,12 @@ async function join() {
 function signIn() { if ((window as any).DLauth) (window as any).DLauth.open() }
 
 /* THE FEED BENEATH, once there is anything in it: one row asked for, never an empty state */
-const posts = ref(false)
-const postsKnown = ref(false)
-onMounted(async () => {
-  if (props.gate || !supabase || !user.value) { postsKnown.value = true; return }
-  try {
-    const { data } = await supabase.rpc('network_timeline', { p_before: null, p_limit: 1, p_all_spaces: true })
-    posts.value = Array.isArray(data) && data.length > 0
-  } catch { posts.value = false } finally { postsKnown.value = true }
-})
+/* awaited, so the overview is drawn knowing it (lib/page-data.ts, pageQuery) */
+const postsQ = await pageQuery({ queryKey: ['home_feed_any', computed(() => (user.value ? user.value.id : null))],
+  enabled: computed(() => !props.gate && !!supabase && !!user.value),
+  queryFn: async () => { const { data } = await supabase!.rpc('network_timeline', { p_before: null, p_limit: 1, p_all_spaces: true }); return Array.isArray(data) && data.length > 0 } })
+const posts = computed(() => !!postsQ.data.value)
+const postsKnown = computed(() => true)
 /* THE OVERVIEW ARRIVES WHOLE. Each card says for itself whether it has anything (state), and the feed's one row comes
    back on its own, so drawing each the moment it answered put the cards on the page one by one, a late one pushing
    the rest down. The overview waits until every card and the feed have answered, then fades in at once; a card that

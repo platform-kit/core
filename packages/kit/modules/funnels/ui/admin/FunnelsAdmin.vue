@@ -16,7 +16,6 @@ import { isSignedIn, session, onIdentity } from 'platformkit/lib/auth.js'
 import AudienceEditor from './AudienceEditor.vue'
 import ChatPromptEditor from './ChatPromptEditor.vue'
 import SpanField from 'platformkit/theme/components/admin/SpanField.vue'
-import { products as PRODUCTS } from '#content'
 import MarkdownEditor from 'platformkit/theme/components/admin/MarkdownEditor.vue'
 import { parseWhen, describeWhen, splitChoices } from 'platformkit/lib/support/when.js'
 import 'platformkit/theme/components/admin/admin-ui.css'
@@ -27,6 +26,9 @@ import pipe from 'platformkit/theme/lib/admin/api.js'
 import { us, ug } from 'platformkit/lib/strings.js'
 import { modules } from '#site'
 import AdminHead from 'platformkit/theme/components/admin/AdminHead.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const PRODUCTS = (): any[] => contentEntries('products')
 /* the page's own name and its one line, from the admin's words — the same two the shell reads
    when it draws a head, so a page is never named twice in two files */
 const PAGE = { title: (ug('admin', 'rail').views || {})['funnels'] || '', lead: (ug('admin', 'leads').main || {})['funnels'] || '' }
@@ -161,7 +163,7 @@ async function sendTest() {
 
 /* what the runner would send for this funnel now */
 /* who leaves for good (openspec: funnel-exit): a subscription to these tiers, or these events, after entering */
-const EXIT_TIERS: [string, string][] = [['any', 'Any membership'], ...new Map<string, string>(PRODUCTS.filter((p: any) => p.kind === 'membership' && p.tier).map((p: any) => [p.tier, p.title])).entries()]
+const EXIT_TIERS = computed<[string, string][]>(() => [['any', 'Any membership'], ...new Map<string, string>(PRODUCTS().filter((p: any) => p.kind === 'membership' && p.tier).map((p: any) => [p.tier, p.title])).entries()])
 function listOfExit(e: any, k: string): string[] { const v = e && e[k]; return (Array.isArray(v) ? v : v ? String(v).split(/[,\s]+/) : []).map((x: any) => String(x).trim()).filter(Boolean) }
 function exitOf(f: any) { const subscribed = f.exitTiers || [], events = String(f.exitEvents || '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean); return subscribed.length || events.length ? { ...(subscribed.length ? { subscribed } : {}), ...(events.length ? { events } : {}) } : undefined }
 function toggleExitTier(t: string) { const l: string[] = form.value.exitTiers || []; form.value.exitTiers = l.includes(t) ? l.filter((x) => x !== t) : t === 'any' ? ['any'] : [...l.filter((x) => x !== 'any'), t] }

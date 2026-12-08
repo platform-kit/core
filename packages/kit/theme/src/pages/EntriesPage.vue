@@ -16,7 +16,7 @@ import Gate from '../components/Gate.vue'
 import SiteClose from '../components/SiteClose.vue'
 /* the content models and their entries only (vite/entry-split.mts): the whole of #content would be every collection */
 // @ts-ignore the plugin's virtual module
-import CONTENT from 'virtual:pk-content/models'
+import { entries as entriesOf } from 'platformkit/lib/content-query.js'
 import { ROUTES } from '../router.js'
 import { setHead } from 'platformkit/lib/seo.js'
 import { us } from 'platformkit/lib/strings.js'
@@ -26,10 +26,10 @@ import { contentView } from 'platformkit/lib/analytics.js'
 
 const props = defineProps({ path: { type: String, required: true } })
 const W = us('models').pages || {}, WI = W.index || {}, WE = W.entry || {}
-const MODELS = CONTENT.models || []
+/* the models and their entries through the content's queries (lib/content-query.ts) */
 const parsed = computed(() => { const [key, ...rest] = props.path.slice(ROUTES.entries.length + 1).split('/'); return { key, slug: rest.join('/') } })
-const model = computed(() => MODELS.find((m: { key: string; deliver: { pages: any } }) => m.key === parsed.value.key && m.deliver && m.deliver.pages) || null)
-const listOf = (key: any) => { const c = (CONTENT as any)['models_' + String(key).replace(/-/g, '_')]; return Array.isArray(c) ? c : c ? [c] : [] }
+const model = computed(() => entriesOf('models').find((m: { key: string; deliver: { pages: any } }) => m.key === parsed.value.key && m.deliver && m.deliver.pages) || null)
+const listOf = (key: any) => entriesOf('models_' + String(key).replace(/-/g, '_'))
 const entries = computed(() => (model.value ? listOf(model.value.key) : []))
 /* the count in the model's own words: "3 authors", never "3 entries" */
 const counted = computed(() => {
@@ -50,7 +50,7 @@ const imageField = (m: { fields: any[] }) => m.fields.find((f: { kind: string })
 /* a model's own bar, asked of the ability */
 const allowed = computed(() => !model.value || can('read', entrySubject({ kind: 'entries', slug: model.value.key, canAccess: model.value.access })))
 /* a reference: the other model's entry, and its page when that model has pages */
-const refOf = (f: { model: any }, slug: any) => { const m = MODELS.find((x: { key: any }) => x.key === f.model); const e = m && listOf(m.key).find((x) => x.slug === slug); return { title: e ? titleOf(m, e) : slug, href: m && e && m.deliver && m.deliver.pages ? `${ROUTES.entries}/${m.key}/${e.slug}` : null } }
+const refOf = (f: { model: any }, slug: any) => { const m = entriesOf('models').find((x: { key: any }) => x.key === f.model); const e = m && listOf(m.key).find((x) => x.slug === slug); return { title: e ? titleOf(m, e) : slug, href: m && e && m.deliver && m.deliver.pages ? `${ROUTES.entries}/${m.key}/${e.slug}` : null } }
 const src = (v: { src: any }) => (v && typeof v === 'object' ? v.src : v)
 const empty = (v: string|any[]|null|undefined) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)
 const shown = computed(() => (entry.value && model.value ? model.value.fields.filter((f: { key: string|number }) => f.key !== model.value.title && !empty(entry.value[f.key])) : []))

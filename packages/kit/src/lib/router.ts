@@ -7,7 +7,9 @@
  * — see deploy/ and the README. Vite's dev server already does.
  */
 import { ref, readonly } from 'vue'
-import { pages as PAGES } from '#content'
+/* the addresses the content gives the router, made at build from the pages and the models (vite/entry-split.mts) */
+// @ts-ignore made by the build (vite/entry-split.mts)
+import { pageRoutes, entryModels } from '#content-manifest'
 import { routes as SITE_ROUTES } from '#site/routes'   /* the site's own pages (platformkit.config.js routes) */
 
 /* the community's base address, the site's (community.path), /feed when it says nothing */
@@ -101,9 +103,8 @@ export const FORMS_ON = moduleOn('forms')
 export const API_ON = moduleOn('api')
 export const SESSIONS_ON = moduleOn('sessions')
 /* the content models (on unless a site says models: false): /c/<key> exists only for a model with pages on */
-import { models as MODELS } from '#content'
 export const MODELS_ON = moduleOn('models')
-export const ENTRY_KEYS = new Set(MODELS_ON ? (MODELS || []).filter((m: { deliver: { pages: any } }) => m.deliver && m.deliver.pages).map((m: { key: any }) => m.key) : [])
+export const ENTRY_KEYS = new Set<string>(MODELS_ON ? entryModels : [])
 const entryRoute = (p: string) => { if (!MODELS_ON || !p.startsWith(ROUTES.entries + '/')) return false; const key = p.slice(ROUTES.entries.length + 1).split('/')[0]; return ENTRY_KEYS.has(key) }
 export const KINDS_ON: any = { articles: moduleOn('articles'), books: moduleOn('books'), wiki: moduleOn('wiki'), docs: moduleOn('docs') }
 /* Accounts matter only where a module reads them — buying, membership, sessions, the chats, the desk, a
@@ -118,7 +119,7 @@ export const DOCS_ONLY = KINDS_ON.docs && !KINDS_ON.articles && !KINDS_ON.books 
 /* where the docs are addressed: /docs on a docs-only site, /content/docs in a library */
 export const DOCS_BASE = DOCS_ONLY ? ROUTES.docs : ROUTES.content + '/docs'
 /* the routes the landing pages in content/pages claim (the root is one of them) */
-export const PAGE_ROUTES = new Set(PAGES.map((p: { route: any }) => p.route || '/'))
+export const PAGE_ROUTES = new Set<string>(pageRoutes)
 export const isPageRoute = (p: unknown) => PAGE_ROUTES.has(p)
 /* the site's route a path belongs to: exact, or the path and everything under it when the route says prefix */
 export const siteRouteOf = (p: string) => SITE_ROUTES.find((r: { path: string; prefix: any }) => p === r.path || (r.prefix && p.startsWith(r.path + '/'))) || null
@@ -219,6 +220,20 @@ export const route = readonly(current)
 /* THE SERVER RENDER sets the address it is drawing (theme/src/entry-server.ts): there is no location to read */
 export function setServerPath(path: string) { current.value = normalise(path) }
 
+/* the address a link opens inside the app, or null when the browser should follow it (another site, a new tab, a
+   download, an address the app does not draw): what a click turns into a route change and what is prefetched */
+export function appLink(a: HTMLAnchorElement): string | null {
+  if (a.target && a.target !== '_self') return null
+  if (a.hasAttribute('download')) return null
+  const href = a.getAttribute('href')
+  if (!href || href[0] !== '/') return null          /* anchors and absolute urls pass through */
+  if (a.origin !== location.origin) return null
+  const target = normalise(a.pathname)
+  if (KNOWN.indexOf(target) < 0 && !target.startsWith(ROUTES.content) && !coursesRoute(target) && !target.startsWith(ROUTES.diagnostics + '/') && !(NETWORK_ON && (target === ROUTES.feed || target.startsWith(ROUTES.feed + '/'))) &&
+      !target.startsWith(ROUTES.admin) && !target.startsWith(ROUTES.checkout) && !target.startsWith(ROUTES.apply + '/') && !(STORE_ON && target.startsWith(ROUTES.store)) && !(FORMS_ON && (target.startsWith(ROUTES.form + '/') || target.startsWith(ROUTES.to + '/'))) && !(SESSIONS_ON && target.startsWith(ROUTES.book + '/')) && !(STORE_ON && target.startsWith(ROUTES.cart + '/c/')) && !(moduleOn('support') && target === ROUTES.support) && !entryRoute(target) && !PAGE_ROUTES.has(target) && !siteRouteOf(target)) return null
+  return target
+}
+
 export function navigate(path: string|URL) {
   const url = new URL(path, location.origin)
   const legacyUsage = isLegacyUsagePath(url.pathname)
@@ -288,15 +303,8 @@ if (typeof window !== 'undefined') {
     if (e.defaultPrevented || e.button !== 0) return
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     const a = (e.target as any).closest && (e.target as any).closest('a')
-    if (!a) return
-    if (a.target && a.target !== '_self') return
-    if (a.hasAttribute('download')) return
+    if (!a || !appLink(a)) return
     const href = a.getAttribute('href')
-    if (!href || href[0] !== '/') return          /* anchors and absolute urls pass through */
-    if (a.origin !== location.origin) return
-    const target = normalise(a.pathname)
-    if (KNOWN.indexOf(target) < 0 && !target.startsWith(ROUTES.content) && !coursesRoute(target) && !target.startsWith(ROUTES.diagnostics + '/') && !(NETWORK_ON && (target === ROUTES.feed || target.startsWith(ROUTES.feed + '/'))) &&
-        !target.startsWith(ROUTES.admin) && !target.startsWith(ROUTES.checkout) && !target.startsWith(ROUTES.apply + '/') && !(STORE_ON && target.startsWith(ROUTES.store)) && !(FORMS_ON && (target.startsWith(ROUTES.form + '/') || target.startsWith(ROUTES.to + '/'))) && !(SESSIONS_ON && target.startsWith(ROUTES.book + '/')) && !(STORE_ON && target.startsWith(ROUTES.cart + '/c/')) && !(moduleOn('support') && target === ROUTES.support) && !entryRoute(target) && !PAGE_ROUTES.has(target) && !siteRouteOf(target)) return
     e.preventDefault()
     navigate(href)
   })

@@ -20,7 +20,7 @@ import { publicRoutes } from './routes.mjs'
 import { renderShareImages, completeShareImages } from './share-images.mjs'
 import { site as SITE, forms as FORMS, products as PRODUCTS } from './content-node.mjs'
 import { FORMS_ON } from './routes.mjs'
-import { addressOf, appSeeds, keepAddress, ensureEveryAddress, pageFile, linksIn } from './prerender-app.mjs'
+import { addressOf, appSeeds, keepAddress, ensureEveryAddress, pageFile, linksIn, stylesOf } from './prerender-app.mjs'
 import { loadSite } from './site.mjs'
 import { isMain } from './is-main.mjs'
 
@@ -78,7 +78,7 @@ async function serverRenderer() {
     server: { middlewareMode: true, hmr: false, ws: false }, ssr: { noExternal: ['platformkit'] },
   })
   const mod: any = await vite.ssrLoadModule('platformkit/theme/entry-server.ts')
-  return { render: mod.render as (url: string, opts?: { variants?: Record<string, string> }) => Promise<{ html: string; title: string; head: string; look: string; path: string; teleports: string; data?: string; tests?: Array<{ id: string; shown: string; variants: Array<{ key: string; weight: number }> }> }>, close: () => vite.close() }
+  return { dataFileOf: mod.dataFileOf as (route: string) => string, answers: mod.answers as () => Promise<Record<string, unknown>>, render: mod.render as (url: string, opts?: { variants?: Record<string, string> }) => Promise<{ html: string; title: string; head: string; look: string; path: string; teleports: string; data?: string; modules?: string[]; tests?: Array<{ id: string; shown: string; variants: Array<{ key: string; weight: number }> }> }>, close: () => vite.close() }
 }
 
 async function main() {
@@ -128,6 +128,10 @@ async function main() {
   }
 
   const renderer = await serverRenderer()
+  /* the files each module was built into: a page links the styles of what it draws (prerender-app.mts, stylesOf) */
+  let modulesMap: Record<string, string[]> = {}
+  try { modulesMap = JSON.parse(await fs.readFile(path.join(DIST, '.vite', 'ssr-manifest.json'), 'utf8')) }
+  catch { throw new Error('dist/.vite/ssr-manifest.json missing — run vite build first (build.ssrManifest)') }
   const site = BASE || 'http://localhost'   /* the origin a link must have to be this site's own */
   const failures: string[] = []
   const baked: string[] = []   /* every page file written, whose pictures are completed below */
@@ -150,12 +154,16 @@ async function main() {
     /* a page under a running A/B test carries every variant, so the visitor's own is in place before the first paint */
     const test = out.tests && out.tests[0]
     const variants: Record<string, string> = {}
+    const drawn = new Set<string>(out.modules || [])
     if (test) for (const v of test.variants) if (v.key !== test.shown) {
       const other = await renderer.render(r, { variants: { [test.id]: v.key } })
       variants[v.key] = other.html
+      for (const m of other.modules || []) drawn.add(m)
       out.data = mergeData(out.data, other.data)   /* whichever variant the visitor gets, its data is in the page */
     }
-    baked.push(await write(r, pageFile(shell, r, out, test ? { test, variants } : undefined)))
+    baked.push(await write(r, pageFile(shell, r, { ...out, styles: stylesOf(modulesMap, drawn, shell) }, test ? { test, variants } : undefined)))
+    /* what the page shows, beside it: the app fetches it before it draws this page after another (lib/content-query.ts) */
+    if (out.data) { const d = path.join(DIST, renderer.dataFileOf(r)); await fs.mkdir(path.dirname(d), { recursive: true }); await fs.writeFile(d, out.data.replace(/\\u003c/g, "<")) }
     return 'page'
   }
   const t0 = Date.now()
@@ -166,6 +174,11 @@ async function main() {
       catch (e: any) { failures.push(r + ': ' + String(e.message || e).split('\n')[0]); await keepAddress(DIST, r, shell).catch(() => {}) }
     }
     log(`${n} of ${routes.length} routes written (${((Date.now() - t0) / 1000).toFixed(1)}s)`)
+    /* each query that takes no argument (a shelf, an index) answered once, beside the pages: a page that does not carry
+       the answer fetches it rather than the collections it is made from (lib/content-query.ts) */
+    const answers = await renderer.answers()
+    for (const [name, a] of Object.entries(answers)) { const d = path.join(DIST, renderer.dataFileOf('/q/' + name)); await fs.mkdir(path.dirname(d), { recursive: true }); await fs.writeFile(d, JSON.stringify(a)) }
+    log(`${Object.keys(answers).length} query answers written`)
 
     /* THE APP'S OWN PAGES: the seeds and every link found, followed breadth-first */
     const conf: any = await loadSite()

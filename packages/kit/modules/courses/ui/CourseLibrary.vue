@@ -89,26 +89,27 @@
 
 <script setup lang="ts">
 import { computed, h, ref, watch } from 'vue'
+import { pageQuery } from 'platformkit/lib/page-data.js'
 import { user, isStaff } from 'platformkit/lib/auth.js'
 import { ROUTES } from 'platformkit/lib/router.js'
 import { setHead } from 'platformkit/lib/seo.js'
-import { words, fill, pct, day, leadOf, rpc } from './course-ui.js'
+import { words, fill, pct, day, leadOf, rpc, libraryQueries } from './course-ui.js'
 import CourseCover from './CourseCover.vue'
 import CourseIcon from './CourseIcon.vue'
 
 const props = defineProps({ base: { type: String, default: '/courses' } })
 const emit = defineEmits<{ one: [slug: string | null] }>()
 const { L, B } = words()
-const list = ref<any>([]), loading = ref(true), shared = ref<any[]>([])
-
-watch(() => (user.value ? user.value.id : null), async () => {
-  loading.value = true
-  try { list.value = (await rpc('courses_list')) || [] } catch (e) { console.warn('courses:', (e as any).message || e) }
-  /* what has been shared with this reader as a coach; nothing, for anyone else (or where there are no forms) */
-  shared.value = user.value ? ((await rpc('course_workbooks_shared').catch(() => [])) || []) : []
-  loading.value = false
-  emit('one', list.value.length === 1 && !shared.value.length ? list.value[0].slug : null)
-}, { immediate: true })
+/* the courses this reader sees, and what has been shared with them as a coach (nothing for anyone else, or where there
+   are no forms): awaited, so the library is drawn once it knows them — one course is that course (CoursesView) */
+const reader = computed(() => (user.value ? user.value.id : null))
+const q = libraryQueries(reader)
+const listQ = await pageQuery(q.list as any)
+const sharedQ = await pageQuery(q.shared as any)
+const list = computed<any[]>(() => (listQ.data.value as any[]) || [])
+const shared = computed<any[]>(() => (sharedQ.data.value as any[]) || [])
+const loading = computed(() => listQ.isFetching.value && !listQ.data.value)
+watch([list, shared], () => emit('one', list.value.length === 1 && !shared.value.length ? list.value[0].slug : null), { immediate: true })
 setHead({ title: L.value.title })
 
 const hrefOf = (c: { slug: string }) => props.base + '/' + c.slug

@@ -8,6 +8,7 @@
  * (its title, author, date, path) from the collections. Wears the analytics idiom (analytics.css). Words: `## content /
  * ### piece` in content/app/ui/analytics.md, the audience and states `## page`.
  */
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import { ref, computed, onMounted, watch } from 'vue'
 import VChart from 'vue-echarts'
 import { base, tokens, PALETTE, chartKind, timeSeries, timeAxis } from '../lib/charts-theme.js'
@@ -18,7 +19,13 @@ import './analytics.css'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
-import { books as BOOKS, articles as ARTICLES, wiki as WIKI, docs as DOCS } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+import { bookIndex } from 'platformkit/lib/content.js'
+/* the content through its queries (lib/content-query.ts) */
+const BOOKS = (): any[] => bookIndex()
+const ARTICLES = (): any[] => contentEntries('articles')
+const WIKI = (): any[] => contentEntries('wiki')
+const DOCS = (): any[] => contentEntries('docs')
 
 const props = defineProps({ kind: { type: String, default: '' }, id: { type: String, default: '' } })
 const emit = defineEmits(['back', 'open'])
@@ -35,8 +42,8 @@ const days = ref(30)
 const audience = ref('all')
 const state = ref('idle')
 const data = ref<any>(null)
-const COLL: any = { article: ARTICLES || [], book: BOOKS || [], wiki: WIKI || [], docs: DOCS || [] }
-const record = computed(() => (COLL[props.kind] || []).find((x: any) => x.slug === props.id || (x.path || '').split('/').pop() === props.id) || null)
+const COLL: any = { article: ARTICLES, book: BOOKS, wiki: WIKI, docs: DOCS }
+const record = computed(() => (COLL[props.kind] ? COLL[props.kind]() : []).find((x: any) => x.slug === props.id || (x.path || '').split('/').pop() === props.id) || null)
 const title = computed(() => (record.value && record.value.title) || props.id)
 const tzHere = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' } catch (e) { return 'UTC' } })()
 
@@ -48,7 +55,6 @@ async function load() {
   data.value = d || null
   state.value = 'ok'
 }
-onMounted(load)
 watch([isSignedIn, days, audience, () => props.kind, () => props.id, () => JSON.stringify(filtersForRead.value)], load)
 const chartKey = ref(0)
 onMounted(() => { const mo = new MutationObserver(() => chartKey.value++); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }) })
@@ -100,6 +106,8 @@ const depth = computed(() => { const by: any = {}; for (const b of (data.value &
 const i10 = (b: number) => (b === 9 ? '90–100%' : b * 10 + '–' + (b * 10 + 9) + '%')
 const led = computed(() => (data.value && data.value.conversions) || {})
 const ledTotal = computed(() => ((led.value as any).signups || 0) + ((led.value as any).subscriptions || 0) + ((led.value as any).purchases || 0))
+/* what it shows, awaited, so it is drawn with it (lib/page-data.ts, firstLoad) */
+await firstLoad(load)
 </script>
 
 <template>

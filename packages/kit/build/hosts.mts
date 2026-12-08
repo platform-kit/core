@@ -43,17 +43,24 @@ function fileLocations(site: { backend: boolean; name: any }) {
   return `  root /srv/sites/${site.name};
   index index.html;
 
-  location ~* \\.(js|css|woff2?|png|jpe?g|webp|svg|gif|ico|mp3|wasm)$ { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
+  # kept a year only where the name changes with the content: the build's hashed files and fonts. Any other file (a
+  # picture under /img or /uploads) keeps its name when it is replaced, so it is kept but asked again (a 304 when unchanged)
+  location ^~ /assets/ { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
+  location ^~ /_fonts/ { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
+  location ~* \\.(js|css|woff2?|png|jpe?g|webp|svg|gif|ico|mp3|wasm|mp4|webm|json)$ { add_header Cache-Control "no-cache"; try_files $uri =404; }
   location = /index.html { add_header Cache-Control "no-cache"; }
+  # pages and their data files change with every deploy: the browser keeps them but asks again (a 304 when unchanged)
+  location ^~ /_data/ { add_header Cache-Control "no-cache"; try_files $uri =404; }
 
 ${includes.join('\n')}
 
   location @page {
     error_page 418 = @prerender;
     if ($is_crawler) { return 418; }
+    add_header Cache-Control "no-cache";
     try_files /index.html =404;
   }
-  location / { try_files $uri $uri/index.html @page; }`
+  location / { add_header Cache-Control "no-cache"; try_files $uri $uri/index.html @page; }`
 }
 
 function proxyLocations(site: { root: any; name: any }, domain: any, port: number|null) {

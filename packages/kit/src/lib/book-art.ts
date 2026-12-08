@@ -5,20 +5,20 @@
  * stands alone). Book3D asks this by slug, so the hub, the shelves, the reader's cover page and
  * the landing all show the same object the store sells.
  */
-import { books as BOOKS } from '#content'
+import { bookIndex } from './content.js'
 import { printSpec, coverFor } from './print-offers.js'
 
 /* the set editions, the bundle's copy or the live row (see print-index.js) — asked at call time */
 import { editionsOf } from './print-index.js'
 
 export function bookCoverOf(slug: any) {
-  const book = BOOKS.find((entry: { slug: any }) => entry.slug === slug)
+  const book = bookIndex().find((entry: { slug: any }) => entry.slug === slug)
   const cover = book && book.cover
   return typeof cover === 'string' ? cover : cover && cover.src ? cover.src : ''
 }
 
 export function printedArtOf(slug: string|number, format = 'softcover') {
-  const b = BOOKS.find((x: { slug: any }) => x.slug === slug); const spec = b && printSpec(b.print, b)
+  const b = bookIndex().find((x: { slug: any }) => x.slug === slug); const spec = b && printSpec(b.print, b)
   const ed = spec && editionsOf(slug); const e = ed && ed.editions && ed.editions[spec.contents[0]]
   if (!e || !e.art || !e.dims) return null
   const cv = coverFor(e, format, spec.cloth, spec.foil)

@@ -5,7 +5,7 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted, defineAsyncComp
 import { t, us } from 'platformkit/lib/content.js'
 import { set as store } from 'platformkit/lib/store.js'
 import SiteMark from '../components/SiteMark.vue'
-import { site as SITE_RAW, spaces as SPACES_RAW } from '#content'
+import { site as SITE_RAW } from '#content'
 /* the site's name, from content/site.md */
 const SITE_NAME = ((Array.isArray(SITE_RAW) ? SITE_RAW[0] : SITE_RAW) || {}).name || 'Site'
 import { user, isSignedIn, isAdmin, isStaff, isProvider, canAccess, plan, signOut, authSettled, userClass, memberTiers, myFace } from 'platformkit/lib/auth.js'
@@ -21,6 +21,9 @@ import { navLinks, seen } from 'platformkit/lib/nav.js'
 import { themeNav } from '../lib/theme-nav.js'
 import site, { modules } from '#site'   /* the site's header, when it says (platformkit.config.js nav) */
 import { siteFooterOff } from 'platformkit/lib/chrome.js'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const SPACES_RAW = (): any[] => contentEntries('spaces')
 /* the foot of every page: the Footer section, drawn by the layout because it is chrome */
 /* the footer is drawn on the server; its code (and the markdown renderer it uses) is not needed to show the page, and
    is taken over when it arrives, its markup kept as it is meanwhile (openspec: page-delivery) */
@@ -107,7 +110,7 @@ const chatOn = computed(() => moduleOn('coaching') && (site.coaching || {}).wher
    rest. A site whose only rooms are private falls back to the old rule on its own, because there
    is genuinely nothing there for a visitor to walk into; and a site that would rather keep the
    link to members says so, once: platformkit.config.js `spaces.link: 'members'`. */
-const OPEN_ROOM = (SPACES_RAW || []).some((s: { discoverable: boolean }) => s && s.discoverable !== false)
+const OPEN_ROOM = (): boolean => SPACES_RAW().some((s: { discoverable: boolean }) => s && s.discoverable !== false)
 const SPACE_LINK = ((site.spaces || {}).link || 'always')
 /* ONE ANSWER TO "IS THE COMMUNITY IN THE HEADER". A site that names the community in its own nav
    has said where it goes and what it is called, so the theme's own affordance stands down rather
@@ -124,7 +127,7 @@ const NW = computed(() => us('network').nav.main)
 /* network.link 'none': the site reaches the network another way, and the header draws no button for it */
 const networkOn = computed(() => moduleOn('network') && isSignedIn.value && ((site.network || {}).link !== 'none'))
 const spacesOn = computed(() => moduleOn('spaces') && !NAV_HAS_SPACES && SPACE_LINK !== 'none'
-  && ((SPACE_LINK === 'always' && OPEN_ROOM) || (isSignedIn.value && inSpaces.value)))
+  && ((SPACE_LINK === 'always' && OPEN_ROOM()) || (isSignedIn.value && inSpaces.value)))
 /*
  * THE HEADER FITS ITSELF.
  *
@@ -214,7 +217,7 @@ watch([authSettled, isSignedIn, spacesOn, chatOn, networkOn, () => LINKS.value.l
 const spacesWord = computed(() => {
   const said = (site.spaces || {}).nav
   if (said) return said === 'word'
-  return SPACE_LINK === 'always' && OPEN_ROOM
+  return SPACE_LINK === 'always' && OPEN_ROOM()
 })
 /* the foot of every page, from Settings → Site settings. A site that has written none has none. */
 const FOOTER = computed(() => {
@@ -462,8 +465,8 @@ const props = defineProps({
     </nav>
   </div>
 
-  <!-- every page arrives the same way: the content and its footer fade in together under the
-       header (atlas.css, .pagein; the footer is keyed to the page so it arrives with it); the header stays put -->
+  <!-- every page arrives the same way: the content and its footer swap in at once under the header, which stays put
+       (atlas.css, arriving; the footer is keyed to the page so it arrives with it) -->
   <!-- THE PAGE, AND THE FOOT OF IT.
        The two are one column so that a SHORT page still fills the screen and the footer sits at the
        bottom of it rather than half way up with a field of nothing under it. .pagein grows into

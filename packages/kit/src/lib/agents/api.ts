@@ -10,6 +10,7 @@
  * to sit and watch; one that can is a thing you can let off the lead.
  */
 import { reactive } from 'vue'
+import { entries } from '../content-query.js'
 import { supabase } from '../supabase.js'
 import { user, roles, isAdmin, canAccess, hasTier, hasProduct } from '../auth.js'
 import type { Json } from '../../../supabase/functions/_shared/database.types.js'
@@ -159,7 +160,7 @@ export function mayRun(audience: any) {
  * deliberately absent (modules/bots/build/bots.mjs writes two files), so a client cannot send its own words
  * under a command's name; the worker fills it from its own copy.
  */
-export const COMMANDS = Object.values(import.meta.glob('#content/agent-commands.json', { eager: true, import: 'default' }))[0] || []
+export const commands = (): any[] => entries('agent-commands')
 
 /*
  * THE BOTS, as a surface needs them: the name to show, which surfaces they work on, what wakes
@@ -167,4 +168,4 @@ export const COMMANDS = Object.values(import.meta.glob('#content/agent-commands.
  * for it. Compiled from content/bots/*.md by modules/bots/build/bots.mjs; the database holds the same list and
  * is the one that refuses (`agent_summon`), so this only decides what is OFFERED.
  */
-export const BOTS = Object.values(import.meta.glob('#content/agents.json', { eager: true, import: 'default' }))[0] || []
+export const bots = (): any[] => entries('agents')

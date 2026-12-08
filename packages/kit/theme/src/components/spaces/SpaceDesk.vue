@@ -27,7 +27,7 @@ import {
 } from 'platformkit/lib/desk/index.js'
 import { messageBlocks } from 'platformkit/lib/chat/markup.js'
 import { raise, ticketsFor } from 'platformkit/lib/desk/tickets.js'
-import { runs, runsHere, summon, stop as stopRun, BOTS, mayRun } from 'platformkit/lib/agents/api.js'
+import { runs, runsHere, summon, stop as stopRun, bots, mayRun } from 'platformkit/lib/agents/api.js'
 
 import { clockOf as clock } from 'platformkit/lib/spaces/model.js'
 import { previewOf } from 'platformkit/lib/chat/model.js'
@@ -163,7 +163,7 @@ watch(() => thread.row && thread.row.id, async (id) => {
    thread, looks things up, and writes something the person on the desk can send, change or
    ignore. The Stop beside it is the whole reason an agent is allowed to take its time — one that
    cannot be stopped is one somebody has to sit and watch. */
-const deskBots = computed(() => (BOTS as any).filter((b: any) => (b.surfaces || []).includes('support') && mayRun(b.audience)))
+const deskBots = computed(() => bots().filter((b: any) => (b.surfaces || []).includes('support') && mayRun(b.audience)))
 const thinking = computed<any>(() => runs.here.filter((r: any) => ['queued', 'running'].includes((r as any).status)))
 async function askBot(bot: any) {
   if (!thread.row) return

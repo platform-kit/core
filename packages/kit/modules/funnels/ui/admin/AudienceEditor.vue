@@ -11,11 +11,16 @@ import type { PropType } from 'vue'
  * from the bank.
  */
 import { ref, computed, watch } from 'vue'
-import { books as BOOKS, products as PRODUCTS, sessions as SESSIONS } from '#content'
 import { DOMAINS, LEVELS, CHS, STATEMENTS } from '#site/instrument'   /* the site's vocabulary for a reading — its areas, levels, charges and statements — or the kit's empty default */
 import { normalizeRules, describeRules } from 'platformkit/supabase/functions/_shared/emails/rules.js'
 import { supabase, configured as supabaseOn } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+import { bookIndex } from 'platformkit/lib/content.js'
+/* the content through its queries (lib/content-query.ts) */
+const BOOKS = (): any[] => bookIndex()
+const PRODUCTS = (): any[] => contentEntries('products')
+const SESSIONS = (): any[] => contentEntries('sessions')
 
 /* nested: the Except section's own editor — the same rules, with no exclude of its own and no count (openspec: funnel-audience-exclude) */
 const props = defineProps({ modelValue: { type: Object as PropType<any>, default: () => ({}) }, nested: { type: Boolean, default: false } })
@@ -62,15 +67,15 @@ function drop(key: string) { added.value = added.value.filter((k: any) => k !== 
 
 /* the choices */
 /* every offer a checkout can be left on, by sku */
-const OFFERS = PRODUCTS.filter((p: any) => p.sku && p.kind !== 'print').map((p: any): [string, string] => [p.sku, p.title])
+const OFFERS = computed(() => PRODUCTS().filter((p: any) => p.sku && p.kind !== 'print').map((p: any): [string, string] => [p.sku, p.title]))
 /* every session type, by its file's slug — what a booking records as its type */
-const SESSION_TYPES = (SESSIONS || []).map((s: any): [string, string] => [s.slug, s.title || s.slug])
-const TIERS = [...new Map<string, string>(PRODUCTS.filter((p: any) => p.kind === 'membership' && p.tier).map((p: any) => [p.tier, p.title])).entries()]
+const SESSION_TYPES = computed(() => SESSIONS().map((s: any): [string, string] => [s.slug, s.title || s.slug]))
+const TIERS = computed(() => [...new Map<string, string>(PRODUCTS().filter((p: any) => p.kind === 'membership' && p.tier).map((p: any) => [p.tier, p.title])).entries()])
 const AREAS = DOMAINS.map(([k, name]: any) => [k, name])
 const LVLS = Object.entries(LEVELS).map(([k, l]) => [k, (l as any).name])
-const BOOKLIST = BOOKS.map((b: { slug: string; title: string }): [string, string] => [b.slug, b.title])
+const BOOKLIST = computed(() => BOOKS().map((b: { slug: string; title: string }): [string, string] => [b.slug, b.title]))
 const CHARGES = [['clear', 'nothing stirred'], ...CHS.map((c: any) => [(c as any).k, (c as any).label])]
-const bookName = (slug: any) => { const b = BOOKLIST.find(([s]: any) => s === slug); return b ? b[1] : slug }
+const bookName = (slug: any) => { const b = BOOKLIST.value.find(([s]: any) => s === slug); return b ? b[1] : slug }
 const statementText = (id: any) => { const s = STATEMENTS.find((x: any) => (x as any).id === id); return s ? (s as any).text : '' }
 
 /* a span rule as three controls: the mode, the number, the unit */
@@ -100,7 +105,7 @@ const patchAnswered = (i: any, patch: any) => writeAnswered(answered.value.map((
 const dropAnswered = (i: any) => { const rows = answered.value.filter((_: any, j: any) => j !== i); if (rows.length) writeAnswered(rows); else drop('answered') }
 
 /* the rules read back, and the count */
-const rules = computed(() => normalizeRules(a.value, { skusOf: (slug: any) => PRODUCTS.filter((p: any) => p.book === slug).map((p: any) => p.sku) }))
+const rules = computed(() => normalizeRules(a.value, { skusOf: (slug: any) => PRODUCTS().filter((p: any) => p.book === slug).map((p: any) => p.sku) }))
 const words = computed(() => describeRules(rules.value))
 const count = ref<any>(null), counting = ref(false), countErr = ref('')
 async function countNow() {

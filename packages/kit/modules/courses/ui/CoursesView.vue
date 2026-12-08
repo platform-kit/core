@@ -35,7 +35,8 @@ import CourseLibrary from './CourseLibrary.vue'
 import CourseOverview from './CourseOverview.vue'
 import CoursePlayer from './CoursePlayer.vue'
 import CourseWorkbook from './CourseWorkbook.vue'
-import { words, rpc, leadOf, courseState, loadCourse, keepCourse, forgetCourses } from './course-ui.js'
+import { words, rpc, leadOf, courseState, loadCourse, keepCourse, forgetCourses, libraryQueries } from './course-ui.js'
+import { pageQuery } from 'platformkit/lib/page-data.js'
 import './courses.css'
 
 const props = defineProps({
@@ -53,6 +54,14 @@ const parts = computed(() => String(props.path || '').split('/').filter(Boolean)
 const view = computed(() => (parts.value[1] === 'workbook' ? 'workbook' : parts.value.length >= 2 ? 'lesson' : parts.value.length === 1 ? 'course' : 'list'))
 /* the only course, where the library has one; the library finds out and says */
 const solo = ref<string | null>(null)
+/* the library's reads, awaited here: a library of one course is drawn as that course from the start, never its index
+   first (the library reads the same answers from the cache) */
+if (view.value === 'list') {
+  const q = libraryQueries(computed(() => (user.value ? user.value.id : null)))
+  const [l, sh] = await Promise.all([pageQuery(q.list as any), pageQuery(q.shared as any)])
+  const list = (l.data.value as any[]) || [], shared = (sh.data.value as any[]) || []
+  solo.value = list.length === 1 && !shared.length ? list[0].slug : null
+}
 const slug = computed(() => parts.value[0] || (view.value === 'list' ? solo.value : null))
 const lessonKey = computed(() => (view.value === 'lesson' ? parts.value[1] : null))
 
@@ -76,18 +85,22 @@ async function load() {
   loading.value = false
 }
 let who: any
+let loaded: Promise<void> = Promise.resolve()
 watch([() => props.path, () => (user.value ? user.value.id : null), solo], ([, id]) => {
   /* somebody signing in or out sees every course afresh */
   if (who !== undefined && id !== who) forgetCourses()
   who = id
   if (view.value !== 'lesson' || (lesson.value && lesson.value.key !== lessonKey.value)) lesson.value = null
   outcome.value = ''
-  load()
+  loaded = load()
   if (typeof window !== 'undefined') {
     const pane = props.place ? document.querySelector('.crs.is-place') : null
     if (pane) pane.scrollTop = 0; else window.scrollTo({ top: 0 })
   }
 }, { immediate: true })
+
+/* the course and the lesson asked for, awaited, so the page is drawn with them (App.vue, <Suspense>) */
+await loaded
 
 function signIn() { if ((window as any).DLauth) (window as any).DLauth.open({}) }
 async function enroll() {

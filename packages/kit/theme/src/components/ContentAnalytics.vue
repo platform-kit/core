@@ -9,6 +9,7 @@
  * (FunnelAnalytics.vue). Wears the analytics idiom (analytics.css) so it reads as one with the dashboard. Words: `## content`, `## find`
  * in content/app/ui/analytics.md.
  */
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import { moduleOn } from 'platformkit/lib/modules.js'
 import { ref, computed, onMounted, onBeforeUnmount, watch, reactive } from 'vue'
 import VChart from 'vue-echarts'
@@ -20,7 +21,6 @@ import './analytics.css'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
-import { books as BOOKS, articles as ARTICLES, wiki as WIKI, docs as DOCS } from '#content'
 import { modules } from '#site'
 
 const T = us('analytics')
@@ -34,6 +34,13 @@ const FD = T.find ? T.find.ui : {}
 const S = T.sections.heads
 import { panels as SITE_PANELS } from '#site/analytics'
 import AdminHead from './admin/AdminHead.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+import { bookIndex } from 'platformkit/lib/content.js'
+/* the content through its queries (lib/content-query.ts) */
+const BOOKS = (): any[] => bookIndex()
+const ARTICLES = (): any[] => contentEntries('articles')
+const WIKI = (): any[] => contentEntries('wiki')
+const DOCS = (): any[] => contentEntries('docs')
 const MN = T.metrics.names
 
 const emit = defineEmits(['open'])
@@ -44,10 +51,10 @@ const audience = ref('all')
 const { forRead: filtersForRead } = useFilters(T.page.filters || {})
 const now = ref<any>(null)
 /* the collections the events point at, by the kind a view carries: for an author and a publish date the events do not hold */
-const COLL: any = { article: ARTICLES || [], book: BOOKS || [], wiki: WIKI || [], docs: DOCS || [] }
-const recordOf = (kind: string|number, id: any) => (COLL[kind] || []).find((x: any) => x.slug === id || (x.path || '').split('/').pop() === id) || null
+const COLL: any = { article: ARTICLES, book: BOOKS, wiki: WIKI, docs: DOCS }
+const recordOf = (kind: string|number, id: any) => (COLL[kind] ? COLL[kind]() : []).find((x: any) => x.slug === id || (x.path || '').split('/').pop() === id) || null
 const authorOf = (r: any) => { const x = recordOf(r.kind, r.id); return x && x.author ? x.author : '' }
-const PUBLISHED = Object.fromEntries(Object.entries(COLL).flatMap(([kind, list]) => (list as any).filter((x: any) => x.date).map((x: any) => [kind + ':' + (x.slug || (x.path || '').split('/').pop()), String(x.date).slice(0, 10)])))
+const PUBLISHED = () => Object.fromEntries(Object.entries(COLL).flatMap(([kind, list]) => (list as any)().filter((x: any) => x.date).map((x: any) => [kind + ':' + (x.slug || (x.path || '').split('/').pop()), String(x.date).slice(0, 10)])))
 const state = ref('idle')      /* idle | loading | ok | denied | error */
 const content = ref<any>(null)
 const find = ref<any>(null)
@@ -58,7 +65,7 @@ async function load() {
   if (!configured || !isSignedIn.value) { state.value = 'idle'; content.value = null; find.value = null; return }
   state.value = 'loading'
   const [c, f, s] = await Promise.all([
-    supabase!.rpc('admin_content', { days: days.value, audience: audience.value, published: PUBLISHED, filters: filtersForRead.value }),
+    supabase!.rpc('admin_content', { days: days.value, audience: audience.value, published: PUBLISHED(), filters: filtersForRead.value }),
     supabase!.rpc('admin_find', { days: days.value }),
     supabase!.rpc('admin_series', { days: days.value, audience: audience.value, filters: filtersForRead.value }),
   ])
@@ -88,7 +95,6 @@ const tabs = computed(() => [
 ])
 watch(tabs, (list) => { if (!list.some((t) => t.key === tab.value)) tab.value = 'overview' })
 
-onMounted(load)
 watch([isSignedIn, days, audience, () => JSON.stringify(filtersForRead.value)], load)
 /* the pieces table as a CSV: every row in hand, every column */
 function exportCsv() {
@@ -189,7 +195,7 @@ const shownItems = computed(() => (open.items ? items.value : items.value.slice(
 const depthQ = computed(() => { const d = (content.value && content.value.depth) || {}; const n = (d.q1 || 0) + (d.q2 || 0) + (d.q3 || 0) + (d.q4 || 0); return ['q1', 'q2', 'q3', 'q4'].map((k) => ({ k, n: d[k] || 0, p: n ? Math.round(((d[k] || 0) / n) * 100) : 0 })) })
 
 /* ---- the features (as before) ---- */
-const bookTitle = (slug: any) => { const b = BOOKS.find((x: any) => x.slug === slug); return b ? b.title : slug }
+const bookTitle = (slug: any) => { const b = BOOKS().find((x: any) => x.slug === slug); return b ? b.title : slug }
 const lookingLabel = (c: string) => (c ? (FD['choice-' + c] || c) : FD['choice-none'] || '—')
 const paceLabel = (c: string) => (c ? (FD['pace-' + c] || c) : FD['choice-none'] || '—')
 
@@ -201,6 +207,8 @@ const roundOption = computed(() => {
   return { ...b, xAxis: timeAxis({ ...b.xAxis, data: series.value.map((r: any) => day(r.day)) }), series: [line(MN['find-starts'], 'find_starts', t.accent), line(MN['find-results'], 'find_results', PALETTE[1])] }
 })
 
+/* what it shows, awaited, so it is drawn with it (lib/page-data.ts, firstLoad) */
+await firstLoad(load)
 </script>
 
 <template>

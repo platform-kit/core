@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
+import { publishedEntryOf } from 'platformkit/lib/full-entries.js'
 import { moduleOn } from 'platformkit/lib/modules.js'
 import { computed, defineAsyncComponent } from 'vue'
 import { md } from './md.js'
 import { glyph } from './icons.js'
-import { forms as FORMS } from '#content'
 import { modules } from '#site'
 import SectionHead from './SectionHead.vue'
+/* the content through its queries (lib/content-query.ts) */
 /*
  * Contact: where and how to reach the site — an address, an email, a phone, hours, a link to the
  * map — and beside them one of the site's forms (the forms module's runner, chosen by slug in the
@@ -29,7 +30,7 @@ const props = defineProps({
   layout: { type: String, default: 'beside' },   /* beside | card | cards | quote */
   quote: { type: Object as PropType<any>, default: () => ({}) },  /* { text, name, role, image } — the quote layout */
 })
-const form = computed(() => (FormRun && (FORMS || []).find((f: any) => f.slug === props.form && f.published !== false)) || null)
+const form = computed(() => (FormRun && publishedEntryOf('forms', props.form)) || null)
 const esc = (t: any) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c])   /* an address is text, never marked down: marked would link it inside the link */
 const rows = computed<any>(() => [
   props.address && { icon: 'map', html: md(props.address).replace(/\n/g, '<br>'), href: props.map || '' },

@@ -13,7 +13,7 @@
  * String catalogs are the exception: content/strings/<lang>/<ns>.md are keyed
  * catalogs, not documents, so they keep their own light loader below.
  */
-import { articles as ARTICLES, wiki as WIKI, docs as DOCS, books as BOOKS } from '#content'
+import { contentQuery, readContent, askContent } from './content-query.js'
 import { STORE_ON } from './router.js'
 import { corpus } from './search-index.js'
 import { OFF_PALETTE, offPalette } from './search-rows.js'
@@ -61,10 +61,13 @@ export function useT(ns: string): (key: string, options?: any) => any {
 }
 
 /* ------------------------------------------------------------ documents ---- */
-const COLLECTION: any = { wiki: WIKI, docs: DOCS }
+/* Every reader below asks a query (lib/content-query.ts): the collections stay out of the page's code, and a page's
+   answer is in its file. Each helper keeps its synchronous shape, read from the query cache (readContent); a list a
+   collection the browser does not have yet answers empty until it is here. */
 const prettify = (slug: string) => slug.replace(/[-_]/g, ' ').replace(/^\w/, (c: string) => c.toUpperCase())
 const stripHtml = (h: any) => (h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 const day = (d: any) => (d ? String(d).slice(0, 10) : null)
+const TREES = ['wiki', 'docs']
 
 /* The tree under a hierarchical collection (wiki, docs). Ids look like
    "getting-oriented/start-here"; folders come from the path, their titles from
@@ -73,8 +76,7 @@ const day = (d: any) => (d ? String(d).slice(0, 10) : null)
 export interface DocDir { dirs: Record<string, DocDir>, docs: any[], [k: string]: any }
 /* the same directory finished: its directories in order, each with the order of its earliest page */
 export interface DocNode { dirs: DocNode[], docs: any[], order?: number, title?: string, [k: string]: any }
-export function docTree(collection: string|number) {
-  const entries = COLLECTION[collection] || []
+function treeOf(entries: any[]): DocNode {
   const root: DocDir = { dirs: {}, docs: [] }
   for (const e of entries) {
     const parts = e.id.split('/')
@@ -101,6 +103,9 @@ export function docTree(collection: string|number) {
   }
   return finish(root)
 }
+export const docTreeQuery = contentQuery('docs.tree', TREES, (c, collection: string) => treeOf(c[collection] || []))
+const EMPTY_TREE: DocNode = { dirs: [], docs: [] }
+export const docTree = (collection: string) => readContent(docTreeQuery, String(collection)) || EMPTY_TREE
 
 /* ---- articles ---- */
 /* one compiled article, in the shape the article page and the index read */
@@ -111,12 +116,16 @@ export const articleView = (a: { id: any; title: any; description: any; date: an
   data: { media: a.media || null, image: a.image || null, author: a.author || null,
     tags: a.tags || [], date: day(a.date), canAccess: a.canAccess, gated: !!a.gated },
 })
-export function articleIndex() {
-  return ARTICLES.slice()
-    .sort((a: { date: any }, b: { date: any }) => String(b.date || '').localeCompare(String(a.date || '')))
-    .map(articleView)
-}
-export const article = (id: any) => articleIndex().find((a: { id: any }) => a.id === id) || null
+const byDate = (list: any[]) => list.slice().sort((a: { date: any }, b: { date: any }) => String(b.date || '').localeCompare(String(a.date || '')))
+/* the index carries what a card shows; one article's page asks for that article whole */
+export const articleCard = (a: any) => { const { html, ...card } = articleView(a); return card }
+export const articleIndexQuery = contentQuery('articles.index', ['articles'], ({ articles }) => byDate(articles).map(articleCard))
+export const articleQuery = contentQuery('articles.one', ['articles'], ({ articles }, id: string) => {
+  const a = articles.find((x: { id: any }) => x.id === id)
+  return a ? articleView(a) : null
+})
+export const articleIndex = (): any[] => readContent(articleIndexQuery) || []
+export const article = (id: any) => readContent(articleQuery, String(id)) ?? null
 
 /* ---- books ---- */
 /* Generated covers: a small set of on-brand gradients (the five elements plus a
@@ -138,26 +147,32 @@ export function coverTint(slug: string) {
   return GEN_COVERS[h % GEN_COVERS.length]
 }
 
-export const bookCard = (b: { slug: any; title: any; author: any; cover: any; metadata: { wordCount: any }; chapters: any }) => ({ slug: b.slug, title: b.title, author: b.author || '', cover: b.cover || null,
-  words: (b.metadata && b.metadata.wordCount) || 0, chapters: b.chapters || 0 })
-export function bookShelf() {
-  return BOOKS.slice().sort((a: { title: string }, b: { title: any }) => a.title.localeCompare(b.title)).map(bookCard)
-}
+/* a book as a shelf shows it: its title, author, cover, length and chapters, and the themes it is browsed by */
+export const bookCard = (b: { slug: any; title: any; author: any; cover: any; metadata: { wordCount: any }; chapters: any; concepts?: any }) => ({ slug: b.slug, title: b.title, author: b.author || '', cover: b.cover || null,
+  words: (b.metadata && b.metadata.wordCount) || 0, chapters: b.chapters || 0, concepts: b.concepts || [] })
+export const bookShelfQuery = contentQuery('books.shelf', ['books'], ({ books }) =>
+  books.slice().sort((a: { title: string }, b: { title: any }) => a.title.localeCompare(b.title)).map(bookCard))
+export const bookShelf = (): any[] => readContent(bookShelfQuery) || []
+/* every book as the store, the shelves and the admin list it: each record without its text and introduction, which only
+   its reader shows; rawChars keeps the text's length, which a printed edition's page count is estimated from */
+export const bookIndexQuery = contentQuery('books.index', ['books'], ({ books }) =>
+  books.map(({ raw, introduction, ...b }: any) => ({ ...b, rawChars: String(raw || '').length })))
+export const bookIndex = (): any[] => readContent(bookIndexQuery) || []
+/* one book whole, its text with it: the reader's page */
+export const bookQuery = contentQuery('books.one', ['books'], ({ books }, slug: string) => books.find((b: { slug: any }) => b.slug === slug) || null)
 
 /* How far a reader has got in a book, read from the same per-book state the
    reader keeps (through Loro). `ch` is the chapter they last had open, zero-based;
    progress is chapters reached over the count velite baked in, so a book can show
    its bar anywhere it is listed. A book never opened returns opened:false and no
    bar is drawn. */
-const CHAPTERS: any = {}
-for (const b of BOOKS) CHAPTERS[b.slug] = b.chapters || 0
 export function bookProgress(slug: string) {
   let ch = 0, opened = false
   try {
     const s = JSON.parse(stored('dl.book.' + slug) || 'null')
     if (s) { opened = true; ch = s.ch || 0 }
   } catch (e) { /* no state yet */ }
-  const chN = CHAPTERS[slug] || 0
+  const chN = (bookShelf().find((b) => b.slug === slug) || {}).chapters || 0
   const frac = opened && chN > 0 ? Math.min(1, (ch + 1) / chN) : 0
   return { opened, frac, pct: Math.round(frac * 100), ch, chapters: chN }
 }
@@ -177,25 +192,30 @@ export function concepts() {
   return Object.keys(list).map((slug) => ({ slug, name: list[slug].name || slug }))
 }
 export function booksForConcept(slug: any) {
-  return BOOKS.filter((b: { concepts: any }) => (b.concepts || []).indexOf(slug) >= 0)
-    .sort((a: { title: string }, b: { title: any }) => a.title.localeCompare(b.title)).map(bookCard)
+  return bookShelf().filter((b) => (b.concepts || []).indexOf(slug) >= 0)
 }
 
+/* ---- the landing pages at one address: every variant an experiment may deal there ---- */
+export const pagesAtQuery = contentQuery('pages.at', ['pages'], ({ pages }, route: string) => pages.filter((p: { route?: string }) => (p.route || '/') === route))
+
 /* ---- one document ---- */
+export const docQuery = contentQuery('docs.one', TREES, (c, collection: string, id: string) => {
+  const e = (c[collection] || []).find((x: { id: any }) => x.id === id)
+  return e ? { data: e, html: e.body, toc: e.toc } : null
+})
 export async function loadDoc(collection: string, id: any) {
   if (collection === 'books') {
-    /* the bundle holds the book's index; its text is in the record whole (lib/full-entries.ts) */
-    const { fullEntry } = await import('./full-entries.js')
-    const b = await fullEntry('books', id)
+    const b: any = await askContent(bookQuery, String(id))
     return b ? { data: b, body: b.raw, readingTime: b.metadata && b.metadata.readingTime } : null
   }
-  const e = (COLLECTION[collection] || []).find((x: { id: any }) => x.id === id)
-  return e ? { data: e, html: e.body, toc: e.toc } : null
+  return askContent(docQuery, collection, String(id))
 }
 
 /* ---- per-collection search corpus, for the docs page's own search box ---- */
+export const docsCorpusQuery = contentQuery('docs.corpus', TREES, (c, collection: string) =>
+  (c[collection] || []).map((e: { id: any; title: any; body: any }) => ({ id: e.id, title: e.title, text: stripHtml(e.body) })))
 export async function docsCorpus(collection: string|number) {
-  return (COLLECTION[collection] || []).map((e: { id: any; title: any; body: any }) => ({ id: e.id, title: e.title, text: stripHtml(e.body) }))
+  return askContent(docsCorpusQuery, String(collection))
 }
 
 export function searchDocs(corpusRows: any[], query: string) {

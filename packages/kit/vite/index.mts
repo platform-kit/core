@@ -42,7 +42,7 @@ import { tailwindConfig } from './tailwind.config.js'
 import { resolveSiteHomeHead } from '../src/lib/seo-head.js'
 import { loadEnv } from 'vite'
 import { siteFile } from '../build/site-file.mjs'
-import { entrySplit, startupCheck } from './entry-split.mjs'
+import { entrySplit, contentCheck, devPayloads } from './entry-split.mjs'
 import { stringsSplit } from './strings-split.mjs'
 const builtContent = (root: string) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'node_modules', '.cache', 'platformkit', 'content-version.json'), 'utf8')) || {} } catch { return {} } }
 import type { Plugin } from 'vite'
@@ -686,6 +686,10 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
              five lines of every build log, about a chunk that is already a dynamic import. What a
              bundle's size is gets reported once, by the build, as its own line */
           chunkSizeWarningLimit: 100 * 1024,
+          /* which files each module ends up in: a built page links the styles of every component it draws, so it is never
+             shown before they are in (build/prerender-app.mts, stylesOf). The app's build only: a library build after it
+             (the form embed, the support widget) writes into the same dist and would replace the map with its own */
+          ...(_cfg.build && _cfg.build.lib ? {} : { ssrManifest: true }),
           rollupOptions: {
             external: ['pusher-js'],
             /* zod's own source carries a @__PURE__ comment rollup cannot read where it sits, and says
@@ -727,9 +731,10 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
     fonts(c.root),
     site(c, theme, keys, pages, moduleMap),
     ...(withContent ? [velite(c)] : []),
-    /* the large collections as a light index, each record whole in its own chunk (vite/entry-split.mts) */
+    /* every collection a file of data the query layer fetches, and the build fails a page whose code imports one (vite/entry-split.mts) */
     entrySplit(c.root),
-    startupCheck(c.root),
+    contentCheck(c.root),
+    devPayloads(),
     ...stringsSplit(c.root, theme.stringDirs),
     adminServer(),
     uploads(),

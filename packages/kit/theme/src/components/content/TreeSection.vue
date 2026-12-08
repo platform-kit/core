@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount, inject } from 'vue'
-import { docTree, loadDoc, us } from 'platformkit/lib/content.js'
+import { docTree, docQuery, loadDoc, us } from 'platformkit/lib/content.js'
+import { useContentWhen, readContent } from 'platformkit/lib/content-query.js'
 import MarkdownDoc from '../MarkdownDoc.vue'
 import MediaBlock from './MediaBlock.vue'
 import Gate from '../Gate.vue'
@@ -36,16 +37,16 @@ const subtitle = props.subtitle || W.subtitle || ''
 const base = props.collection === 'docs' ? DOCS_BASE : ROUTES.content + '/' + props.collection
 const fill = (t: any, v: any) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m))
 
-const tree = docTree(props.collection)
+/* the tree and the open page, each its query (lib/content.ts): the page file carries both */
+const tree = computed(() => docTree(props.collection))
 /* the tree flattened: every page carries the section (the nearest heading above it) it sits in, so the
    sidebar can fold sections — only the open page's section stands open by default, the rest fold to
    their headings, and any heading toggles; a page with no heading above it is always shown */
-const flat: any = []
-const walk = (node: any, depth: number, sec: string) => {
+const flat = computed<any[]>(() => { const out: any[] = []; walk(tree.value, 0, '', out); return out })
+function walk(node: any, depth: number, sec: string, flat: any[]) {
   node.docs.forEach((d: any) => flat.push({ ...d, depth, sec }))
-  node.dirs.forEach((dir: any) => { const key = (sec ? sec + '/' : '') + dir.slug; flat.push({ heading: dir.title, depth, key, sec }); walk(dir, depth + 1, key) })
+  node.dirs.forEach((dir: any) => { const key = (sec ? sec + '/' : '') + dir.slug; flat.push({ heading: dir.title, depth, key, sec }); walk(dir, depth + 1, key, flat) })
 }
-walk(tree, 0, '')
 const openSecs = ref(new Set())
 /* a section and every section above it */
 const chain = (key: any) => { const out = []; let k = key; while (k) { out.push(k); k = k.includes('/') ? k.slice(0, k.lastIndexOf('/')) : '' } return out }
@@ -61,13 +62,13 @@ const currentId = computed(() => props.id)
 /* the plain shell at phone width folds the tree behind a toggle naming the open page, so a long tree does
    not stand between the reader and the page; it closes again when a page is opened */
 const navOpen = ref(false)
-const currentTitle = computed(() => { const e: any = flat.find((x: any) => x.id === currentId.value); return e ? e.title : '' })
+const currentTitle = computed(() => { const e: any = flat.value.find((x: any) => x.id === currentId.value); return e ? e.title : '' })
 
 /* landing cards: pages grouped by their section (loose top-level pages first) */
 const landingSections: any = computed(() => {
   const secs: Array<{ title: string, docs: any[] }> = [{ title: '', docs: [] }]
   let cur = secs[0]
-  for (const e of flat) {
+  for (const e of flat.value) {
     if (e.heading) { cur = { title: e.heading, docs: [] }; secs.push(cur) }
     else cur.docs.push(e)
   }
@@ -80,6 +81,7 @@ const allowed = computed(() => can('read', entrySubject({ kind: (props as any).k
 
 /* the admin's live preview provides a draft entry in place of the compiled one */
 const preview = inject<any>('dl-preview', null)
+useContentWhen(() => !preview && !!props.id, docQuery, () => props.collection, () => props.id || '')
 /* a gated page ships without its body (_shared/gate.js); a reader who may read it is sent it by reader-content */
 const GW = us('library').reader.gated || {}
 const page = useGatedPage(props.collection, () => !preview && doc.value && { id: currentId.value, html: doc.value.html, gated: (fm.value as any).gated }, () => allowed.value)
@@ -94,18 +96,19 @@ async function show(id: any) {
     return
   }
   if (!id) return
-  const d: any = await loadDoc(props.collection, id)
+  /* the page file carries the open page: read at once, so the server and the take-over draw the same thing */
+  const d: any = readContent(docQuery, props.collection, id) ?? await loadDoc(props.collection, id)
   if (!d) { missing.value = true; return }
   doc.value = d
   contentView({ kind: props.collection, id, title: d.data && d.data.title, tags: d.data && d.data.tags })
-  const entry: any = flat.find((e: any) => e.id === id)
+  const entry: any = flat.value.find((e: any) => e.id === id)
   if (entry && d.data.title) entry.title = d.data.title
   if (import.meta.env.SSR) return   /* the server render: no scroll, no spy */
   await nextTick(); setupSpy(); window.scrollTo(0, 0)
 }
 watch(currentId, show, { immediate: true })
 /* the open page's section unfolds as the page is opened; what the reader unfolded by hand stays */
-watch(currentId, (id) => { const e: any = flat.find((x: any) => x.id === id); if (e && e.sec) openSecs.value = new Set([...openSecs.value, ...chain(e.sec)]) }, { immediate: true })
+watch(currentId, (id) => { const e: any = flat.value.find((x: any) => x.id === id); if (e && e.sec) openSecs.value = new Set([...openSecs.value, ...chain(e.sec)]) }, { immediate: true })
 if (preview) watch(preview, () => show(currentId.value))
 /* inside the preview the tree is for looking at, not leaving the editor by */
 const open = (id: string) => { navOpen.value = false; if (!preview) navigate(base + '/' + id) }
@@ -140,18 +143,18 @@ const metaBits = computed(() => [
   (fm.value as any).updated && { text: fill(SH.updated, { ago: agoText((fm.value as any).updated) }), cls: 'wk-upd' },
 ].filter(Boolean))
 /* the section a page sits in, for the plain shell's breadcrumb */
-const crumb: any = computed(() => { const i: any = flat.findIndex((e: any) => e.id === currentId.value); for (let j = i; j >= 0; j--) if (flat[j].heading) return flat[j].heading; return '' })
+const crumb: any = computed(() => { const i: any = flat.value.findIndex((e: any) => e.id === currentId.value); for (let j = i; j >= 0; j--) if (flat.value[j].heading) return flat.value[j].heading; return '' })
 const readMins = computed(() => ((fm.value as any).metadata && (fm.value as any).metadata.readingTime) || 0)
 
 /* ---- related ---- */
 const related: any = computed(() =>
-  ((fm.value as any).related || []).map((id: any) => flat.find((e: any) => e.id === id)).filter(Boolean))
+  ((fm.value as any).related || []).map((id: any) => flat.value.find((e: any) => e.id === id)).filter(Boolean))
 
 /* ---- prev / next through the tree ---- */
-const pages: any = flat.filter((e: any) => e.id)
-const curIndex = computed(() => pages.findIndex((e: any) => e.id === currentId.value))
-const prev = computed(() => (curIndex.value > 0 ? pages[curIndex.value - 1] : null))
-const next = computed(() => (curIndex.value >= 0 && curIndex.value < pages.length - 1 ? pages[curIndex.value + 1] : null))
+const pages = computed<any[]>(() => flat.value.filter((e: any) => e.id))
+const curIndex = computed(() => pages.value.findIndex((e: any) => e.id === currentId.value))
+const prev = computed(() => (curIndex.value > 0 ? pages.value[curIndex.value - 1] : null))
+const next = computed(() => (curIndex.value >= 0 && curIndex.value < pages.value.length - 1 ? pages.value[curIndex.value + 1] : null))
 
 /* ---- on this page ---- */
 const tocFlat: any = computed(() => {

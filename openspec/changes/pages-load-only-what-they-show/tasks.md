@@ -18,9 +18,11 @@
 - [x] 3.2 Books and companions reach the app as a light index; each record whole is its own chunk, read through `useFullEntry`.
 - [x] 3.3 Interface strings load per scope with their code; each collection loads on first read; landing sections, skins and stages are per-page chunks; overlays, palette and footer load after the page is up.
 - [x] 3.6 The Supabase client is a chunk loaded on first use; i18next is replaced by the catalog lookup the site uses.
-- [ ] 3.7 Still at startup, each under the check's limit: the light book and companion indexes, pages, articles, products and print.
+- [x] 3.7 No collection at startup or in any page's code: content through queries (lib/content-query.ts), the light indexes and the 64 KB rule replaced by the content check.
 - [x] 3.4 A build check fails when the chunks every page loads carry a split collection whole or any content file past 64 KB (`startupCheck`).
 - [x] 3.5 Search builds its own index file, fetched on first search (already so).
+
+- [x] 3.8 Prefetch: the data file and code of every in-app link in view at idle, and on hover or focus (`theme/src/lib/prefetch.ts`); pages and data files revalidated, hashed files kept a year (`build/hosts.mts`).
 
 ## 4. Nothing loaded up front
 

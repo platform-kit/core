@@ -33,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import { computed, ref, watch } from 'vue'
 import { route, ROUTES, replace, COURSES_PLACE_BASE } from 'platformkit/lib/router.js'
 import { authSettled, userClass } from 'platformkit/lib/auth.js'
@@ -64,13 +65,15 @@ watch([authSettled, userClass, route], () => {
 }, { immediate: true })
 const rest = computed(() => (route.value.startsWith(ROUTES.courses + '/') ? route.value.slice(ROUTES.courses.length + 1) : ''))
 const loading = ref(false), cert = ref<any>(null)
-watch(route, async () => {
+let certLoad: Promise<void> = Promise.resolve()
+watch(route, () => { certLoad = loadCert() }, { immediate: true })
+async function loadCert() {
   if (!isCert.value) return
   loading.value = true
   try { const { data } = supabase ? await supabase.rpc('certificate_public', { p_id: route.value.slice(ROUTES.certificates.length + 1) }) : { data: null }; cert.value = data || null } catch { cert.value = null }
   setHead({ title: cert.value ? `${cert.value.name} — ${cert.value.course}` : C.value.title })
   loading.value = false
-}, { immediate: true })
+}
 
 function downloadPdf() {
   const c = cert.value; if (!c) return
@@ -81,6 +84,8 @@ function downloadPdf() {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
+/* a certificate, awaited, so it is drawn with its holder's name (lib/page-data.ts) */
+await firstLoad(() => certLoad)
 </script>
 
 <style scoped>

@@ -41,3 +41,30 @@ export function usePageQuery(options: Parameters<typeof useQuery>[0]) {
   onServerPrefetch(async () => { if (unref((options as any).enabled) === false) return; await q.suspense() })
   return q
 }
+
+/*
+ * WHAT A PAGE SHOWS, AWAITED. `const q = await pageQuery({ queryKey, queryFn })` in a component's setup: the server
+ * renders with the answer, the browser takes it from the page's payload or asks for it, and the page (App.vue,
+ * <Suspense>) is not shown until it is here — never drawn from nothing and then again. A query that is off answers at once.
+ */
+export async function pageQuery(options: Parameters<typeof useQuery>[0]) {
+  const q = useQuery(options as any)
+  if (unref((options as any).enabled) !== false) await q.suspense().catch(() => {})
+  return q
+}
+
+/* each page resolved (App.vue): the tests and the first mount wait on it */
+let resolvedOnce: () => void
+export const firstPage = new Promise<void>((r) => { resolvedOnce = r })
+export const pageResolved = () => resolvedOnce()
+
+/*
+ * A COMPONENT'S OWN FIRST LOAD, AWAITED. A screen that loads what it shows with its own function (a member's orders, a
+ * dashboard's figures) awaits it at the end of its setup — `await firstLoad(load)` — instead of calling it once mounted:
+ * the page (App.vue, <Suspense>) is shown with the answer in place, never empty and then filled. The server renders
+ * without it, as before (these are a signed-in reader's own screens, which a written page never carries).
+ */
+export async function firstLoad(load: () => unknown) {
+  if (typeof window === 'undefined') return
+  try { await load() } catch { /* the screen's own error state shows */ }
+}

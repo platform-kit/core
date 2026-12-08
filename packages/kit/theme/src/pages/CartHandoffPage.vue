@@ -5,6 +5,7 @@
    line may be bought as they are (a guest with print and download lines alone, or a signed-in reader), else to the
    store with the bag open and the sign-in offered. Nothing is bought here: the bag and create-checkout-session are the
    one way. Words: store.md `cart.handoff`. */
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import { ref, onMounted } from 'vue'
 import { ROUTES, navigate } from '../router.js'
 import { setHead } from 'platformkit/lib/seo.js'
@@ -44,8 +45,9 @@ async function load() {
   cart.openCart()
   if ((window as any).DLauth) (window as any).DLauth.open({ intent: 'buy' })
 }
-onMounted(load)
 function toStore() { navigate(ROUTES.store) }
+/* what it shows, awaited, so it is drawn with it (lib/page-data.ts, firstLoad) */
+await firstLoad(load)
 </script>
 
 <template>

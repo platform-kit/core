@@ -12,10 +12,14 @@
  * uses, so the printed editions have no file of their own.
  */
 import { ref, computed } from 'vue'
-import { products as PRODUCTS, collections as COLLECTIONS, books as BOOKS, storefront as STOREFRONT, prices as PRICE_LISTS, promotions as PROMOS } from '#content'
+import { storefront as STOREFRONT } from '#content'
+import { entries } from './content-query.js'
+/* the catalog through the content's queries (lib/content-query.ts); the books as their index, without their text */
+const PRODUCTS = () => entries('products'), COLLECTIONS = () => entries('collections'), PRICE_LISTS = () => entries('prices'), PROMOS = () => entries('promotions')
+const BOOKS = () => bookIndex()
 import { printOffers, printSpec, coverFor, PRINTED } from './print-offers.js'
 import { bookCoverOf } from './book-art.js'
-import { us } from './content.js'
+import { us, bookIndex } from './content.js'
 import { optionsOf, variantsOf } from './variants.js'
 import { total as cartTotal } from './cart.js'
 import { isSignedIn, memberTiers } from './auth.js'
@@ -48,7 +52,7 @@ export function arrange(cfg: any) {
      books online and nothing else — the unlock. The hero never stands up a book whose page would
      say "not available". */
   const onSale = (slug: any) => !!hardcoverOf(slug) || products.value.some((p: any) => p.book === slug && p.kind === 'book' && p.available !== false)
-  const pool = (featuredBooks.length >= 3 ? featuredBooks : [...new Map(BOOKS.map((b: any) => [b.slug, bookArtOf(b.slug)]).filter(([, b]: any) => b)).values()]).filter((b: any) => onSale(b.slug))
+  const pool = (featuredBooks.length >= 3 ? featuredBooks : [...new Map(BOOKS().map((b: any) => [b.slug, bookArtOf(b.slug)]).filter(([, b]: any) => b)).values()]).filter((b: any) => onSale(b.slug))
   const longest = (list: any) => [...list].sort((x, y) => (y.pages || 0) - (x.pages || 0))[0] || null
   const seller = rail.find(isSeller) || products.value.find(isSeller)
   const middle = (seller && pool.find((b: any) => b.slug === seller.book)) || longest(featuredBooks) || longest(pool)
@@ -87,7 +91,7 @@ const byKind: any = { book: 'book_unlock', good: 'store_good', membership: 'subs
  */
 export function lists() {
   const base = { name: 'base', kind: 'base', rules: [], priority: 0, prices: [] as ({ sku: any; variant: any; amount: number; currency: any; } | { sku: any; variant: string; amount: number; currency: any; })[] }
-  for (const d of PRODUCTS) {
+  for (const d of PRODUCTS()) {
     if (!d || d.published === false || !d.sku) continue
     const opts = optionsOf(d)
     if (opts.length) {
@@ -97,7 +101,7 @@ export function lists() {
       }
     } else base.prices.push({ sku: d.sku, variant: '', amount: Math.round(Number(d.price) * 100), currency: (d.currency || 'usd').toLowerCase() })
   }
-  const further = (PRICE_LISTS || []).filter((r: { published: boolean }) => r && r.published !== false).map((r: any) => ({
+  const further = (PRICE_LISTS() || []).filter((r: { published: boolean }) => r && r.published !== false).map((r: any) => ({
     name: r.path || r.title, kind: r.kind, rules: r.rules || [], priority: Number(r.priority) || 0,
     starts: r.starts || null, ends: r.ends || null,
     prices: (r.prices || []).map((x: any) => ({
@@ -115,7 +119,7 @@ export function lists() {
 /* the discounts, as the resolver wants them — money in pence, everything else as written. The
    same shape catalog.mjs builds for the function, from the same records. */
 export function promotions() {
-  return (PROMOS || []).filter((r: { published: boolean }) => r && r.published !== false).map((r: any) => ({
+  return (PROMOS() || []).filter((r: { published: boolean }) => r && r.published !== false).map((r: any) => ({
     name: r.path || r.title, title: r.title || r.path, kind: r.kind || 'standard', status: r.status || 'active',
     method: r.method || 'percentage', value: Number(r.value) || 0,
     target: r.target || 'items', allocation: r.allocation || 'each',
@@ -148,7 +152,7 @@ export function resolveProduct(p: any) {
   const cents = typeof p.unit_amount === 'number' ? p.unit_amount : Math.round(Number(p.price || 0) * 100)
   const priced = typeof p.price === 'number' || typeof p.unit_amount === 'number'
   const recurring = p.billing === 'subscription'
-  const book = (p.kind === 'book' || p.kind === 'print') && p.book ? BOOKS.find((b: any) => b.slug === p.book) : null
+  const book = (p.kind === 'book' || p.kind === 'print') && p.book ? BOOKS().find((b: any) => b.slug === p.book) : null
   const cover = book && book.cover ? book.cover : null
   const images = ([] as Array<{ src: string, blur: string | null }>).concat(
     p.image ? [{ src: p.image, blur: null }] : cover ? [{ src: cover.src, blur: cover.blurDataURL }] : [],
@@ -184,13 +188,13 @@ export const bookHref = (slug: string) => { const p = products.value.find((x: an
 function plainArt(b: any) {
   const src = b && b.cover ? (typeof b.cover === 'string' ? b.cover : b.cover.src) : ''
   if (!src) return null
-  const chars = (b.raw || '').length || b.rawChars || (b.chapters || []).length * 1800   /* the index carries the text's length (vite/entry-split.mts) */
+  const chars = (b.raw || '').length || b.rawChars || (b.chapters || []).length * 1800   /* the index carries the text's length (lib/content.ts, bookIndex) */
   return { slug: b.slug, title: b.title, author: b.author || '', art: src, fallbackArt: src, dims: null, binding: 'softcover',
     jacket: false, cloth: '', foil: '', foilArt: '', edges: null, sheets: [], trim: '6x9',
     pages: Math.max(24, Math.round(chars / 1800)) }
 }
 export function bookArtOf(slug: string|number) {
-  const b = BOOKS.find((x: any) => x.slug === slug); const spec = b && printSpec(b.print, b)
+  const b = BOOKS().find((x: any) => x.slug === slug); const spec = b && printSpec(b.print, b)
   const ed = spec && editionsOf(slug); const e = ed && ed.editions && ed.editions[spec.contents[0]]
   /*
    * A BOOK STANDS AS A BOOK WHETHER OR NOT IT IS IN PRINT.
@@ -207,16 +211,16 @@ export function bookArtOf(slug: string|number) {
   return cv ? { slug, title: b.title, author: b.author || '', art: cv.art, fallbackArt: bookCoverOf(slug), dims: cv.dims, binding: cv.binding, jacket: cv.jacket, cloth: cv.cloth, foil: cv.foil, foilArt: cv.foilArt, edges: cv.edges, sheets: cv.sheets, trim: spec.trim, pages: e.pages } : null
 }
 /* the books in print, worded by the store's own strings */
-const HARDCOVERS = () => { const w = (us('store').product || {}).print || {}; return printOffers(BOOKS, { ...w, suffix: w.suffix ? w.suffix.replace(/ /g, '\u00a0') : '' }, editionOf)
+const HARDCOVERS = () => { const w = (us('store').product || {}).print || {}; return printOffers(BOOKS(), { ...w, suffix: w.suffix ? w.suffix.replace(/ /g, '\u00a0') : '' }, editionOf)
   /* the page's About is the unlock's opening — what its file says about the book, before
      its own `## ` sections, which are about the unlock */
   /* …and a book that has an unlock is one page, the unlock's, with the print formats on it: the
      print page still resolves by id (the bag's lines point at it) but is never listed. With the
      book online off, it is the other way round: the print page is the book's, the unlock's hidden. */
-  .map((o: any) => { const unlock = PRODUCTS.find((p: any) => p.kind === 'book' && p.book === o.book); return { ...o, hidden: !!unlock && ONLINE, ebook: o.ebook && ONLINE, body: ((unlock || {}).body || '').split(/<h2\b/)[0] } }) }
+  .map((o: any) => { const unlock = PRODUCTS().find((p: any) => p.kind === 'book' && p.book === o.book); return { ...o, hidden: !!unlock && ONLINE, ebook: o.ebook && ONLINE, body: ((unlock || {}).body || '').split(/<h2\b/)[0] } }) }
 /* the best seller's badge, on the book's visible page alone; a product's own badge field says anything else ("New") */
 const badged = (p: any) => (p.book && p.book === BESTSELLER && !p.hidden ? { ...p, badge: (us('store').product.ui || {}).bestseller || p.badge } : p)
-export const products = computed(() => PRODUCTS.map((p: { kind: string }) => (p.kind === 'book' && !ONLINE ? { ...p, hidden: true } : p)).concat(HARDCOVERS()).sort((a: { order: number; title: string }, b: any) => a.order - b.order || a.title.localeCompare(b.title)).map(badged).map(resolveProduct))
+export const products = computed(() => PRODUCTS().map((p: { kind: string }) => (p.kind === 'book' && !ONLINE ? { ...p, hidden: true } : p)).concat(HARDCOVERS()).sort((a: { order: number; title: string }, b: any) => a.order - b.order || a.title.localeCompare(b.title)).map(badged).map(resolveProduct))
 export const product = (id: any) => products.value.find((p: any) => p.id === id) || null
 export const byBook = (slug: any) => products.value.find((p: any) => p.kind === 'book' && p.book === slug) || null
 /* a book's page in print, when something of it is for sale */
@@ -234,7 +238,7 @@ export function resolveCollection(c: any) {
   const items = curated.concat(rest)
   return { ...c, items, href: '/store/collections/' + c.id, image: c.image || null, covers: items.filter((p: any) => p.image).slice(0, 3).map((p: any) => p.image) }
 }
-export const collections = computed(() => COLLECTIONS.slice().sort((a: { order: number }, b: { order: number }) => a.order - b.order).map(resolveCollection))
+export const collections = computed(() => COLLECTIONS().slice().sort((a: { order: number }, b: { order: number }) => a.order - b.order).map(resolveCollection))
 export const collection = (id: any) => collections.value.find((c: any) => c.id === id) || null
 export const featured = computed(() => products.value.filter((p: any) => p.featured && p.kind !== 'membership' && p.kind !== 'session' && !p.hidden))
 /* the memberships, lowest tier first; `membership` is the first of them, for anything

@@ -11,6 +11,7 @@
  * shape from .velite/funnels-index.json (build/funnels.mjs). Wears the analytics idiom (analytics.css). Words:
  * `## funnels` in content/app/ui/analytics.md, the states `## page`.
  */
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import { ref, computed, onMounted, watch } from 'vue'
 import VChart from 'vue-echarts'
 import { base, tokens, PALETTE, chartKind, timeSeries, timeAxis } from 'platformkit/theme/lib/charts-theme.js'
@@ -58,7 +59,6 @@ async function load() {
   }
   state.value = 'ok'
 }
-onMounted(load)
 watch([isSignedIn, days, () => props.name, () => props.kind], load)
 watch(() => props.name, () => { openStep.value = '' })
 const chartKey = ref(0)
@@ -188,6 +188,8 @@ const hoursOf = (g: any) => {
 }
 const toOpen = (g: any) => (g.to_open == null ? '—' : g.to_open < 1 ? Math.round(g.to_open * 60) + 'm' : g.to_open < 48 ? Math.round(g.to_open * 10) / 10 + 'h' : Math.round(g.to_open / 24) + 'd')
 const hourLabel = (h: any) => (h % 6 === 0 ? String(h).padStart(2, '0') : '')
+/* what it shows, awaited, so it is drawn with it (lib/page-data.ts, firstLoad) */
+await firstLoad(load)
 </script>
 
 <template>

@@ -2573,8 +2573,7 @@ p.lplead {
 .lprvwatch .lprv .lpk-right {
   transform: translateX(34px);
 }
-/* hiding is instant and only the arrival is timed: a piece marked hidden and
-   revealed in the same task (a block on screen at load) still starts from hidden */
+/* hiding is instant and only the arrival is timed */
 .lprvwatch .lprv.lpin .lpk {
   opacity: 1;
   transform: none;
@@ -2586,6 +2585,17 @@ p.lplead {
   transition:
     opacity 0.6s ease var(--k, 0s),
     transform 0.8s cubic-bezier(0.34, 1.45, 0.64, 1) var(--k, 0s);
+}
+/* a block on screen when the page arrives (.lpnow) is shown as the visitor first saw it: its pieces were painted
+   in place by the written page, or the page swapped in whole, and hiding them to play them in again would blink them
+   out. Only blocks scrolled to later are choreographed. */
+.lprvwatch .lprv.lpnow .lpk,
+.lprvwatch .lprv.lpnow .lpk-pop,
+.lprvwatch .lprv.lpnow .lpk-tip,
+.lprvwatch .lprv.lpnow .lpk-right {
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 /* the app mock's own animations (the statement line, the options, the
    profile bars) wait for the block to be seen instead of running at load */
@@ -2838,6 +2848,14 @@ details.disc > summary .tag {
 .sitehead-in.settling .sitenav {
   opacity: 0;
   pointer-events: none;
+}
+/* a written page opened with no session stored: the guest's header is the one on the page, so it waits for nothing
+   (build/prerender-app.mts, memberGuard) */
+html[data-guest] .sitehead-in.settling .sitesearch,
+html[data-guest] .sitehead-in.settling .sitenav,
+html[data-guest] .sitehead-end.settling {
+  opacity: 1;
+  pointer-events: auto;
 }
 .brand.sitebrand {
   margin-bottom: 0;
@@ -3250,24 +3268,9 @@ html.bag-open {
 }
 
 /* ---------- arriving ----------
-   A page arrives as ONE thing: its content and the footer under it fade in together (SiteLayout wraps the page
-   in .pagein and keys the footer to the page). It used to rise in block by block, a beat apart — but only the
-   blocks that happened to be direct children of .wrap, .wrapwide or .contentground took part, so anything built
-   another way (a hub's lanes, a section nested a level deeper, the footer) stood fully drawn while the blocks above
-   it were still invisible: the bottom of the page showed first. One fade for the whole page cannot leave a part
-   behind. The landing keeps its own reveals (.lproot) and the reader its own fades (.reader). A transform on the
-   wrapper, even a finished one, would make it the containing block of anything fixed inside — the reader's bottom
-   bar, the modals — so it only fades. */
-@keyframes pagefade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.pagein, .pageshell > .sitefoot { animation: pagefade 0.45s ease both; }
-@media (prefers-reduced-motion: reduce) {
-  .pagein, .pageshell > .sitefoot { animation: none !important; }
-}
-/* a prerendered page is already drawn when the app takes it over (app.ts): fading it in again would blink it out */
-.pk-baked .pagein, .pk-baked .pageshell > .sitefoot { animation: none; }
+   A page arrives whole and at once: the page in front stays until the next one's code and data are here (App.vue),
+   then they swap in one frame, as Nuxt and Next do. A fade over the swap blanked the page between the two and read as
+   a second load. The landing keeps its own reveals (.lproot) and the reader its own fades (.reader). */
 
 
 /* A SHORT PAGE STILL FILLS THE SCREEN, and the footer sits at the bottom of it.

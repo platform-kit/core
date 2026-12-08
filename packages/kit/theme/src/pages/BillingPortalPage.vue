@@ -5,7 +5,7 @@ import { authSettled, isSignedIn } from 'platformkit/lib/auth.js'
 import { navigate, ROUTES } from 'platformkit/lib/router.js'
 import { us } from 'platformkit/lib/content.js'
 import { setHead } from 'platformkit/lib/seo.js'
-import { products } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 import { hasPublishedMeteredUsagePlan } from '../lib/usage-eligibility.js'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import UsagePanel from '../components/UsagePanel.vue'
@@ -23,7 +23,7 @@ const state = ref('auth-loading')
 const authenticated = computed(() => authSettled.value && isSignedIn.value)
 const activeTab = ref('membership')
 const tabMenuOpen = ref(false)
-const usageRelevant = computed(() => hasPublishedMeteredUsagePlan(products))
+const usageRelevant = computed(() => hasPublishedMeteredUsagePlan(contentEntries('products')))
 const busy = ref(false)
 const fault = ref('')
 const notice = ref('')
@@ -35,7 +35,7 @@ const moneyOf = (minor: number, currency: string) => {
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: (currency || 'usd').toUpperCase() }).format((Number(minor) || 0) / 100) }
   catch { return ((Number(minor) || 0) / 100).toFixed(2) }
 }
-const titleOf = (sku: string) => products.find((offer: any) => offer.sku === sku)?.title || sku
+const titleOf = (sku: string) => contentEntries('products').find((offer: any) => offer.sku === sku)?.title || sku
 const commitmentTitle = (c: any) => {
   const what = titleOf(c.of_sku)
   const key = c.plan === 'full' ? 'full' : c.term_months ? 'term' : 'plan'
@@ -58,7 +58,7 @@ const plan = computed(() => {
   const key = subscription.value?.key
   const sku = subscription.value?.sku
   /* a plan or a term is sold as an offer of its own, named after the offer it pays for */
-  return products.find((offer: any) => offer.key === key || offer.sku === sku || offer.sku === offerSkuOf(sku))?.title || sku || key || ''
+  return contentEntries('products').find((offer: any) => offer.key === key || offer.sku === sku || offer.sku === offerSkuOf(sku))?.title || sku || key || ''
 })
 const statusLabel = computed(() => W.value[`billing-status-${subscription.value?.status}`] || subscription.value?.status || '')
 const statusTone = computed(() => ['active', 'trialing'].includes(subscription.value?.status)

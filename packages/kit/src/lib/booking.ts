@@ -15,7 +15,8 @@
  * credit is left when that could not be, so the reader picks again).
  */
 import { computed } from 'vue'
-import { sessions as SESSIONS, products as PRODUCTS } from '#content'
+import { entries } from './content-query.js'
+const SESSIONS = () => entries('sessions'), PRODUCTS = () => entries('products')
 import { user, memberTiers, creditsFor } from './auth.js'
 import { tierRank, memberships } from './storefront.js'
 import { admits } from 'platformkit/supabase/functions/_shared/sessions/admits.js'
@@ -135,7 +136,7 @@ export async function offeringsOf(username: any) {
  * offer and refuse the same thing.
  */
 export async function managedOf(username: any) {
-  const managed = (SESSIONS || []).filter((s: any) => s.assign === 'managed' && s.team && s.published !== false)
+  const managed = SESSIONS().filter((s: any) => s.assign === 'managed' && s.team && s.published !== false)
   if (!managed.length || !username) return []
   /* a membership is somebody's, not the public's, so the browser never reads the rows: it asks which
      PUBLISHED teams this person gives for, which says no more than the copy itself does */
@@ -160,7 +161,7 @@ const WEEK = 7 * 864e5, MONTH = 30 * 864e5
    This is the APP's gate: a used-up option shows no calendar. The cal.com link
    itself is public and cal.com knows nothing of tiers, so a booking made straight
    on cal.com is not stopped here — it is mirrored by the webhook and counts. */
-const offerCalls = () => new Set((PRODUCTS || []).map((p: any) => p && p.before && p.before.call).filter(Boolean))
+const offerCalls = () => new Set(PRODUCTS().map((p: any) => p && p.before && p.before.call).filter(Boolean))
 /* `only`: one type by its slug, hidden or not: a page that offers that type itself (an offer's intro call, at the end of its application) */
 export function sessionOptions(bookings = [], offerings = [], { only = '' }: { only?: string } = {}) {
   const rank = memberRank.value, signed = !!user.value
@@ -168,7 +169,7 @@ export function sessionOptions(bookings = [], offerings = [], { only = '' }: { o
   /* ONE LIST, TWO KINDS OF RECORD. A reader choosing a time is not thinking about which of the two
      they are choosing from, so they are merged here rather than shown as two surfaces. An offering
      is for anybody, so it passes the gate below untouched. */
-  return [...(SESSIONS || []), ...(offerings || [])]
+  return [...SESSIONS(), ...(offerings || [])]
     .filter((s) => s.published !== false)
     /* A HIDDEN TYPE IS OFF EVERY LIST and reachable by its own address alone — a link somebody is
        given. It is not unpublished: it books exactly as any other does, for anybody who has the
@@ -179,7 +180,7 @@ export function sessionOptions(bookings = [], offerings = [], { only = '' }: { o
     .filter((s) => (only ? s.slug === only : !((s.page || {}).hidden === true) && !offerCalls().has(s.slug)) && s.assign !== 'managed')
     .filter((s) => {
       /* a tier that lists the type admits it, whatever the type's own rules say */
-      if ((PRODUCTS || []).some((p: any) => p.kind === 'membership' && p.tier && memberTiers.value.includes(p.tier) && (p.sessions || []).some((r: any) => r.type === s.slug))) return true
+      if (PRODUCTS().some((p: any) => p.kind === 'membership' && p.tier && memberTiers.value.includes(p.tier) && (p.sessions || []).some((r: any) => r.type === s.slug))) return true
       /* ONE RULE, shared with the judge the functions ask (_shared/sessions/admits.js): two sides
          of a gate that disagree are not a gate. */
       return admits(s, { tiers: memberTiers.value, rank, signed, ranks: RANKS.value })
@@ -188,7 +189,7 @@ export function sessionOptions(bookings = [], offerings = [], { only = '' }: { o
     .map((s) => {
       const event = eventOfType(s)
       /* the tier's own counts when one of the reader's tiers lists the type (the highest such tier); a booking a host made for them is never counted */
-      const listed = (PRODUCTS || []).filter((p: any) => p.kind === 'membership' && p.tier && memberTiers.value.includes(p.tier) && (p.sessions || []).some((r: any) => r.type === s.slug)).sort((a: any, b: any) => (b.rank || 0) - (a.rank || 0))[0]
+      const listed = PRODUCTS().filter((p: any) => p.kind === 'membership' && p.tier && memberTiers.value.includes(p.tier) && (p.sessions || []).some((r: any) => r.type === s.slug)).sort((a: any, b: any) => (b.rank || 0) - (a.rank || 0))[0]
       const al = listed ? (listed.sessions || []).find((r: any) => r.type === s.slug) : null
       const weekly = al ? al.weekly : s.weekly, monthly = al ? al.monthly : s.monthly
       const within = (span: number) => bookings
@@ -201,7 +202,7 @@ export function sessionOptions(bookings = [], offerings = [], { only = '' }: { o
         if (counted.length >= n) { blocked = true; span = name; next = new Date(new Date((counted[0] as any).start_at).getTime() + ms) }
       }
       /* a paid session: the credits held for it (bought, not yet booked) */
-      const offer = s.sku ? PRODUCTS.find((p: any) => p.sku === s.sku) : null
+      const offer = s.sku ? PRODUCTS().find((p: any) => p.sku === s.sku) : null
       return { ...s, event, scheduler: schedulerOf(s), blocked, next, span, included: !!al, paid: !!s.sku && !al, credits: s.sku ? creditsFor(s.sku) : 0,
         /* the catalog's amount for one of the site's own types; an offering carries its own, because
            it is priced by its row */

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { firstLoad } from 'platformkit/lib/page-data.js'
 /*
  * AN OFFER'S APPLICATION (openspec: applications-and-intro-calls): /apply/<sku> runs the form the offer's `before.apply`
  * names, for a signed-in reader. When the answers are sent, the `form` function starts the reader's admission and
@@ -7,7 +8,7 @@
  * reader books it once the application is approved (the card and the approval email say so).
  */
 import { computed, ref, onMounted, watch } from 'vue'
-import { products as PRODUCTS, forms as FORMS, sessions as SESSIONS } from '#content'
+import { entryOf } from 'platformkit/lib/full-entries.js'
 import { us } from 'platformkit/lib/content.js'
 import { isSignedIn, authSettled, user } from 'platformkit/lib/auth.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
@@ -18,15 +19,19 @@ import { ROUTES } from '../router.js'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import FormRun from '../components/forms/FormRun.vue'
 import SessionBooker from '../instrument/ui/results/SessionBooker.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const PRODUCTS = (): any[] => contentEntries('products')
+const SESSIONS = (): any[] => contentEntries('sessions')
 
 const props = defineProps<{ path?: string }>()
 const W = computed(() => ((us('checkout').admission || {}).apply || {}))
 const fill = (s: string, v: Record<string, string>) => Object.entries(v).reduce((a, [k, x]) => a.split(`{${k}}`).join(x), s || '')
 const sku = computed(() => decodeURIComponent(String(props.path || '').split('/')[2] || ''))
-const offer = computed<any>(() => (PRODUCTS || []).find((p: any) => p.sku === sku.value) || null)
+const offer = computed<any>(() => PRODUCTS().find((p: any) => p.sku === sku.value) || null)
 const gate = computed(() => gateOf(offer.value))
-const form = computed<any>(() => (gate.value && gate.value.apply ? (FORMS || []).find((f: any) => f.slug === gate.value!.apply) || null : null))
-const callType = computed<any>(() => (gate.value && gate.value.call && !gate.value['call-required'] ? (SESSIONS || []).find((s: any) => s.slug === gate.value!.call && s.published !== false) || null : null))
+const form = computed<any>(() => (gate.value && gate.value.apply ? entryOf('forms', gate.value!.apply) || null : null))
+const callType = computed<any>(() => (gate.value && gate.value.call && !gate.value['call-required'] ? SESSIONS().find((s: any) => s.slug === gate.value!.call && s.published !== false) || null : null))
 setHead({ title: offer.value ? offer.value.title : '', description: offer.value ? offer.value.subtitle || '' : '', path: props.path || '', noindex: true })
 
 /* the form's hidden `offer`, from the address, so the function knows which offer this application is for */
@@ -54,6 +59,8 @@ async function loadBookings() {
 watch(step, (s) => { if (s === 'call') loadBookings() })
 const options = computed(() => (callType.value ? sessionOptions(rows.value as never[], [], { only: callType.value.slug }) : []))
 async function booked() { await loadAdmissions(); step.value = 'booked' }
+/* whether this reader has applied, awaited, so the page is drawn in its step (lib/page-data.ts) */
+await firstLoad(() => (isSignedIn.value ? loadAdmissions() : null))
 </script>
 
 <template>

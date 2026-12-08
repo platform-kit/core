@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { firstLoad } from 'platformkit/lib/page-data.js'
 /* A booking type on its own page: /book/<slug>, in the site's layout like every page (bare only inside cal.com's embed) — the booker as the Coaching tab shows it, on the site's
    ground; the site's sign-in where the reader has none (every booking is an account's). Under cal.com's embed
    (?embed=<namespace>…) the page speaks the embed's messages (lib/cal-embed.js), so `Cal("init", { origin })` and
    `Cal("inline", { calLink: "book/<slug>" })` show it on an outside page (scheduling-api). Words: library.md
    `coaching.book-page` (the type's name is {title}: {session} is the site's own word for a session, filled in at build). */
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-import { sessions as SESSIONS } from '#content'
 import { ROUTES } from '../router.js'
 import { setHead } from 'platformkit/lib/seo.js'
 import { us } from 'platformkit/lib/strings.js'
@@ -16,10 +16,13 @@ import { calEmbedContext, calEmbedMessenger } from 'platformkit/lib/cal-embed.js
 import { eventTypeId } from 'platformkit/supabase/functions/_shared/api/cal/event-type.js'
 import SessionBooker from '../instrument/ui/results/SessionBooker.vue'
 import SiteLayout from '../layouts/SiteLayout.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const SESSIONS = (): any[] => contentEntries('sessions')
 
 const props = defineProps({ path: { type: String, required: true } })
 const slug = computed(() => props.path.slice(ROUTES.book.length + 1).split('/')[0])
-const type = computed(() => (SESSIONS || []).find((s: { slug: string; published: boolean }) => s.slug === slug.value && s.published !== false) || null)
+const type = computed(() => SESSIONS().find((s: { slug: string; published: boolean }) => s.slug === slug.value && s.published !== false) || null)
 const W = (us('library').coaching || {})['book-page'] || {}
 const fill = (t: any, m: { [x: string]: string; session?: any }) => String(t || '').replace(/\{(\w+)\}/g, (_, k) => (m[k] == null ? '' : m[k]))
 setHead({ title: type.value ? fill(W.title, { title: type.value.title }) : (W.none || ''), description: type.value ? (type.value.line || '') : '', path: props.path, noindex: true })
@@ -51,6 +54,8 @@ watch(options, (o) => { if (cal && o.length) setTimeout(() => cal.linkReady(), 0
 onBeforeUnmount(() => { if (ro) ro.disconnect() })
 function onBooked(b: { uid: any; title: any; start: any; end: any; eventTypeId: any; status: any; join_url: any }) { if (cal && b) cal.booked({ ...b, eventTypeId: type.value ? eventTypeId(type.value.slug) : null }) }
 function onMoved(b: { uid: any; title: any; start: any; end: any; eventTypeId: any; status: any }) { if (cal && b) cal.moved({ ...b, eventTypeId: type.value ? eventTypeId(type.value.slug) : null }) }
+/* the reader's bookings, awaited, so the options are counted before the page is drawn (lib/page-data.ts) */
+await firstLoad(load)
 </script>
 
 <template>

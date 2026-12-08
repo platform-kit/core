@@ -7,7 +7,8 @@
  * Whether a plan includes sessions is the booking screen's own rule (sessionOptions, SessionBooker's "included in your
  * membership"): a session the reader's tier unlocks and that costs them nothing. Words: ## home in the spaces strings.
  */
-import { ref, computed, onMounted } from 'vue'
+import { computed } from 'vue'
+import { pageQuery } from 'platformkit/lib/page-data.js'
 import { us } from 'platformkit/lib/content.js'
 import { user } from 'platformkit/lib/auth.js'
 import { supabase } from 'platformkit/lib/supabase.js'
@@ -16,7 +17,6 @@ import { sessionOptions } from 'platformkit/lib/booking.js'
 
 const emit = defineEmits(['state'])
 const W = computed(() => us('spaces').home.main)
-const upcoming = ref<any[]>([])
 const place = ROUTES.feed + '/coaching'
 const LIMIT = 3
 
@@ -31,17 +31,17 @@ const day = (v: string) => new Date(v).toLocaleDateString(undefined, { weekday: 
 const time = (v: string) => new Date(v).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 function go(href: string, e?: Event) { if (href.startsWith('/')) { if (e) e.preventDefault(); navigate(href) } }
 
-onMounted(async () => {
-  try {
-    if (supabase && user.value) {
-      const { data } = await supabase.from('bookings').select('uid,title,start_at,end_at,status,user_id')
-        .eq('user_id', user.value.id).in('status', ['accepted', 'pending']).gt('end_at', new Date().toISOString())
-        .order('start_at', { ascending: true }).limit(LIMIT)
-      upcoming.value = data || []
-    }
-  } catch { upcoming.value = [] }
-  emit('state', 'ready')
-})
+/* the reader's upcoming sessions, awaited, so the card is drawn in its state (lib/page-data.ts, pageQuery) */
+const reader = computed(() => (user.value ? user.value.id : null))
+const q = await pageQuery({ queryKey: ['home_upcoming_bookings', reader], enabled: computed(() => !!(supabase && reader.value)),
+  queryFn: async () => {
+    const { data } = await supabase!.from('bookings').select('uid,title,start_at,end_at,status,user_id')
+      .eq('user_id', reader.value).in('status', ['accepted', 'pending']).gt('end_at', new Date().toISOString())
+      .order('start_at', { ascending: true }).limit(LIMIT)
+    return data || []
+  } })
+const upcoming = computed<any[]>(() => (q.data.value as any[]) || [])
+emit('state', 'ready')
 </script>
 
 <template>

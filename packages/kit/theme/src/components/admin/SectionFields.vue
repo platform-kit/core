@@ -14,11 +14,13 @@ import draggable from 'vuedraggable'
 import pipe from '../../lib/admin/api.js'
 import MarkdownEditor from './MarkdownEditor.vue'
 import GlyphPicker from './GlyphPicker.vue'
-import { forms as FORMS } from '#content'
-const FORM_SLUGS = (FORMS || []).map((f: any) => ({ slug: f.slug, title: (f.model && f.model.title) || f.slug }))
+const FORM_SLUGS = computed(() => FORMS().map((f: any) => ({ slug: f.slug, title: (f.model && f.model.title) || f.slug })))
 import { GripVerticalIcon, ChevronDownIcon, CopyIcon, TrashIcon, PlusIcon, UploadIcon, FolderOpenIcon, XIcon } from 'lucide-vue-next'
 import { us } from 'platformkit/lib/strings.js'
 import { useMediaPick } from '../../lib/admin/media-pick.js'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const FORMS = (): any[] => contentEntries('forms')
 
 const props = defineProps({
   shape: { type: null, required: true },        /* a zod object schema */

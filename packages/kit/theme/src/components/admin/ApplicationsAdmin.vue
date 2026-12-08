@@ -9,7 +9,10 @@ import { ref, computed, onMounted } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { listApplications, decideApplication } from 'platformkit/lib/admissions.js'
 import AdminHead from './AdminHead.vue'
-import { products as PRODUCTS, forms as FORMS } from '#content'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const PRODUCTS = (): any[] => contentEntries('products')
+const FORMS = (): any[] => contentEntries('forms')
 
 const W = computed(() => ((us('checkout').review || {}).main || {}))
 const fill = (s: string, v: Record<string, string>) => Object.entries(v).reduce((a, [k, x]) => a.split(`{${k}}`).join(x), s || '')
@@ -31,8 +34,8 @@ const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(undefined, 
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '')
 /* the answers as the form asked them: each question in its own words, in the form's order */
 function answered(x: any) {
-  const p = (PRODUCTS || []).find((o: any) => o.sku === x.sku)
-  const form = p && p.before && p.before.apply ? (FORMS || []).find((o: any) => o.slug === p.before.apply) : null
+  const p = PRODUCTS().find((o: any) => o.sku === x.sku)
+  const form = p && p.before && p.before.apply ? FORMS().find((o: any) => o.slug === p.before.apply) : null
   const fields: any[] = (form && form.model && form.model.fields) || []
   const at = (k: string) => { const i = fields.findIndex((f) => f.name === k); return i < 0 ? 999 : i }
   return [...x.answers].sort((a, b) => at(a.field) - at(b.field)).map((a) => ({ ...a, label: (fields.find((f) => f.name === a.field) || {}).question || a.field }))

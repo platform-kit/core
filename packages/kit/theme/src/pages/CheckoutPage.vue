@@ -6,7 +6,6 @@
  * drip can send somebody to pay at. /checkout alone opens the reader's own latest checkout left unfinished.
  */
 import { computed, ref, watch, onMounted } from 'vue'
-import { products as PRODUCTS } from '#content'
 import { us } from 'platformkit/lib/content.js'
 import { money, checkout, subscribe } from 'platformkit/lib/commerce.js'
 import { authSettled, isSignedIn, hasProduct, memberTiers } from 'platformkit/lib/auth.js'
@@ -18,6 +17,9 @@ import { capture } from 'platformkit/lib/analytics.js'
 import { stateOf, applyHref, callHref, gateOf, admissions } from 'platformkit/lib/admissions.js'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import PlanPicker from '../components/store/PlanPicker.vue'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const PRODUCTS = (): any[] => contentEntries('products')
 
 const props = defineProps<{ path?: string }>()
 const W = computed(() => ((us('checkout').page || {}).main || {}))
@@ -25,7 +27,7 @@ const SW = computed(() => ((us('store').page || {}).head || {}))
 const fill = (s: string, v: Record<string, string>) => Object.entries(v).reduce((a, [k, x]) => a.split(`{${k}}`).join(x), s || '')
 
 const asked = computed(() => decodeURIComponent(String(props.path || '').split('/')[2] || ''))
-const offer = computed<any>(() => asked.value ? PRODUCTS.find((p: any) => p.sku === asked.value || p.id === asked.value) || null : null)
+const offer = computed<any>(() => asked.value ? PRODUCTS().find((p: any) => p.sku === asked.value || p.id === asked.value) || null : null)
 const returned = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('checkout') : null
 
 /* /checkout with no offer: the reader's latest unfinished checkout, or a word that there is none */

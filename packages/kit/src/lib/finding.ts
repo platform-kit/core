@@ -9,9 +9,8 @@
  * more than the frustration, and the top three are the recommendation. There is
  * no empty answer: every reader gets three books, however they wrote.
  */
-import TEACHINGS from '#content/teachings.json'
 import { corpus } from './search-index.js'
-import { books as BOOKS } from '#content'
+import { contentQuery, readContent, askContent } from './content-query.js'
 import { embedText } from './content.js'
 import { lexicalIndex, sentenceScores, combine, paceLean } from './finding-score.js'
 
@@ -22,11 +21,16 @@ export const PROMPTS = [
   { key: 'frustration', weight: 0.35 },
   { key: 'looking', weight: 0.2 },
 ]
-/* the books that can be found: those the index knows */
-export const FIND_BOOKS = [...new Set((TEACHINGS as any).map((t: any) => t.book))].filter((slug) => (BOOKS || []).some((b: any) => b.slug === slug))
+/* the books that can be found: those the index knows, each with its length (lib/content-query.ts) */
+const findQuery = contentQuery('finding.books', ['teachings', 'books'], ({ teachings, books }) => {
+  const known = new Set((teachings || []).map((t: any) => t.book))
+  return books.filter((b: any) => known.has(b.slug)).map((b: any) => ({ slug: b.slug, words: (b.metadata && b.metadata.wordCount) || 0 }))
+})
+export const findBooks = (): string[] => (readContent(findQuery) || []).map((b: any) => b.slug)
+const teachingsQuery = contentQuery('finding.teachings', ['teachings'], ({ teachings }) => teachings || [])
 
 let index: any = null
-const lexical = async () => index || (index = lexicalIndex((await corpus()).filter((r: any) => r.kind === 'book' && FIND_BOOKS.includes(r.id)).map((r: any) => ({ slug: r.id, text: r.text }))))
+const lexical = async (FIND_BOOKS: string[]) => index || (index = lexicalIndex((await corpus()).filter((r: any) => r.kind === 'book' && FIND_BOOKS.includes(r.id)).map((r: any) => ({ slug: r.id, text: r.text }))))
 
 /* answers: { problem: 'text', frustration: 'text' } (either may be empty) → [{ slug, score }], best first */
 /* the looking-for choice as words to match: the choice's own line (quiz.md
@@ -41,10 +45,12 @@ export async function rankBooks(answers: any, words = {}) {
   const asked = PROMPTS.map((p) => ({ ...p, text: p.key === 'looking' ? lookingText(answers, words) : String(answers[p.key] || '').trim() })).filter((p) => p.text)
   if (!asked.length) return []
   const vecs = await Promise.all(asked.map((p) => embedText(p.text)))
-  const lex = await lexical()
+  const [found, TEACHINGS] = await Promise.all([askContent(findQuery), askContent(teachingsQuery)])
+  const FIND_BOOKS = found.map((b: any) => b.slug)
+  const lex = await lexical(FIND_BOOKS)
   const per = asked.map((p, i) => sentenceScores(FIND_BOOKS, TEACHINGS, lex, vecs[i], p.text))
   /* then the lean toward short or long reads, from the books' own lengths */
-  const wordsOf = Object.fromEntries((BOOKS || []).map((b: any) => [b.slug, (b.metadata && b.metadata.wordCount) || 0]))
+  const wordsOf = Object.fromEntries(found.map((b: any) => [b.slug, b.words]))
   const lean = paceLean(FIND_BOOKS, wordsOf, answers.pace)
   return combine(FIND_BOOKS, per, asked.map((p) => p.weight)).map((r: any) => ({ slug: r.slug, score: r.score + lean[r.slug] })).sort((a: { score: number }, b: { score: number }) => b.score - a.score)
 }

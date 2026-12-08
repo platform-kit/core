@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
+import { entryOf } from 'platformkit/lib/full-entries.js'
 /*
  * A form, running: the document's model → the runner's screens (one per slide), the answers kept as
  * they come, each slide posted as it goes and the whole closed with `_end`; a return picks up where
@@ -19,10 +20,10 @@ import { embedContext, embedMessenger } from 'platformkit/lib/forms/typeform-emb
 import { us } from 'platformkit/lib/strings.js'
 import { isSignedIn, authSettled, user } from 'platformkit/lib/auth.js'
 import { supabase } from 'platformkit/lib/supabase.js'
-import { forms as FORMS } from '#content'
 import { capture } from 'platformkit/lib/analytics.js'
 import '../../instrument/ui/instrument.css'
 import './forms.css'
+/* the content through its queries (lib/content-query.ts) */
 
 const props = defineProps({ form: { type: Object as PropType<any>, required: true }, embed: { type: Boolean, default: false }, item: { type: String, default: '' } })
 const emit = defineEmits(['complete', 'about'])
@@ -90,7 +91,7 @@ function unasked(list: any[]) {
 const uses = computed(() => (kit.value.uses || {}) as Record<string, { form: string; field: string; top: boolean; last?: boolean }>)
 const about = computed(() => kit.value.about as { name: string; form: string; field: string } | null)
 const follows = computed(() => !!(about.value || Object.keys(uses.value).length))
-const modelOf = (slug: string) => { const f = (FORMS || []).find((x: any) => x.slug === slug); return f ? f.model : null }
+const modelOf = (slug: string) => { const f = entryOf('forms', slug); return f ? f.model : null }
 const isAbout = (slug: string) => { const m = modelOf(slug); return !!(m && m.kit && m.kit.about) }
 const rowsOf = (v: any) => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]).map((x: any) => String(x).trim()).filter(Boolean)
 /* store[form][item or ''] = { answers, completed } */

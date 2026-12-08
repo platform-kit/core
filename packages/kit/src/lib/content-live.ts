@@ -126,7 +126,8 @@ export function apply(rows: string|any[], { renderer, toEntry, targetOf, searchR
    just before the next page is drawn (applyHeld, awaited by the app when it swaps pages): the page on screen never changes
    under the reader, and every page they open after it is the edited one. The route list of the site's own pages is made
    again with them. */
-export const revision = shallowRef(0)
+import { revision } from './content-query.js'
+export { revision }
 let heldRows: any[] | null = null
 export async function applyHeld() {
   if (!heldRows) return

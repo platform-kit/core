@@ -278,15 +278,17 @@ if(revs.length&&!RM){
   document.documentElement.classList.add('lprvwatch');
   CLEAN.push(function(){ document.documentElement.classList.remove('lprvwatch'); });
   void document.documentElement.offsetWidth;
-  revs.forEach(function(n){ var r=n.getBoundingClientRect();
-    if(r.bottom>0&&r.top<vh){ n.classList.add('lpnow'); n.classList.add('lpin'); } });
-  revs.forEach(function(n){ if(!n.classList.contains('lpin')) io.observe(n); });
-  /* a block that arrives later — a section that came as its own chunk, a tile the ticker doubled —
-     is watched as it lands, so nothing stays hidden for having missed the first pass */
+  /* a block on screen is shown as it is, never faded in: the page is there when it is first seen */
+  var settle=function(n: any){ if(n.classList.contains('lpin')) return; var r=n.getBoundingClientRect();
+    if(r.bottom>0&&r.top<(window.innerHeight||document.documentElement.clientHeight)){ n.classList.add('lpnow'); n.classList.add('lpin'); } else io.observe(n); };
+  revs.forEach(settle);
+  /* a block that arrives later — a section that came as its own chunk (a page drawn after another renders its
+     sections a moment after the page itself), a tile the ticker doubled — is settled the same way as it lands: on
+     screen, as it is; below, watched. The observer runs before the next paint, so an on-screen block never blinks */
   var mo=obs(new MutationObserver(function(ms){
     ms.forEach(function(m){ m.addedNodes.forEach(function(n: any){ if(n.nodeType!==1) return;
       var list=n.classList&&n.classList.contains('lprv')?[n]:[]; n.querySelectorAll&&n.querySelectorAll('.lprv').forEach(function(x: Node){ list.push(x); });
-      list.forEach(function(x: any){ if(!x.classList.contains('lpin')) io.observe(x); }); }); });
+      list.forEach(settle); }); });
   }));
   var root=document.querySelector('.lproot')||document.body; mo.observe(root,{childList:true,subtree:true});
   /* the foot of the page: a block in the last few percent of the viewport never crosses the margin above, so

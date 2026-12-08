@@ -87,13 +87,15 @@
 </template>
 
 <script setup lang="ts">
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import { computed, ref, watch, h } from 'vue'
+import { entryOf } from 'platformkit/lib/full-entries.js'
 import { user } from 'platformkit/lib/auth.js'
 import { setHead } from 'platformkit/lib/seo.js'
-import { forms as FORMS } from '#content'
 import { renderCopy } from 'platformkit/lib/forms/logic.js'
 import { words, fill, day, rpc, loadCourse, courseState } from './course-ui.js'
 import CourseIcon from './CourseIcon.vue'
+/* the content through its queries (lib/content-query.ts) */
 
 const props = defineProps({ base: { type: String, required: true }, slug: { type: String, required: true } })
 const { K, S, B } = words()
@@ -112,7 +114,7 @@ async function load() {
     setHead({ title: b && !b.error ? `${b.mine ? B.value['title-mine'] : fill(B.value['title-theirs'], { name: b.reader.name })} — ${b.title}` : B.value['title-mine'], noindex: true })
   } catch (e) { problem.value = String((e as any).message || e) } finally { loading.value = false }
 }
-watch(() => [props.slug, user.value ? user.value.id : null], load, { immediate: true })
+watch(() => [props.slug, user.value ? user.value.id : null], () => load())
 function signIn() { if ((window as any).DLauth) (window as any).DLauth.open({}) }
 function print() { window.print() }
 
@@ -135,7 +137,7 @@ const openLesson = (key: string) => { const l = ((state.value && state.value.les
 
 /* a form's questions, from the form itself, in its order, with what they follow up on filled in as it was for this
    entry: the row it is about, and the earlier answers it names, read from the same workbook */
-const modelOf = (slug: string) => { const f = (FORMS || []).find((x: any) => x.slug === slug); return f ? f.model : null }
+const modelOf = (slug: string) => { const f = entryOf('forms', slug); return f ? f.model : null }
 const earlier = (form: string, field: string, item: string | null) => {
   const l = ((book.value && book.value.lessons) || []).find((x: any) => x.form === form)
   const about = modelOf(form) && modelOf(form).kit && modelOf(form).kit.about
@@ -181,4 +183,6 @@ async function act(fn: string, args: any) {
 }
 const share = () => act('course_workbook_share', { p_course: props.slug, p_coach: pick.value })
 const withdraw = (id: string) => act('course_workbook_withdraw', { p_share: id })
+/* the workbook, awaited, so it is drawn with its answers (lib/page-data.ts) */
+await firstLoad(load)
 </script>

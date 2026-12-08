@@ -20,12 +20,20 @@ import SiteMark from '../components/SiteMark.vue'
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { route } from '../router.js'
-import { pages as PAGES, articles as ARTICLES, wiki as WIKI, docs as DOCS, products as PRODUCTS, collections as COLLECTIONS, site as SITE_RAW } from '#content'
+import { site as SITE_RAW } from '#content'
 import { SECTIONS } from '../components/landing/index.js'
 import { bookShelf, coverTint } from 'platformkit/lib/content.js'
 import { setHead } from 'platformkit/lib/seo.js'
 import { fitCard } from 'platformkit/lib/share-card.js'
 import { SHARE_RECORDS } from '#site/share-records'
+import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+/* the content through its queries (lib/content-query.ts) */
+const PAGES = (): any[] => contentEntries('pages')
+const ARTICLES = (): any[] => contentEntries('articles')
+const WIKI = (): any[] => contentEntries('wiki')
+const DOCS = (): any[] => contentEntries('docs')
+const PRODUCTS = (): any[] => contentEntries('products')
+const COLLECTIONS = (): any[] => contentEntries('collections')
 
 const SITE = (Array.isArray(SITE_RAW) ? SITE_RAW[0] : SITE_RAW) || { name: 'Site' }
 const parts = computed(() => route.value.replace(/^\/__share\/?/, '').split('/').filter(Boolean))
@@ -37,7 +45,7 @@ const frame = computed(() => (kind.value === 'icon' ? { width: size.value + 'px'
 
 /* the default landing page's first section, exactly as the page draws it */
 const hero = computed(() => {
-  const page = (PAGES || []).find((p: { route: any }) => (p.route || '/') === '/')
+  const page = PAGES().find((p: { route: any }) => (p.route || '/') === '/')
   const s = page && page.sections && page.sections[0]
   const comp = s && SECTIONS[s.component]
   return comp ? { comp, props: s.props || {} } : null
@@ -50,7 +58,7 @@ const hero = computed(() => {
  * the site's name. They are all the same card: seo.js now points each of them at
  * /share/<kind>/<id>.png, and this is what answers.
  */
-const RECORDS: any = { articles: () => ARTICLES, wiki: () => WIKI, docs: () => DOCS, products: () => PRODUCTS, collections: () => COLLECTIONS }
+const RECORDS: any = { articles: () => ARTICLES(), wiki: () => WIKI(), docs: () => DOCS(), products: () => PRODUCTS(), collections: () => COLLECTIONS() }
 /* a kind a module owns (core's share-record slot, a course, say): its loader answers the id, and the card below draws it */
 const moduleRecord = ref<any>(null)
 watch([kind, id], async ([k, i]) => {
@@ -63,7 +71,7 @@ const record = computed(() => {
   if (SHARE_RECORDS[kind.value]) return moduleRecord.value
   if (kind.value === 'pages') {
     const route = '/' + String(id.value || '').replace(/-/g, '/')
-    const p = (PAGES || []).find((x: { route: any }) => (x.route || '/') === route)
+    const p = PAGES().find((x: { route: any }) => (x.route || '/') === route)
     return p ? { title: p.seoTitle || p.title, description: p.description, image: p.image } : null
   }
   const list = (RECORDS[kind.value] || (() => []))()
@@ -74,7 +82,7 @@ const record = computed(() => {
 const strip = (h: any) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 const imageOf = (c: { src: any }) => (c && typeof c === 'object' ? c.src : c) || null
 
-const article = computed(() => (ARTICLES || []).find((a: { id: string }) => a.id === id.value) || null)
+const article = computed(() => ARTICLES().find((a: { id: string }) => a.id === id.value) || null)
 
 /*
  * A LONG TITLE USED TO PUSH THE CARD APART. The text block is anchored to the bottom, which is

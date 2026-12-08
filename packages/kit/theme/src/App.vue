@@ -1,7 +1,26 @@
 <script setup lang="ts">
 import { moduleOn } from 'platformkit/lib/modules.js'
 import { mayInterrupt } from 'platformkit/lib/interrupt.js'
-import { watch, computed, ref, shallowRef, onMounted, defineAsyncComponent } from 'vue'
+import { watch, computed, ref, shallowRef, onMounted, defineAsyncComponent, nextTick } from 'vue'
+import { arriveWhole } from './lib/arrive.js'
+import { contentSettled, contentPending } from 'platformkit/lib/content-query.js'
+import { pageResolved } from 'platformkit/lib/page-data.js'
+/* a page drawn where no payload carried its answers (an address made after the build) is held out of sight until what
+   it read is here (lib/content-query.ts); with a payload nothing is pending and it shows at once */
+let resolves = 0
+async function onPageResolved() {
+  /* a written page taken over is already on screen as drawn: its own entrance (plain CSS) is left to finish */
+  const takenOver = resolves++ === 0 && document.documentElement.hasAttribute('data-prerendered')
+  await nextTick()
+  if (contentPending()) {
+    const root = document.getElementById('app')
+    if (root) root.style.visibility = 'hidden'
+    await contentSettled()
+    if (root) root.style.visibility = ''
+  }
+  if (!takenOver) arriveWhole()
+  pageResolved()
+}
 import { route, ROUTES, INTERRUPT_ROUTES, DEV, CMS, STORE_ON, siteRouteOf } from './router.js'
 import { warmSpeech } from 'platformkit/modules/tts/index.js'
 /*
@@ -34,6 +53,7 @@ import { pageAt, propsOf } from 'platformkit/lib/pages.js'
    A page whose module is off is not in the table, so its chunk is never fetched. */
 import { PAGES } from '#site/pages'
 import { loadPageCode } from './lib/page-code.js'
+import { loadPageData } from 'platformkit/lib/content-query.js'
 
 /* the page this address shows, what it is given, and when it is mounted afresh: a page keyed by the route at every
    address, any other once per place in the table, as each branch of a v-if chain was */
@@ -62,6 +82,9 @@ watch(wanted, async (next) => {
   /* content published since the build, put in place before this page is drawn and never under the one on screen */
   try { await applyHeldContent() } catch { /* the page as built */ }
   /* the page's code and what it is drawn with (its sections): the same wait the first page has (lib/page-code.ts) */
+  /* what it shows, as the build answered its queries, so it is drawn whole (lib/content-query.ts); first, since what the
+     page draws with (its preload) may ask the same queries */
+  await loadPageData(route.value)
   try { await loadPageCode(route.value) } catch { /* the page's own error state shows once it is swapped in */ }
   clearTimeout(slow); loading.value = false
   if (wanted.value !== next) return   /* somewhere else was asked for meanwhile: that one decides */
@@ -88,15 +111,18 @@ function applyRouteMeta(path: string) {
 /* the in-browser voice's weights start downloading, quietly, the first time a
    reader is somewhere they might read from (the tts module decides) */
 watch(route, (path) => { applyRouteMeta(path); if (path !== ROUTES.preview) pageview(path); warmSpeech(path) }, { immediate: true })
-/* the next page arrives with its fade; only the baked first page skipped it (app.ts) */
-watch(route, () => document.documentElement.classList.remove('pk-baked'))
 </script>
 
 <template>
   <!-- a usage payment that needs the customer, said above every page until it is settled -->
   <UsagePaymentAlert v-if="overlaysOn" />
   <div v-if="loading" class="route-loading" role="progressbar" aria-busy="true" aria-label="Loading" />
-  <component :is="shown.component" v-if="shown" :key="shown.key + ':' + contentRevision" v-bind="shown.props" />
+  <!-- THE PAGE AWAITS WHAT IT SHOWS (as Nuxt and Next do). A page whose setup awaits its data (lib/page-data.ts,
+       pageQuery) suspends; the page in front stays until the next one has resolved, and the first is drawn when it
+       has. On resolving, the parts' own entrances are taken to their end, so the page arrives as it stays (lib/arrive.ts) -->
+  <Suspense @resolve="onPageResolved">
+    <component :is="shown.component" v-if="shown" :key="shown.key + ':' + contentRevision" v-bind="shown.props" />
+  </Suspense>
   <!-- global overlays, independent of which page rendered -->
   <template v-if="overlaysOn">
     <AuthModal />
