@@ -141,6 +141,7 @@ test('each page carries the interface words of the code it runs: a scope travels
   assert.equal(out.code.split('\n').length, 2, 'on the first line, so the lines stay where they were')
   assert.equal(imports.transform(`const x = 1`, '/src/a.ts'), null)
   assert.equal(imports.transform(`us('a')`, '/node_modules/pkg/a.js'), null, 'a package is left alone')
+  assert.match(String(imports.transform(`us('auth')`, '/site/node_modules/platformkit/theme/src/components/AuthModal.vue')?.code), /virtual:pk-strings\/auth/, 'the kit installed from npm is scanned like the workspace kit')
   fs.rmSync(root, { recursive: true, force: true })
 })
 
@@ -173,4 +174,32 @@ test('every interface-word read in the kit names its scope as written, so the bu
   } }
   for (const d of dirs) if (fs.existsSync(d)) walk(d)
   assert.deepEqual(bad, [], 'a scope named by a variable cannot be found by the build')
+})
+
+test('a build fails when content rides in the chunks every page loads', async () => {
+  const { startupContent } = await import('../vite/entry-split.mjs')
+  const velite = '/site/.velite'
+  const bundle: any = {
+    'app.js': { type: 'chunk', fileName: 'app.js', isEntry: true, imports: ['shared.js'], modules: { '/site/src/app.ts': { renderedLength: 900 } } },
+    'shared.js': { type: 'chunk', fileName: 'shared.js', imports: [], modules: { '/site/.velite/pages.json': { renderedLength: 2000 }, '\0pk-light/books': { renderedLength: 3000 } } },
+    'reader.js': { type: 'chunk', fileName: 'reader.js', imports: [], modules: { '/site/.velite/books.json': { renderedLength: 900000 } } },
+  }
+  assert.deepEqual(startupContent(bundle, velite), [], 'small files and light indexes at startup, whole records in a lazy chunk: nothing to report')
+  bundle['shared.js'].modules['/site/.velite/books.json'] = { renderedLength: 1000 }
+  bundle['shared.js'].modules['/site/.velite/articles.json'] = { renderedLength: 70000 }
+  bundle['shared.js'].modules['\0pk-light/companions'] = { renderedLength: 80000 }
+  const found = startupContent(bundle, velite).map((f: any) => f.module).sort()
+  assert.deepEqual(found, ['articles', 'books', 'companions'], 'a split collection whole at any size, and any content file past the limit')
+})
+
+test('a changed site fetches only the collections that changed', async () => {
+  const { collectionVersions, contentVersion, changedCollections } = await import('../supabase/functions/_shared/content-version.ts')
+  const rows = [{ collection: 'articles', path: 'a' }, { collection: 'books', path: 'b' }, { collection: 'articles', path: 'c' }]
+  const v = await collectionVersions(rows)
+  assert.deepEqual(Object.keys(v), ['articles', 'books'])
+  assert.equal(v.books, await contentVersion([rows[1]]), "a collection's digest is the digest of its own rows")
+  assert.deepEqual(changedCollections(v, { ...v, articles: 'other' }), ['articles'])
+  assert.deepEqual(changedCollections(v, { books: v.books, pages: 'new' }), ['articles', 'pages'], 'a collection gone or new counts as changed')
+  assert.equal(changedCollections({}, v), null, 'a build that recorded no collections fetches everything')
+  assert.equal(changedCollections(v, undefined), null, 'an answer without collections fetches everything')
 })

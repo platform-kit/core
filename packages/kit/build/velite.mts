@@ -34,7 +34,7 @@ async function audioManifest(slug: string) {
 
 /*
  * The content build. Every markdown document under /content (except the string
- * catalogs, which stay with i18next) is validated against a schema here and
+ * catalogs, read by `t()` in lib/content.ts) is validated against a schema here and
  * compiled to typed JSON in .velite — so a bad frontmatter field fails the
  * build instead of silently misbehaving in the UI.
  *

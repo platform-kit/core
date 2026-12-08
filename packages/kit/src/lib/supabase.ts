@@ -11,10 +11,9 @@
 import { createClient, navigatorLock } from '@supabase/supabase-js'
 import type { Database } from '../../supabase/functions/_shared/database.types.ts'
 
-export const url = import.meta.env.VITE_SUPABASE_URL || ''
+import { url, configured, publicFunctionsUrl } from './supabase-env.js'
+export { url, configured, publicFunctionsUrl, functionsBase, getSupabase } from './supabase-env.js'
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
-
-export const configured = Boolean(url && key)
 
 /*
  * THE SESSION'S LOCK, WITH AN END. supabase-js guards the stored session with a lock shared by every tab of the site
@@ -52,18 +51,7 @@ export const supabase = configured
    since only production has the rewrite. supabase-js builds its functions client from a field
    it sets once at construction; this points that field elsewhere. The functions themselves are
    told the same address as PUBLIC_FUNCTIONS_URL, for the links they write into emails. */
-export const publicFunctionsUrl = (import.meta.env.VITE_PUBLIC_FUNCTIONS_URL || '').replace(/\/+$/, '')
 // @ts-expect-error TS2445: supabase-js keeps the field protected; pointing it at the public address is the point of this line
 if (supabase && publicFunctionsUrl) supabase.functionsUrl = new URL(publicFunctionsUrl)
 
-/*
- * WHERE THE FUNCTIONS ARE, for the few callers that cannot use `supabase.functions.invoke`.
- *
- * `invoke` is the right way to call one and almost everything does. It cannot be used when the
- * answer is a STREAM that must be read as it arrives — it resolves the whole body — so the voice
- * reads its audio from here instead. Written once, because deriving it at a call site is how one
- * of them ends up relative and silently hits the dev server instead (a 404 that looks like a
- * missing bot rather than a missing host, which cost an hour).
- */
-export const functionsBase = () =>
-  publicFunctionsUrl || `${(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '')}/functions/v1`
+/* functionsBase, for the callers that cannot use `invoke`: supabase-env.ts */

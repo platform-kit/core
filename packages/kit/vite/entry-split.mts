@@ -98,3 +98,43 @@ export function entrySplit(root: string): Plugin {
     },
   }
 }
+
+/*
+ * NO CONTENT IN WHAT EVERY PAGE LOADS. The chunks a page loads before the app takes it over are the entry and what it
+ * imports statically. A content module in them — a split collection's whole records, or any collection's file past
+ * STARTUP_CONTENT_LIMIT — is loaded by every page, whatever it shows, which is how a site's whole library once rode in
+ * the main chunk. The build fails naming the module and the chunk; a collection that grows past the limit is read
+ * where its page reads it (virtual:pk-content/loaders), or split here.
+ */
+export const STARTUP_CONTENT_LIMIT = 64 * 1024
+type Out = { type: string; fileName: string; isEntry?: boolean; imports?: string[]; modules?: Record<string, { renderedLength: number }> }
+export function startupContent(bundle: Record<string, Out>, velite: string, limit = STARTUP_CONTENT_LIMIT) {
+  const chunks = Object.values(bundle).filter((c) => c.type === 'chunk')
+  const startup = new Set<string>(); const queue = chunks.filter((c) => c.isEntry).map((c) => c.fileName)
+  while (queue.length) { const f = queue.shift()!; if (startup.has(f)) continue; startup.add(f); queue.push(...(bundle[f]?.imports || [])) }
+  const found: Array<{ module: string; chunk: string; bytes: number; why: string }> = []
+  for (const f of startup) for (const [id, m] of Object.entries(bundle[f].modules || {})) {
+    if (!m.renderedLength) continue
+    const file = id.split('?')[0].replace(/^\0/, '')
+    const name = path.dirname(file) === velite ? /^([\w-]+)\.json$/.exec(path.basename(file))?.[1] : id.startsWith(LIGHT) ? file.slice(LIGHT.length - 1) : undefined
+    if (!name) continue
+    if (path.dirname(file) === velite && SPLIT[name]) found.push({ module: name, chunk: f, bytes: m.renderedLength, why: 'every record whole, which only its own page reads' })
+    else if (m.renderedLength > limit) found.push({ module: name, chunk: f, bytes: m.renderedLength, why: `past ${Math.round(limit / 1024)} KB` })
+  }
+  return found
+}
+export function startupCheck(root: string): Plugin {
+  const velite = path.join(root, '.velite')
+  let ssr = false
+  return {
+    name: 'platformkit:startup-content',
+    apply: 'build',
+    /* the site's pages only: the server render, and a one-file library build (the form embed) that inlines all it reads, are not what a page loads */
+    configResolved(c) { ssr = !!c.build.ssr || !!c.build.lib },
+    generateBundle(_o, bundle) {
+      if (ssr) return
+      const found = startupContent(bundle as unknown as Record<string, Out>, velite)
+      if (found.length) this.error(`content in the chunks every page loads:\n${found.map((x) => `  ${x.module} (${Math.round(x.bytes / 1024)} KB, ${x.why}) in ${x.chunk}`).join('\n')}\nRead it where its page reads it (virtual:pk-content/loaders), or add it to SPLIT (vite/entry-split.mts).`)
+    },
+  }
+}

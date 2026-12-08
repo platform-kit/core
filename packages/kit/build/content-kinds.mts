@@ -76,7 +76,7 @@ export const KINDS = {
 export const NOT_RECORDS = {
   'content/uploads': { why: 'the media library. A file here is addressed, never edited as text — Content → Media is its surface, and it has the same cloud path through the bucket' },
   'content/app':     { why: 'a folder of folders: content/app/ui is the strings model, and a site\'s own tests and copy are its own models (platformkit.config.js admin.models)' },
-  'content/strings': { why: 'the i18next catalogs for long-form site copy, which are edited as translations rather than records', pending: 'a translations surface; today a site with no checkout cannot change them' },
+  'content/strings': { why: 'the keyed catalogs for long-form site copy, which are edited as translations rather than records', pending: 'a translations surface; today a site with no checkout cannot change them' },
 }
 
 /*

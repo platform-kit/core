@@ -10,7 +10,7 @@
  * the guest. Every network failure is swallowed — offline, the local copy is
  * authoritative until the next commit or focus retries.
  */
-import { supabase } from './supabase.js'
+import { getSupabase } from './supabase-env.js'
 import { ready, loroDoc, onCommit, reconcileFromDoc, b64ToBytes, bytesToB64 } from './store.js'
 
 let userId: any = null
@@ -29,7 +29,7 @@ async function pull() {
     await ready
     const doc = loroDoc()   /* the live document — a sign-out swaps in a new one */
     if (!doc) return
-    const { data, error } = await supabase!
+    const { data, error } = await (await getSupabase())
       .from('user_docs').select('snapshot').eq('user_id', userId).maybeSingle()
     if (error || !data || !data.snapshot) return
     doc.import(b64ToBytes(data.snapshot))
@@ -44,7 +44,7 @@ async function push() {
     const doc = loroDoc()
     if (!doc) return
     const snapshot = bytesToB64(doc.export({ mode: 'snapshot' }))
-    await supabase!.from('user_docs').upsert({ user_id: userId, snapshot }, { onConflict: 'user_id' })
+    await (await getSupabase()).from('user_docs').upsert({ user_id: userId, snapshot }, { onConflict: 'user_id' })
   } catch (e) { /* offline — the next commit or focus retries */ }
 }
 
