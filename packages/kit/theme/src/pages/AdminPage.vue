@@ -128,7 +128,7 @@ const loading = ref(false)
 const loadError = ref('')
 
 /* the view (a collection key or 'strings') and the file being edited both live in
-   the path — /admin/books, /admin/books/tao-te-ching — so a refresh keeps its place */
+   the path — /admin/books, /admin/books/the-long-view — so a refresh keeps its place */
 const parsed = computed(() => {
   const rest = route.value.slice(ROUTES.admin.length).replace(/^\//, '')
   const [seg, ...rp] = rest.split('/')

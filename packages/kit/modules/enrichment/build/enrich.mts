@@ -2,8 +2,8 @@
 /*
  * The enrichment pipeline: a book in, its introduction and companion out.
  *
- *   node modules/enrichment/build/enrich.mjs --book the-golden-key            plan: what would run
- *   node modules/enrichment/build/enrich.mjs --book the-golden-key --write    run it and write the files
+ *   node modules/enrichment/build/enrich.mjs --book the-field-guide            plan: what would run
+ *   node modules/enrichment/build/enrich.mjs --book the-field-guide --write    run it and write the files
  *   node modules/enrichment/build/enrich.mjs --all --write --review           every book, and a page to read
  *   --chapter <title>   only these chapters (repeatable) — the way to sample a change
  *   --stage introduce   stop after the introduction (the admin's Introductions button)

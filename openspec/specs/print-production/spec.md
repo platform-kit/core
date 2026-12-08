@@ -128,7 +128,7 @@ Verified by: NOT VERIFIED on a deploy box
 - **WHEN** an edition is rendered with the page pictures and again without them
 - **THEN** the edition id is the same both times
 
-Verified by: `PRINT_NO_SHOTS=1 npm run print -- --book the-golden-key --local` → the same edition id
+Verified by: `PRINT_NO_SHOTS=1 npm run print -- --book <slug> --local` → the same edition id
 
 ### Requirement: Placement in PlatformKit
 

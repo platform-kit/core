@@ -59,7 +59,7 @@ ok('the quick set is the line split on spaces', eq(reactionSet('❤️ 👍  �
 
 /* --- names, clock, previews --- */
 ok('initials of two names', initials('Ada Lovelace') === 'AL')
-ok('initials of three take the ends', initials('James Hunter Carter') === 'JC')
+ok('initials of three take the ends', initials('Ada Mae Finch') === 'AF')
 ok('initials of one', initials('ada') === 'A')
 ok('initials of nothing', initials('') === '?')
 ok('clock 65', clock(65) === '1:05')

@@ -109,7 +109,7 @@ try {
   /* `admin` and `support` are both in this space by its fill rule; `reader` is in nothing. */
   const pollRow = {
     channel_id: asked!.id, author_id: admin.id, kind: 'poll', body: 'Which book next?',
-    meta: { poll: { options: [{ key: 'aa', text: 'The Kybalion' }, { key: 'bb', text: 'As a Man Thinketh' }], multi: false } },
+    meta: { poll: { options: [{ key: 'aa', text: 'The Quiet Room' }, { key: 'bb', text: 'Working Hours' }], multi: false } },
   }
   const { data: poll, error: pe } = await admin.sb.from('space_messages').insert(pollRow).select().single()
   ok('a member of the room may ask it a question', !pe && poll && poll.kind === 'poll', pe && pe.message)
@@ -237,13 +237,13 @@ try {
   const { data: withFile } = await service.from('space_messages').insert({
     channel_id: open_!.id, author_id: admin.id, kind: 'file', body: 'the one from Tuesday',
     attachment: open_!.id + '/' + crypto.randomUUID() + '.pdf', attachment_type: 'application/pdf',
-    attachment_name: 'kybalion-proof-invoice.pdf', attachment_size: 1234,
+    attachment_name: 'fieldguide-proof-invoice.pdf', attachment_size: 1234,
   }).select().single()
   const found = async (q: string) => ((await support.sb.rpc('space_search', { p_q: q, p_space: spaceId })).data as any[] | null || [])
     .some((r: { id: string }) => r.id === withFile!.id)
   ok('a word out of the middle of a file name finds it', await found('invoice'))
-  ok('so does the whole name, pasted in', await found('kybalion-proof-invoice.pdf'))
-  ok('and so do two of its words', await found('kybalion proof'))
+  ok('so does the whole name, pasted in', await found('fieldguide-proof-invoice.pdf'))
+  ok('and so do two of its words', await found('fieldguide proof'))
   ok('what was said beside the file still finds it', await found('Tuesday'))
   ok('and a word in neither finds nothing', !(await found('zebra')))
   await service.from('space_messages').delete().eq('id', withFile!.id)

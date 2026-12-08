@@ -19,8 +19,8 @@ const person = [
   { label: 'First name', value: '{{name}}', group: 'Buyer', sample: 'Ada', description: 'the buyer\'s first name, from the address they gave — may be empty' },
 ]
 const book = [
-  { label: 'Book title', value: '{{title}}', group: 'Order', sample: 'The Kybalion' },
-  { label: 'Link to the book', value: '{{url}}', group: 'Order', sample: 'https://example.com/store/products/the-kybalion-print', description: 'the book\'s page in the store' },
+  { label: 'Book title', value: '{{title}}', group: 'Order', sample: 'The Quiet Room' },
+  { label: 'Link to the book', value: '{{url}}', group: 'Order', sample: 'https://example.com/store/products/the-quiet-room-print', description: 'the book\'s page in the store' },
 ]
 export const TAGS: any = {
   order: [
@@ -28,7 +28,7 @@ export const TAGS: any = {
     { label: 'Subtotal', value: '{{subtotal}}', group: 'Order', sample: '$15.00' },
     { label: 'Shipping', value: '{{shipping}}', group: 'Order', sample: '$5.00' },
     { label: 'Total', value: '{{total}}', group: 'Order', sample: '$20.00' },
-    { label: 'Line — title', value: '{{title}}', group: 'Each line', sample: 'The Kybalion', description: 'inside a section repeated per line' },
+    { label: 'Line — title', value: '{{title}}', group: 'Each line', sample: 'The Quiet Room', description: 'inside a section repeated per line' },
     { label: 'Line — what it is', value: '{{detail}}', group: 'Each line', sample: 'Paperback · Both — the modern edition, then the original full text' },
     { label: 'Line — quantity', value: '{{qty}}', group: 'Each line', sample: '1' },
     { label: 'Line — amount', value: '{{amount}}', group: 'Each line', sample: '$15.00' },
@@ -131,24 +131,24 @@ export const TAGS: any = {
      and to the reviewers; the decision, to the applicant */
   'application-received': [
     { label: 'First name', value: '{{name}}', group: 'Applicant', sample: 'Ada' },
-    { label: 'The offer', value: '{{what}}', group: 'Application', sample: 'Private Mentorship' },
-    { label: 'Link to the offer', value: '{{url}}', group: 'Application', sample: 'https://example.com/checkout/private-mentorship' },
+    { label: 'The offer', value: '{{what}}', group: 'Application', sample: 'Studio Residency' },
+    { label: 'Link to the offer', value: '{{url}}', group: 'Application', sample: 'https://example.com/checkout/studio-residency' },
   ],
   'application-review': [
     { label: 'Who applied', value: '{{who}}', group: 'Applicant', sample: 'ada@example.com' },
-    { label: 'The offer', value: '{{what}}', group: 'Application', sample: 'Private Mentorship' },
+    { label: 'The offer', value: '{{what}}', group: 'Application', sample: 'Studio Residency' },
     { label: 'Link to the review', value: '{{url}}', group: 'Application', sample: 'https://example.com/admin/applications' },
   ],
   'application-approved': [
     { label: 'First name', value: '{{name}}', group: 'Applicant', sample: 'Ada' },
-    { label: 'The offer', value: '{{what}}', group: 'Application', sample: 'Private Mentorship' },
+    { label: 'The offer', value: '{{what}}', group: 'Application', sample: 'Studio Residency' },
     { label: 'The reviewer\'s note', value: '{{note}}', group: 'Application', sample: 'Looking forward to working with you.' },
     { label: 'Open until', value: '{{until}}', group: 'Application', sample: '17 February 2027' },
-    { label: 'Link to checkout', value: '{{url}}', group: 'Application', sample: 'https://example.com/checkout/private-mentorship' },
+    { label: 'Link to checkout', value: '{{url}}', group: 'Application', sample: 'https://example.com/checkout/studio-residency' },
   ],
   'application-declined': [
     { label: 'First name', value: '{{name}}', group: 'Applicant', sample: 'Ada' },
-    { label: 'The offer', value: '{{what}}', group: 'Application', sample: 'Private Mentorship' },
+    { label: 'The offer', value: '{{what}}', group: 'Application', sample: 'Studio Residency' },
     { label: 'The reviewer\'s note', value: '{{note}}', group: 'Application', sample: 'The group program may suit you better for now.' },
     { label: 'Link to the other options', value: '{{url}}', group: 'Application', sample: 'https://example.com/pricing' },
   ],
@@ -249,19 +249,19 @@ TAGS['event-reminder'].push({ label: 'How soon', value: '{{in}}', group: 'Sessio
 TAGS['event-reminder'].push({ label: 'What it is', value: '{{what}}', group: 'Session', sample: 'The members\' call' })
 /* one sample order per email, for the editor's preview and a test send */
 export const SAMPLES = {
-  'application-received': { name: 'Ada', what: 'Private Mentorship', url: 'https://example.com/checkout/private-mentorship' },
-  'application-review': { who: 'ada@example.com', what: 'Private Mentorship', url: 'https://example.com/admin/applications' },
-  'application-approved': { name: 'Ada', what: 'Private Mentorship', note: 'Looking forward to working with you.', until: '', url: 'https://example.com/checkout/private-mentorship' },
-  'application-declined': { name: 'Ada', what: 'Private Mentorship', note: '', url: 'https://example.com/pricing' },
+  'application-received': { name: 'Ada', what: 'Studio Residency', url: 'https://example.com/checkout/studio-residency' },
+  'application-review': { who: 'ada@example.com', what: 'Studio Residency', url: 'https://example.com/admin/applications' },
+  'application-approved': { name: 'Ada', what: 'Studio Residency', note: 'Looking forward to working with you.', until: '', url: 'https://example.com/checkout/studio-residency' },
+  'application-declined': { name: 'Ada', what: 'Studio Residency', note: '', url: 'https://example.com/pricing' },
   'term-ending': { name: 'Ada', what: 'Coaching', ends: '17 February 2027', url: 'https://example.com/store/products/coaching' },
   'price-change': { name: 'Ada', what: 'Coaching', from: '$1,000.00', to: '$2,000.00', period: 'month', date: '17 February 2027', url: 'https://example.com/billing' },
   'term-continues': { name: 'Ada', what: 'Coaching', ends: '17 February 2027', amount: '$200.00', months: '6', renew: 'yes', monthly: '', full: 'yes', url: 'https://example.com/billing' },
   'payment-missed': { name: 'Ada', what: 'Coaching', amount: '$1,800.00', url: 'https://example.com/billing', restricted: 'yes' },
   'payment-missed-notice': { who: 'ada@example.com', what: 'Coaching', amount: '$1,800.00', restricted: 'yes' },
   'payment-default-notice': { who: 'ada@example.com', what: 'Coaching', owed: '$7,200.00', url: 'https://example.com/admin' },
-  order: { name: 'Ada', title: 'The Kybalion', url: 'https://example.com/store/products/the-kybalion-print', lines: [{ title: 'The Kybalion', detail: 'Paperback · Both — the modern edition, then the original full text', qty: 1, amount: '$15.00' }], subtotal: '$15.00', shipping: '$5.00', total: '$20.00', address: ['Ada Lovelace', '1 Example Street', 'Anytown NY 10001', 'US'], ships: true, files: true, guest: false },
-  shipped: { name: 'Ada', title: 'The Kybalion', url: 'https://example.com/store/products/the-kybalion-print', carrier: 'USPS', tracking_id: '9400 1000 0000 0000 0000 00', tracking_url: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=9400100000000000000000', address: ['Ada Lovelace', '1 Example Street', 'Anytown NY 10001', 'US'] },
-  files: { name: 'Ada', title: 'The Kybalion', url: 'https://example.com/store/products/the-kybalion-print', files: 'PDF and EPUB', guest: false },
+  order: { name: 'Ada', title: 'The Quiet Room', url: 'https://example.com/store/products/the-quiet-room-print', lines: [{ title: 'The Quiet Room', detail: 'Paperback · Both — the modern edition, then the original full text', qty: 1, amount: '$15.00' }], subtotal: '$15.00', shipping: '$5.00', total: '$20.00', address: ['Ada Lovelace', '1 Example Street', 'Anytown NY 10001', 'US'], ships: true, files: true, guest: false },
+  shipped: { name: 'Ada', title: 'The Quiet Room', url: 'https://example.com/store/products/the-quiet-room-print', carrier: 'USPS', tracking_id: '9400 1000 0000 0000 0000 00', tracking_url: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=9400100000000000000000', address: ['Ada Lovelace', '1 Example Street', 'Anytown NY 10001', 'US'] },
+  files: { name: 'Ada', title: 'The Quiet Room', url: 'https://example.com/store/products/the-quiet-room-print', files: 'PDF and EPUB', guest: false },
   chat: { name: 'Ada', url: 'https://example.com/app/chat/0000' },
   support: { name: 'Ada', message: 'Hi — my parcel has not arrived yet. Is there a tracking number?', url: 'https://example.com/?support=0000' },
   'support-digest': { count: '2', body: '<p style="margin:0 0 12px;font-family:Georgia,serif;font-size:15px;line-height:1.5;color:#0c0d0b"><b>Ada</b> · waiting 24m<br><span style="color:#6c6f69">Hi — my parcel has not arrived yet. Is there a tracking number?</span></p><p style="margin:0 0 12px;font-family:Georgia,serif;font-size:15px;line-height:1.5;color:#0c0d0b"><b>Grace</b> · waiting 18m<br><span style="color:#6c6f69">Does the hardcover come with the PDF too?</span></p>', url: 'https://example.com/admin/support' },

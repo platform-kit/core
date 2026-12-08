@@ -133,7 +133,7 @@ export async function stop(runId: any) {
 /*
  * WHO MAY ASK. The same audience grammar as everything else here — a list of conditions, any of
  * which lets a person through, written in the bot's or command's own markdown (`for: subscribed`,
- * `for: tier:inner`, `for: role:admin`, `for: bought:the-kybalion`); an empty list is everybody.
+ * `for: tier:inner`, `for: role:admin`, `for: bought:the-quiet-room`); an empty list is everybody.
  *
  * This decides what is OFFERED, never what is allowed: the database asks the same question again
  * (`event_for_me` inside `agent_summon`) and it is the one that refuses. A surface that hid a

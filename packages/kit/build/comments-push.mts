@@ -35,10 +35,10 @@ export const KINDS = {
 }
 
 /* A BOOK IS COMMENTED ON A CHAPTER AT A TIME, never as a whole.
-   "What did you think of The Kybalion" is not a conversation anybody has; "chapter four lost me" is.
-   So a book that takes comments gets one subject PER CHAPTER — 'the-kybalion/chapters/4' — and the
+   "What did you think of The Quiet Room" is not a conversation anybody has; "chapter four lost me" is.
+   So a book that takes comments gets one subject PER CHAPTER — 'the-quiet-room/chapters/4' — and the
    reader opens that chapter's own thread in a drawer beside the page. In the community they read as
-   "The Kybalion — 4. The Principle of Polarity", which is a board of things people are actually
+   "The Quiet Room — 4. Small Hours", which is a board of things people are actually
    talking about rather than a row of book titles. */
 export const CHAPTERS = { 'book-chapter': 'content/books' }
 

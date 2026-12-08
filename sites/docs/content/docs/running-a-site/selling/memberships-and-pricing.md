@@ -18,7 +18,7 @@ sources:
 reviewed: 2026-12-06
 ---
 
-A **membership** is a tier — a level — and any number of offers may belong to it: `group-coaching-weekly` and `group-coaching-monthly` are two product files with the same **tier** slug. A higher **rank** includes everything below it. Never assume one membership product.
+A **membership** is a tier — a level — and any number of offers may belong to it: `member-weekly` and `member-monthly` are two product files with the same **tier** slug. A higher **rank** includes everything below it. Never assume one membership product.
 
 **What a tier lets somebody do** is a rule now, not a comparison spread through the app: `hasTier` and the ranked tiers still read as they did, and the same fact is carried by the site's one ability (see [Accounts and roles](/content/docs/running-a-site/settings/accounts-and-roles)), so a session type asking for a tier and a page gating on one ask the same question in the same place.
 

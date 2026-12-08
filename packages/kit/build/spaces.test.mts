@@ -637,7 +637,7 @@ ok('a row that says nothing about it is a no', mayMentionChannel({}) === false &
 {
   const poll = (opts: { key: string; text: string }[], extra = {}) => ({ id: 'm1', kind: 'poll', body: 'Which book next?',
     meta: { poll: { options: opts, ...extra } }, poll_closed_at: null })
-  const O = [{ key: 'a', text: 'The Kybalion' }, { key: 'b', text: 'As a Man Thinketh' }]
+  const O = [{ key: 'a', text: 'The Quiet Room' }, { key: 'b', text: 'Working Hours' }]
   const v = (k: string, u: string) => ({ message_id: 'm1', option_key: k, user_id: u })
 
   ok('a message that is not a poll has no tally', tallyPoll({ id: 'm1', kind: 'text', meta: {} }) === null)

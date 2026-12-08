@@ -128,7 +128,7 @@ t('every country the rules allow is one Stripe will ship to', () => {
 /* ─── the spine: two lines of foil, and a hard limit between them ─── */
 
 t('a title and edition that fit say so', () => {
-  const s = spineWords('The Kybalion', '', 'Modern Edition')
+  const s = spineWords('The Quiet Room', '', 'Modern Edition')
   assert.equal(s.fits, true)
   assert.equal(s.edition, 'MODERN EDITION')
 })
@@ -149,7 +149,7 @@ t('the room left is the limit less the edition line', () => {
   assert.equal(s.room, SPINE_MAX - 'MODERN EDITION'.length)
 })
 t('middots and underscores are not spine characters', () => {
-  assert.equal(spineWords('The_Kybalion · Revised', '', 'Ed').title, 'The Kybalion Revised')
+  assert.equal(spineWords('The_Quiet_Room · Revised', '', 'Ed').title, 'The Quiet Room Revised')
 })
 
 /* ─── a proof is a note beside the sale, never a condition of it ─── */

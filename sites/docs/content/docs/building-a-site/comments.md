@@ -53,12 +53,12 @@ a subject no file declares any more is removed. Two things it never touches: the
 
 ### A book is commented on a chapter at a time
 
-"What did you think of The Kybalion" is not a conversation anybody has; "chapter four lost me" is.
-So a book that takes comments gets one subject **per chapter** — `the-kybalion/chapters/4` — and no
+"What did you think of The Quiet Room" is not a conversation anybody has; "chapter four lost me" is.
+So a book that takes comments gets one subject **per chapter** — `the-quiet-room/chapters/4` — and no
 book-level thread at all. In the person a **Comments** button opens a drawer beside the page showing
 that chapter's thread and no other, so somebody in the middle of reading can look, say something and
-carry on from the same line. On the community's board they read as _The Kybalion — 4. The Principle
-of Polarity_, which is a list of things people are actually talking about rather than a row of book
+carry on from the same line. On the community's board they read as _The Quiet Room — 4. Small
+Hours_, which is a list of things people are actually talking about rather than a row of book
 titles.
 
 ## A reply may answer a reply; the indent is what is capped

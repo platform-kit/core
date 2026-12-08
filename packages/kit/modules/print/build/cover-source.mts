@@ -14,8 +14,8 @@
  * front sits IN THAT RUNTIME'S WORKSPACE — a path under .print on a machine, a mapped shadow file
  * in a function. The bytes are the same (modules/print/build/picture.js takes both to the same pixels) and
  * the edition hashes the picture rather than its address, so the two paths set the same edition;
- * the hardcover's source, which has no picture, is byte-identical. Verified by rendering The
- * Golden Key both ways: edition 25e674ffcaa1d9cf, and interior.typ identical to the byte.
+ * the hardcover's source, which has no picture, is byte-identical. Verified by rendering
+ * one book both ways: edition 25e674ffcaa1d9cf, and interior.typ identical to the byte.
  *
  * A PAPERBACK'S FRONT IS THE E-BOOK'S OWN PICTURE, with the mark and the edition line over it; a
  * hardcover's is set in type. `foil-only` is the same design with only what is stamped — black on

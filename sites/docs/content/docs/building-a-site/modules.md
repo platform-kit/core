@@ -250,7 +250,7 @@ almost none of these are wanted merely because a module is on.
 Putting it in the manifest would mean growing the manifest a condition language over content, and
 the whole worth of the deploy check is that it asks for nothing a site does not actually use. So
 the manifests say what a module _can_ ask for and `deploy-checks.mjs` keeps the judgement of when
-each is really owed — and says the reason in the refusal ("for sale: the-kybalion in print"), which
+each is really owed — and says the reason in the refusal ("for sale: the-quiet-room in print"), which
 is where you read the condition from in practice.
 
 A **secret may be shared**, unlike everything else a module owns: the mail relay is needed by any of

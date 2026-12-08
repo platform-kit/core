@@ -31,7 +31,7 @@ const THEME_PROBE = (await loadTheme(await loadSite())).probe
 const ALLOWED = THEME_PROBE.allow.join(', ')
 const RAILS = (THEME_PROBE.rails || []).join(', ')
 
-const routes = ONLY ? ONLY.split(',') : (await import('./routes.mjs')).publicRoutes().filter((r) => !/^\/content\/(articles|wiki|docs)\/.|^\/store\/products\/(?!the-kybalion-print|one-on-one-session|chat-only-monthly)/.test(r))
+const routes = ONLY ? ONLY.split(',') : (await import('./routes.mjs')).publicRoutes().filter((r) => !/^\/content\/(articles|wiki|docs)\/.|^\/store\/products\/(?!the-quiet-room|coaching-session|member-monthly)/.test(r))
 if (AS) routes.push('/app', '/app/recommendations', '/app/accomplishments', '/app/coaching', '/app/chat')
 
 const PROBE = ([ALLOWED, RAILS]: any) => {

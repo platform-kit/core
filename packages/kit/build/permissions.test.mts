@@ -28,7 +28,7 @@ const PEOPLE: any = {
   guest: { signedIn: false },
   reader: { signedIn: true, verified: true, entitlements: {} },
   unverified: { signedIn: true, verified: false, entitlements: {} },
-  paid: { signedIn: true, verified: true, entitlements: { class: 'paid', products: ['the-kybalion'] } },
+  paid: { signedIn: true, verified: true, entitlements: { class: 'paid', products: ['the-quiet-room'] } },
   member: { signedIn: true, verified: true, entitlements: { class: 'subscribed', tiers: ['tier-2'] } },
   member3: { signedIn: true, verified: true, entitlements: { class: 'subscribed', tiers: ['tier-2', 'tier-3'] } },
   admin: { signedIn: true, verified: true, role: 'admin', entitlements: { class: 'subscribed' } },
@@ -43,7 +43,7 @@ const ENTRIES = [
   { kind: 'articles', slug: 'signed-in', canAccess: ['authenticated'] },
   { kind: 'articles', slug: 'paid-only', canAccess: ['paid'] },
   { kind: 'articles', slug: 'members', canAccess: ['subscribed'] },
-  { kind: 'books', slug: 'the-kybalion', canAccess: ['paid'] },
+  { kind: 'books', slug: 'the-quiet-room', canAccess: ['paid'] },
 ]
 
 await ok('the ability reads an entry exactly as the ladder does, for every account', () => {

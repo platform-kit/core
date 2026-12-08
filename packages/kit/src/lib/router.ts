@@ -177,7 +177,7 @@ function normalise(pathname: string) {
   /* with the store off, an offer's old store address is its checkout */
   if (!STORE_ON && p.startsWith(ROUTES.store + '/products/') && p.split('/')[3]) return ROUTES.checkout + '/' + p.split('/')[3]
   if (p === ROUTES.billing) return p
-  /* a share card names its kind and id (/__share/books/the-kybalion) */
+  /* a share card names its kind and id (/__share/books/the-quiet-room) */
   if (p === ROUTES.share || p.startsWith(ROUTES.share + '/')) return p
   /* the admin carries its place in the path (/admin/books/slug) so a refresh keeps it */
   if (p === ROUTES.admin || p.startsWith(ROUTES.admin + '/')) return p

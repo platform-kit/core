@@ -48,7 +48,7 @@ export function inline(md: string, marks: { text: string; colour: string }[]) {
 
 /* hard line breaks come two ways in the books — two trailing spaces, or a trailing backslash —
    and mean two things: verse, an address, a list of affirmations (a line each, kept), or a
-   source typed with a break at the end of every line of prose (It Works), which a page flows.
+   source typed with a break at the end of every line of prose (an older edition, say), which a page flows.
    Typed prose shows itself: long lines, most of them broken mid-sentence. */
 /* a chapter typed with a break at the end of every line of prose shows itself as a whole: many
    broken lines, long ones. In such a chapter every break flows except a stack of short lines
@@ -151,7 +151,7 @@ const keepLast = (body: string) => {
    (`summary`: the chapter's summary as its text, its key insights after), or the two as
    parts (`parts`: Part One the modern edition, Part Two the original full text) — and the marked lines at
    the back */
-/* a chapter titled "3. Polarity" carries its own number, and the opener says it — so the
+/* a chapter titled "3. Small Hours" carries its own number, and the opener says it — so the
    number comes off the title. In a book whose titles are numbered, one that is not (an
    introduction) has no number; in a book whose titles are not, the count is the number. */
 /* a chapter's own number, written into its title: "3. Desire", "Chapter 3. Desire" */

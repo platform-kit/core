@@ -15,7 +15,7 @@ for (const p of ['/admin', '/admin/support', '/app', '/app/chat', '/app/quiz/tea
   '/checkout/hyperswitch', '/support']) {
   ok('nothing over ' + p, mayInterrupt(p) === false)
 }
-for (const p of ['/', '/content', '/content/articles/one', '/content/books/tao-te-ching', '/store', '/store/products/x', '/pricing']) {
+for (const p of ['/', '/content', '/content/articles/one', '/content/books/the-long-view', '/store', '/store/products/x', '/pricing']) {
   ok('something may appear on ' + p, mayInterrupt(p) === true)
 }
 ok('a path that is not a path is never interrupted', mayInterrupt('') === false && mayInterrupt(null) === false && mayInterrupt('nonsense') === false)

@@ -143,14 +143,14 @@ try {
 
   /* ─── a grant for a different thing from the same payment is its own row ─── */
   {
-    const book = { user_id: (who as any).id, kind: 'product', key: 'the-kybalion', source: 'purchase', source_id: SESSION }
+    const book = { user_id: (who as any).id, kind: 'product', key: 'the-quiet-room', source: 'purchase', source_id: SESSION }
     const r = await admin.from('entitlements').upsert(book, { onConflict: 'user_id,kind,key,source_id' })
     ok('one payment may grant several different things', !r.error, r.error?.message)
     /* counted by KEY, not by source id: the shared-id demonstration above also sits on this
        session, and a bare count of the session would quietly include it */
     const { data: rows } = await admin.from('entitlements').select('key').eq('source_id', SESSION)
     const keys = new Set((rows || []).map((r) => r.key))
-    ok('each as its own row', keys.has('paid') && keys.has('the-kybalion'), [...keys].join(', '))
+    ok('each as its own row', keys.has('paid') && keys.has('the-quiet-room'), [...keys].join(', '))
   }
 } finally {
   await cleanup()

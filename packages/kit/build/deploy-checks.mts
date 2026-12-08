@@ -860,7 +860,7 @@ if (isMain(import.meta.url)) {
       !checkDeploy({ ...base, ...stripe }, { ...none, offers: [{ sku: 'x', kind: 'good' }] }).notes.some((m) => /Stripe Tax/.test(m)))
     t('a pricing row with a sku asks for stripe', keys(checkDeploy(base, { ...none, pricingSkus: ['x'] })).includes('STRIPE_WEBHOOK_SECRET'))
     t('a test key is wrong', checkDeploy({ ...base, STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' }, { ...none, offers: [{ sku: 'x' }] }).wrong.some((w) => /not a live key/.test(w)))
-    const auto = { ...none, printed: [{ slug: 'the-kybalion', printers: { softcover: 'auto', hardcover: 'auto' } }] }
+    const auto = { ...none, printed: [{ slug: 'the-quiet-room', printers: { softcover: 'auto', hardcover: 'auto' } }] }
     t('a book in print on auto with no printer is refused', !checkDeploy({ ...base, ...stripe }, auto).ok)
     t('…and with one printer it passes', checkDeploy({ ...base, ...stripe, BOOKVAULT_API_KEY: 'b' }, auto).ok)
     t('…but not without stripe', keys(checkDeploy({ ...base, BOOKVAULT_API_KEY: 'b' }, auto)).includes('STRIPE_SECRET_KEY'))

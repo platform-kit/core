@@ -34,13 +34,13 @@ ok('the Checkout email is preferred, trimmed, lowercased, and empty values fall 
 })
 
 /* ---- which offer ---- */
-const byKey = (k: string) => (k === 'k-book' ? { key: 'k-book', sku: 'the-kybalion', kind: 'book', book: 'the-kybalion' } : null)
+const byKey = (k: string) => (k === 'k-book' ? { key: 'k-book', sku: 'the-quiet-room', kind: 'book', book: 'the-quiet-room' } : null)
 const bySku = (s: string) => (s === 'old-sku' ? { key: 'k-old', sku: 'old-sku', kind: 'book', book: 'old-book' } : null)
 
 ok('a line is its price\'s lookup key, which is the offer\'s identity', () => {
   const r = offerOfLine({ price: { lookup_key: 'k-book' } }, byKey, bySku)
   assert.equal(r.offer.kind, 'book')
-  assert.equal(r.sku, 'the-kybalion')
+  assert.equal(r.sku, 'the-quiet-room')
 })
 ok('a price from before keys is found by its sku', () => {
   const r = offerOfLine({ price: { metadata: { sku: 'old-sku' } } }, byKey, bySku)
@@ -48,7 +48,7 @@ ok('a price from before keys is found by its sku', () => {
 })
 ok('the key wins over the sku, because a sku may be reused and a key never is', () => {
   const r = offerOfLine({ price: { lookup_key: 'k-book', metadata: { sku: 'old-sku' } } }, byKey, bySku)
-  assert.equal(r.offer.book, 'the-kybalion')
+  assert.equal(r.offer.book, 'the-quiet-room')
 })
 ok('a line naming nothing the files declare is nobody\'s offer', () => {
   const r = offerOfLine({ price: { lookup_key: 'gone', metadata: { sku: 'also-gone' } } }, byKey, bySku)
@@ -74,15 +74,15 @@ ok('a price that names the book the offer does not still opens it', () => {
   assert.deepEqual(keys(grantsOf({ offer: r.offer, sku: r.sku, book: r.book, sessionId: S, userId: 'u1' })), ['class:paid', 'product:from-the-price'])
 })
 ok('a book unlock opens that book', () => {
-  assert.deepEqual(keys(grantsOf({ offer: { kind: 'book', book: 'the-kybalion' }, sku: 'the-kybalion', sessionId: S, userId: 'u1' })),
-    ['class:paid', 'product:the-kybalion'])
+  assert.deepEqual(keys(grantsOf({ offer: { kind: 'book', book: 'the-quiet-room' }, sku: 'the-quiet-room', sessionId: S, userId: 'u1' })),
+    ['class:paid', 'product:the-quiet-room'])
 })
 ok('A PRINTED COPY OPENS NOTHING ONLINE', () => {
   /* the reader bought a paperback; they have not bought the right to read it here */
-  assert.deepEqual(keys(grantsOf({ offer: { kind: 'print', book: 'the-kybalion' }, sku: 'the-kybalion-print', sessionId: S, userId: 'u1' })), ['class:paid'])
+  assert.deepEqual(keys(grantsOf({ offer: { kind: 'print', book: 'the-quiet-room' }, sku: 'the-quiet-room-print', sessionId: S, userId: 'u1' })), ['class:paid'])
 })
 ok('nor does a file', () => {
-  assert.deepEqual(keys(grantsOf({ offer: { kind: 'download', book: 'the-kybalion' }, sku: 'the-kybalion-pdf', sessionId: S, userId: 'u1' })), ['class:paid'])
+  assert.deepEqual(keys(grantsOf({ offer: { kind: 'download', book: 'the-quiet-room' }, sku: 'the-quiet-room-pdf', sessionId: S, userId: 'u1' })), ['class:paid'])
 })
 ok('a session is ONE CREDIT PER UNIT, each its own row', () => {
   /* three bought is three owed. Sharing a source_id would collide on the upsert and quietly
@@ -196,7 +196,7 @@ ok('a value the offer has since dropped still reads as itself', () => {
 })
 
 ok('a book in print has options too, derived from its block and never named twice', () => {
-  const book = { sku: 'the-kybalion-hardcover', key: 'bbbb1111', kind: 'print', title: 'The Kybalion — hardcover',
+  const book = { sku: 'the-quiet-room-hardcover', key: 'bbbb1111', kind: 'print', title: 'The Quiet Room — hardcover',
     contents: ['parts', 'full'], cloth: ['black', 'navy'], foil: ['gold'] }
   assert.deepEqual(offerOptions(book).map((o: { name: any; }) => o.name), ['Contents', 'Cloth', 'Foil'])
   const s: any = lineSnapshot(book, line(4500), 'parts.navy.gold', {})

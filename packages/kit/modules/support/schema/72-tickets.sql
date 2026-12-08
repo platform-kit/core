@@ -14,7 +14,7 @@ SET check_function_bodies = false;
 --   a ticket has no chat at all: the staff notice something themselves and write it down.
 --
 -- So a ticket is its own row with its own timeline, and the link to a conversation is many to many
--- and optional on both sides. A ticket may have no contact either: "reprint the Kybalion covers"
+-- and optional on both sides. A ticket may have no contact either: "reprint the Quiet Room covers"
 -- is work nobody reported.
 --
 -- The timeline is ONE table rather than a comments table beside an audit table, because what a

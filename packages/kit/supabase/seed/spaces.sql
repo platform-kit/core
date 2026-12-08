@@ -64,7 +64,7 @@ begin
   if brd is not null then insert into public.channel_members (channel_id, user_id) values (brd, a) on conflict do nothing; end if;
 
   insert into public.space_messages (channel_id, author_id, body)
-  values (gen, a, 'Morning. The print run for the Kybalion lands this week, so the store page wants a last read.')
+  values (gen, a, 'Morning. The print run for the Quiet Room lands this week, so the store page wants a last read.')
   returning id into root;
   insert into public.space_messages (channel_id, author_id, thread_root_id, body)
   values (gen, c, root, 'I can take the copy pass on it today.'),
@@ -88,7 +88,7 @@ begin
   -- nothing is replayed through the hook. The line carries the facts; the surface says the words
   -- (spaces.md, ## events).
   perform public.space_post(ops, null, jsonb_build_object(
-    'event', 'purchase-paid', 'sku', 'the-kybalion-softcover', 'amount', 2400, 'currency', 'usd'));
+    'event', 'purchase-paid', 'sku', 'the-quiet-room-softcover', 'amount', 2400, 'currency', 'usd'));
 
   -- TWO DIRECT MESSAGES, so the DMs place has something in it after a reset: one between two
   -- people and one between three. A DM is a channel with no name of its own, keyed by who is in it

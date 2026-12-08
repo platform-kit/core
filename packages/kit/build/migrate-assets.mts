@@ -1,5 +1,5 @@
 /*
- * Once per site: every picture kept beside a record — `cover: ./the-kybalion.png` next to the book's markdown,
+ * Once per site: every picture kept beside a record — `cover: ./the-quiet-room.png` next to the book's markdown,
  * the old way — moved under content/uploads/<model>/ and its field rewritten to the address (/uploads/<model>/<name>).
  * Through the store, so it runs over the checkout or the rows; through each model's grammar, so nothing but the
  * field changes in the file. A field that already holds an address is left alone; a name already taken under the

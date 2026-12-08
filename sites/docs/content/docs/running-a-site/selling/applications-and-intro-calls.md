@@ -27,7 +27,7 @@ In the offer's file under `content/store/products/`:
 
 ```yaml
 before:
-  apply: mentorship-application # a form in content/forms/
+  apply: residency-application # a form in content/forms/
   review: person # person: someone approves each one; none: applying is enough
   call: intro-call # a free booking type in content/sessions/
   call-required: false # false: the call is offered, never needed; true: it is the way in

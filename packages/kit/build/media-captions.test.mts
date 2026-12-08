@@ -518,19 +518,19 @@ test('a failed caption lookup is asked again until it answers; an answer that ca
   const waits: number[] = []
   const wait = async (ms: number) => { waits.push(ms) }
   const fail = (code: string) => ({ data: null, error: { context: { json: async () => ({ error: code }) } } })
-  const ok = { data: { language: 'en', availableLanguages: [], cues: [{ start: 0, end: 1, text: 'Neville' }] }, error: null }
+  const ok = { data: { language: 'en', availableLanguages: [], cues: [{ start: 0, end: 1, text: 'Hello' }] }, error: null }
   /* an article published a moment ago, before the function's index reached it, then the provider down once */
   const answers = [fail('source_not_published'), fail('source_not_published'), fail('provider_unavailable'), ok]
   let asked = 0
   const invoke = async () => answers[asked++]
   const got = await visualizerCaptions('https://www.youtube.com/watch?v=x', null, invoke, fetch, { wait })
-  assert.equal(got?.cues[0].text, 'Neville')
+  assert.equal(got?.cues[0].text, 'Hello')
   assert.equal(asked, 4)
   assert.deepEqual(waits, [1000, 2000, 4000], 'backs off: 1, 2, 4 seconds')
   /* a network failure (not a named answer) is retried too */
   let tries = 0
   const flaky = async () => { if (tries++ === 0) throw new TypeError('Failed to fetch'); return ok }
-  assert.equal((await retryCaptions(() => flaky(), { wait }))?.data.cues[0].text, 'Neville')
+  assert.equal((await retryCaptions(() => flaky(), { wait }))?.data.cues[0].text, 'Hello')
   /* the source has none: asking again cannot change it */
   let none = 0
   assert.equal(await visualizerCaptions('https://www.youtube.com/watch?v=x', null, async () => { none++; return fail('no_captions') }, fetch, { wait }), null)

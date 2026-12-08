@@ -33,7 +33,7 @@ t('serialiseWhen round-trips', () => {
 t('globs', () => {
   assert.ok(pageMatches('/', '/')); assert.ok(!pageMatches('/', '/store'))
   assert.ok(pageMatches('/store', '/store')); assert.ok(pageMatches('/store', '/store/')); assert.ok(!pageMatches('/store', '/store/products/x'))
-  assert.ok(pageMatches('/store/**', '/store')); assert.ok(pageMatches('/store/**', '/store/products/the-kybalion'))
+  assert.ok(pageMatches('/store/**', '/store')); assert.ok(pageMatches('/store/**', '/store/products/the-quiet-room'))
   assert.ok(pageMatches('/store/products/*', '/store/products/x')); assert.ok(!pageMatches('/store/products/*', '/store/products/x/y'))
   assert.ok(pageMatches('/**', '/anything/at/all')); assert.ok(pageMatches('/**', '/'))
   assert.ok(pageMatches('/store/**', '/store/products/x?y=1'))

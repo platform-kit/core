@@ -98,8 +98,8 @@ plans:
 
 await t('a membership sold in terms alone', async () => {
   const { offers } = await catalogOf({ c: `
-title: Mentorship
-sku: mentorship
+title: Residency
+sku: residency
 key: c0ac0002
 kind: membership
 tier: tier-2
@@ -107,8 +107,8 @@ rank: 2
 terms:
   - months: 3
     full: 3000` })
-  assert.equal((offers.mentorship as any).terms_only, true)
-  assert.equal((offers['mentorship--3m-full'] as any).unit_amount, 300000)
+  assert.equal((offers.residency as any).terms_only, true)
+  assert.equal((offers['residency--3m-full'] as any).unit_amount, 300000)
 })
 
 await t('an offer with none of it is unchanged', async () => {

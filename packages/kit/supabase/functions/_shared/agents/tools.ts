@@ -197,7 +197,7 @@ export const BUILTINS: any = {
      * `price`, where an offer carries `unit_amount` in cents.
      *
      * And it matched on sku and title alone, so "membership" — the word anybody would actually use
-     * — matched nothing, because the offers are called Chat-Only Support and Group Coaching. The
+     * — matched nothing, because the offers are called Member and Patron. The
      * kind and the tier are part of what a thing IS, so they are part of what it is found by.
      */
     async run({ catalog, args, words }: any) {
@@ -214,7 +214,7 @@ export const BUILTINS: any = {
       /* Nothing matched the phrase: try its words, so "what do memberships cost" still finds the
          memberships rather than answering that the site sells nothing.
          The words of the QUESTION are dropped first — without that, "what" matches a book called
-         "The Silence: What It Is and How To Use It" and somebody asking about prices is shown
+         "What We Keep: A Year of Notebooks" and somebody asking about prices is shown
          paperbacks. And a plural is tried singular, because people write "memberships". */
       if (!hits.length) {
         const asking = askingWords(words)

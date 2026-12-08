@@ -9,7 +9,7 @@ The kit SHALL serve `/checkout/<sku>` for every published offer, whether or not 
 - **WHEN** a site with the store module off shows a membership sold in 3-month terms, and a signed-out reader chooses the monthly term, agrees to it and continues
 - **THEN** they are asked to sign in, and once signed in they are taken to the payment provider for that term
 
-Verified by: a managed site's Group Mentorship driven in a browser
+Verified by: a published monthly offer driven in a browser
 
 #### Scenario: an old store link
 

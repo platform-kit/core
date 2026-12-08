@@ -123,7 +123,7 @@ const COMMENT_ROWS = [
   { id: 'c2', kind: 'page', subject: '/blog/a-post', title: 'A post', href: 'https://elsewhere/blog/a-post',
     attached: false, body: 'damn', state: 'waiting', flagged: 'damn', created_at: ago(20),
     author_id: 'u3', author: 'Bo', trusted: true },
-  { id: 'c3', kind: 'book-chapter', subject: 'the-kybalion/chapters/4', title: 'The Kybalion — 4', href: '/content/books/the-kybalion?ch=4',
+  { id: 'c3', kind: 'book-chapter', subject: 'the-quiet-room/chapters/4', title: 'The Quiet Room — 4', href: '/content/books/the-quiet-room?ch=4',
     attached: true, body: 'chapter four lost me', state: 'waiting', flagged: null, created_at: ago(10),
     author_id: 'u1', author: 'Ada', trusted: true },
   { id: 'c4', kind: 'article', subject: 'listening-back', title: 'Listening Back', href: '/content/articles/listening-back',

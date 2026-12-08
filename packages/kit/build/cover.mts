@@ -2,7 +2,7 @@
  * Cover-image processing for the books collection.
  *
  * A book's frontmatter points at an image sitting next to its markdown
- * (cover: ./the-kybalion.jpg). At build time this resizes it down to a sane
+ * (cover: ./the-quiet-room.jpg). At build time this resizes it down to a sane
  * max width, re-encodes it as webp, and writes it into velite's own asset
  * directory (public/static, cleaned each build) under a content-hashed name.
  * It returns the object the components render: the URL, the real dimensions

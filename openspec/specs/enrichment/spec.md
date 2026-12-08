@@ -110,7 +110,7 @@ The Books grid's Enrich SHALL start a run in cloud mode and in a checkout alike,
 - **WHEN** an administrator presses Enrich on a book
 - **THEN** a run is made, its stages appear as they finish, and the companion is written through the content store like any other file
 
-Verified by: one book enriched end to end in cloud mode on 2026-10-02 — *The Golden Key*, 28 steps, 48.07¢ of a 60¢ cap, done with no error — and its companion read in full before it was trusted. NOT VERIFIED: the drawer's live stages have no pinned test and were checked by hand.
+Verified by: one book enriched end to end in cloud mode on 2026-10-02 — one book, 28 steps, 48.07¢ of a 60¢ cap, done with no error — and its companion read in full before it was trusted. NOT VERIFIED: the drawer's live stages have no pinned test and were checked by hand.
 
 ### Requirement: A run in the cloud writes a draft
 

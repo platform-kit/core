@@ -69,14 +69,14 @@ console.log('\nSEARCH\n')
    paying one bought. Two columns, and the excerpt comes from the safe one. */
 {
   const rows = searchRows({
-    books: [{ slug: 'kybalion', title: 'The Kybalion', description: 'Seven principles.', raw: 'THE ALL IS MIND. The universe is mental.' }],
+    books: [{ slug: 'the-quiet-room', title: 'The Quiet Room', description: 'A small book about rest.', raw: 'REST IS WORK. The night is a teacher.' }],
     articles: [{ id: 'a', title: 'A', description: 'd', body: '<p>free to read</p>' }],
   })
   const book = rows.find((r: { kind: string }) => r.kind === 'book')
   const art = rows.find((r: { kind: string }) => r.kind === 'article')
-  ok('a book matches on the whole of itself', book.text.includes('universe is mental'))
-  ok('…and quotes only what is on its cover', book.quote === 'Seven principles.', book.quote)
-  ok('…so no paywalled line can be quoted back', !book.quote.includes('universe is mental'))
+  ok('a book matches on the whole of itself', book.text.includes('night is a teacher'))
+  ok('…and quotes only what is on its cover', book.quote === 'A small book about rest.', book.quote)
+  ok('…so no paywalled line can be quoted back', !book.quote.includes('night is a teacher'))
   ok('a free document quotes what it matches on', art.quote === art.text)
   ok('every row says which it is', rows.every((r: { quote: any }) => typeof r.quote === 'string'))
   ok('a book is not free to quote', quotable('book') === false)

@@ -8,7 +8,7 @@ A Pricing rung that names an offer by `sku` SHALL take every word and price it d
 
 #### Scenario: a page lists an offer by its sku alone
 
-- **WHEN** a rung is `{ sku: group-coaching-monthly }` and the offer file has a title, subtitle, features and cta
+- **WHEN** a rung is `{ sku: member-monthly }` and the offer file has a title, subtitle, features and cta
 - **THEN** the card shows that title, subtitle, those lines in order and that button, with the offer's prices
 - Verified by: `pricing-rungs.test.mts`
 

@@ -1324,7 +1324,7 @@ export async function kitConfig(): Promise<any> {
         path: s.path(),
         title: s.string(),
         author: s.string().optional(),
-        /* a path relative to the book's own markdown, e.g. ./the-kybalion.jpg;
+        /* a path relative to the book's own markdown, e.g. ./the-quiet-room.jpg;
            resized, compressed to webp and hashed into public/static below, so it
            becomes { src, width, height, aspectRatio, blurDataURL } for the UI. */
         cover: s.string().optional(),

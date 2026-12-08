@@ -641,7 +641,7 @@ onBeforeUnmount(() => {
           </svg>
         </button>
         <!-- WHAT PEOPLE SAY ABOUT THIS CHAPTER. Not about the book: "what did you think of The
-             Kybalion" is not a conversation anybody has, and "chapter four lost me" is. The thread
+             Quiet Room" is not a conversation anybody has, and "chapter four lost me" is. The thread
              opens beside the page rather than under it, because a reader is in the middle of
              reading and should be able to look at it and carry on. -->
         <button v-if="canSay" type="button" class="rd-ico" :class="{ on: saying }" :aria-label="R.bar.comments"

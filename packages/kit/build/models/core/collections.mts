@@ -405,7 +405,7 @@ export const COLLECTIONS: any = {
       title: z.string().min(1).meta({ label: 'Title', grid: true }),
       key: z.string().regex(/^[0-9a-f]{8}$/).meta({ label: 'Key', grid: true, readonly: true, help: 'the offer\'s identity, assigned on first save and never changed — what every purchase is attributed by; rename the sku freely, never this' }).optional(),
       subtitle: z.string().meta({ label: 'Subtitle', help: 'one line under the title' }).optional(),
-      sku: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).meta({ label: 'SKU', grid: true, help: 'this offer\'s own slug (group-coaching-monthly); Stripe is made to match it on deploy and at checkout — never change it once sold' }),
+      sku: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).meta({ label: 'SKU', grid: true, help: 'this offer\'s own slug (member-monthly); Stripe is made to match it on deploy and at checkout — never change it once sold' }),
       kind: z.enum(['book', 'good', 'membership', 'session', 'form']).meta({ label: 'Kind', grid: true, help: 'session = a paid call, bought as it is booked; form = an answer somebody pays to have looked at, which a form names by sku' }),
       billing: z.enum(['once', 'subscription']).meta({ label: 'Billing', grid: true, help: 'once = bought outright; subscription = charged every period' }).optional(),
       period: z.enum(['weekly', 'monthly']).meta({ label: 'Period', help: 'for a subscription: how often it is charged' }).optional(),
