@@ -45,7 +45,7 @@ Put each `field: value` on one line. The parser does not join wrapped field valu
 
 ## Read strings in code
 
-In a component, use `us(scope).group.key.field` for a value or `ug(scope, group)` for the whole group. These helpers are exported by `platformkit/lib/content.js`. Name the scope as a quoted literal in the call: the build reads each file for `us('…')` and `ug('…')` and loads that scope's words with the file's own code (`vite/strings-split.mts`), so a page carries only the scopes it reads. A scope read before its words were loaded logs `[strings] the scope … was read before its words were loaded`, and `page-delivery.test.mts` fails a call in the kit whose scope is not a literal.
+In a component, use `us(scope).group.key.field` for a value or `ug(scope, group)` for the whole group. These helpers are exported by `platformkit/lib/content.js`. Name the scope as a quoted literal in the call: the build reads each file of the site and of the kit, wherever the kit is installed (the workspace, or `node_modules` in a production build), for `us('…')` and `ug('…')` and loads that scope's words with the file's own code (`vite/strings-split.mts`), so a page carries only the scopes it reads. A scope read before its words were loaded logs `[strings] the scope … was read before its words were loaded`, and `page-delivery.test.mts` fails a call in the kit whose scope is not a literal.
 
 Build scripts should use `uiScope(scope)` from `strings-io.mjs` rather than reading a content file directly. Edge Functions receive their required copy as generated JSON during assembly.
 
