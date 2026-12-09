@@ -23,6 +23,7 @@ import analyticsSdk from './analytics-sdk.mjs'
 import modelsJson from './models-json.mjs'
 import prerender from './prerender.mjs'
 import hostConfig from './host-config.mjs'
+import servedRules from './served-rules.mjs'
 import { webhooksConfigStep, webhooksPushStep } from './webhooks.mjs'
 import { spacesCompileStep, spacesPushStep } from './spaces.mjs'
 import { teamsCompileStep, teamsPushStep } from './teams.mjs'
@@ -31,4 +32,4 @@ import { searchPushStep } from './search.mjs'
 import { STEPS as MODULE_STEPS } from '../../modules/registry.mjs'
 import { inPlace } from '../modules/in-place.mjs'
 export const STEPS = inPlace([icons, tokens, embedContent, sales, 'funnels#funnels', chatEmailStrings, emails, 'print#print', 'print#print-type', catalog, analyticsConfig,
-  cloudConfig, webhooksConfigStep, spacesCompileStep, teamsCompileStep, 'events#events', 'bots#bots', contentJson, forms, 'print#lulu-webhook', authConfig, pushCatalog, webhooksPushStep, spacesPushStep, teamsPushStep, 'courses', 'two-factor', 'events#events-push', commentsPushStep, achievementsPushStep, 'bots#bots-push', searchPushStep, 'funnels#funnels-run', 'tts', rewrites, formEmbed, 'support', commentsSdk, analyticsSdk, modelsJson, prerender, hostConfig], MODULE_STEPS, 'build steps')
+  cloudConfig, webhooksConfigStep, spacesCompileStep, teamsCompileStep, 'events#events', 'bots#bots', contentJson, forms, 'print#lulu-webhook', authConfig, pushCatalog, webhooksPushStep, spacesPushStep, teamsPushStep, 'courses', 'two-factor', 'events#events-push', commentsPushStep, achievementsPushStep, 'bots#bots-push', searchPushStep, 'funnels#funnels-run', 'tts', rewrites, formEmbed, 'support', commentsSdk, analyticsSdk, modelsJson, prerender, hostConfig, servedRules], MODULE_STEPS, 'build steps')

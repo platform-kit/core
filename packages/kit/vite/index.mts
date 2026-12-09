@@ -44,6 +44,7 @@ import { loadEnv } from 'vite'
 import { siteFile } from '../build/site-file.mjs'
 import { entrySplit, contentCheck, devPayloads } from './entry-split.mjs'
 import { stringsSplit } from './strings-split.mjs'
+import { servedRulesDev } from './served-rules.mjs'
 const builtContent = (root: string) => { try { return JSON.parse(fs.readFileSync(path.join(root, 'node_modules', '.cache', 'platformkit', 'content-version.json'), 'utf8')) || {} } catch { return {} } }
 import type { Plugin } from 'vite'
 
@@ -711,7 +712,7 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
          * `application/wasm`. A deep import of the file instead is refused: the package's exports
          * map has only one entry.
          */
-        optimizeDeps: { esbuildOptions: { target: 'esnext' }, exclude: ['onnxruntime-web', '@matrix-org/matrix-sdk-crypto-wasm', '@myriaddreamin/typst-ts-web-compiler'] },
+        optimizeDeps: { esbuildOptions: { target: 'esnext' }, exclude: ['onnxruntime-web', '@matrix-org/matrix-sdk-crypto-wasm', '@myriaddreamin/typst-ts-web-compiler', 'loro-crdt'] },
         /* the in-browser voice runs in a module worker whose runtime is a dynamic import */
         worker: { format: 'es' },
         /* IN_BROWSER_TTS, LOCKDOWN_MODE and CONTENT_STORE are the client flags read by name */
@@ -738,6 +739,13 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
     ...stringsSplit(c.root, theme.stringDirs),
     adminServer(),
     uploads(),
+    /* dev applies the rules the build writes to dist/_redirects (vite/served-rules.mts): a proxy, a path, a redirect, a missing file as 404 */
+    servedRulesDev({
+      root: c.root,
+      publicDir: path.join(c.root, 'public'),
+      load: async () => (await import('../build/nginx.mjs')).siteServedRules(c.root, { ...loadEnv('development', c.root, ''), ...process.env }),
+      backend: () => String(process.env.VITE_SUPABASE_URL || loadEnv('development', c.root, '').VITE_SUPABASE_URL || ''),
+    }),
     appStylesheets(),
     wasm(),
     /* the .schema and .expr blocks are white-space:pre; the player (Video.js) is custom elements, named

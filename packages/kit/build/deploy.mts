@@ -69,7 +69,18 @@ export const deployPlan = (shape: DeployShape) => {
     secrets: backend,
     after: backend,          /* auth settings, the offers to Stripe, the runner's address */
     build: true,             /* THE ONLY THING EVERY SHAPE DOES, and for a static site the whole of it */
+    /* the site first, the backend last (build/deploy-order.mts): a failed build changes nothing */
+    order: backend ? ['site', 'backend'] : ['site'],
   }
+}
+
+/* --nginx --docker: the Dockerfile and .dockerignore written or refreshed, and nothing deployed — the platform builds the
+   image, and its stage 1 runs `platformkit deploy --nginx` (build/nginx-docker.mts) */
+if (process.argv.includes('--docker')) {
+  if (!process.argv.includes('--nginx')) die('--docker serves the site with nginx: run it as `platformkit deploy --nginx --docker`')
+  const { writeDockerFiles } = await import('./nginx-docker.mjs')
+  await writeDockerFiles(process.cwd())
+  process.exit(0)
 }
 
 /* ---- guardrails ---- */
@@ -144,67 +155,15 @@ if (PLAN.targetGuards && !env.SUPABASE_ACCESS_TOKEN) {
   if (!r.ok) die('the production environment is incomplete (above); nothing was run')
 }
 
-const run = (cmd: string) => { console.log(`› ${cmd}`); execSync(cmd, { stdio: 'inherit', env: { ...process.env, ...env } }) }
+const run = (cmd: string, extra: Record<string, string> = {}) => { console.log(`› ${cmd}`); execSync(cmd, { stdio: 'inherit', env: { ...process.env, ...env, ...extra } }) }
+const ARGS = process.argv.slice(2)
+const NGINX = ARGS.includes('--nginx')
 
-console.log(`\nDeploying to Supabase project ${prodRef} …\n`)
-
-/* 1. database + functions (these touch prod) */
-/* the site's supabase/ from the kit's data layer and the site's own, before anything is pushed */
-if (PLAN.assemble) run(`node ${KIT('assemble.mjs')}`)
-if (PLAN.link) run(`npx supabase link --project-ref ${prodRef}`)
-/* the database, brought to the declaration by the plan (build/plan.mjs) — never a migration: the renames the
-   declaration annotates, the diff from production to the declaration through the shadow database
-   (PLATFORMKIT_SHADOW_DB_URL, reset to the declaration first; the box has no Docker), the kit's data script —
-   printed whole, refused whole when a statement would lose data unless PLATFORMKIT_ALLOW_DESTRUCTIVE=1 is set
-   for this run (and then said so), applied in order, each part in its own transaction */
-if (PLAN.migrate) {
-  const { computePlan, applyPlan, printPlan } = await import('./plan.mjs')
-  Object.assign(process.env, { PLATFORMKIT_SHADOW_DB_URL: env.PLATFORMKIT_SHADOW_DB_URL, SUPABASE_ACCESS_TOKEN: env.SUPABASE_ACCESS_TOKEN })
-  console.log('› the plan against production')
-  let plan: any
-  try { plan = await computePlan({ root: process.cwd(), target: env.SUPABASE_DB_URL, shadowUrl: env.PLATFORMKIT_SHADOW_DB_URL, env }) }
-  catch (e: any) {
-    const net = /ENETUNREACH|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|timeout/i.test(String(e.code || e.message))
-    die(`the plan could not be computed — ${e.message}${net ? '\n  (a connection failed: both urls must be the SESSION pooler — postgresql://postgres.<ref>:…@aws-0-<region>.pooler.supabase.com:5432/postgres — reachable from this box; the direct db.<ref>.supabase.co address is IPv6-only)' : ''}`)
-  }
-  const ok = printPlan(plan, env.SUPABASE_DB_URL)
-  /* the line to set is the plan's own digest, printed above with the refusal: it names these
-     statements and nothing a later deploy brings, so the allowance cannot be left behind */
-  if (!ok) die(`the plan would lose data (above) — set PLATFORMKIT_ALLOW_DESTRUCTIVE=${plan.verdict.digest} for this deploy, having read what it costs`)
-  const risky = plan.verdict.hits.filter((h: { loses: string }) => h.loses !== 'nothing')
-  if (risky.length) console.log(`! allowed by PLATFORMKIT_ALLOW_DESTRUCTIVE (${plan.verdict.allowance.kind}): the ${risky.length} statement(s) above that would lose data are applied on purpose`)
-  console.log(plan.empty ? '› production matches the declaration; the data script runs' : '› applying the plan')
-  try { await applyPlan(plan, env.SUPABASE_DB_URL) } catch (e: any) { die(e.message) }
-}
-/* cloud mode: the rows of public.content out as files before anything reads content/ — the steps below, the
-   functions' words, the bundle (build/content-export.mjs; `npm run build` runs it again, idempotent) */
-if (PLAN.contentExport) run(`node ${KIT('content-export.mjs')}`)
-/* the steps that make what the functions carry and what the site reads — the functions' words, the email
-   designs, the funnels; the printed books, the catalog, the printer's webhook (build/steps/, by phase) */
-{
-  const { runPhase } = await import('./steps.mjs')
-  const site = await (await import('./site.mjs')).loadSite()
-  try { for (const p of PLAN.phases) await runPhase(p, { site, env, shape: SHAPE }) } catch (e: any) { die(e.message) }
-}
-/* every function's upload within the server-side bundler's limit, measured as the CLI walks it — a host with no Docker
-   bundles on Supabase's servers, which refuse one over 5 MB with a 413 naming no function (build/function-uploads.mjs) */
-if (PLAN.functionsDeploy) {
-  const { over, mb, BUDGET } = await import('./function-uploads.mjs')
-  const big = over('supabase/functions')
-  if (big.length) die(`${big.length} Edge Function(s) upload more than ${mb(BUDGET)}, which Supabase's server-side bundling refuses:\n${big.map((u) => `  ${u.name}: ${mb(u.bytes)} — largest ${u.largest.map(([f, n]) => `${f} ${mb(n)}`).join(', ')}`).join('\n')}\n  Narrow what it imports (the CLI uploads every file an import or export line names, comments included); nothing was deployed`)
-}
-if (PLAN.functionsDeploy) run('npx supabase functions deploy')
-/* the functions' links point at the site: APP_URL from VITE_APP_URL when unset (the secrets below carry it) */
+/* the functions' links point at the site: APP_URL from VITE_APP_URL when unset (the secrets carry it) */
 if (!env.APP_URL && env.VITE_APP_URL) env.APP_URL = env.VITE_APP_URL
-
-/* 2. server-only function secrets, via a temp env-file so values never appear in
-  a process listing. SUPABASE_* values are injected by the platform and cannot
-  be set as user secrets. */
-const SECRET_KEYS = ['CONTENT_STORE', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'CAL_WEBHOOK_SECRET', 'CAL_API_KEY', 'CAL_API_BASE',
-  'HYPERSWITCH_BASE_URL', 'HYPERSWITCH_API_KEY', 'HYPERSWITCH_PROFILE_ID', 'HYPERSWITCH_PUBLISHABLE_KEY', 'HYPERSWITCH_WEBHOOK_SECRET',
-  'APP_URL', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM',
-  'LULU_CLIENT_KEY', 'LULU_CLIENT_SECRET', 'LULU_SANDBOX', 'MIXAM_USER', 'MIXAM_PASS', 'MIXAM_UK', 'BOOKVAULT_API_KEY', 'YOUTUBE_DATA_API_KEY', 'SUPPORT_EMAIL', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT', 'VITE_VAPID_PUBLIC_KEY']
-/* the functions' links point at the site: APP_URL (set above from VITE_APP_URL when unset) */
+/* the server-only function secrets the backend step sets, worked out now so a misconfigured provider stops the deploy
+   before anything is built or changed. SUPABASE_* values are injected by the platform and cannot be set as user secrets. */
+const { SECRET_KEYS } = await import('./nginx-docker.mjs')   /* one list: the secrets set here are keys the image declares */
 const {
   HYPERSWITCH_PAYMENT_PROVIDER_REGISTRATION,
   paymentProviderIdOf,
@@ -236,26 +195,105 @@ if (selectedPaymentProvider === 'stripe') {
   const { conditionalPaymentSecrets, surfaces } = await import('./deploy-checks.mjs')
   for (const secret of conditionalPaymentSecrets(selectedPaymentProvider, surfaces('.'))) secretKeys.add(secret)
 }
-const secrets = PLAN.secrets ? [...secretKeys].filter((k) => env[k]).map((k) => `${k}=${env[k]}`).join('\n') : ''
-if (secrets) {
-  const tmp = '.supabase-secrets.tmp'
-  try {
-    writeFileSync(tmp, secrets + '\n', { mode: 0o600 })
-    run(`npx supabase secrets set --env-file ${tmp}`)
-  } finally {
-    rmSync(tmp, { force: true })
+
+/*
+ * THE ORDER (build/deploy-order.mts): nginx, the site, the served site's check, and only then the backend, under the
+ * deploy lock. Everything above changed nothing; nothing below the site build changes the backend until the build
+ * and the check have passed.
+ */
+const { runDeploy, takeDeployLock, DeployStopped } = await import('./deploy-order.mjs')
+const nginxKit = NGINX ? await import('./nginx.mjs') : null
+let NGINX_BIN: any = null
+const parts: any = {
+  /* the site: supabase/ assembled from the kit's sources (local files only), then the build — the content read and
+     never written back (PLATFORMKIT_EXPORT=files: build/content-export.mts), the prepare steps, the bundle, the site steps */
+  site: async () => {
+    if (PLAN.assemble) run(`node ${KIT('assemble.mjs')}`)
+    /* with a backend, the content first (read, never written back), so the steps below read what the build will */
+    if (PLAN.contentExport) run(`node ${KIT('content-export.mjs')} --files-only`)
+    /* the steps that make what the functions carry and what the site reads — the functions' words, the email designs,
+       the funnels; the printed books and their art, the catalog (build/steps/, by phase) — local files, pushed only by
+       the backend step */
+    {
+      const { runPhase } = await import('./steps.mjs')
+      const site = await (await import('./site.mjs')).loadSite()
+      try { for (const p of PLAN.phases) await runPhase(p, { site, env, shape: SHAPE }) } catch (e: any) { die(e.message) }
+    }
+    /* every function's upload within the server-side bundler's limit, measured as the CLI walks it — a host with no Docker
+       bundles on Supabase's servers, which refuse one over 5 MB with a 413 naming no function (build/function-uploads.mjs) */
+    if (PLAN.functionsDeploy) {
+      const { over, mb, BUDGET } = await import('./function-uploads.mjs')
+      const big = over('supabase/functions')
+      if (big.length) die(`${big.length} Edge Function(s) upload more than ${mb(BUDGET)}, which Supabase's server-side bundling refuses:\n${big.map((u) => `  ${u.name}: ${mb(u.bytes)} — largest ${u.largest.map(([f, n]) => `${f} ${mb(n)}`).join(', ')}`).join('\n')}\n  Narrow what it imports (the CLI uploads every file an import or export line names, comments included); nothing was deployed`)
+    }
+    run('npm run build', PLAN.contentExport ? { PLATFORMKIT_EXPORT: 'files' } : {})
+  },
+}
+if (NGINX && nginxKit) {
+  parts.nginx = async () => { NGINX_BIN = await nginxKit.findNginx(process.cwd()); console.log(`› nginx: ${NGINX_BIN.kind === 'docker' ? 'the official image in Docker' : NGINX_BIN.kind === 'pinned' ? 'pinned in .platformkit/bin' : 'on the path'}`) }
+  /* the served result asked what production will be asked (build/nginx.mts checkServed): the configuration is tested
+     by nginx itself, then the requests on a free port */
+  parts.check = async () => {
+    const port = await nginxKit.freePort()
+    const s = nginxKit.startNginx({ dist: 'dist', port, nginx: NGINX_BIN, stdio: 'ignore', env: { ...process.env, ...env } as any })
+    try { return await nginxKit.checkServed(s.url, 'dist', { backend: SHAPE.backend !== false }) } finally { s.stop() }
+  }
+}
+if (PLAN.order.includes('backend')) parts.backend = async () => {
+  console.log(`\nChanging the backend of Supabase project ${prodRef} …\n`)
+  if (PLAN.link) run(`npx supabase link --project-ref ${prodRef}`)
+  /* the database, brought to the declaration by the plan (build/plan.mjs) — never a migration: the renames the
+     declaration annotates, the diff from production to the declaration through the shadow database
+     (PLATFORMKIT_SHADOW_DB_URL, reset to the declaration first; the box has no Docker), the kit's data script —
+     printed whole, refused whole when a statement would lose data unless PLATFORMKIT_ALLOW_DESTRUCTIVE=1 is set
+     for this run (and then said so), applied in order, each part in its own transaction */
+  if (PLAN.migrate) {
+    const { computePlan, applyPlan, printPlan } = await import('./plan.mjs')
+    Object.assign(process.env, { PLATFORMKIT_SHADOW_DB_URL: env.PLATFORMKIT_SHADOW_DB_URL, SUPABASE_ACCESS_TOKEN: env.SUPABASE_ACCESS_TOKEN })
+    console.log('› the plan against production')
+    let plan: any
+    try { plan = await computePlan({ root: process.cwd(), target: env.SUPABASE_DB_URL, shadowUrl: env.PLATFORMKIT_SHADOW_DB_URL, env }) }
+    catch (e: any) {
+      const net = /ENETUNREACH|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|timeout/i.test(String(e.code || e.message))
+      die(`the plan could not be computed — ${e.message}${net ? '\n  (a connection failed: both urls must be the SESSION pooler — postgresql://postgres.<ref>:…@aws-0-<region>.pooler.supabase.com:5432/postgres — reachable from this box; the direct db.<ref>.supabase.co address is IPv6-only)' : ''}`)
+    }
+    const ok = printPlan(plan, env.SUPABASE_DB_URL)
+    /* the line to set is the plan's own digest, printed above with the refusal: it names these
+       statements and nothing a later deploy brings, so the allowance cannot be left behind */
+    if (!ok) die(`the plan would lose data (above) — set PLATFORMKIT_ALLOW_DESTRUCTIVE=${plan.verdict.digest} for this deploy, having read what it costs`)
+    const risky = plan.verdict.hits.filter((h: { loses: string }) => h.loses !== 'nothing')
+    if (risky.length) console.log(`! allowed by PLATFORMKIT_ALLOW_DESTRUCTIVE (${plan.verdict.allowance.kind}): the ${risky.length} statement(s) above that would lose data are applied on purpose`)
+    console.log(plan.empty ? '› production matches the declaration; the data script runs' : '› applying the plan')
+    try { await applyPlan(plan, env.SUPABASE_DB_URL) } catch (e: any) { die(e.message) }
+  }
+  /* cloud mode: the content's writes — the rows and the bucket brought to the checkout; the build read them and wrote nothing */
+  if (PLAN.contentExport) run(`node ${KIT('content-export.mjs')} --database-only`)
+  if (PLAN.functionsDeploy) run('npx supabase functions deploy')
+  /* server-only function secrets, via a temp env-file so values never appear in a process listing */
+  const secrets = PLAN.secrets ? [...secretKeys].filter((k) => env[k]).map((k) => `${k}=${env[k]}`).join('\n') : ''
+  if (secrets) {
+    const tmp = '.supabase-secrets.tmp'
+    try {
+      writeFileSync(tmp, secrets + '\n', { mode: 0o600 })
+      run(`npx supabase secrets set --env-file ${tmp}`)
+    } finally {
+      rmSync(tmp, { force: true })
+    }
+  }
+  /* the steps that run once the functions are live: the auth settings, the offers pushed to Stripe, the funnels'
+     runner told where it lives, the spoken books when TTS=1 (build/steps/, the `after` phase) */
+  {
+    const { runPhase } = await import('./steps.mjs')
+    const site = await (await import('./site.mjs')).loadSite()
+    try { if (PLAN.after) await runPhase('after', { site, env, shape: SHAPE }) } catch (e: any) { die(e.message) }
   }
 }
 
-/* 3. the steps that run once the functions are live: the auth settings, the offers pushed to Stripe, the
-   funnels' runner told where it lives, the spoken books when TTS=1 (build/steps/, the `after` phase) */
-{
-  const { runPhase } = await import('./steps.mjs')
-  const site = await (await import('./site.mjs')).loadSite()
-  try { if (PLAN.after) await runPhase('after', { site, env, shape: SHAPE }) } catch (e: any) { die(e.message) }
+try {
+  await runDeploy(parts, { lock: PLAN.order.includes('backend') && env.SUPABASE_DB_URL ? () => takeDeployLock(env.SUPABASE_DB_URL) : null })
+} catch (e: any) {
+  if (e instanceof DeployStopped) die(e.message)
+  die(e.message || String(e))
 }
-
-/* 4. the site: the content, the prepare steps again (cheap), the bundle, the site steps — with the prod VITE_* in env */
-run('npm run build')
 
 console.log('\n✔ deploy complete.\n')

@@ -204,7 +204,8 @@ function normalise(pathname: string) {
   if (PAGE_ROUTES.has(p)) return p
   /* a page the site registered */
   if (siteRouteOf(p)) return p
-  return KNOWN.indexOf(p) >= 0 ? p : ROUTES.home
+  /* any other address stays as it is, and the page table's last entry draws the not-found page there (openspec: serve-with-nginx) */
+  return p
 }
 
 const initialPath = typeof location === 'undefined' ? '/' : location.pathname
@@ -309,7 +310,7 @@ if (typeof window !== 'undefined') {
     navigate(href)
   })
 
-  /* a bookmarked trailing slash or an unknown path becomes / without a reload */
+  /* a bookmarked trailing slash (or a forwarded old address) becomes the address it means, without a reload */
   if (location.pathname !== current.value && !location.pathname.startsWith(current.value)) {
     history.replaceState(null, '', current.value + location.search + location.hash)
   }

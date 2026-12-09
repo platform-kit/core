@@ -185,6 +185,25 @@ for (const fn of ['copilot-llm', 'copilot-speak']) {
   ok(`${fn} refuses a member\'s session in place of a grant`, m.status >= 400 && m.status < 500, m.status + ' ' + m.text)
 }
 
+/* ─── the recorded runs' hourly sweep: the service key only; a run-out recording and its files gone ─── */
+if (served('run-recordings')) {
+  const m = await call('run-recordings', { action: 'sweep' }, member)
+  ok('run-recordings refuses a member', refused(m), m.status)
+  const db = createClient<Database>(S.api, service, O)
+  const { data: who } = await createClient<Database>(S.api, S.anon, O).auth.getUser(member)
+  const id = crypto.randomUUID(), folder = who!.user!.id + '/' + id
+  const row = await db.from('run_recordings').insert({ id, user_id: who!.user!.id, source: 'form', ref: 'function-doors', kind: 'voice', mime: 'audio/mp4', status: 'complete', keep_days: 1, started_at: new Date(Date.now() - 3 * 86400000).toISOString() } as any)
+  ok('run-recordings test recording is written', !row.error, row.error?.message)
+  const up = await db.storage.from('run-recordings').upload(folder + '/0001.mp4', new Blob([new Uint8Array(16)], { type: 'audio/mp4' }), { contentType: 'audio/mp4' })
+  ok('run-recordings test file is uploaded', !up.error, up.error?.message)
+  const s = await call('run-recordings', { action: 'sweep' }, service)
+  ok('run-recordings sweeps for the service key', s.status === 200 && s.data?.expired >= 1 && s.data?.emptied >= 1, s.status + ' ' + s.text)
+  const left = await db.from('run_recordings').select('id').eq('id', id)
+  ok('run-recordings removes the run-out recording', !left.error && (left.data || []).length === 0, JSON.stringify(left.data))
+  const files = await db.storage.from('run-recordings').list(folder)
+  ok('run-recordings empties its folder', !files.error && (files.data || []).length === 0, JSON.stringify(files.data))
+}
+
 /* ─── the printer's door, by its older name ─── */
 {
   const r = await call('lulu-webhook', { topic: 'PRINT_JOB_STATUS_CHANGED', data: { id: 1 } })

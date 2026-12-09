@@ -38,6 +38,7 @@ sources:
     packages/kit/modules/courses/index.ts,
     packages/kit/modules/courses/build/index.mts,
     packages/kit/build/modules/core-pages.mts,
+    packages/kit/theme/src/pages/NotFoundPage.vue,
     packages/kit/src/lib/pages.ts,
     packages/kit/src/lib/page-routes.ts,
     packages/kit/theme/src/App.vue,
@@ -283,6 +284,8 @@ things in. Same rule as a landing section registered under a name the theme alre
 ## A module contributes its pages
 
 Which page an address shows is a table, not a list in the theme. Core's pages (`build/modules/core-pages.mts`: the landing pages, the content, the app area, the admin, sharing, a person's page and the rest) and each enabled module's `pages` are composed by the kit's Vite plugin into `#site/pages`, and `App.vue` shows the first page, in `order`, whose test holds for the address (`src/lib/pages.ts`). A page entry names its component (`theme:<path>` in the theme, `./<path>` in the module's folder), its `order`, and either a `test` (`specifier#export`, a function of the address and whether content is being edited; the kit's are in `src/lib/page-routes.ts`) or a `path` it answers with every address under it. `keyBy: 'route'` mounts it afresh at every address; `props` passes the address or a fixed value; `with` makes it a page one module adds only while another is on, as spaces answers `/feed` where the network is on too; `cmsOnly` keeps it out of a built site that edits nothing, as the preview is. A module that is off contributes no page, so its pages are not in the bundle at all. Two pages at one order are refused. The orders keep the place each page had when the theme held the list, ten apart, and `build/module-routes.test.mts` holds every address on every fixture site to the page it showed then.
+
+An address no page claims shows the not-found page at that address: the table's last entry is `NotFoundPage.vue` (a heading, a line and a link home, its words in the `pages` scope under `not-found`), and the router leaves the address as it was typed rather than turning it into `/`. The page tells search engines not to index it, so a wrong address never stands in the index as a copy of another page. A site replaces it with its own by naming `NotFoundPage` in `overrides`.
 
 A module whose pages are made after the build — a post, a person's page, a certificate — names them in `shellRoutes`: address patterns ending `*`, `{community}` standing for the site's community address (spaces `/spaces/*`, the network `{community}/post/*` and `/p/*`, courses `/certificates/*`, the store `/cart/*`). The host answers them with the app's shell, which draws the page in the browser; the kit puts them into the host's rules with the module (`build/host-config.mjs`), so a module switched off takes its rules with it. A pattern never covers an address the build writes a page for.
 

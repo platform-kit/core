@@ -53,13 +53,27 @@ export function cloudModeOf(root: string) {
   } catch { return 'undecided' }
 }
 
-export async function exportRows(root: any, rows: any, { dry = false, log = () => {}, under = 'content', mode = null }: { dry?: boolean, log?: (m: string) => void, under?: string, mode?: string | null } = {}) {
-  const git = gitStore(root)
-  const sb = rows.client
+/*
+ * THE TWO HALVES, for a deploy that builds first and changes the backend last (openspec: serve-with-nginx): the build
+ * runs the export with toDatabase: false, so the checkout gets the published rows and nothing is written to the
+ * database or the bucket; the backend step runs it again with toFiles: false, so the rows and the bucket are brought
+ * to the checkout and no file is touched. The report is the same either way: it says what the whole export would do.
+ * Both true (the default) is the export as it always ran.
+ */
+export async function exportRows(root: any, rows: any, { dry = false, log = () => {}, under = 'content', mode = null, toDatabase = true, toFiles = true }: { dry?: boolean, log?: (m: string) => void, under?: string, mode?: string | null, toDatabase?: boolean, toFiles?: boolean } = {}) {
+  const real = rows, gitReal = gitStore(root)
+  const git = toFiles ? gitReal : { ...gitReal, write: async () => {}, remove: async () => {}, putAsset: async () => {} }
+  const sbReal = real.client
+  /* with toDatabase off, every write to the rows or the bucket is a no-op; reads are untouched */
+  const sb = toDatabase ? sbReal : { from: (t: string) => { const q = sbReal.from(t); return { select: q.select.bind(q), delete: () => ({ eq: async () => ({}) }) } }, storage: sbReal.storage }
+  rows = toDatabase ? real : { ...real, client: sb, write: async () => {}, putAsset: async () => {} }
   /* the repository's own rules run only where there is one */
   const withRepo = (mode || cloudModeOf(root)) !== 'off'
   const out = { written: [] as any[], updated: [] as any[], inserted: [] as string[], removedFiles: [] as any[], removedRows: [] as any[], assets: [] as any[], seeded: [] as any[] }
   const { data, error } = await sb.from('content').select('path, text, pending, deleted_at, sha').like('path', under + '/%')
+  /* a first deploy builds before the backend step has made the table: the checkout's own files are the content, and the
+     backend step's half brings the rows to them */
+  if (error && !toDatabase && /PGRST205|42P01|does not exist|Could not find the table/.test(String(error.code) + ' ' + error.message)) { log('content-export: no content table yet (a first deploy) — the build reads the checkout\'s files'); return out }
   if (error) throw error
   const byPath = new Map((data || []).map((r: any) => [r.path, r]))
   /* the rows against the files */
@@ -113,7 +127,8 @@ export async function exportRows(root: any, rows: any, { dry = false, log = () =
       if (!dry) { const bytes = await git.getAsset(rel); if (bytes) await rows.putAsset(rel, bytes, mimeOf(rel)) }
     }
   }
-  log(`content-export: ${out.written.length} row(s) written out (pending edits), ${out.updated.length} row(s) brought to a newer file, ${out.inserted.length} file(s) made rows, ${out.removedFiles.length} file(s) removed, ${out.removedRows.length} row(s) removed, ${out.assets.length} asset(s) pulled, ${out.seeded.length} file(s) put in the bucket${dry ? ' — dry, nothing touched' : ''}`)
+  const half = toDatabase && toFiles ? '' : toFiles ? ' — files only, the database untouched' : ' — the database only, no file touched'
+  log(`content-export${half}: ${out.written.length} row(s) written out (pending edits), ${out.updated.length} row(s) brought to a newer file, ${out.inserted.length} file(s) made rows, ${out.removedFiles.length} file(s) removed, ${out.removedRows.length} row(s) removed, ${out.assets.length} asset(s) pulled, ${out.seeded.length} file(s) put in the bucket${dry ? ' — dry, nothing touched' : ''}`)
   return out
 }
 /* the checkout's files under some directories of the site — tracked or not yet, never the gitignored (a build's output under public/ is not the library's) */
@@ -155,6 +170,9 @@ if (isMain(import.meta.url)) {
   const { supabaseUrl, serviceKey } = await import('./supabase-env.mjs')
   const url = supabaseUrl(), key = serviceKey()
   if (!url || !key) { console.error('content-export: no database in reach (SUPABASE_URL / VITE_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)'); process.exit(1) }
-  await exportRows(process.cwd(), rowsStore({ url, key, by: 'deploy' }), { dry: process.argv.includes('--dry'), log: console.log })
-  if (!process.argv.includes('--dry')) await writeContentVersion(process.cwd(), url, key)
+  /* --files-only: the build's half (PLATFORMKIT_EXPORT=files, which the deploy sets for its build); --database-only: the deploy's backend half */
+  const filesOnly = process.argv.includes('--files-only') || process.env.PLATFORMKIT_EXPORT === 'files'
+  const databaseOnly = process.argv.includes('--database-only')
+  await exportRows(process.cwd(), rowsStore({ url, key, by: 'deploy' }), { dry: process.argv.includes('--dry'), log: console.log, toDatabase: !filesOnly, toFiles: !databaseOnly })
+  if (!process.argv.includes('--dry') && !databaseOnly) await writeContentVersion(process.cwd(), url, key)
 }

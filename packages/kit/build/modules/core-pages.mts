@@ -28,5 +28,6 @@ export const CORE_PAGES: PageContribution[] = [
   { name: 'LandingPage', order: 260, page: 'theme:pages/LandingPage.vue', test: T('landing'), keyBy: 'route', props: { path: 'route' }, eager: true },
   /* a page the site registered (platformkit.config.js routes): the page table shows the registered component */
   { name: 'site-route', order: 270, page: 'theme:site-route', test: T('siteRoute'), props: { path: 'route' } },
-  { name: 'LandingPage', order: 1000, page: 'theme:pages/LandingPage.vue', test: T('anywhere'), props: { path: '/' }, eager: true },
+  /* an address no page above claims: the not-found page, at that address (openspec: serve-with-nginx) */
+  { name: 'NotFoundPage', order: 1000, page: 'theme:pages/NotFoundPage.vue', test: T('anywhere') },
 ]
