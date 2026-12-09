@@ -108,3 +108,17 @@ mono: code, a key, a figure that must line up
 title: This is not the page you’re looking for.
 lead: It may have moved, or the link may be mistyped.
 home: Go Home
+
+## site-update
+
+### updating
+
+title: Updating the site
+body: This takes about a minute. What you just did will go through on its own.
+
+### updated
+
+title: This site was updated
+body: Reload to see the latest version.
+reload: Reload
+dismiss: Later

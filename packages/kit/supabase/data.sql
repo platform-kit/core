@@ -28,6 +28,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
   ('forms',   'forms',   false, 26214400,  null),
   ('avatars', 'avatars', true,  2097152,   array['image/png', 'image/jpeg', 'image/gif', 'image/webp']),   -- a person's own picture, under their id; public, since a face is shown wherever they are
   ('recordings', 'recordings', false, 2147483648, null),   -- a call's recording and transcript under the booking's uid (session-recordings), written by the functions alone
+  ('deploy', 'deploy', false, 4096, array['application/json']),   -- maintenance.json: the deploy's backend step, read by every function's serve() (openspec: maintenance-mode); the service key alone reads or writes it
   ('content-assets', 'content-assets', true, 52428800, null),   -- cloud mode's uploads and covers, by their path under content/, public
   ('media-duration-cache', 'media-duration-cache', false, 1048576, array['application/json']),   -- provider metadata cache, readable and writable by Edge Functions only
   ('media-caption-cache', 'media-caption-cache', false, 2097152, array['application/json'])   -- provider caption cue cache, readable and writable by Edge Functions only

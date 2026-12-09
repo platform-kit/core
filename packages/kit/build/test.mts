@@ -98,9 +98,11 @@ const KIT_TESTS = [
   /* (print-jobs, print-cloud, print-jobs-db, edition-id and print-parity are the print module's own, in its folder) */
   ['analytics.test.mts'],
   ['serve-everywhere.test.mts'],
+  ['maintenance.test.mts'],   /* the pause while the backend changes (openspec: maintenance-mode): serve() answers 503 deploying, the service key and non-retrying webhook senders go through, a stale or unreadable file pauses nothing, the deploy writes and clears the file */
   on('sessions') && ['payout-arrangements-db.test.mts'],   /* each person paid by hand or automatically, on their own hold or the site's (openspec: payouts-per-person) */   /* every function starts through serve(), so the caller check two-step sign-in rests on cannot be stepped round (openspec: two-factor-auth) */
   ['tracking-consent-rules.test.mts'],   /* who is asked before an advertising tag loads: the region from a header or a time zone, GPC an opt-out, the one answer (openspec: tracking-consent) */
   ['tracking-consent.test.mts'],   /* a headless browser at fixed time zones, Meta's hosts recorded: the banner before anything loads, Accept and Decline, the footer opt-out, GPC (openspec: tracking-consent) */
+  ['maintenance-stack.test.mts'],   /* the pause on the run's own stack (the deploy bucket's file, a visitor, the service key, two webhook senders), a visitor's form during it in a browser, and the reload offer on the built site (openspec: maintenance-mode) */
   ['conversion-events-db.test.mts'],   /* each module records its conversions once per record — a replayed webhook writes none twice — and the dashboard counts them as goals (openspec: meta-conversion-tracking) */
   ['content-api.test.mts'],   /* the content API: the index over the compiled content */
   ['content-json-cloud.test.mts'],   /* cloud mode ships a stub index, not the site's content: a function bundled server-side may not pass 5 MB */

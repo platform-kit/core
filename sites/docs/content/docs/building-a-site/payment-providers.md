@@ -369,10 +369,13 @@ export default {
       capabilities: ['checkout.one-time', 'checkout.confirm'],
       secrets: ['SITE_PAYMENT_SECRET'],
       webhookPath: '/functions/v1/payment-provider-webhook',
+      webhookRetries: true,
     },
   ],
 }
 ```
+
+`webhookRetries` says whether the provider sends a webhook again after a `5xx`. While a deploy changes the backend, the webhook of a provider that retries is answered `503` and comes back; one that does not, or leaves `webhookRetries` out, is let through so its event is not lost. Stripe and Hyperswitch both retry.
 
 Every name in `secrets` must also be in the module's `owns.env`. Keep these values in the site's
 ignored local environment file or production deploy environment, never in the module or a

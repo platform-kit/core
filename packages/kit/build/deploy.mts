@@ -113,6 +113,9 @@ console.log(`\n› a ${SHAPE.mode} deployment — backend ${SHAPE.backend ? 'yes
 let DEPLOY_MODULES
 
 const url = env.VITE_SUPABASE_URL || ''
+/* the deploy's build ID (openspec: maintenance-mode): the site build inherits it (build.json, the bundle) and the
+   maintenance file names it */
+const BUILD_ID = process.env.PLATFORMKIT_BUILD_ID ||= `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${Math.random().toString(36).slice(2, 8)}`
 if (PLAN.targetGuards && (!url || /localhost|127\.0\.0\.1/.test(url))) {
   die(`VITE_SUPABASE_URL is "${url || '(unset)'}" — local or empty. The production env is not loaded; aborting so dev never targets prod.`)
 }
@@ -242,6 +245,12 @@ if (NGINX && nginxKit) {
 if (PLAN.order.includes('backend')) parts.backend = async () => {
   console.log(`\nChanging the backend of Supabase project ${prodRef} …\n`)
   if (PLAN.link) run(`npx supabase link --project-ref ${prodRef}`)
+  /* every part below runs with the functions paused (build/maintenance.mts): the file is refreshed before each part
+     and cleared when the step ends, so a stop inside it throws rather than exiting past the clearing */
+  const stop = (m: string): never => { throw new DeployStopped(m) }
+  const { withMaintenance } = await import('./maintenance.mjs')
+  await withMaintenance({ url, key: env.SUPABASE_SERVICE_ROLE_KEY || '', build: BUILD_ID, env }, [
+  async () => {
   /* the database, brought to the declaration by the plan (build/plan.mjs) — never a migration: the renames the
      declaration annotates, the diff from production to the declaration through the shadow database
      (PLATFORMKIT_SHADOW_DB_URL, reset to the declaration first; the box has no Docker), the kit's data script —
@@ -255,20 +264,24 @@ if (PLAN.order.includes('backend')) parts.backend = async () => {
     try { plan = await computePlan({ root: process.cwd(), target: env.SUPABASE_DB_URL, shadowUrl: env.PLATFORMKIT_SHADOW_DB_URL, env }) }
     catch (e: any) {
       const net = /ENETUNREACH|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|timeout/i.test(String(e.code || e.message))
-      die(`the plan could not be computed — ${e.message}${net ? '\n  (a connection failed: both urls must be the SESSION pooler — postgresql://postgres.<ref>:…@aws-0-<region>.pooler.supabase.com:5432/postgres — reachable from this box; the direct db.<ref>.supabase.co address is IPv6-only)' : ''}`)
+      stop(`the plan could not be computed — ${e.message}${net ? '\n  (a connection failed: both urls must be the SESSION pooler — postgresql://postgres.<ref>:…@aws-0-<region>.pooler.supabase.com:5432/postgres — reachable from this box; the direct db.<ref>.supabase.co address is IPv6-only)' : ''}`)
     }
     const ok = printPlan(plan, env.SUPABASE_DB_URL)
     /* the line to set is the plan's own digest, printed above with the refusal: it names these
        statements and nothing a later deploy brings, so the allowance cannot be left behind */
-    if (!ok) die(`the plan would lose data (above) — set PLATFORMKIT_ALLOW_DESTRUCTIVE=${plan.verdict.digest} for this deploy, having read what it costs`)
+    if (!ok) stop(`the plan would lose data (above) — set PLATFORMKIT_ALLOW_DESTRUCTIVE=${plan.verdict.digest} for this deploy, having read what it costs`)
     const risky = plan.verdict.hits.filter((h: { loses: string }) => h.loses !== 'nothing')
     if (risky.length) console.log(`! allowed by PLATFORMKIT_ALLOW_DESTRUCTIVE (${plan.verdict.allowance.kind}): the ${risky.length} statement(s) above that would lose data are applied on purpose`)
     console.log(plan.empty ? '› production matches the declaration; the data script runs' : '› applying the plan')
-    try { await applyPlan(plan, env.SUPABASE_DB_URL) } catch (e: any) { die(e.message) }
+    try { await applyPlan(plan, env.SUPABASE_DB_URL) } catch (e: any) { stop(e.message) }
   }
+  },
+  async () => {
   /* cloud mode: the content's writes — the rows and the bucket brought to the checkout; the build read them and wrote nothing */
   if (PLAN.contentExport) run(`node ${KIT('content-export.mjs')} --database-only`)
-  if (PLAN.functionsDeploy) run('npx supabase functions deploy')
+  },
+  async () => { if (PLAN.functionsDeploy) run('npx supabase functions deploy') },
+  async () => {
   /* server-only function secrets, via a temp env-file so values never appear in a process listing */
   const secrets = PLAN.secrets ? [...secretKeys].filter((k) => env[k]).map((k) => `${k}=${env[k]}`).join('\n') : ''
   if (secrets) {
@@ -280,13 +293,17 @@ if (PLAN.order.includes('backend')) parts.backend = async () => {
       rmSync(tmp, { force: true })
     }
   }
+  },
+  async () => {
   /* the steps that run once the functions are live: the auth settings, the offers pushed to Stripe, the funnels'
      runner told where it lives, the spoken books when TTS=1 (build/steps/, the `after` phase) */
   {
     const { runPhase } = await import('./steps.mjs')
     const site = await (await import('./site.mjs')).loadSite()
-    try { if (PLAN.after) await runPhase('after', { site, env, shape: SHAPE }) } catch (e: any) { die(e.message) }
+    try { if (PLAN.after) await runPhase('after', { site, env, shape: SHAPE }) } catch (e: any) { stop(e.message) }
   }
+  },
+  ])
 }
 
 try {

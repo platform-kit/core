@@ -264,4 +264,7 @@ serve(async (req: any) => {
   if (Number.isFinite(at) && Date.now() - at > TOLERANCE_MS) return json({ error: 'stale event' }, 400)
   try { await handle(evt) } catch (e) { console.error('cal-webhook', e); return json({ error: 'failed' }, 500) }
   return json({ ok: true })
+}, {
+  /* Cal.com documents no retry, so a booking event is handled even while the backend changes */
+  webhook: { sender: 'Cal.com', retries: false },
 })

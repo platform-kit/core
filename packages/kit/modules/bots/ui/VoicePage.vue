@@ -25,6 +25,7 @@ import { conversation, speaker, speakerIdOf, hearPerson, echoGuard, player, voic
 import { ref, shallowRef, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
 import { Room, RoomEvent } from 'livekit-client'
 import { supabase, functionsBase } from 'platformkit/lib/supabase.js'
+import { deployingFetch } from 'platformkit/lib/deploying.js'
 import { us } from 'platformkit/lib/content.js'
 
 const W = computed(() => ((us('copilot').page || {}).head || {}))
@@ -310,7 +311,7 @@ async function reportStt(elapsedMs: number) {
   const payload = { kind: 'stt', id: crypto.randomUUID(), seconds_micros: secondsMicros }
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await fetch(`${functionsBase()}/copilot-llm/telemetry`, {
+      const response = await deployingFetch(`${functionsBase()}/copilot-llm/telemetry`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `******` },
         body: JSON.stringify(payload),
@@ -330,7 +331,7 @@ async function reportStt(elapsedMs: number) {
 async function begin() {
   const { data: { session } } = await supabase!.auth.getSession()
   if (!session) { fault.value = W.value['sign-in'] || ''; return }
-  const r = await fetch(`${functionsBase()}/copilot-llm/start`, {
+  const r = await deployingFetch(`${functionsBase()}/copilot-llm/start`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify({ bot: slug.value }),
@@ -352,7 +353,7 @@ async function begin() {
   ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
   out = player(ctx)
 
-  const probe = await fetch(`${functionsBase()}/copilot-speak`, {
+  const probe = await deployingFetch(`${functionsBase()}/copilot-speak`, {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${grant}` },
     body: JSON.stringify({ text: '' }),
   }).catch(() => null)
@@ -427,7 +428,7 @@ function buildSpeaker() {
        never build one, and a worker holds about a gigabyte once it has */
     worker: theWorker,
     post: async ({ text, voice, format }: any) => {
-      const res = await fetch(`${functionsBase()}/copilot-speak`, {
+      const res = await deployingFetch(`${functionsBase()}/copilot-speak`, {
         method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${grant}` },
         body: JSON.stringify({ text, voice, format: format || 'pcm' }),
       })
@@ -477,7 +478,7 @@ function buildSpeaker() {
 
 async function ask(text: any) {
   if (voiceRoom) return askInRoom(text)
-  const r = await fetch(`${functionsBase()}/copilot-llm`, {
+  const r = await deployingFetch(`${functionsBase()}/copilot-llm`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${grant}` },
     body: JSON.stringify({ stream: false, messages: [{ role: 'user', content: text }] }),

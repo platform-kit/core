@@ -28,6 +28,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - Refuse a deploy until it is confirmed and every setting the site's enabled features need is present, naming everything missing at once.
 - Build the site, and check it, before the database or the functions change: a build that fails, or a served page that answers wrongly, stops the deploy with the backend untouched; two deploys never change the backend at once.
 - Serve a site with nginx on any platform that runs a start command, with nginx placed in the project when the machine has none, or as a ready-made container image the platform builds on every push, whose image holds none of the site's keys.
+- Deploy without losing a visitor's action: while the backend changes, the functions pause, the site waits it out with an "Updating the site" notice and sends the action once it ends, webhook senders that never retry are let through, and a page from an earlier build is offered a reload.
 - Preview the production result on a developer's machine exactly as it will be served, and have the development server follow the same routing rules.
 - Show a not-found page, kept out of search engines, at any address that is no page; a site can replace it with its own.
 - Readers, staff and visitors reach only what is theirs or what their role allows: another person's orders, bookings, tickets, files, recordings, earnings and form answers stay hidden, and nobody can give themselves a staff role, a membership or an approval.

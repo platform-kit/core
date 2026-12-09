@@ -68,6 +68,8 @@ export interface PaymentProviderRegistration {
   secrets: readonly string[]
   optionalSecrets?: readonly string[]
   webhookPath: string
+  /* whether the provider retries a webhook answered 5xx; unsaid, it is let through while the backend changes */
+  webhookRetries?: boolean
 }
 /*
  * A PAGE A MODULE CONTRIBUTES (openspec: modules-as-packages). The kit's page table tries every enabled module's
@@ -274,11 +276,12 @@ function paymentProvidersOf(value: unknown, owns: { env: string|string[] }, wher
       return []
     }
     for (const field of Object.keys(provider)) {
-      if (!['id', 'adapter', 'capabilities', 'secrets', 'webhookPath'].includes(field)) {
+      if (!['id', 'adapter', 'capabilities', 'secrets', 'webhookPath', 'webhookRetries'].includes(field)) {
         faults.push(`${label}: \`${field}\` is not a provider registration field`)
       }
     }
-    const { id, adapter, capabilities, secrets, webhookPath } = provider
+    const { id, adapter, capabilities, secrets, webhookPath, webhookRetries } = provider
+    if (webhookRetries !== undefined && typeof webhookRetries !== 'boolean') faults.push(`${label}.webhookRetries must be true or false`)
     if (typeof id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(id)) faults.push(`${label}.id must be a lower-case provider name`)
     else if (id === 'stripe' || id === 'hyperswitch') faults.push(`${label}.id "${id}" is reserved for the built-in provider`)
     else if (seen.has(id)) faults.push(`${where}: payment provider \`${id}\` is declared more than once by this module`)
@@ -322,6 +325,7 @@ function paymentProvidersOf(value: unknown, owns: { env: string|string[] }, wher
       capabilities: [...capabilities],
       secrets: [...secrets],
       webhookPath,
+      ...(typeof webhookRetries === 'boolean' ? { webhookRetries } : {}),
     }]
   })
 }

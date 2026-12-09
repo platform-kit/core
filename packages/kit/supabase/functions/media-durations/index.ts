@@ -1,4 +1,5 @@
-import { admin, cors, json, preflight, serve } from '../_shared/lib.ts'
+import { admin, cors, json, preflight } from '../_shared/lib.ts'
+import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 import { contentIndexes } from '../_shared/content-index.ts'
 import { throughDoor } from '../_shared/doors.ts'
 import {

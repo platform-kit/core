@@ -12,6 +12,7 @@ import { createClient, navigatorLock } from '@supabase/supabase-js'
 import type { Database } from '../../supabase/functions/_shared/database.types.ts'
 
 import { url, configured, publicFunctionsUrl } from './supabase-env.js'
+import { deployingFetch } from './deploying.js'
 export { url, configured, publicFunctionsUrl, functionsBase, getSupabase } from './supabase-env.js'
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
 
@@ -42,6 +43,8 @@ const sessionLock = async <R>(name: string, acquireTimeout: number, fn: () => Pr
 export const supabase = configured
   ? createClient<Database>(url, key, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, lock: sessionLock },
+      /* a call to the functions answered `deploying` waits out the deploy's backend step (lib/deploying.ts) */
+      global: { fetch: deployingFetch },
     })
   : null
 

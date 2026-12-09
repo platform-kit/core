@@ -84,6 +84,7 @@ const NOT_A_STACK: any = {
   'host-config.test.mts': 'rule files and host routes naming the functions\' paths',
   'nginx.test.mts': 'rule files naming the functions\' paths, and a stand-in backend',
   'nginx-dev.test.mts': 'rules naming the functions\' paths, proxied to a stand-in backend',
+  'maintenance.test.mts': 'serve() and the deploy\'s file with fetch stood in for: a stand-in storage address, no stack',
   'site-module.test.mts': 'a webhook path in a registration',
   'site-payment-provider.test.mts': 'a webhook path in a registration',
   'cron-registration.test.mts': 'a throwaway Postgres container of its own',

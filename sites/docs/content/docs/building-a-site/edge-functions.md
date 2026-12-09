@@ -144,6 +144,10 @@ Every user-facing link to a function — a tracked click, the open pixel, unsubs
 
 `platformkit dev` serves them (`supabase functions serve`) against the local stack; `platformkit functions` serves them alone; `platformkit functions deploy` deploys them (the deploy does). The `push` function uses `npm:web-push`, which runs in the edge runtime the stack ships, not under an old local Deno CLI.
 
+## Every function starts in `serve()`
+
+Each function's `index.ts` calls `serve()` from `_shared/serve.ts` once, never `Deno.serve` (`build/serve-everywhere.test.mts`). Besides the two-step sign-in check, `serve()` holds the pause while a deploy changes the backend (`_shared/maintenance.ts`): a call is answered `503 { "error": "deploying" }` with `Retry-After` before the function runs, unless it is signed with the service key or reaches a webhook whose sender does not retry. A function that receives a webhook says so: `serve(handler, { webhook: { sender: 'Cal.com', retries: false } })`, where `retries` may be a function of the request. See [Dev, build and deploy](/content/docs/building-a-site/dev-build-and-deploy). The CORS headers every answer carries are one list, `_shared/cors.ts`, which `lib.ts` re-exports as `cors`.
+
 ## Adding a function to a site
 
 A folder under `db/functions/<name>/` with an `index.ts`; the assembler places it beside the kit's (a site function of a kit's name is refused), and it imports the kit's `_shared` by relative path as the kit's do. Its `verify_jwt` line goes in the site's `config.toml`.

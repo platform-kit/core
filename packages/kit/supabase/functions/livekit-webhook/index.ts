@@ -35,4 +35,7 @@ serve(async (req: { method: string }) => {
     }
   }
   return json({ ok: true, kind: ev.kind, rows: rows.length })
+}, {
+  /* LiveKit retries for seconds, not for as long as a backend step takes */
+  webhook: { sender: 'LiveKit', retries: false },
 })

@@ -612,6 +612,28 @@ function appStylesheets(): Plugin {
   }
 }
 
+/*
+ * THE BUILD'S ID (openspec: maintenance-mode). One per build, shared by every vite build of it and by the deploy that
+ * started it (PLATFORMKIT_BUILD_ID, which the deploy sets and the maintenance file names): in the bundle as
+ * __PK_BUILD__, and in dist/build.json, which a page open since an earlier build fetches to learn it is out of date
+ * (src/lib/build-check.ts). The server answers it without the cache (build/nginx.mts: every file with an extension).
+ */
+export const BUILD_ID = (process.env.PLATFORMKIT_BUILD_ID ||= `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${Math.random().toString(36).slice(2, 8)}`)
+function buildId(): Plugin {
+  let outDir = '', ssr = false
+  return {
+    name: 'platformkit-build-id',
+    config: () => ({ define: { __PK_BUILD__: JSON.stringify(BUILD_ID) } }),
+    configResolved(r: any) { outDir = path.resolve(r.root, r.build.outDir); ssr = !!r.build.ssr },
+    async closeBundle() {
+      if (ssr || !outDir) return
+      const { promises: fs } = await import('node:fs')
+      await fs.mkdir(outDir, { recursive: true })
+      await fs.writeFile(path.join(outDir, 'build.json'), JSON.stringify({ build: BUILD_ID }) + '\n')
+    },
+  }
+}
+
 function uploads(): Plugin {
   return {
     name: 'platformkit-uploads', apply: 'build' as const,
@@ -730,6 +752,7 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
       }),
     },
     fonts(c.root),
+    buildId(),
     site(c, theme, keys, pages, moduleMap),
     ...(withContent ? [velite(c)] : []),
     /* every collection a file of data the query layer fetches, and the build fails a page whose code imports one (vite/entry-split.mts) */

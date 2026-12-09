@@ -20,4 +20,7 @@ serve(async (req: { method: string; json: () => any }) => {
   if (!row) return json({ ok: true, ignored: 'unknown job' })
   const changed = await refreshPrintOrder(row)
   return json({ ok: true, changed })
+}, {
+  /* Lulu documents no retry */
+  webhook: { sender: 'Lulu', retries: false },
 })

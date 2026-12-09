@@ -2,14 +2,15 @@
 
 ## The file
 
-`deploy/maintenance.json` in the site's public storage bucket:
+`maintenance.json` in the site's private `deploy` storage bucket (`supabase/data.sql`), which only the service key reads or writes:
 
 ```json
 { "deploying": true, "build": "<the deploy's build ID>", "at": "<time of the last refresh>" }
 ```
 
 - The deploy writes it with `deploying: true` just before the backend step: the database plan, the functions and their secrets, the after steps and the content's writes. It rewrites `at` before each part, and writes `deploying: false` when the step ends, whether it succeeds or fails.
-- It is always written with `Cache-Control: no-cache`, so no copy of it is served stale.
+- It is always written with `Cache-Control: no-cache`.
+- A file that cannot be written (a first deploy, before the bucket exists) never stops the deploy; nothing is paused.
 - With `MAINTENANCE_MODE=0` the deploy does not write it.
 - A site without a backend has no file and no check.
 
@@ -17,7 +18,7 @@
 
 Every function starts in `serve()` (`supabase/functions/_shared/serve.ts`; a test refuses a function that does not), so the pause is there, once:
 
-1. Read the file over its public address, kept for 5 seconds per function instance.
+1. Read the file with the service key the runtime already holds (never through the CDN, so no copy is stale), kept for 5 seconds per function instance.
 2. Let the call through when the file cannot be read, says `deploying: false`, or was last refreshed more than 10 minutes ago.
 3. Let the call through when it is signed with the service key (the deploy's own calls, such as the catalog push).
 4. Let the call through when it reaches a webhook whose sender does not retry (each module's webhook declares whether its sender retries).
@@ -46,3 +47,19 @@ A retry is safe because a `deploying` answer is given before the function runs. 
 ## Unchanged
 
 `LOCKDOWN_MODE`. Sign-in. The page's direct database reads.
+
+## Which senders retry
+
+Each webhook function says so where it starts: `serve(handler, { webhook: { sender, retries } })`. `retries` may be decided per request, for a function with several senders. A function whose sender is not known to retry is let through during the pause.
+
+| Function | Sender | Retries a 5xx |
+|---|---|---|
+| `payment-provider-webhook` | Stripe | yes, up to three days in live mode |
+| | Hyperswitch | yes, over the following day |
+| | a site's own provider | as its registration's `webhookRetries` says; unsaid, no |
+| `social-webhook` | Instagram, Threads | yes, over 36 hours |
+| | LinkedIn | yes, five times, five minutes apart |
+| | a managed backend | not documented: no |
+| `livekit-webhook` | LiveKit | for seconds only: treated as no |
+| `cal-webhook` | Cal.com | not documented: no |
+| `lulu-webhook`, `print-webhook` | Lulu, Mixam | not documented: no |

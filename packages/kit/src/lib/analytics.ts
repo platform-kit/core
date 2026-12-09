@@ -31,6 +31,7 @@ import { session } from './auth.js'
 import { get as storeGet, set as storeSet } from './store.js'
 import { recordView } from './ads.js'
 import { createCore } from '../sdk/core.js'
+import { makeDeployingFetch } from './deploying.js'
 
 /* THE SITE'S OWN EVENTS go to its own backend, the ingest function through /v1 — the one rule a site needs for its
    functions (openspec: host-rules) — never through /api/events, which is PostHog's shape for an outside SDK and a rule
@@ -39,6 +40,8 @@ const door = () => (publicFunctionsUrl ? publicFunctionsUrl.replace(/\/+$/, '') 
 /* the core over the Loro store (dl.fp, dl.anon, dl.super, dl.optout, dl.distinct) and the session's token */
 const core = createCore({
   endpoint: typeof window !== 'undefined' && configured ? door() : '',
+  /* a batch sent during a deploy's backend step waits it out, without a toast: nobody asked for it (openspec: maintenance-mode) */
+  fetch: makeDeployingFetch(undefined, { quiet: true }),
   apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
   token: () => (session.value && session.value.access_token) || null,
   prefix: 'dl.',
