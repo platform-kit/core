@@ -285,12 +285,17 @@ if(revs.length&&!RM){
   /* a block that arrives later — a section that came as its own chunk (a page drawn after another renders its
      sections a moment after the page itself), a tile the ticker doubled — is settled the same way as it lands: on
      screen, as it is; below, watched. The observer runs before the next paint, so an on-screen block never blinks */
+  /* AND A BLOCK REDRAWN is settled again: Vue may replace the page root or rewrite a block's class (a hydration
+     patch, a redraw after the session or new content), which drops lpin while the watch still hides .lprv — so the
+     whole body is watched, for added blocks and for a block whose class lost its mark */
   var mo=obs(new MutationObserver(function(ms){
-    ms.forEach(function(m){ m.addedNodes.forEach(function(n: any){ if(n.nodeType!==1) return;
+    ms.forEach(function(m){
+      if(m.type==='attributes'){ var t: any=m.target; if(t.classList&&t.classList.contains('lprv')&&!t.classList.contains('lpin')) settle(t); return; }
+      m.addedNodes.forEach(function(n: any){ if(n.nodeType!==1) return;
       var list=n.classList&&n.classList.contains('lprv')?[n]:[]; n.querySelectorAll&&n.querySelectorAll('.lprv').forEach(function(x: Node){ list.push(x); });
       list.forEach(settle); }); });
   }));
-  var root=document.querySelector('.lproot')||document.body; mo.observe(root,{childList:true,subtree:true});
+  mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   /* the foot of the page: a block in the last few percent of the viewport never crosses the margin above, so
      when the page is scrolled to its end whatever is still hidden is shown (the footer's legal line) */
   var onEnd=function(){ var d=document.documentElement; if(window.scrollY+window.innerHeight>=d.scrollHeight-4){ document.querySelectorAll('.lprv:not(.lpin)').forEach(function(n){ var r=n.getBoundingClientRect(); if(r.top<window.innerHeight){ n.classList.add('lpin'); io.unobserve(n); } }); } };
