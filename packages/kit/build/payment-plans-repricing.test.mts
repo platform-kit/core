@@ -49,7 +49,10 @@ try {
   /* the account's current API puts the period on the item; an older one on the subscription */
   const periodEnd: number = sub.items?.data?.[0]?.current_period_end
   ok('the subscription is in flexible billing mode, which the old version could not change', sub.billing_mode?.type === 'flexible', JSON.stringify(sub.billing_mode))
-  await local(sub.id, old, 900, periodEnd)
+  /* the member's term ends sooner than the notice, so the renewal they are told of is never the next one, whatever the
+     month's length (in a 31-day month Stripe's own period end is already past a 30-day notice) */
+  const soon = Math.floor(Date.now() / 1000) + 10 * 86400
+  await local(sub.id, old, 900, soon)
   /* one already on the new price, and one whose subscription is ending */
   const current = await user('pp-reprice-current@example.com'); await local('sub_pp_current', current, NEW, periodEnd)
   const leaving = await user('pp-reprice-leaving@example.com'); await local('sub_pp_leaving', leaving, 900, periodEnd)
@@ -72,6 +75,7 @@ try {
 
   /* the date comes round: the renewal the notice named is the next one */
   await q(`update public.repricings set effective_at = to_timestamp($1) where subscription_id = $2`, [periodEnd, sub.id])
+  await q(`update public.subscriptions set current_period_end = to_timestamp($1) where id = $2`, [periodEnd, sub.id])
   const due = await run()
   ok('when the named renewal is next, the member is moved', due.status === 200 && due.body.moved === 1, JSON.stringify(due.body))
   const live = await stripe('GET', `subscriptions/${sub.id}?expand[]=schedule`)

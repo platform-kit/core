@@ -9,7 +9,8 @@
  *   sites       list local and registered sites; `sites fetch` and `sites update` manage pinned external checkouts
  *   site-run    run an npm script from the selected site's package
  *   build       the content, the prepare steps, the bundle, the site steps (the form embed, the models' JSON, the pages)
- *   deploy      the environment checks first, then the database, the functions' steps, the functions, the after steps, the site
+ *   deploy      the environment checks, the site built (--nginx: served and checked), then the backend under the deploy lock; --nginx --docker writes the Dockerfile
+ *   serve       the build, served by nginx as production serves it (nginx on the path, the pinned one on Linux, else Docker)
  *   steps       every build step — the kit's, the theme's, the site's — its phase, on or off and why, its needs (`--check` exits 1 on a missing need)
  *   host-config the host's rules: dist/_redirects (HOST_CONFIG=netlify), Render's set through its API (RENDER_API_KEY); --print shows them
  *   run <key>   one build step alone
@@ -186,6 +187,9 @@ const npx = (a) => run('npx', a)
  * near heap limit" — which is where this was found. Rollup holds the whole module graph, and this
  * one is nine and a half thousand modules including an admin no reader ever loads.
  *
+ * Measured again on the demo site (2026-12-08): with a 3 GB heap it now dies 55 seconds in, the heap full at
+ * 3.0 GB; with 4 GB it completes, peaking at 4.45 GB resident. The default is 4 GB.
+ *
  * So the build asks for a heap it is known to fit in. PLATFORMKIT_BUILD_HEAP overrides it (megabytes,
  * or `off` to leave node's default alone), and an explicit --max-old-space-size in NODE_OPTIONS always
  * wins — somebody who has said what they want is not argued with.
@@ -199,7 +203,7 @@ const HEAP = () => {
   const said = String(process.env.PLATFORMKIT_BUILD_HEAP || '').trim()
   if (/^(off|0|no|false)$/i.test(said)) return null
   if (/--max-old-space-size/.test(process.env.NODE_OPTIONS || '')) return null
-  return /^\d+$/.test(said) ? said : '3072'
+  return /^\d+$/.test(said) ? said : '4096'
 }
 /* vite, with a heap the bundle fits in */
 const vite = (a) => {
@@ -267,6 +271,7 @@ switch (cmd) {
   case 'host-config': node('host-config.mjs', rest); break
   case 'run': node('steps.mjs', ['--only', ...rest]); break
   case 'deploy': node('deploy.mjs', rest); break
+  case 'serve': node('serve.mjs', rest); break
   /* --e2e: every stack-backed check, on stacks built for it from each site's files (build/e2e.mjs) */
   case 'test': if (rest.includes('--e2e')) node('e2e.mjs', rest.filter((x) => x !== '--e2e')); else node('test.mjs', rest); break
   case 'assemble': node('assemble.mjs', rest); break

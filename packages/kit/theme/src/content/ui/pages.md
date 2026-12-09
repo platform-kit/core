@@ -100,3 +100,11 @@ specimen-mono: const weights = [400, 500, 700]
 heading: headings, the landing's lines, a pull quote
 body: prose, the reader, every control
 mono: code, a key, a figure that must line up
+
+## not-found
+
+### main
+
+title: This is not the page you’re looking for.
+lead: It may have moved, or the link may be mistyped.
+home: Go Home

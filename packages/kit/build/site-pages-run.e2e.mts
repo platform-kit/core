@@ -49,7 +49,7 @@ async function pagesRun(label: string) {
   } }
   walk(dist)
   const { origin, close } = await serve()
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined })
   const bad: string[] = []
   try {
     for (const p of pages.map((x) => x.replace(/\/$/, '') || '/')) {

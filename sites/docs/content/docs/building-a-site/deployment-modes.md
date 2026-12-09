@@ -93,6 +93,8 @@ Every gap carried on purpose is printed on every run, so the debt is loud rather
 
 ## The shapes are run as lanes, not assumed
 
+**Every shape deploys the site first and the backend last.** The plan `build/deploy.mts` declares (`deployPlan`) gives each shape its `order`: a static deploy is the site alone, and the git and cloud shapes build the site before they change the database, the functions, the secrets or the content bucket, so a build that fails changes nothing. `build/modes.test.mts` asserts it for each shape; [Dev, build and deploy](/content/docs/building-a-site/dev-build-and-deploy) has the steps.
+
 `npm test` exercised one shape — a checkout with a backend — and passed green the whole time the static shape could not be deployed. A suite that only ever runs the arrangement the developer is sitting in reports on a third of the product, so the shapes are separate **lanes** and a skipped one says so at the end of the run.
 
 The **static lane** (`build/static-site.test.mts`) is deliberately slow, because every cheap version of it would have passed while the shape was broken: a real build with no Supabase in the environment, a real preview server, and every public route visited in a real browser with the console and the network watched. A console error fails. **A request to a backend fails** — that is the check that catches a component which quietly stopped guarding `configured`, and nothing else in the suite would.

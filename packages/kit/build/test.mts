@@ -154,7 +154,8 @@ const KIT_TESTS = [
   on('spaces') && on('social-publishing') && ['social-capabilities.test.mts'],
   on('spaces') && on('social-publishing') && ['social-edge-runtime.test.mts'],
   on('spaces') && ['spaces-db.test.mts'],
-  on('spaces') && ['community-nav.test.mts'],   /* the community's navigation: its places for every kind of person and configuration */
+  on('spaces') && ['community-nav.test.mts'],
+  on('spaces') && ['community-home.test.mts'],   /* the cards on the community's home: the spaces slot and the site's homeCards in order, a card the build cannot draw refused */   /* the community's navigation: its places for every kind of person and configuration */
   on('network') && ['network.test.mts'],   /* the network's arithmetic: audiences, pages, threads, links */
   on('network') && ['network-media.test.mts'],   /* what a post may carry and how it goes over the protocol */
   on('network') && ['network-db.test.mts'],   /* the network's audiences, blocks, timeline and moderation, against the stack */
@@ -248,6 +249,11 @@ const KIT_TESTS = [
   ['cron-registration.test.mts'],   /* every scheduled job declared by a module, registered once, unscheduled when its module goes off */
   ['assets.test.mts'],   /* where a picture is kept and how its address is written, the media library's rule */
   ['rewrites.test.mts'],   /* the nginx instance in Docker against the local stack: every rewrite reaches its function, every other path the app; skipped when Docker or the stack is down */
+  ['nginx.test.mts'],      /* serving with nginx: the output _redirects, the site's rules winning, and the configuration run by the official nginx image over a stand-in build; skipped when Docker is down */
+  ['nginx-docker.test.mts'],   /* the image: the generated Dockerfile built for real (a stand-in npx in stage 1), no key in its layers, history or environment, PORT, a missing key naming itself, the site's own Dockerfile left alone; skipped when Docker is down */
+  ['nginx-dev.test.mts'],   /* dev follows the same rules: a real Vite dev server with the rules plugin, a proxy reaching a stand-in backend, a missing file 404, a file over a rule, a redirect, the app for the rest */
+  ['nginx-deploy.test.mts'],   /* the deploy's order: the site and its check before the backend, a failure stopping it, the lock for the backend step alone; the real advisory lock against the stack */
+  ['content-export.test.mts'],   /* the export in two halves: the build's reads the rows and writes no row, the backend step's writes the rows and no file; against the stack */
   ['steps.mjs', '--check'],   /* every build step's needs — a package a module needs and the site has not installed */
   ['deploy-checks.mjs', '--test'],
   ['overrides.test.mts'],
@@ -265,6 +271,9 @@ const KIT_TESTS = [
   ['media-durations.test.mts'],
   ['playlist-controls.test.mts'],
   ['content-hub.test.mts'],
+  ['heading-face.test.mts'],   /* every heading in the site's heading face: the base rule names --fd, no kit heading rule names a face of its own */
+  ['host-config.test.mts'],   /* the host's rules: the site's, each module's addresses after the build, the fallback last; Netlify's file; Render's routes and API call */
+  on('memberships') && ['payment-plans-repricing.test.mts'],   /* a price change and the members already paying it, against the stack and Stripe test mode */
   ['site-nav.test.mts'],   /* who the community link is for: shown to a visitor when there is a room to walk into, a word while it is a way in */
   ['icons.mjs', '--check'],   /* every glyph a page names is one something can draw: an unknown name used to be skipped in silence and drew a hole */
   ['yaml-keep.test.mts'],   /* a save keeps the file's own comments, and moves no line it did not change — over every self-documenting record this grammar writes */

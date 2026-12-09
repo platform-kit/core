@@ -309,6 +309,10 @@ ok('the defaults are what a site already was', DEPLOYMENT_DEFAULTS.backend === t
       ok('a git deploy still does ' + k, GIT[k] === true)
     ok('a git deploy exports no rows', GIT.contentExport === false)
     ok('a cloud deploy writes the rows out first', CLOUD.contentExport === true)
+    /* THE SITE FIRST, THE BACKEND LAST (build/deploy-order.mts): a failed build changes nothing */
+    ok('a static deploy is the site alone', STATIC.order.join() === 'site')
+    for (const [name, p] of [['git', GIT], ['cloud', CLOUD]] as const)
+      ok('a ' + name + ' deploy builds the site before it changes the backend', p.order.join() === 'site,backend', p.order.join())
   }
 }
 
