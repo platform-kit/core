@@ -35,7 +35,6 @@ export default {
     'spaces:home': [{ key: 'course', order: 10, full: true, component: './integrations/spaces/HomeCourse.vue', with: ['network'] }],
   },
   /* a certificate is issued when somebody finishes */
-  shellRoutes: ['/certificates/*'],
   owns: {
     routes: ['/courses', '/certificates'],
     steps: ['courses-push'],

@@ -22,6 +22,8 @@ import { net, pin as netPin, loadSpaces as loadNetSpaces, PINNING } from 'platfo
 import { ref, computed, onMounted, onBeforeUnmount, watch as vueWatch, nextTick, defineAsyncComponent } from 'vue'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import { ROUTES, route, navigate } from '../router.js'
+/* pageAddress(path): the slash form of a page's address, '/spaces/a/b' → '/spaces/a/b/' (src/lib/address.ts) */
+import { pageAddress } from 'platformkit/lib/address.js'
 import NetColumn from '../components/network/NetColumn.vue'
 import NetJoinCard from '../components/network/NetJoinCard.vue'
 import NetAside from '../components/network/NetAside.vue'
@@ -884,9 +886,10 @@ function addressOfView() {
   put(`${ROUTES.spaces}/${sp.slug}${tail}`)
 }
 vueWatch([view, openEvent], addressOfView)
+/* the room's address in its slash form, as the router writes every address (openspec: slash-addresses) */
 function put(at: any) {
-  if (typeof history === 'undefined' || window.location.pathname === at) return
-  history.replaceState(history.state, '', at + window.location.search)
+  if (typeof history === 'undefined' || window.location.pathname === pageAddress(at)) return
+  history.replaceState(history.state, '', pageAddress(at) + window.location.search)
 }
 
 /* the space in front changes: the groups belong to the space, so they are read when it changes and

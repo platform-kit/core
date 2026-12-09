@@ -34,10 +34,14 @@ export function localStore(prefix = 'pk.') {
 }
 const memoryStore = () => { const m = new Map(); return { get: (k: any) => (m.has(k) ? m.get(k) : null), set: (k: any, v: any) => m.set(k, v), remove: (k: any) => m.delete(k) } }
 
+/* the page's path without the trailing slash its address carries (openspec: slash-addresses): /pricing/ and /pricing
+   are one page, so its history is one row whichever was typed */
+const pathHere = () => location.pathname.replace(/(.)\/+$/, '$1')
+
 /* the standard properties of a page, as PostHog names them */
 export function pageProps() {
   if (typeof location === 'undefined') return {}
-  return { $current_url: location.href, $host: location.host, $pathname: location.pathname, $referrer: (typeof document !== 'undefined' && document.referrer) || '$direct', $referring_domain: (() => { try { return document.referrer ? new URL(document.referrer).host : '$direct' } catch (e) { return '$direct' } })() }
+  return { $current_url: location.href, $host: location.host, $pathname: pathHere(), $referrer: (typeof document !== 'undefined' && document.referrer) || '$direct', $referring_domain: (() => { try { return document.referrer ? new URL(document.referrer).host : '$direct' } catch (e) { return '$direct' } })() }
 }
 
 /**
@@ -114,13 +118,16 @@ export function createCore(o: any = {}) {
     if (typeof window === 'undefined') return
     const sid = session()
     if (sid.fresh && type !== 'session_start' && type !== '$pageview' && !cols.noStart) {
-      capture(cols.startType || 'session_start', { entry: typeof location !== 'undefined' ? location.pathname : '', ...arrival() }, { ref: (typeof document !== 'undefined' && document.referrer) || null, noStart: true })
+      capture(cols.startType || 'session_start', { /* the landing page as a recorded path, not an address: the address carries the slash (lib/address.ts), the
+           figures read the page without it, as pageview's route does, so /pricing and /pricing/ count as one page */
+        entry: typeof location !== 'undefined' ? location.pathname.replace(/(.)\/+$/, '$1') : '', ...arrival() }, { ref: (typeof document !== 'undefined' && document.referrer) || null, noStart: true })
     }
     /* a session's first row carries the arrival facts, whatever event begins it */
     const first = sid.fresh ? arrival() : null
     let row: any = {
       session_id: sid.id, anon_id: anon || null, type,
-      path: cols.path || (typeof location !== 'undefined' ? location.pathname : null),
+      /* the page's path without its address's trailing slash: one page, one row (openspec: slash-addresses) */
+      path: cols.path || (typeof location !== 'undefined' ? location.pathname.replace(/(.)\/+$/, '$1') : null),
       topic_slugs: Array.isArray(cols.topic_slugs) && cols.topic_slugs.length ? cols.topic_slugs : null,
       ref: cols.ref || (first && typeof document !== 'undefined' && document.referrer) || null,
       props: { ...(first || {}), ...superProps, ...(props || {}) },

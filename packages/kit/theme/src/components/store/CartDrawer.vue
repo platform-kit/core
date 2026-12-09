@@ -59,7 +59,8 @@ onMounted(() => document.addEventListener('keydown', onKey))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 /* the page behind must not scroll while the drawer is open */
 watch(cart.open, (v) => { document.documentElement.classList.toggle('bag-open', v) })
-const goShop = () => { cart.closeCart(); if (location.pathname !== ROUTES.store) location.assign(ROUTES.store) }
+/* the store's address in its slash form; already there, the drawer just closes (openspec: slash-addresses) */
+const goShop = () => { cart.closeCart(); if (location.pathname.replace(/(.)\/+$/, '$1') !== ROUTES.store) location.assign(ROUTES.store + '/') }
 </script>
 
 <template>

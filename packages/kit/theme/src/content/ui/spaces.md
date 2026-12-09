@@ -473,7 +473,7 @@ private-dm-note: Only the recipient can see this message.
 social-post-context: Original Social post
 empty-comments: No comments waiting for review.
 empty-done: No resolved conversations yet.
-tab-waiting: Waiting
+tab-open: Open
 tab-done: Done
 resolve: Resolve
 reopen: Reopen

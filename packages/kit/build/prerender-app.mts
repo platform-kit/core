@@ -3,16 +3,16 @@
  * (publicRoutes); every other address the app draws — the community and its places, the courses and their lessons,
  * checkout, the account, the diagnostics — is found by following the links the app itself draws, from the baked pages
  * and the seeds below, and gets dist/<address>/index.html: the app's shell with that page's own head (title,
- * description, canonical, share card). A host that serves only files at their exact address (Render) then answers each
- * of these addresses with a page of its own.
+ * description, canonical, share card). Every host serves that file at the address's slash form, the one every link
+ * gives (src/lib/address.ts), so each of these addresses answers with a page of its own.
  *
  * Each is baked whole, body and head, as an anonymous visitor gets it: a crawler reads the course catalogue, a lesson's
  * outline or a checkout's offer with no script, and a page that is somebody's own (the inbox, billing) is baked as the
  * sign-in prompt a stranger is shown. A browser holding a session keeps that guest page hidden until the app has drawn
  * the member's own (memberGuard, below). An address the app sends
  * elsewhere (an old address, a place the visitor may not open) gets the plain shell, so the app starts there and
- * forwards; with no file it would answer with nothing. Addresses made after the build —
- * a post, a member's own page — still reach the app through the host's fallback.
+ * forwards. Addresses made after the build — a post, a member's own page — reach the app through the host's one
+ * catch-all, /* to the shell (build/host-config.mjs).
  */
 
 /* where following stops: the dev and build-only pages, the API and the backend's rooms, files */
@@ -42,9 +42,9 @@ export function appSeeds(communityPath: string | undefined) {
 }
 
 /*
- * A PAGE THAT FAILED TO BAKE STILL ANSWERS. On Render a file is served only at its exact address and the fallback
- * rewrites /x to /x/index.html, so an address the build knows but could not bake would answer with an empty page.
- * It gets the shell instead, and the app draws it in the browser. A file already there is kept. Returns whether it wrote.
+ * A PAGE THAT FAILED TO BAKE STILL ANSWERS AT ITS OWN ADDRESS. The host's catch-all would serve the shell there anyway;
+ * the file makes it so on a host whose rules were set by hand and never changed. It is the shell, and the app draws the
+ * page in the browser. A file already there is kept. Returns whether it wrote.
  */
 export async function keepAddress(dist: string, route: string, shell: string): Promise<boolean> {
   const out = route === '/' ? path.join(dist, 'index.html') : path.join(dist, route.replace(/^\//, ''), 'index.html')

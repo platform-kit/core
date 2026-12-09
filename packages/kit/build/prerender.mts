@@ -22,6 +22,7 @@ import { site as SITE, forms as FORMS, products as PRODUCTS } from './content-no
 import { FORMS_ON } from './routes.mjs'
 import { addressOf, appSeeds, keepAddress, ensureEveryAddress, pageFile, linksIn, stylesOf } from './prerender-app.mjs'
 import { loadSite } from './site.mjs'
+import { pageAddress } from '../src/lib/address.js'
 import { isMain } from './is-main.mjs'
 
 const DIST = path.resolve(process.env.PRERENDER_DIST || 'dist')   /* the hydration test writes elsewhere (build/hydration.test.mts) */
@@ -34,7 +35,8 @@ async function writeSitemap(routes: string[]) {
   if (!BASE) { log('no public address in content/site.md — sitemap skipped'); return }
   const today = new Date().toISOString().slice(0, 10)
   const xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...routes.map((r: string) => `  <url><loc>${BASE}${r === '/' ? '/' : r}</loc><lastmod>${today}</lastmod></url>`), '</urlset>', ''].join('\n')
+    /* each page at its slash address, the one its file answers at on every host (lib/address.ts) */
+    ...routes.map((r: string) => `  <url><loc>${BASE}${pageAddress(r)}</loc><lastmod>${today}</lastmod></url>`), '</urlset>', ''].join('\n')
   await fs.writeFile(path.join(DIST, 'sitemap.xml'), xml)
   const robots = path.join(DIST, 'robots.txt')
   let txt = ''

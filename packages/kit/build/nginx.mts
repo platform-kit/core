@@ -24,7 +24,7 @@ import { hostRules } from './host-config.mjs'
 export type Rule = { source: string; to: string; status: number; comment: string }
 
 export const outputRules = (defaultRules: Rule[], localRules: Rule[] = [], modules = {}, { apis = false } = {}): Rule[] =>
-  hostRules(siteRules(defaultRules, localRules, modules), [], 'nginx', { apis })
+  hostRules(siteRules(defaultRules, localRules, modules), { apis })
 
 export const outputRedirects = (rules: Rule[], backend: string) => fillRedirects(mergedText(rules), backend)
 
@@ -282,7 +282,7 @@ export async function siteServedRules(cwd = process.cwd(), env: NodeJS.ProcessEn
   const config: any = await loadSite(cwd)
   const backend = deploymentShape(config, env).backend !== false
   return backend
-    ? hostRules(await siteRulesAt(cwd, env), [], 'nginx', { apis: !!(config.deployment && config.deployment.apis) })
+    ? hostRules(await siteRulesAt(cwd, env), { apis: !!(config.deployment && config.deployment.apis) })
     : [{ source: '/*', to: '/shell.html', status: 200, comment: 'the app' }]
 }
 

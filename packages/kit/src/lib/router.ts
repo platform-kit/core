@@ -1,12 +1,15 @@
 /*
  * A handful of routes, so a router library would be most of a dependency for none
  * of its features. / is the product page, /app is the instrument, /content the
- * library. Anything else lands on /.
+ * library. An address no page claims draws the not-found page.
  *
- * Deploying this needs the server to serve index.html for every route, not just /
- * — see deploy/ and the README. Vite's dev server already does.
+ * A route is written without a trailing slash ('/pricing'); the address it is shown at, linked by and shared as ends
+ * in one ('/pricing/', lib/address.ts), because that is the address of the file the build wrote for it. An address
+ * reached without the slash is corrected in place. The host serves a page's file where there is one and the app's
+ * shell for every other address (build/host-config.mjs). Vite's dev server does both.
  */
 import { ref, readonly } from 'vue'
+import { pageAddress } from './address.js'
 /* the addresses the content gives the router, made at build from the pages and the models (vite/entry-split.mts) */
 // @ts-ignore made by the build (vite/entry-split.mts)
 import { pageRoutes, entryModels } from '#content-manifest'
@@ -211,10 +214,10 @@ function normalise(pathname: string) {
 const initialPath = typeof location === 'undefined' ? '/' : location.pathname
 const current = ref(normalise(initialPath))
 if (typeof window !== 'undefined' && isLegacyUsagePath(initialPath)) {
-  history.replaceState(null, '', `${ROUTES.billing}${location.search}#usage`)
+  history.replaceState(null, '', `${pageAddress(ROUTES.billing)}${location.search}#usage`)
 } else if (typeof window !== 'undefined' && site && site.community && site.community.layout === 'social'
   && initialPath.replace(/\/+$/, '') === ROUTES.spaces && current.value !== initialPath) {
-  history.replaceState(null, '', `${current.value}${location.search}${location.hash}`)
+  history.replaceState(null, '', `${pageAddress(current.value)}${location.search}${location.hash}`)
 }
 
 export const route = readonly(current)
@@ -240,7 +243,7 @@ export function navigate(path: string|URL) {
   const legacyUsage = isLegacyUsagePath(url.pathname)
   const next = normalise(url.pathname)
   const hash = legacyUsage ? '#usage' : url.hash
-  const destination = `${next}${url.search}${hash}`
+  const destination = `${pageAddress(next)}${url.search}${hash}`
   if (destination !== location.pathname + location.search + location.hash) {
     history.pushState(null, '', destination)
   }
@@ -257,7 +260,7 @@ export function navigate(path: string|URL) {
 /* the same without a history entry: for making an address canonical in place */
 export function replace(path: string) {
   const next = normalise(path)
-  if (typeof location !== 'undefined' && next !== location.pathname) history.replaceState(null, '', next)
+  if (typeof location !== 'undefined' && pageAddress(next) !== location.pathname) history.replaceState(null, '', pageAddress(next) + location.search + location.hash)
   current.value = next
 }
 
@@ -289,11 +292,11 @@ if (typeof window !== 'undefined') {
     const path = location.pathname
     current.value = normalise(path)
     if (isLegacyUsagePath(path)) {
-      history.replaceState(null, '', `${current.value}${location.search}#usage`)
+      history.replaceState(null, '', `${pageAddress(current.value)}${location.search}#usage`)
       window.scrollTo(0, 0)
     } else if (site && site.community && site.community.layout === 'social'
       && path.replace(/\/+$/, '') === ROUTES.spaces && current.value !== path) {
-      history.replaceState(null, '', `${current.value}${location.search}${location.hash}`)
+      history.replaceState(null, '', `${pageAddress(current.value)}${location.search}${location.hash}`)
     }
   })
 
@@ -310,8 +313,12 @@ if (typeof window !== 'undefined') {
     navigate(href)
   })
 
-  /* a bookmarked trailing slash (or a forwarded old address) becomes the address it means, without a reload */
-  if (location.pathname !== current.value && !location.pathname.startsWith(current.value)) {
-    history.replaceState(null, '', current.value + location.search + location.hash)
+  /* THE ADDRESS IN ITS SLASH FORM, without a reload: an address reached without the slash (typed, or a link made
+     before), and a forwarded old address, become the address they mean. An address deeper than the page that draws it
+     (a kind switched off draws the library under it) keeps its own path. */
+  {
+    const typed = location.pathname.replace(/\/+$/, '') || '/'
+    const want = pageAddress(typed !== current.value && typed.startsWith(current.value) ? typed : current.value)
+    if (location.pathname !== want) history.replaceState(null, '', want + location.search + location.hash)
   }
 }

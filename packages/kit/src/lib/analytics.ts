@@ -90,7 +90,8 @@ const SIGNALS = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'
 let lastSignal = 0, idleTimer: any = null
 const depthNow = () => { const h = Math.max(1, document.documentElement.scrollHeight - window.innerHeight); return h <= 1 ? 100 : Math.min(100, Math.round(((window.scrollY || 0) / h) * 100)) }
 function startReading(meta: { kind: any; id: any; title: any; tags: any[]; topics: any[]|null }) {
-  reading = { ...meta, path: location.pathname, since: null, seconds: 0, depth: depthNow(), idle: false }
+  /* the page's route, as pageview records it: the trailing slash is its address, not another page (openspec: slash-addresses) */
+  reading = { ...meta, path: location.pathname.replace(/(.)\/+$/, '$1'), since: null, seconds: 0, depth: depthNow(), idle: false }
   lastSignal = Date.now()
   if (document.visibilityState !== 'hidden') reading.since = lastSignal
   for (const ev of SIGNALS) window.addEventListener(ev, onReadSignal, { passive: true })

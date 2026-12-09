@@ -280,7 +280,8 @@ onBeforeUnmount(() => { clearInterval(tick); stop(); closeRow() })
       <div class="wq-controls">
         <div class="wq-seg" role="tablist">
           <button type="button" role="tab" :aria-selected="!showDone" :class="{ on: !showDone }" @click="showDone = false">
-            {{ W['tab-waiting'] }}<i v-if="count">{{ count }}</i>
+            <!-- every conversation not resolved; the number is how many of them wait on a reply (openspec: desk-open-conversations) -->
+            {{ W['tab-open'] }}<i v-if="count">{{ count }}</i>
           </button>
           <button type="button" role="tab" :aria-selected="showDone" :class="{ on: showDone }" @click="showDone = true">
             {{ W['tab-done'] }}<i v-if="queueDoneCount">{{ queueDoneCount }}</i>
