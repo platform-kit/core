@@ -35,6 +35,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { setHead } from 'platformkit/lib/seo.js'
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import { embedAllowed } from 'platformkit/lib/comments/model.js'
 import CommentThread from '../components/content/CommentThread.vue'
 
@@ -61,8 +62,9 @@ function ancestor() {
 }
 
 const state = ref('reading')   /* reading | ok | refused | nothing */
-onMounted(async () => {
-  setHead({ title: title || 'Comments', path: props.path || '/embed/comments', noindex: true })
+setHead({ title: title || 'Comments', path: props.path || '/embed/comments', noindex: true })
+/* whether this frame may show the thread, decided before it is shown (lib/page-data.ts, firstLoad) */
+async function decide() {
   /* the host's page shows through: the site's own ground inside a frame on somebody's white blog
      reads as a grey box they forgot to style. The words and the rules are ours; the paper is theirs. */
   document.documentElement.setAttribute('data-embed', '')
@@ -73,8 +75,8 @@ onMounted(async () => {
     domains = Array.isArray(data) ? (data as string[]) : []
   }
   state.value = embedAllowed(ancestor(), domains, location.origin) ? 'ok' : 'refused'
-  tell()
-})
+}
+onMounted(() => tell())
 
 /* HOW TALL IT IS, said to whoever framed it. An iframe cannot size itself, so the page that holds
    it is told on every change and sizes it — otherwise every thread is a scrollbar inside a box.
@@ -104,6 +106,8 @@ function tell() {
   say()
 }
 onBeforeUnmount(() => { if (ro) ro.disconnect(); if (mo) mo.disconnect() })
+
+await firstLoad(decide)
 </script>
 
 <template>

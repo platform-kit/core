@@ -34,8 +34,6 @@ export default {
     /* the course in progress, on the community's Home where it opens on an overview (openspec: community-home) */
     'spaces:home': [{ key: 'course', order: 10, full: true, component: './integrations/spaces/HomeCourse.vue', with: ['network'] }],
   },
-  /* a certificate is issued when somebody finishes */
-  shellRoutes: ['/certificates/*'],
   owns: {
     routes: ['/courses', '/certificates'],
     steps: ['courses-push'],

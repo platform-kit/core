@@ -12,7 +12,7 @@
  * of its own). The function checks where the page is (its Origin) against the form's allowed origins
  * and refuses the rest, which the runner shows.
  */
-import { createApp, h } from 'vue'
+import { createApp, h, Suspense } from 'vue'
 import { forms as FORMS } from '#content'
 import FormRun from './components/forms/FormRun.vue'
 import { setFormClient } from 'platformkit/lib/forms/api.js'
@@ -30,7 +30,7 @@ function mount(el: any) {
   const form = (FORMS || []).find((f: any) => f.slug === slug && f.published !== false)
   if (!document.documentElement.dataset.look) applyLook(look.value)
   const app = createApp({
-    render: () => (form ? h(FormRun, { form, embed: true }) : h('div', { class: 'qz frun frun-embed' }, [h('div', { class: 'qzstage' }, [h('div', { class: 'qzin fend' }, [h('h3', { class: 'qh' }, STATE.off || '')])])])),
+    render: () => (form ? h(Suspense, null, { default: () => h(FormRun, { form, embed: true }) }) : h('div', { class: 'qz frun frun-embed' }, [h('div', { class: 'qzstage' }, [h('div', { class: 'qzin fend' }, [h('h3', { class: 'qh' }, STATE.off || '')])])])),
   })
   app.mount(el)
   el.setAttribute('data-platformkit-mounted', '')

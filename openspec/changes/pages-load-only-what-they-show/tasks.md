@@ -23,6 +23,8 @@
 - [x] 3.5 Search builds its own index file, fetched on first search (already so).
 
 - [x] 3.8 Prefetch: the data file and code of every in-app link in view at idle, and on hover or focus (`theme/src/lib/prefetch.ts`); pages and data files revalidated, hashed files kept a year (`build/hosts.mts`).
+- [x] 3.9 Every address with no file gets the app shell, through one host rule the same for every site and build (`/*` → `/shell.html`; a host serves an existing file, a folder index included, before any rule); the per-module `shellRoutes` lists are removed.
+- [x] 3.10 The last screens that filled in after they were shown (FormRun, UsagePanel, CommentsEmbedPage) read what they show before they are shown (`firstLoad`); the form embed has a Suspense of its own.
 
 ## 4. Nothing loaded up front
 

@@ -21,6 +21,7 @@ import { us } from 'platformkit/lib/strings.js'
 import { isSignedIn, authSettled, user } from 'platformkit/lib/auth.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { capture } from 'platformkit/lib/analytics.js'
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import '../../instrument/ui/instrument.css'
 import './forms.css'
 /* the content through its queries (lib/content-query.ts) */
@@ -235,7 +236,10 @@ async function pay() {
     await checkout([{ sku: sku.value, quantity: 1 }], { return: location.pathname + location.search })
   } catch (e) { payError.value = (e && (e as any).message) || String(e) } finally { paying.value = false }
 }
-onMounted(async () => {
+/* what the form opens on — this person's earlier answers, where it picks up, whether it is closed to them — is read
+   before it is shown (lib/page-data.ts, firstLoad), so it is drawn once, at the right slide, never empty and then filled.
+   The server draws the form as a stranger starts it. */
+async function prepare() {
   try {
     if (follows.value) {
       await loadEarlier()
@@ -258,8 +262,8 @@ onMounted(async () => {
     }
   } catch (e) { if (e && (e as any).code === 'signin') state.signin = true }
   await offerRecording()
-  placeStart()
-  ready.value = true
+}
+onMounted(() => {
   if (tf) {
     const cs = getComputedStyle(document.documentElement)
     tf.theme(cs.getPropertyValue('--paper').trim() || '#fff', cs.getPropertyValue('--ink').trim() || '#000')
@@ -289,6 +293,10 @@ function placeStart() {
   startAt.value = at < 0 ? list.length - 1 : at
 }
 const shown = computed(() => (state.signin || state.unpaid || !ready.value ? [] : screens.value.slice(startAt.value)))
+/* last, once everything above is declared: read what it opens on, then place it (both sides) */
+await firstLoad(prepare)
+placeStart()
+ready.value = true
 </script>
 
 <template>

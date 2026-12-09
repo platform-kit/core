@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { checkout } from 'platformkit/lib/commerce.js'
 import { supabase } from 'platformkit/lib/supabase.js'
+import { firstLoad } from 'platformkit/lib/page-data.js'
 import { resolveUsageUnit } from 'platformkit/lib/usage-unit.js'
 import { us } from 'platformkit/lib/content.js'
 import { entries as contentEntries } from 'platformkit/lib/content-query.js'
@@ -582,10 +583,12 @@ function onAuthChange(event: string, session: any) {
   }
 }
 
+/* the balances, read before the panel is shown (lib/page-data.ts, firstLoad): drawn once, with them */
+let loadedFirst = false
 onMounted(() => {
   window.addEventListener('focus', retryWhenPageActive)
   document.addEventListener('visibilitychange', retryWhenPageActive)
-  void load().then((loaded) => {
+  void Promise.resolve(loadedFirst).then((loaded) => {
     if (!loaded) return
     const params = new URLSearchParams(window.location.search)
     if (payoutSetupMode() && params.get('payment_method') === 'updated') {
@@ -608,6 +611,8 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', retryWhenPageActive)
   authListener?.unsubscribe()
 })
+
+await firstLoad(async () => { loadedFirst = await load() })
 </script>
 
 <template>
