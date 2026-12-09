@@ -61,6 +61,8 @@ const LISTED: Array<ModuleDeclaration | string> = [
       { name: 'StorePage', order: 110, page: 'theme:pages/StorePage.vue', test: 'platformkit/lib/page-routes.js#store' },
       { name: 'CartHandoffPage', order: 150, page: 'theme:pages/CartHandoffPage.vue', test: 'platformkit/lib/page-routes.js#cartHandoff', keyBy: 'route', props: { path: 'route' } },
     ],
+    /* a cart handed on from the Store API is made when somebody fills it */
+    shellRoutes: ['/cart/*'],
     owns: {
       steps: ['sales'],
       schema: ['41-inventory.sql', '42-promotions.sql', '43-orders.sql'],
@@ -129,6 +131,8 @@ const LISTED: Array<ModuleDeclaration | string> = [
       /* with the network on too, /feed opens on the spaces page in either layout: one page answers both */
       { name: 'SpacesPage', order: 205, page: 'theme:pages/SpacesPage.vue', test: 'platformkit/lib/page-routes.js#feed', with: 'network' },
     ],
+    /* the rooms, their channels and every post in them are rows */
+    shellRoutes: ['/spaces/*'],
     owns: {
       steps: ['spaces', 'spaces-push'], functions: ['spaces', 'matrix-api'], schema: ['90-spaces.sql', '91-matrix.sql', '98-community.sql'],
       cron: [
@@ -157,6 +161,8 @@ const LISTED: Array<ModuleDeclaration | string> = [
     pages: [
       { name: 'FeedPage', order: 210, page: 'theme:pages/FeedPage.vue', test: 'platformkit/lib/page-routes.js#feed' },
     ],
+    /* a post's thread and a person's page are made by the people who write and join */
+    shellRoutes: ['{community}/post/*', '/p/*'],
     owns: {
       schema: ['93-network.sql'], functions: ['atproto'], env: ['NETWORK_HANDLE_DOMAIN', 'NETWORK_PLC_ROTATION_KEY'],
       cron: [
