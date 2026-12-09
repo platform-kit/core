@@ -9,6 +9,7 @@
 import { onMounted, watch } from 'vue'
 import { configured, publicFunctionsUrl } from 'platformkit/lib/supabase-env.js'
 import { route } from 'platformkit/lib/router.js'
+import { deployingFetch } from 'platformkit/lib/deploying.js'
 import { consentYes, enableAdvertising, report } from 'platformkit/lib/consent.js'
 import { IN_PREVIEW } from 'platformkit/lib/analytics.js'
 
@@ -19,7 +20,7 @@ let pixel: string | null = null, loaded = false
 async function config(): Promise<{ pixel: string | null; country: string | null }> {
   try { const c = sessionStorage.getItem(KEY); if (c) return JSON.parse(c) } catch { /* none */ }
   const key = import.meta.env.VITE_SUPABASE_ANON_KEY
-  const r = await fetch(door(), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key }, body: JSON.stringify({ action: 'config' }) })
+  const r = await deployingFetch(door(), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key }, body: JSON.stringify({ action: 'config' }) })
   const c = r.ok ? await r.json() : { pixel: null, country: null }
   const out = { pixel: /^[0-9]{5,20}$/.test(String(c.pixel ?? '')) ? String(c.pixel) : null, country: c.country ?? null }
   try { sessionStorage.setItem(KEY, JSON.stringify(out)) } catch { /* none */ }

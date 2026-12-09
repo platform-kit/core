@@ -96,7 +96,8 @@ export function createCore(o: any = {}) {
     if (!rows.length || !o.endpoint) return
     const headers: any = { 'Content-Type': 'application/json' }
     if (o.apikey) { headers.apikey = o.apikey; const t = o.token && o.token(); headers.Authorization = 'Bearer ' + (t || o.apikey) }
-    try { await fetch(o.endpoint, { method: 'POST', keepalive: true, headers, body: JSON.stringify(o.key ? { key: o.key, batch: rows } : { batch: rows }) }) } catch (e) { log('dropped', e) }
+    /* o.fetch: the site's own sender (lib/analytics.ts hands it the one that waits out a deploy); the drop-in has none */
+    try { await (o.fetch || fetch)(o.endpoint, { method: 'POST', keepalive: true, headers, body: JSON.stringify(o.key ? { key: o.key, batch: rows } : { batch: rows }) }) } catch (e) { log('dropped', e) }
   }
   function flush() {
     if (timer) { clearTimeout(timer); timer = null }

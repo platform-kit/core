@@ -21,6 +21,7 @@ import { findProviderEntity, findProviderEntities, findProviderExternalIds } fro
 import { assertPaymentCapabilities, normalizePaymentEvent, normalizePaymentCheckout, PaymentProviderError, providerScopedId } from '../_shared/payment-provider.mts'
 import type { PaymentProviderAdapter, PaymentProviderEvent } from '../_shared/payment-provider.d.ts'
 import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
+import { SITE_PAYMENT_PROVIDER_WEBHOOK_RETRIES } from '../_shared/payment-provider-registry.ts'
 
 async function handle(event: PaymentProviderEvent, provider: PaymentProviderAdapter) {
   switch (event.type) {
@@ -238,4 +239,7 @@ serve(async (req: Request) => {
     }
   }
   return json({ ok: true, ...(events.length > 0 && duplicates === events.length && applied === 0 ? { duplicate: true } : {}) })
+}, {
+  /* Stripe retries for up to three days and Hyperswitch over a day; a site's own provider says so in its registration */
+  webhook: { sender: 'the payment provider', retries: SITE_PAYMENT_PROVIDER_WEBHOOK_RETRIES },
 })

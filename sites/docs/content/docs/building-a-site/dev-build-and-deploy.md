@@ -14,6 +14,12 @@ sources:
     packages/kit/build/nginx.mts,
     packages/kit/build/serve.mts,
     packages/kit/build/deploy-order.mts,
+    packages/kit/build/maintenance.mts,
+    packages/kit/supabase/functions/_shared/maintenance.ts,
+    packages/kit/supabase/functions/_shared/serve.ts,
+    packages/kit/supabase/functions/_shared/cors.ts,
+    packages/kit/src/lib/deploying.ts,
+    packages/kit/src/lib/build-check.ts,
     packages/kit/build/nginx-docker.mts,
     packages/kit/vite/served-rules.mts,
     packages/kit/build/nginx-install.fixture.mts,
@@ -301,7 +307,7 @@ Every page is written from the app's shell (`shell.html`, kept before the home i
 
 3. **With `--nginx`, the served site checked** (`build/nginx.mts`): nginx found or placed (below), the configuration tested by `nginx -t`, then nginx started on a free port over `dist/` and asked what production will be asked — `/` and a prebuilt page without a trailing slash answer 200 with that page's own HTML, an address the build did not write answers the app shell, `/assets/__platformkit-check.js` answers 404, and `/v1/` reaches the backend. Any other answer stops the deploy before the backend step, naming the request and the answer.
 
-4. **The backend, last, under the deploy lock** (`build/deploy-order.mts`): a Postgres advisory lock taken on the deploy's own connection to `SUPABASE_DB_URL` and held for the whole step, so a second deploy that reaches this point waits for the first; it is released when the step ends, fails or dies (the connection closes), with no table to clean. Then `supabase link`; **the plan** against production through the shadow database: computed, guarded, printed, applied — see [The database](/content/docs/building-a-site/the-database); in cloud mode, the export's database half; `functions deploy`; the function secrets set from the environment; and The `after` steps: the auth settings written to the hosted project (`auth-config.mjs`: the site url, the redirect list, the two email designs); the catalog synchronized with the selected payment provider when its registration declares `catalog.sync`; the declared rooms projected (`spaces-push`), the calendar with them (`events-push`) and what can be earned beside it (`achievements-push`: the achievements and the trait rules, never anybody's badges); a dry run of the funnels' runner, which writes the hosted project's own url and key into `app_settings` on its first authorised call; **the spoken books**, only with `TTS=1` (speaking a library takes hours; a deploy is allowed minutes), then the voice's weights mirrored to the models bucket.
+4. **The backend, last, under the deploy lock** (`build/deploy-order.mts`): a Postgres advisory lock taken on the deploy's own connection to `SUPABASE_DB_URL` and held for the whole step, so a second deploy that reaches this point waits for the first; it is released when the step ends, fails or dies (the connection closes), with no table to clean. Then `supabase link`, and from here to the end of the step the functions are paused (below); **the plan** against production through the shadow database: computed, guarded, printed, applied — see [The database](/content/docs/building-a-site/the-database); in cloud mode, the export's database half; `functions deploy`; the function secrets set from the environment; and The `after` steps: the auth settings written to the hosted project (`auth-config.mjs`: the site url, the redirect list, the two email designs); the catalog synchronized with the selected payment provider when its registration declares `catalog.sync`; the declared rooms projected (`spaces-push`), the calendar with them (`events-push`) and what can be earned beside it (`achievements-push`: the achievements and the trait rules, never anybody's badges); a dry run of the funnels' runner, which writes the hosted project's own url and key into `app_settings` on its first authorised call; **the spoken books**, only with `TTS=1` (speaking a library takes hours; a deploy is allowed minutes), then the voice's weights mirrored to the models bucket.
 
 The host publishes the build. `build/nginx-deploy.test.mts` holds the order (the build failing, the check failing, the lock taken for the backend alone and released when it fails) and the lock itself against the test stack; `build/content-export.test.mts` holds the two halves of the export.
 
@@ -316,6 +322,29 @@ Consent is `PLATFORMKIT_ALLOW_DESTRUCTIVE`, and the refusal prints the value to 
 - **`1`** — a standing permission, still honoured everywhere, for a real case like a first declared deploy against years of drift. The log says that is what it is, and prints the digest that would have scoped it.
 
 The digest is over the statements rather than the commit because a removal has two sources and only one is a commit of the site's: a kit upgrade can drop a column with no site commit at all, and consent tied to a sha would admit it silently. `PRINT_COMMIT=1` lets a title made at the printer be committed back (a build box needs `PRINT_GITHUB_TOKEN`).
+
+## While the backend changes
+
+For the length of the backend step, after `supabase link`, the deploy keeps `maintenance.json` in the private `deploy` bucket: `{ "deploying": true, "build": "<the build's ID>", "at": "<time>" }`. It is written before the first part, `at` is rewritten before each part (the plan, the content's writes, `functions deploy`, the secrets, the `after` steps), and `deploying: false` is written when the step ends, whether it succeeds or fails (`build/maintenance.mts`). A file that cannot be written, as on a first deploy before the bucket exists, never stops the deploy; nothing is paused.
+
+Every function starts in `serve()` (`supabase/functions/_shared/serve.ts`), which reads the file with the service key, keeps it 5 seconds, and before the function's own code runs answers `503`, `Retry-After: 15`, `{ "error": "deploying" }` with the CORS headers. It lets a call through when:
+
+- the file cannot be read, says `deploying: false`, or was last refreshed more than 10 minutes ago (a deploy that died pauses nothing for long);
+- the call is signed with the service key (the deploy's own calls, the cron, one function calling another);
+- the call is an `OPTIONS` request;
+- the call is a webhook whose sender does not retry.
+
+**Webhooks.** A function that receives a webhook says who sends it and whether they retry a `5xx`: `serve(handler, { webhook: { sender, retries } })`, where `retries` may be decided per request. A sender that retries is paused and comes back; one that does not, or is not known to, is let through, so its event is not lost. Stripe, Hyperswitch, Instagram, Threads and LinkedIn retry; LiveKit, Cal.com, Lulu, Mixam and a managed social backend are let through. A site's own payment provider says so with `webhookRetries` in its registration; unsaid, it is let through. `build/maintenance.test.mts` refuses a webhook function without the declaration.
+
+**The visitor.** The Supabase client is made with `deployingFetch` (`src/lib/deploying.ts`), and the few direct calls to the functions use it too. A call answered `deploying` is sent again every `Retry-After` seconds for up to 3 minutes, with a toast: "Updating the site". When it goes through, the toast goes and the caller gets the answer as if nothing happened; when the time runs out, the caller gets the `503` and shows its usual error. The analytics batches wait the same way without a toast. The words are theme strings (`pages`, `site-update`) a site can override.
+
+**The reload offer.** Every build writes `/build.json` (`{ "build": "<ID>" }`) and carries the same ID in its bundle (`PLATFORMKIT_BUILD_ID`, set once by the deploy and generated when unset). A page fetches `/build.json` without the cache when its tab regains focus and when it navigates, at most once a minute (`src/lib/build-check.ts`). When the ID differs, it shows "This site was updated" with a Reload button. It never reloads by itself and never signs anybody out. A static site gets the offer too, and nothing is paused because it has no functions.
+
+**One deploy of overlap.** The new site goes live before the backend changes, and a page open from the previous build keeps calling the functions until it reloads. So a backend change keeps working for the previous build for one deploy: add the column or function the new build needs in one deploy, and remove what the old build used in the next.
+
+`MAINTENANCE_MODE=0` turns the pause off: the deploy writes no file and every call goes through. It is not `LOCKDOWN_MODE`, which closes the site to everyone but the staff for as long as it is set. The pause lasts only for the backend step and closes nothing to anybody.
+
+`build/maintenance.test.mts` holds the pause, the file, the declarations, the client's retry and the build check. `build/maintenance-stack.test.mts` holds them on the test stack and in a browser: a visitor's form submitted during the pause goes through once when the pause ends, and a page from an earlier build is offered a reload.
 
 ## Serving with nginx
 

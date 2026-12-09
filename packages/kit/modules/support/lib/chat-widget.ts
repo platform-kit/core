@@ -14,6 +14,7 @@
 import { watch } from 'vue'
 import { panelOpen, contact, thread, open, close, forget, token, booted } from './api.js'
 import { url as supabaseUrl } from 'platformkit/lib/supabase.js'
+import { deployingFetch } from 'platformkit/lib/deploying.js'
 
 let installed: any = null
 const pending = { contact: {}, conversation: {} }
@@ -28,7 +29,7 @@ async function flush(inbox: string|number|boolean) {
   const attrs = { ...pending.contact }
   if (!Object.keys(attrs).length) return
   pending.contact = {}
-  try { await fetch(`${supabaseUrl.replace(/\/+$/, '')}/functions/v1/support-api/public/api/v1/inboxes/${encodeURIComponent(inbox)}/contacts/${encodeURIComponent(t)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ custom_attributes: attrs }) }) } catch (e: any) { fire('error', { error: String(e && e.message || e) }) }
+  try { await deployingFetch(`${supabaseUrl.replace(/\/+$/, '')}/functions/v1/support-api/public/api/v1/inboxes/${encodeURIComponent(inbox)}/contacts/${encodeURIComponent(t)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ custom_attributes: attrs }) }) } catch (e: any) { fire('error', { error: String(e && e.message || e) }) }
 }
 
 /**

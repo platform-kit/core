@@ -6,6 +6,7 @@
    store with the bag open and the sign-in offered. Nothing is bought here: the bag and create-checkout-session are the
    one way. Words: store.md `cart.handoff`. */
 import { firstLoad } from 'platformkit/lib/page-data.js'
+import { deployingFetch } from 'platformkit/lib/deploying.js'
 import { ref, onMounted } from 'vue'
 import { ROUTES, navigate } from '../router.js'
 import { setHead } from 'platformkit/lib/seo.js'
@@ -29,7 +30,7 @@ async function load() {
   if (!configured || !supabase || !/^[a-f0-9]{36}$/.test(token)) { state.value = 'expired'; return }
   const fns = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '') + '/functions/v1/storefront-api/api/carts/' + token
   let data = null
-  try { const r = await fetch(fns); if (r.status === 404) { state.value = 'expired'; return } if (!r.ok) throw new Error('the cart could not be read'); data = await r.json() } catch (e) { state.value = 'failed'; error.value = (e as any).message; return }
+  try { const r = await deployingFetch(fns); if (r.status === 404) { state.value = 'expired'; return } if (!r.ok) throw new Error('the cart could not be read'); data = await r.json() } catch (e) { state.value = 'failed'; error.value = (e as any).message; return }
   if (!data.lines || !data.lines.length) { state.value = 'expired'; return }
   /* the bag as the product pages fill it */
   cart.clear()

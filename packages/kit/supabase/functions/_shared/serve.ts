@@ -9,6 +9,9 @@
  * `build/serve-everywhere.test.mts` refuses a function that calls Deno.serve itself.
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { cors as CORS } from './cors.ts'
+import { pauseAnswer, type Webhook } from './maintenance.ts'
+export type { Webhook } from './maintenance.ts'
 
 export type RequestContext = {
   fn: string
@@ -29,14 +32,16 @@ export function functionName(req: Request): string {
   return (v1 > 0 && parts[v1 - 1] === 'functions' ? parts[v1 + 1] : parts[0]) || ''
 }
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-support-token, x-form-anon, x-form-origin',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-export function serve(handler: (req: any, info?: any) => Response | Promise<Response>) {
+/*
+ * `webhook`: a function that receives a webhook says who sends it and whether they retry a 5xx (openspec:
+ * maintenance-mode). While the deploy changes the backend, a sender that retries is answered 503 and comes back; one
+ * that does not is let through, so its event is not lost. `retries` may decide per request, for a function with
+ * several senders. build/maintenance.test.mts refuses a webhook function without it.
+ */
+export function serve(handler: (req: any, info?: any) => Response | Promise<Response>, opts: { webhook?: Webhook } = {}) {
   return Deno.serve((req: Request, info: unknown) => store.run({ fn: functionName(req), staffHeld: new Set() }, async () => {
+    const paused = await pauseAnswer(req, opts.webhook)
+    if (paused) return paused
     try { return await handler(req, info) }
     catch (e) {
       if (e instanceof TwoFactorRequired) {

@@ -118,7 +118,7 @@ A development database is seeded with `admin@example.com`, `coach@example.com`, 
 
 ## Lockdown
 
-LOCKDOWN_MODE is for a site that is not yet open to readers. It refuses new reader sign-ins and signs out non-staff accounts while leaving staff able to work. Keep it off for a public launch. The support widget also undoes a reader sign-in while lockdown is active.
+LOCKDOWN_MODE is for a site that is not yet open to readers. It refuses new reader sign-ins and signs out non-staff accounts while leaving staff able to work. Keep it off for a public launch. The support widget also undoes a reader sign-in while lockdown is active. It is not the short pause a deploy puts on the functions while it changes the backend, which closes nothing and ends on its own (`MAINTENANCE_MODE`).
 
 ## What a profile holds
 

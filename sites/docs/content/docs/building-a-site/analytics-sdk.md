@@ -22,6 +22,8 @@ Every event lands in the `ingest` function: the site's own through `<domain>/v1/
 
 The site's own `lib/analytics.js` posts through the same door, on the shared core (`src/sdk/core.js`): the queue and its batches, the session (30 idle minutes), the super properties, the identified person, the standard `$`-properties, and the **anonymous id** — a fingerprint, FingerprintJS's open-source `visitorId` (MIT), computed once per page load and cached, so a guest who clears storage, opens a private window or comes back next month is the same visitor; a random id kept in storage where none can be computed. Under ePrivacy a fingerprint is tracking like a cookie: say so where you say the rest. An **opted-out** browser sends no fingerprint — its events still come, under a random id kept in its storage, so the numbers stay whole and the person stays unrecognised (this is the one place the script departs from PostHog, where opting out silences it).
 
+A batch the site's own analytics sends while a deploy changes the backend waits it out: the core takes an optional `fetch`, and `lib/analytics.ts` hands it the one that sends a `deploying` answer again for up to 3 minutes, without a toast. The drop-in script on another site has none and sends as before.
+
 ## Your own events, and the sites that report in
 
 ```js

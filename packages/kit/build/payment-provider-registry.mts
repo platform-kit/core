@@ -22,6 +22,7 @@ export const STRIPE_PAYMENT_PROVIDER_REGISTRATION = Object.freeze({
   capabilities: STRIPE_PAYMENT_CAPABILITIES,
   secrets: Object.freeze(['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET']),
   webhookPath: PAYMENT_PROVIDER_WEBHOOK_PATH,
+  webhookRetries: true,   /* up to three days in live mode (docs.stripe.com/webhooks) */
 })
 
 export const HYPERSWITCH_PAYMENT_PROVIDER_REGISTRATION = Object.freeze({
@@ -37,6 +38,7 @@ export const HYPERSWITCH_PAYMENT_PROVIDER_REGISTRATION = Object.freeze({
   ]),
   optionalSecrets: Object.freeze(['HYPERSWITCH_CLIENT_URL', 'HYPERSWITCH_PAYMENT_METHODS_PREFIX']),
   webhookPath: PAYMENT_PROVIDER_WEBHOOK_PATH,
+  webhookRetries: true,   /* over the following day (docs.hyperswitch.io, webhooks) */
 })
 
 function paymentSettingsOf(site: { payments: any }) {
@@ -152,7 +154,8 @@ export function paymentProviderRegistrySource(providers: any[], selectedProvider
         optionalSecrets.some((secret) => typeof secret !== 'string' || !/^[A-Z][A-Z0-9_]*$/.test(secret)) ||
         new Set(optionalSecrets).size !== optionalSecrets.length ||
         optionalSecrets.some((secret) => provider.secrets.includes(secret)) ||
-        provider.webhookPath !== PAYMENT_PROVIDER_WEBHOOK_PATH) {
+        provider.webhookPath !== PAYMENT_PROVIDER_WEBHOOK_PATH ||
+        (provider.webhookRetries !== undefined && typeof provider.webhookRetries !== 'boolean')) {
       throw new TypeError('payment provider registry contains an invalid registration')
     }
     if (ids.has(provider.id)) throw new TypeError(`payment provider "${provider.id}" is registered more than once`)
@@ -201,6 +204,8 @@ export function paymentProviderRegistrySource(providers: any[], selectedProvider
       "'./payment-provider.mts'",
     ].join(''),
     `export const SITE_PAYMENT_PROVIDER_ID = ${JSON.stringify(selectedProvider)}`,
+    /* whether the provider retries a webhook answered 5xx: the pause during a deploy lets one that does not through */
+    `export const SITE_PAYMENT_PROVIDER_WEBHOOK_RETRIES = ${selected.webhookRetries === true}`,
     'export const SITE_PAYMENT_PROVIDER_FACTORIES = Object.freeze([',
     ...entries,
     '])',

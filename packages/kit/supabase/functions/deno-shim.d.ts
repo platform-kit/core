@@ -60,6 +60,7 @@ declare module '*/forms.json'
 declare module '*/payment-provider-registry.ts' {
   import type { PaymentProviderAdapter } from './_shared/payment-provider.mts'
   export const SITE_PAYMENT_PROVIDER_ID: string
+  export const SITE_PAYMENT_PROVIDER_WEBHOOK_RETRIES: boolean
   export function createSitePaymentProvider(secrets: Readonly<Record<string, string | undefined>>, runtime?: { stripe?: unknown, fetch?: typeof fetch }): Promise<PaymentProviderAdapter>
 }
 declare module '*/pipe/build/admin-pipe.mjs'

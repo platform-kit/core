@@ -26,4 +26,7 @@ serve(async (req: { method: string; url: string|URL; json: () => any }) => {
   if (!row) return json({ ok: true, ignored: 'unknown job' })
   const changed = await refreshPrintOrder(row)
   return json({ ok: true, changed })
+}, {
+  /* neither Lulu nor Mixam documents a retry */
+  webhook: { sender: 'the printer', retries: false },
 })

@@ -55,11 +55,8 @@ export const admin = createClient<Database>(
   { auth: { persistSession: false, autoRefreshToken: false } },
 )
 
-export const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-support-token, x-form-anon, x-form-origin',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
+export { cors } from './cors.ts'
+import { cors } from './cors.ts'
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })

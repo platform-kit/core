@@ -306,4 +306,7 @@ serve(async (req: Request) => {
     console.error('social webhook request failed', backendId, providerId, error instanceof Error ? error.message : 'unknown error')
     return json({ error: 'Could not process the Social webhook.' }, 500)
   }
+}, {
+  /* Instagram and Threads retry for 36 hours and LinkedIn five times over 25 minutes; a managed backend documents no retry */
+  webhook: { sender: 'the social network', retries: (req: Request) => req.method === 'POST' && (new URL(req.url).searchParams.get('backend') || 'default') === 'default' && DIRECT_WEBHOOK_PROVIDERS.has(new URL(req.url).searchParams.get('provider') || '') },
 })
