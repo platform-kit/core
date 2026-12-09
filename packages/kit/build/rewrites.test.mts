@@ -91,6 +91,23 @@ await ok('per-site redirects inherit only enabled backend rooms and apply local 
   assert.ok(!brochure.includes('/functions-proxy.demo.inc'), 'proxy includes are assigned only at the host-generation boundary')
 })
 
+/* A SITE IN ITS OWN REPOSITORY has no deploy/ folder: the kit's list comes from the kit's own folder, and the
+   package publishes it, so the build's rules step finds it wherever the kit is installed */
+await ok('a site with no deploy/ of its own still reads the kit\'s rules', async () => {
+  const { siteRulesAt, KIT } = await import('./rewrites.mjs')
+  const lone = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-lone-'))
+  try {
+    fs.writeFileSync(path.join(lone, 'platformkit.config.js'), "export default { name: 'lone', modules: {} }\n")
+    fs.writeFileSync(path.join(lone, 'package.json'), '{"name":"lone","type":"module"}\n')
+    const rules = await siteRulesAt(lone, {})
+    assert.ok(rules.some((r: any) => r.source === '/v1/*'), 'the backend rule comes from the kit')
+    assert.ok(!fs.existsSync(path.join(lone, 'deploy')))
+  } finally { fs.rmSync(lone, { recursive: true, force: true }) }
+  assert.ok(fs.existsSync(path.join(KIT, FILE)), 'the list is in the kit\'s folder')
+  const files = JSON.parse(fs.readFileSync(path.join(KIT, 'package.json'), 'utf8')).files
+  assert.ok(files.includes(FILE), 'the package publishes the list')
+})
+
 /* ---- the instance, in Docker, against the local stack ---- */
 const docker = spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0
 const url = supabaseUrl()

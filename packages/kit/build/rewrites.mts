@@ -19,11 +19,14 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { loadSite, deploymentShape } from './site.mjs'
 import { sites as discoverSites, workspaceRoot, siteNameFor } from './sites.mjs'
 import { isMain } from './is-main.mjs'
 
 export const FILE = 'deploy/_redirects'
+/* the kit's own folder, where its list lives: it travels with the package, so a site built from its own repository reads it too */
+export const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const PLACEHOLDER = '$SUPABASE_URL'
 
 /* what the functions answer at, by the modules that switch them on — the check's side; the file is the rules' */
@@ -202,7 +205,7 @@ async function buildForSite(root: string, site: any, defaultRules: { source: str
 export async function siteRulesAt(cwd = process.cwd(), env: NodeJS.ProcessEnv = process.env) {
   const here = path.resolve(cwd)
   const ROOT = workspaceRoot(here)
-  const defaultRules = readRedirects(ROOT)
+  const defaultRules = readRedirects(KIT)
   if (here === ROOT) {
     const config = await loadSite(ROOT)
     return siteRules(defaultRules, [], config.modules || {})

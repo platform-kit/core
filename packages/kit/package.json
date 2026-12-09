@@ -203,6 +203,7 @@
     "build",
     "content",
     "docker",
+    "deploy/_redirects",
     "modules",
     "src",
     "supabase",
