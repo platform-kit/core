@@ -14,16 +14,14 @@
    colleague, where "user" would say nothing. */
 const KIND: any = { guest: 'guest', user: 'reader', customer: 'customer' }
 
-/* every thread waiting on the desk: open, and the contact has said something since the last agent
-   did. A resolved thread waits on nobody, and neither does one already answered. */
+/* every thread: an open one stays on the desk until somebody resolves it, answered or not, so the staff can always
+   get back to it (openspec: desk-open-conversations). What is owed is waiting_since — set when the contact has spoken
+   since the last agent did; a resolved thread and one already answered wait on nobody, and sort under those that do. */
 export function rowsOf(raw: any[] = [], ctx: any = {}) {
   const wait = Number(ctx.wait) > 0 ? Number(ctx.wait) : 0
   const out = []
   for (const r of raw || []) {
     if (!r || !(r as any).id) continue
-    /* waiting on the desk, or finished with — an open thread nobody is waiting on is neither, and
-       belongs to the support inbox's own list rather than to a list of what is owed */
-    if (!(r as any).waiting_since && (r as any).status !== 'resolved') continue
     const k = (r as any).contact || {}
     out.push({
       key: 'support:' + (r as any).id,

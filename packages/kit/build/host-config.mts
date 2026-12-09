@@ -13,12 +13,11 @@
  * The list, in the order a host that takes the first match applies it:
  *   1. the site's rules (deploy/_redirects, build/rewrites.mjs): /v1/*, and with deployment.apis the
  *      outside tools' rooms for the modules that are on, the project's address filled in;
- *   2. every enabled module's shellRoutes (its manifest) to /shell.html: the addresses whose pages are made after the
- *      build — a post, a person's page — which the app draws in the browser;
- *   3. the host's fallback. Render serves a file only at its exact address, so /pricing would never reach the page the
- *      build wrote at dist/pricing/index.html: its fallback is /* → /*\/index.html, which finds that file for every page
- *      the build wrote (build/prerender.mjs writes one for every page it can know). Netlify finds index.html itself, so
- *      its fallback is the shell.
+ *   2. the app: /* → /shell.html, the same on every host (openspec: slash-addresses). A host serves a file before any
+ *      rule, so a page the build wrote answers at its address, /pricing/ from dist/pricing/index.html, and that is the
+ *      address every link, canonical and sitemap entry gives (src/lib/address.ts). Every address with no file — a
+ *      post made after the build, a person's page, an address that is no page — reaches the app, which draws it, or
+ *      the not-found page. No host is told a page's address, and no module lists its own.
  *
  * Where they go:
  *   netlify   HOST_CONFIG=netlify: dist/_redirects, written into the build
@@ -33,8 +32,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { siteRulesAt, mergedText, fillRedirects, PLACEHOLDER } from './rewrites.mjs'
-import { loadSite, resolveModules } from './site.mjs'
-import { isOn } from './modules/manifest.mjs'
+import { loadSite } from './site.mjs'
 import { isMain } from './is-main.mjs'
 
 export const HOSTS = ['netlify', 'render']
@@ -59,22 +57,12 @@ export const BASE = ['/v1/*']
 const SHARE = '/share/*'
 export const isOutside = (r: Rule) => !isFallback(r) && !BASE.includes(r.source) && r.source !== SHARE
 
-/* every enabled module's addresses made after the build, {community} filled */
-export function shellRoutesOf(modules: Map<string, any>, switches: Record<string, any> = {}, communityPath = '/feed') {
-  const out: string[] = []
-  for (const m of modules.values()) if (isOn(m.key, switches)) for (const p of m.shellRoutes || []) out.push(p.replace('{community}', communityPath.replace(/\/+$/, '')))
-  return [...new Set(out)]
-}
+/* THE APP, the last rule on every host: every address with no file of its own */
+export const APP: Rule = { source: '/*', to: '/shell.html', status: 200, comment: 'the app: every address with no file of its own' }
 
-/* the whole list for a host: the site's rules, the shell's addresses, the host's fallback */
-export function hostRules(own: Rule[], shellRoutes: string[], host: string, { apis = false }: { apis?: boolean } = {}): Rule[] {
-  const rules = own.filter((r) => !isFallback(r) && r.source !== SHARE && (apis || !isOutside(r)))
-  const taken = new Set(rules.map((r) => r.source))
-  const shell = shellRoutes.filter((s) => !taken.has(s)).map((s) => ({ source: s, to: '/shell.html', status: 200, comment: 'made after the build: the app draws it' }))
-  const fallback = host === 'render'
-    ? { source: '/*', to: '/*/index.html', status: 200, comment: 'the page the build wrote at this address' }
-    : { source: '/*', to: '/shell.html', status: 200, comment: 'the app' }
-  return [...rules, ...shell, fallback]
+/* the whole list, the same for every host: the site's rules, then the app */
+export function hostRules(own: Rule[], { apis = false }: { apis?: boolean } = {}): Rule[] {
+  return [...own.filter((r) => !isFallback(r) && r.source !== SHARE && (apis || !isOutside(r))), APP]
 }
 
 /* Netlify's own format, the address filled */
@@ -96,12 +84,11 @@ export async function syncRender(routes: Route[], { key, service, api = RENDER_A
   return routes.length
 }
 
-/* the site in cwd: its list for a host */
-export async function rulesFor(cwd: string, env: NodeJS.ProcessEnv, host: string, { apis }: { apis?: boolean } = {}) {
+/* the site in cwd: its list */
+export async function rulesFor(cwd: string, env: NodeJS.ProcessEnv, { apis }: { apis?: boolean } = {}) {
   const config: any = await loadSite(cwd)
   const own = await siteRulesAt(cwd, env)
-  const shell = shellRoutesOf(resolveModules(cwd), config.modules || {}, (config.community && config.community.path) || '/feed')
-  return hostRules(own, shell, host, { apis: apis ?? !!(config.deployment && config.deployment.apis) })
+  return hostRules(own, { apis: apis ?? !!(config.deployment && config.deployment.apis) })
 }
 
 const addressOf = (env: NodeJS.ProcessEnv) => {
@@ -118,17 +105,17 @@ export async function writeHostConfig(cwd = process.cwd(), env: NodeJS.ProcessEn
   if (hosts.includes('netlify')) {
     const dist = path.join(cwd, 'dist')
     if (!fs.existsSync(dist)) throw new Error('HOST_CONFIG=netlify: dist/ is missing — run the build first')
-    fs.writeFileSync(path.join(dist, '_redirects'), netlifyFile(await rulesFor(cwd, env, 'netlify'), url)); done.push('dist/_redirects')
+    fs.writeFileSync(path.join(dist, '_redirects'), netlifyFile(await rulesFor(cwd, env), url)); done.push('dist/_redirects')
   }
   if (hosts.includes('render')) {
-    const n = await syncRender(renderRoutes(await rulesFor(cwd, env, 'render'), url), { key: env.RENDER_API_KEY || '', service: env.RENDER_SERVICE_ID || '', fetcher })
+    const n = await syncRender(renderRoutes(await rulesFor(cwd, env), url), { key: env.RENDER_API_KEY || '', service: env.RENDER_SERVICE_ID || '', fetcher })
     done.push(`Render's ${n} rules`)
   }
   return { hosts, done }
 }
 
 /* the host the build runs on: the one HOST_CONFIG names first, else the one whose machine this is (Render sets RENDER,
-   Netlify NETLIFY), else Render's shape — a host that serves only files at their exact address */
+   Netlify NETLIFY), else Render's: the format the rules are listed in */
 export const hostHere = (env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env) =>
   hostsOf(env)[0] || (env.NETLIFY ? 'netlify' : 'render')
 
@@ -136,11 +123,11 @@ export const hostHere = (env: NodeJS.ProcessEnv | Record<string, string | undefi
    tools' rules this site does not serve, named so somebody who wants one knows what it takes */
 export async function rulesText(cwd: string, env: NodeJS.ProcessEnv, host: string) {
   const url = env.HOST_SUPABASE_URL || env.VITE_SUPABASE_URL || PLACEHOLDER
-  const rules = await rulesFor(cwd, env, host)
+  const rules = await rulesFor(cwd, env)
   const lines = host === 'netlify'
     ? [netlifyFile(rules, url).trimEnd()]
     : renderRoutes(rules, url).map((r, i) => `${String(i + 1).padStart(2)}  ${r.source.padEnd(28)} ${r.destination}   (rewrite)`)
-  const all = await rulesFor(cwd, env, host, { apis: true })
+  const all = await rulesFor(cwd, env, { apis: true })
   const left = all.filter((r) => isOutside(r) && !rules.some((x) => x.source === r.source))
   if (left.length) lines.push('', `${left.length} more for outside tools' API shapes (deployment.apis: true), none needed by the site itself: ${left.map((r) => r.source).join(' ')}`)
   return lines.join('\n')

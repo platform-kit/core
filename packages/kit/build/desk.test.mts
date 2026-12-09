@@ -103,9 +103,14 @@ const SUPPORT_ROWS = [
     contact: { id: 'k3', user_id: 'u3', name: 'Bo', kind: 'user' }, last: null, unread: 0, waiting_since: ago(800) },
 ]
 const sup: any = support.rowsOf(SUPPORT_ROWS, { wait: 15 })
-ok('support lists what waits on the desk and what was finished with, and nothing between',
-  eq(sup.map((r: { id: any }) => r.id), ['s-open', 's-resolved']), JSON.stringify(sup.map((r: { id: any; resolved: any }) => [r.id, r.resolved])))
- ok('an open thread nobody is waiting on belongs to the support inbox, not the desk', !sup.some((r: { id: string }) => r.id === 's-answered'))
+ok('support lists every thread: waiting, answered and finished with',
+  eq(sup.map((r: { id: any }) => r.id), ['s-open', 's-answered', 's-resolved']), JSON.stringify(sup.map((r: { id: any; resolved: any }) => [r.id, r.resolved])))
+/* an answered thread stays on the desk's Open list until somebody resolves it (openspec: desk-open-conversations) */
+const answered: any = sup.find((r: { id: string }) => r.id === 's-answered')
+ok('an answered thread is open and owes nothing', answered && !answered.resolved && !answered.waiting_since && owedOf(answered, WORDS, now) === null)
+ok('the Open list holds the waiting and the answered, the Done list the resolved',
+  eq(filterDesk(sup, 'support', false).map((r: any) => r.id), ['s-open', 's-answered']) && eq(filterDesk(sup, 'support', true).map((r: any) => r.id), ['s-resolved']))
+ok('a waiting thread sorts above an answered one', eq(sortDesk(sup.filter((r: any) => !r.resolved)).map((r: any) => r.id), ['s-open', 's-answered']))
 ok('a support row carries the desk\'s wait as its promise', sup[0].due === 15)
 ok('a guest is a guest, and the page they are on is the detail', sup[0].person.kind === 'guest' && sup[0].detail === '/store')
 ok('a support row names its source and keys on it', sup[0].source === 'support' && sup[0].key === 'support:s-open')
@@ -172,13 +177,13 @@ ok('a coaching row keys on its source', coa[0].key === 'coaching:c-wait' && coa[
 
 
 /* --- the union: two sources, one list --- */
-/* the desk's list is what is waiting; the support fixture's resolved thread is on the other side of
-   it, which is exactly where a thread nobody is waiting on belongs */
+/* the desk's Open list is everything not resolved — what is waiting, and what was answered and not yet resolved;
+   the support fixture's resolved thread is on the other side of it */
 const everything = sortDesk([...sup, ...coa])
 const all = filterDesk(everything, null, false)
-ok('two sources make one list', all.length === 2, JSON.stringify(everything.map((r: any) => [r.source, r.resolved])))
+ok('two sources make one list', all.length === 3, JSON.stringify(everything.map((r: any) => [r.source, r.resolved])))
 ok('and what was resolved is on the finished side of it', filterDesk(everything, null, true).map((r: any) => r.id).join() === 's-resolved')
-ok('the list is longest wait first', eq(all.map((r: any) => r.source), ['coaching', 'support']), JSON.stringify(all.map((r: any) => [r.source, r.waiting_since])))
+ok('the list is longest wait first, the answered under it', eq(all.map((r: any) => r.id), ['c-wait', 's-open', 's-answered']), JSON.stringify(all.map((r: any) => [r.source, r.waiting_since])))
 ok('every row says where it came from', all.every((r: any) => SOURCES.includes(r.source)))
 ok('every row has a key of its own', new Set(all.map((r: any) => r.key)).size === all.length)
 ok('every row fills the same shape', all.every((r: any) => r.person && 'unread' in r && 'waiting_since' in r && 'due' in r && 'at' in r))
@@ -188,10 +193,10 @@ ok('every row fills the same shape', all.every((r: any) => r.person && 'unread' 
    waiting on, and neither ever shows the other's number */
 const counted = badgeBySource(all)
 ok('each queue counts only its own rows',
-  counted.support.waiting === all.filter((r: any) => r.source === 'support').length
-  && counted.coaching.waiting === all.filter((r: any) => r.source === 'coaching').length,
+  counted.support.waiting === all.filter((r: any) => r.source === 'support' && r.waiting_since).length
+  && counted.coaching.waiting === all.filter((r: any) => r.source === 'coaching' && r.waiting_since).length,
   JSON.stringify(counted))
-ok('and the two are not the same number here', counted.support.waiting !== counted.coaching.waiting || all.length === 2)
+ok('an answered thread is on the list and in nobody\'s count', counted.support.waiting === 1 && all.some((r: any) => r.id === 's-answered'))
 ok('a queue with nothing in it counts nought', badgeBySource([]).support.waiting === 0)
 ok('a resolved row is nobody\'s badge', badgeBySource([{ source: 'support', waiting_since: new Date().toISOString(), resolved: true }]).support.waiting === 0)
 
@@ -201,7 +206,7 @@ ok('with coaching off the desk lists the other one', eq(sourcesIn(withoutCoachin
 ok('and says nothing about coaching anywhere', !JSON.stringify(withoutCoaching).includes('coaching'))
 /* the narrowing is what a place does: Support is one queue, Clients the other */
 ok('the narrowing keeps one source', eq(filterDesk(all, 'coaching', false).map((r) => r.source), ['coaching']))
-ok('no narrowing keeps them all', filterDesk(all, null, false).length === 2)
+ok('no narrowing keeps them all', filterDesk(all, null, false).length === 3)
 
 /* --- finished with: one status where a system has one, a mark where it has none --- */
 ok('the support desk answers from its own status',

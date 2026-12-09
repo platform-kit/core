@@ -19,7 +19,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - Check a machine and a site in one command: every missing tool, setting or database problem listed at once, each with its fix, and production settings checked exactly as the deploy will.
 - Generate the site's pages, search data, sitemap, robots file, share images and favicon at build time; publish every public page pre-rendered for search engines and link previews.
 - Give every page of the app the build can know — the community and its places, courses, each offer's checkout, the account — a file of its own with its own title and link preview, so a host that serves only exact files answers each address with its own page.
-- Have the host's rewrite rules made from the site's modules and set by each deploy: written into the build for Netlify, and set through Render's API when its key is in the service's environment, so nobody types them in and they never fall behind. The site itself needs only its backend and share-picture rules plus one per kind of page made after the build; rules for outside tools that speak another product's API are added only when the site turns them on.
+- Have the host's rewrite rules made from the site's modules and set by each deploy: written into the build for Netlify, and set through Render's API when its key is in the service's environment, so nobody types them in and they never fall behind. The site itself needs only its backend and share-picture rules plus one catch-all that sends every address with no file of its own to the app, which draws the page or the not-found page; page addresses end in a slash, so a built page is served from its own file on every host; rules for outside tools that speak another product's API are added only when the site turns them on.
 - Check every public page at phone width for content that runs off the screen.
 - Type-check the kit's engine and theme in one command, run by CI; a test run runs every check and lists every failure together.
 - Run the site's own tests and specifications alongside PlatformKit's checks, including a separate check of each deployment shape.
@@ -476,8 +476,8 @@ A feature listed here is available to a site, not switched on everywhere. A site
 
 ### The staff desk
 
-- One list of everyone waiting on staff: support chats, coaching conversations, comments awaiting review, social comments and messages, and sources the site adds.
-- Longest wait first; each row shows its source, who is waiting, the last message and what's owed ("due in", "overdue", "waiting").
+- One list of open conversations: support chats, coaching conversations, comments awaiting review, social comments and messages, and sources the site adds.
+- An Open tab and a Done tab; Open holds every conversation not yet finished with, including answered ones, those waiting on staff first by longest wait, then the rest by their last message; each row shows its source, who is waiting, the last message and what's owed ("due in", "overdue", "waiting").
 - What's owed follows the site's support wait time and each coaching plan's promised reply time.
 - Reply with text, files or voice notes, which go back where they came from; assign, mark done or bring back; live updates; a waiting and overdue count per queue.
 - If a source fails to load, its last rows stay on screen, marked possibly out of date.

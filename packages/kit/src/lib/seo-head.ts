@@ -1,8 +1,11 @@
+import { pageAddress } from './address.js'
+
 const imageOf = (image: any) => (typeof image === 'string' ? image : image && image.src) || ''
 
 export function resolveHead({ title = '', description = '', image = '', path = null as string | null } = {}, site: any = {}, defaultImage = '') {
   const base = String(site.url || '').replace(/\/+$/, '')
-  const url = path != null && base ? base + (path === '/' ? '/' : path) : ''
+  /* the page's address in its slash form: the file the build wrote is there on every host (lib/address.ts) */
+  const url = path != null && base ? base + pageAddress(path) : ''
   const selectedImage = imageOf(image) || imageOf(site.image) || defaultImage
   return {
     title: title ? `${title} · ${site.name || 'Site'}` : (site.tagline ? `${site.name || 'Site'} — ${site.tagline}` : (site.name || 'Site')),

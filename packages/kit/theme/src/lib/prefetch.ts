@@ -17,7 +17,8 @@ const thrifty = () => { const c = (navigator as any).connection; return !!(c && 
 const idle = (fn: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200))
 
 export function prefetch(path: string) {
-  if (done.has(path) || path === location.pathname) return
+  /* a route has no trailing slash; the address it is open at has one (openspec: slash-addresses) */
+  if (done.has(path) || path === location.pathname.replace(/(.)\/+$/, '$1')) return
   done.add(path)
   /* the data first: what the page draws with (its preload) may ask the same queries */
   loadPageData(path).then(() => loadPageCode(path)).catch(() => { done.delete(path) })

@@ -27,6 +27,7 @@
  * Aliases: #content → the site's .velite; @ → the theme's src (the shadcn-vue layer imports by @/).
  */
 import fs from 'node:fs'
+import { templateTransform, pageLinksImport } from './page-links.mjs'
 import path from 'node:path'
 import { gatesOf } from '../src/lib/member-panels.js'
 import { allModuleDirs } from '../build/modules/folders.mjs'
@@ -773,7 +774,9 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
     wasm(),
     /* the .schema and .expr blocks are white-space:pre; the player (Video.js) is custom elements, named
        one by one as its docs ask, since a prefix rule would hide a misspelled Vue component */
-    vue({ template: { compilerOptions: { whitespace: 'preserve', isCustomElement: (tag) => VIDEOJS_TAGS.has(tag) } } }),
+    /* every link a template draws in its slash form, the same in the browser's build and the server render (vite/page-links.mts) */
+    vue({ template: { compilerOptions: { whitespace: 'preserve', isCustomElement: (tag) => VIDEOJS_TAGS.has(tag), nodeTransforms: [templateTransform] } } }),
+    pageLinksImport(),
   ]
 }
 /* the Video.js elements the theme's player (components/media/MediaPlayer.vue) writes in its template */

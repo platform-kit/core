@@ -287,7 +287,7 @@ Which page an address shows is a table, not a list in the theme. Core's pages (`
 
 An address no page claims shows the not-found page at that address: the table's last entry is `NotFoundPage.vue` (a heading, a line and a link home, its words in the `pages` scope under `not-found`), and the router leaves the address as it was typed rather than turning it into `/`. The page tells search engines not to index it, so a wrong address never stands in the index as a copy of another page. A site replaces it with its own by naming `NotFoundPage` in `overrides`.
 
-A module whose pages are made after the build — a post, a person's page, a certificate — names them in `shellRoutes`: address patterns ending `*`, `{community}` standing for the site's community address (spaces `/spaces/*`, the network `{community}/post/*` and `/p/*`, courses `/certificates/*`, the store `/cart/*`). The host answers them with the app's shell, which draws the page in the browser; the kit puts them into the host's rules with the module (`build/host-config.mjs`), so a module switched off takes its rules with it. A pattern never covers an address the build writes a page for.
+A module whose pages are made after the build — a post, a person's page, a certificate — declares nothing for them. Every host answers an address with no file of its own with the app's shell, which draws the page in the browser ([A page's address ends in a slash](/content/docs/building-a-site/dev-build-and-deploy#a-pages-address-ends-in-a-slash)). The `shellRoutes` field this once took is retired: a manifest that still names it is refused with that said.
 
 ## Modules meet through slots
 

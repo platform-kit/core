@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ARTICLES_BASE, articleHref } from 'platformkit/lib/articles-path.js'
+/* pageAddress(path): the slash form of a page's address, '/content/articles?kind=audio' → '/content/articles/?kind=audio' (src/lib/address.ts) */
+import { pageAddress } from 'platformkit/lib/address.js'
 import { articleIndex } from 'platformkit/lib/content.js'
 import { mediaBadge, pieceKinds, longDate } from './meta'
 import { us } from 'platformkit/lib/content.js'
@@ -34,7 +36,8 @@ const articles = computed(() => chosen.value.length ? all.value.filter((a: any) 
 const hrefFor = (ks: Kind[]) => ARTICLES_BASE + (ks.length ? '?kind=' + KINDS.filter((k) => ks.includes(k)).join(',') : '')
 const setChosen = (ks: Kind[]) => {
   chosen.value = ks
-  history.replaceState(history.state, '', hrefFor(ks))
+  /* the index's address in its slash form, the one its file answers at (openspec: slash-addresses) */
+  history.replaceState(history.state, '', pageAddress(hrefFor(ks)))
 }
 const toggle = (k: Kind) => setChosen(chosen.value.includes(k) ? chosen.value.filter((c) => c !== k) : [...chosen.value, k])
 const syncQuery = () => { chosen.value = fromQuery() }
