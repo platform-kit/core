@@ -40,8 +40,6 @@
  *                steps     the build-step keys that are its (each step also carries `module:`,
  *                          and the two are cross-checked — neither is trusted alone)
  *                env       the environment variables the deploy asks for while it is on
- *   shellRoutes  address patterns whose pages are made after the build — a post, a person's page — which the host
- *              answers with the app's shell (build/host-config.mjs); {community} is the site's community address
  */
 
 /* ---- the shapes, as a site writes a module (ModuleDeclaration) and as the kit reads it (Module) ---- */
@@ -115,7 +113,6 @@ export interface ModuleDeclaration {
   pages?: PageContribution[]
   slots?: string[]
   fills?: Record<string, Fill[]>
-  shellRoutes?: string[]
 }
 /* a declaration read: every `owns` kind present, a requirement always { module, why } */
 export interface Module {
@@ -131,14 +128,13 @@ export interface Module {
   pages: PageContribution[]
   slots: string[]
   fills: Record<string, Fill[]>
-  shellRoutes: string[]
   where?: string
 }
 export type Modules = Map<string, Module>
 export type Switches = Record<string, boolean | undefined>
 
 /* every field a manifest may carry, so a typo is refused rather than ignored */
-export const FIELDS = ['key', 'what', 'needs', 'requires', 'static', 'git', 'cloud', 'owns', 'paymentProviders', 'pages', 'slots', 'fills', 'shellRoutes']
+export const FIELDS = ['key', 'what', 'needs', 'requires', 'static', 'git', 'cloud', 'owns', 'paymentProviders', 'pages', 'slots', 'fills']
 export const PAGE_FIELDS = ['name', 'order', 'page', 'test', 'path', 'keyBy', 'props', 'eager', 'with', 'cmsOnly']
 
 /* a module's pages, each checked field by field */
@@ -395,7 +391,6 @@ export function readManifest(input: unknown, where = 'a manifest'): { manifest: 
   const slots: string[] = m.slots == null ? [] : Array.isArray(m.slots) && m.slots.every((s: unknown) => typeof s === 'string' && /^[a-z][a-z0-9-]*$/.test(s)) ? m.slots : (faults.push(`${where}: \`slots\` is a list of lower-case names`), [])
   /* THE ADDRESSES MADE AFTER THE BUILD (openspec: host-rules): a post, a person's page — a pattern the host answers with
      the app's shell, {community} standing for the site's community address */
-  const shellRoutes: string[] = m.shellRoutes == null ? [] : Array.isArray(m.shellRoutes) && m.shellRoutes.every((x: unknown) => typeof x === 'string' && /^(\/|\{community\}\/)[^\s]*\*$/.test(x)) ? m.shellRoutes : (faults.push(`${where}: \`shellRoutes\` is a list of address patterns, each starting / or {community}/ and ending *`), [])
   const fills: Record<string, Fill[]> = {}
   if (m.fills != null) {
     if (typeof m.fills !== 'object' || Array.isArray(m.fills)) faults.push(`${where}: \`fills\` maps '<owner>:<slot>' to a list`)
@@ -415,7 +410,6 @@ export function readManifest(input: unknown, where = 'a manifest'): { manifest: 
       pages,
       slots,
       fills,
-      shellRoutes,
     },
     faults,
   }
