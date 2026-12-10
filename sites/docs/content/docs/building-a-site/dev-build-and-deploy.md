@@ -109,7 +109,7 @@ sources:
     deploy/prerender,
     deploy/relay,
     packages/kit/src/lib/page-data.ts,
-    packages/kit/src/lib/auth-early.ts,
+    packages/kit/src/lib/session.ts,
     packages/kit/src/lib/supabase-env.ts,
     packages/kit/theme/src/components/landing/index.ts,
     packages/kit/build/page-delivery.test.mts,
@@ -286,7 +286,7 @@ Every page is written from the app's shell (`shell.html`, kept before the home i
 
 **A page under a running A/B test shows only the visitor's variant.** The prerender writes every variant into the page: the first in `#app`, which search engines read, and each other one in a `<template>`. A script in `<head>` reads the visitor's variant, or deals one by the test's weights, and when it is not the one in `#app`, a second script directly after `#app` puts that variant's markup in place before anything paints (`variantChooser` and `variantSwap` in `prerender-app.mts`). The app then takes over the variant it finds.
 
-**A signed-in visitor never sees the guest's page.** Every written page is the page a guest gets. A browser holding a Supabase session hides `#app` before the first paint, and the app shows it once it knows who is signed in and has drawn their page. While the app's code downloads, `src/lib/auth-early.ts` already reads the session, the visitor's entitlements and their profile, so the member's page is drawn as soon as the app is up. The page is shown early only when the app cannot come (a script that fails to load, an error before the app mounts), and after thirty seconds as the last resort.
+**A signed-in visitor never sees the guest's page.** Every written page is the page a guest gets. A browser holding a Supabase session hides `#app` before the first paint, and the app shows it once it knows who is signed in and has drawn their page. A returning member is known at once: their identity is saved by the session (`src/lib/session.ts`, [the session API](/content/docs/reference/session-api)) and used while it is younger than `auth.session.maxAge`, refetched behind the page once stale, so the page is shown as soon as the app has drawn it. With nothing saved, the reads start while the app's code downloads. The page is shown early only when the app cannot come (a script that fails to load, an error before the app mounts), and after thirty seconds as the last resort.
 
 **A page loads only what it shows.** Each route's code is its own chunk, and a landing page loads the chunks of its own sections, skins and hero stage before the take-over (`preloadSections` in `theme/src/components/landing/index.ts`). The app's overlays (sign-in, cart, call-to-action, the command palette, the footer) load after the page is up; a click or ⌘K before then is kept and answered when they arrive. UI strings load per scope with the code that reads them (see [strings](/content/docs/building-a-site/strings)), and content reaches a page through queries, answered in the page file and in a data file beside it (see [the content pipeline](/content/docs/building-a-site/content-pipeline)). The Supabase client is its own chunk too, loaded on first use (`getSupabase()` in `src/lib/supabase-env.ts`, beside the settings every caller reads first). The build fails when a list collection is part of a page's code, inside a chunk or imported statically by one, naming the collection and the chunk (`contentCheck` in `vite/entry-split.mts`).
 

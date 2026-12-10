@@ -95,6 +95,7 @@ const KIT_TESTS = [
   ['transcript.test.mts'],   /* what the browser writes down while somebody speaks: the arithmetic, with no browser in it */
   ['interrupt.test.mts'],
   ['identity.test.mts'],
+  ['session.test.mts'],   /* who is here: a saved identity used at once and refreshed behind the page, fetched first when missing, expired or another person's; sign-out, tabs, a module's field, auth.session */
   /* (print-jobs, print-cloud, print-jobs-db, edition-id and print-parity are the print module's own, in its folder) */
   ['analytics.test.mts'],
   ['serve-everywhere.test.mts'],

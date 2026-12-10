@@ -46,9 +46,9 @@ try {
    browser is idle; an edit made since the build is fetched then and put in place before the next page is drawn, never
    under the page on screen (lib/content-live.ts). */
 import { refresh as refreshContent } from 'platformkit/lib/content-live.js'
-/* a member's own reads begin now, beside the app's code, not after it (lib/auth-early.ts) */
-import { start as startEarlyAuth } from 'platformkit/lib/auth-early.js'
-startEarlyAuth()
+/* a member's own reads begin now, beside the app's code, not after it (lib/session.ts) */
+import { startSessionEarly } from 'platformkit/lib/session.js'
+startSessionEarly()
 await import('./app.js')
 {
   const later = () => { const w: any = window; if (w.requestIdleCallback) w.requestIdleCallback(() => refreshContent(), { timeout: 3000 }); else setTimeout(() => refreshContent(), 200) }

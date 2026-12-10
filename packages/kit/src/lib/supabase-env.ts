@@ -1,7 +1,7 @@
 /*
  * WHAT A PAGE NEEDS TO KNOW ABOUT THE BACKEND BEFORE IT HAS THE CLIENT. The Supabase client (supabase-js, its auth,
  * realtime and storage parts) is a large module, and a page shows and is taken over without it: a guest's page asks
- * the backend nothing before it is up, and a member's reads begin while the app downloads (auth-early.ts). So the
+ * the backend nothing before it is up, and a member's reads begin while the app downloads (session.ts, startSessionEarly). So the
  * client is its own chunk, loaded on first use through getSupabase(), and the settings every caller reads first —
  * whether there is a backend, where its functions are — live here, with nothing heavy imported.
  */
