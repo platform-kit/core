@@ -96,6 +96,8 @@ const KIT_TESTS = [
   ['interrupt.test.mts'],
   ['identity.test.mts'],
   ['session.test.mts'],   /* who is here: a saved identity used at once and refreshed behind the page, fetched first when missing, expired or another person's; sign-out, tabs, a module's field, auth.session */
+  ['headers.test.mts'],   /* the response headers: the kit's defaults, a site's merged over them, a line that is no header refused, nginx's locations, Render's entries */
+  ['service-worker.test.mts'],   /* the worker: the core precached with revisions, one changed file one changed entry, large files and the backend never kept, a waiting worker taking the next navigation, the worker that removes itself */
   /* (print-jobs, print-cloud, print-jobs-db, edition-id and print-parity are the print module's own, in its folder) */
   ['analytics.test.mts'],
   ['serve-everywhere.test.mts'],

@@ -1,0 +1,36 @@
+# The response headers a site is served with — Netlify's _headers format: a path, then its headers indented under it.
+# The kit's defaults; a site adds or overrides any of them in a _headers beside its platformkit.config.js, merged by
+# path and header name (build/headers.mts, openspec: caching). The build writes dist/_headers, nginx's configuration
+# and Render's headers from the merged list.
+
+# the build's own files, named by their content: a changed file is a new name, so a name is kept for good
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/_fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# what tells the browser what is current: asked for every time
+/sw.js
+  Cache-Control: no-cache
+/build.json
+  Cache-Control: no-cache
+/_redirects
+  Cache-Control: no-cache
+/_headers
+  Cache-Control: no-cache
+
+# the scripts other sites embed at a fixed address: kept briefly, served stale while a fresh copy is fetched
+/form.js
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+/form.css
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+/analytics.js
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+/static/array.js
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+/packs/js/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+# every page: asked again every time, answered "not modified" when nothing changed
+/*
+  Cache-Control: public, max-age=0, must-revalidate

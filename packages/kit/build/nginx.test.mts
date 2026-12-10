@@ -92,7 +92,7 @@ try {
   await ok('an address the build did not write is the shell', async () => { const r = await get('/community/post/abc'); assert.equal(r.status, 200); assert.match(r.body, /shell/) })
   await ok('a missing file is 404, never the shell', async () => { const r = await get('/assets/none.js'); assert.equal(r.status, 404); assert.doesNotMatch(r.body, /shell/) })
   await ok('a hashed file is kept for a year', async () => { const r = await get('/assets/app-abc123.js'); assert.equal(r.status, 200); assert.match(r.cache, /immutable/) })
-  await ok('a page is revalidated', async () => { const r = await get('/pricing'); assert.match(r.cache, /no-cache/) })
+  await ok('a page is revalidated', async () => { const r = await get('/pricing'); assert.match(r.cache, /max-age=0, must-revalidate/) })
   await ok('/v1/ reaches the backend, with its host', async () => { const r = await get('/v1/hello?x=1'); assert.equal(r.status, 200); assert.match(r.body, /^backend \/functions\/v1\/hello\?x=1 host=backend:9000$/) })
   await ok('the site\'s rule replaces the kit\'s in nginx', async () => { const r = await get('/api/forms/a'); assert.match(r.body, /^backend \/functions\/v1\/site-forms\/a /) })
   await ok('a site\'s own new rule', async () => { const r = await get('/api/tool/z'); assert.match(r.body, /^backend \/functions\/v1\/tool\/z /) })
