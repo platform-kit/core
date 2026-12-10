@@ -101,11 +101,10 @@ const props = defineProps({ base: { type: String, default: '/courses' } })
 const emit = defineEmits<{ one: [slug: string | null] }>()
 const { L, B } = words()
 /* the courses this reader sees, and what has been shared with them as a coach (nothing for anyone else, or where there
-   are no forms): awaited, so the library is drawn once it knows them — one course is that course (CoursesView) */
+   are no forms): awaited together and briefly; the grid's placeholder holds the page until they answer, and one course is that course (CoursesView) */
 const reader = computed(() => (user.value ? user.value.id : null))
 const q = libraryQueries(reader)
-const listQ = await pageQuery(q.list as any)
-const sharedQ = await pageQuery(q.shared as any)
+const [listQ, sharedQ] = await Promise.all([pageQuery(q.list as any), pageQuery(q.shared as any)])
 const list = computed<any[]>(() => (listQ.data.value as any[]) || [])
 const shared = computed<any[]>(() => (sharedQ.data.value as any[]) || [])
 const loading = computed(() => listQ.isFetching.value && !listQ.data.value)

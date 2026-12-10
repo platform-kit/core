@@ -9,6 +9,7 @@
  */
 import { computed } from 'vue'
 import { pageQuery } from 'platformkit/lib/page-data.js'
+import WaitLines from 'platformkit/theme/components/WaitLines.vue'
 import { us } from 'platformkit/lib/content.js'
 import { user } from 'platformkit/lib/auth.js'
 import { supabase } from 'platformkit/lib/supabase.js'
@@ -24,14 +25,15 @@ const LIMIT = 3
 const OPEN = ['anyone', 'guest', 'authenticated']
 const tiered = (o: any) => o.included || (typeof o.requires === 'string' && !OPEN.includes(o.requires)) || Array.isArray(o.requires)
 const coached = computed(() => sessionOptions([], []).some((o: any) => !o.paid && tiered(o)))
-const state = computed(() => (upcoming.value.length ? 'booked' : coached.value ? 'coached' : 'offer'))
+/* 'waiting' while the reader's own data loads: checked before any other state, so none is shown on a guess */
+const state = computed(() => (waiting.value ? 'waiting' : upcoming.value.length ? 'booked' : coached.value ? 'coached' : 'offer'))
 const offerHref = computed(() => String(W.value['coaching-href'] || '').trim() || place)
 
 const day = (v: string) => new Date(v).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 const time = (v: string) => new Date(v).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 function go(href: string, e?: Event) { if (href.startsWith('/')) { if (e) e.preventDefault(); navigate(href) } }
 
-/* the reader's upcoming sessions, awaited, so the card is drawn in its state (lib/page-data.ts, pageQuery) */
+/* the reader's upcoming sessions, awaited briefly; the card holds its space until they answer (lib/page-data.ts, pageQuery) */
 const reader = computed(() => (user.value ? user.value.id : null))
 const q = await pageQuery({ queryKey: ['home_upcoming_bookings', reader], enabled: computed(() => !!(supabase && reader.value)),
   queryFn: async () => {
@@ -41,6 +43,7 @@ const q = await pageQuery({ queryKey: ['home_upcoming_bookings', reader], enable
     return data || []
   } })
 const upcoming = computed<any[]>(() => (q.data.value as any[]) || [])
+const waiting = computed(() => !!(supabase && reader.value) && q.isPending.value)
 emit('state', 'ready')
 </script>
 
@@ -63,6 +66,7 @@ emit('state', 'ready')
       </ul>
     </template>
 
+    <WaitLines v-else-if="state === 'waiting'" :lines="3" />
     <template v-else-if="state === 'coached'">
       <h3 class="hc-title">{{ W['coaching-none'] }}</h3>
       <p class="hc-line">{{ W['coaching-included'] }}</p>

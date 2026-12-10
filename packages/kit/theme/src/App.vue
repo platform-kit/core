@@ -19,6 +19,7 @@ async function onPageResolved() {
     if (root) root.style.visibility = ''
   }
   if (!takenOver) arriveWhole()
+  suspending = false; barDone()
   pageResolved()
 }
 import { route, ROUTES, INTERRUPT_ROUTES, DEV, CMS, STORE_ON, siteRouteOf } from './router.js'
@@ -76,9 +77,15 @@ let slow: any = null
 /* the FIRST page is drawn at once, here and on the server alike: the server renders it whole (entry-server.ts) and the
    browser hydrates that same tree, its page chunk awaited by the hydration itself (openspec: static-rendering) */
 let first = true
+/* the bar runs from 150 ms after the press until the next page is on screen: through its code and data file here, and
+   through the brief wait for a reader's own data inside the swap (<Suspense> pending, lib/page-data.ts GRACE_MS) */
+let suspending = false
+const barAfter = () => { if (!slow && !loading.value) slow = setTimeout(() => { loading.value = true }, 150) }
+const barDone = () => { clearTimeout(slow); slow = null; loading.value = false }
+function onPagePending() { suspending = true; barAfter() }
 watch(wanted, async (next) => {
   if (first) { first = false; shown.value = next; return }
-  clearTimeout(slow); slow = setTimeout(() => { loading.value = true }, 150)
+  barDone(); barAfter()
   /* content published since the build, put in place before this page is drawn and never under the one on screen */
   try { await applyHeldContent() } catch { /* the page as built */ }
   /* the page's code and what it is drawn with (its sections): the same wait the first page has (lib/page-code.ts) */
@@ -86,9 +93,11 @@ watch(wanted, async (next) => {
      page draws with (its preload) may ask the same queries */
   await loadPageData(route.value)
   try { await loadPageCode(route.value) } catch { /* the page's own error state shows once it is swapped in */ }
-  clearTimeout(slow); loading.value = false
   if (wanted.value !== next) return   /* somewhere else was asked for meanwhile: that one decides */
   shown.value = next
+  /* a page that does not suspend is on screen now; one that does clears the bar when it resolves (onPageResolved) */
+  await nextTick()
+  if (!suspending && wanted.value === next) barDone()
 }, { immediate: true })
 
 import { site as SITE_RAW } from '#content'
@@ -117,10 +126,11 @@ watch(route, (path) => { applyRouteMeta(path); if (path !== ROUTES.preview) page
   <!-- a usage payment that needs the customer, said above every page until it is settled -->
   <UsagePaymentAlert v-if="overlaysOn" />
   <div v-if="loading" class="route-loading" role="progressbar" aria-busy="true" aria-label="Loading" />
-  <!-- THE PAGE AWAITS WHAT IT SHOWS (as Nuxt and Next do). A page whose setup awaits its data (lib/page-data.ts,
-       pageQuery) suspends; the page in front stays until the next one has resolved, and the first is drawn when it
-       has. On resolving, the parts' own entrances are taken to their end, so the page arrives as it stays (lib/arrive.ts) -->
-  <Suspense @resolve="onPageResolved">
+  <!-- THE PAGE AWAITS WHAT IT SHOWS, BRIEFLY. A page whose setup awaits a reader's own data (lib/page-data.ts,
+       pageQuery, firstLoad) suspends for at most GRACE_MS; the page in front stays until the next one has resolved,
+       the bar showing after 150 ms. On resolving, the parts' own entrances are taken to their end, so the page arrives
+       as it stays (lib/arrive.ts) -->
+  <Suspense @pending="onPagePending" @resolve="onPageResolved">
     <component :is="shown.component" v-if="shown" :key="shown.key + ':' + contentRevision" v-bind="shown.props" />
   </Suspense>
   <!-- global overlays, independent of which page rendered -->

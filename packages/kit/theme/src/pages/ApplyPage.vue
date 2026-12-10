@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { firstLoad } from 'platformkit/lib/page-data.js'
+import WaitLines from 'platformkit/theme/components/WaitLines.vue'
 /*
  * AN OFFER'S APPLICATION (openspec: applications-and-intro-calls): /apply/<sku> runs the form the offer's `before.apply`
  * names, for a signed-in reader. When the answers are sent, the `form` function starts the reader's admission and
@@ -59,8 +60,8 @@ async function loadBookings() {
 watch(step, (s) => { if (s === 'call') loadBookings() })
 const options = computed(() => (callType.value ? sessionOptions(rows.value as never[], [], { only: callType.value.slug }) : []))
 async function booked() { await loadAdmissions(); step.value = 'booked' }
-/* whether this reader has applied, awaited, so the page is drawn in its step (lib/page-data.ts) */
-await firstLoad(() => (isSignedIn.value ? loadAdmissions() : null))
+/* whether this reader has applied, awaited briefly (lib/page-data.ts, firstLoad): until it answers, a placeholder, never the form to somebody who has already applied */
+const checking = await firstLoad(() => (isSignedIn.value ? loadAdmissions() : null))
 </script>
 
 <template>
@@ -84,6 +85,7 @@ await firstLoad(() => (isSignedIn.value ? loadAdmissions() : null))
             <button type="button" class="ap-cta" @click="signIn">{{ W['signin-cta'] }}</button>
           </div>
 
+          <WaitLines v-else-if="checking" block="240px" />
           <div v-else-if="step === 'form' && already" class="ap-note">
             <h2 class="ap-h2">{{ W['already-heading'] }}</h2>
             <p class="ap-lede">{{ W['already-body'] }}</p>

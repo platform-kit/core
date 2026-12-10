@@ -33,10 +33,11 @@
 </template>
 
 <script setup lang="ts">
-import { firstLoad } from 'platformkit/lib/page-data.js'
+import { firstLoad, prefetchReader } from 'platformkit/lib/page-data.js'
+import { libraryQueries } from './course-ui.js'
 import { computed, ref, watch } from 'vue'
 import { route, ROUTES, replace, COURSES_PLACE_BASE } from 'platformkit/lib/router.js'
-import { authSettled, userClass } from 'platformkit/lib/auth.js'
+import { authSettled, userClass, user } from 'platformkit/lib/auth.js'
 import { us } from 'platformkit/lib/content.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { setHead } from 'platformkit/lib/seo.js'
@@ -44,6 +45,13 @@ import { certificatePdf } from 'platformkit/lib/certificate-pdf.js'
 import site from '#site'
 import SiteLayout from 'platformkit/theme/layouts/SiteLayout.vue'
 import CoursesView from './CoursesView.vue'
+/* a link to the library, prefetched, starts the library's reads (lib/page-data.ts, prefetchReader): by the press they are
+   usually in, and the library is drawn with them */
+defineOptions({ preload: (path: string) => {
+  if (path !== ROUTES.courses) return
+  const q = libraryQueries(computed(() => (user.value ? user.value.id : null)))
+  prefetchReader(q.list as any); prefetchReader(q.shared as any)
+} })
 
 const SITE_NAME = (site && site.name) || ''
 const W = computed(() => us('courses').page || {})

@@ -50,7 +50,11 @@ import { refresh as refreshContent } from 'platformkit/lib/content-live.js'
 import { startSessionEarly } from 'platformkit/lib/session.js'
 startSessionEarly()
 await import('./app.js')
+/* the backend client is fetched while the browser is idle, so the first page that reads from it does not wait for its
+   download (openspec: page-delivery); a page shows without it, and a guest's page asks it nothing */
+import { configured as backendConfigured, getSupabase } from 'platformkit/lib/supabase-env.js'
 {
-  const later = () => { const w: any = window; if (w.requestIdleCallback) w.requestIdleCallback(() => refreshContent(), { timeout: 3000 }); else setTimeout(() => refreshContent(), 200) }
+  const idleWork = () => { refreshContent(); if (backendConfigured) getSupabase().catch(() => { /* loaded on first use */ }) }
+  const later = () => { const w: any = window; if (w.requestIdleCallback) w.requestIdleCallback(idleWork, { timeout: 3000 }); else setTimeout(idleWork, 200) }
   if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true })
 }

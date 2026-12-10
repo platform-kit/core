@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { firstLoad } from 'platformkit/lib/page-data.js'
+import WaitLines from 'platformkit/theme/components/WaitLines.vue'
 /*
  * A PERSON. Two pages that are one route, because they are one thing seen from two sides:
  *
@@ -233,8 +234,8 @@ async function upload(file: any) {
   try { draft.value.avatar = await uploadAvatar(file) } catch (e) { err.value = (e as any).message || String(e) }
 }
 const clearFace = () => { draft.value.avatar = null }
-/* the person, and the reader's own settings on their own page, awaited, so the page is drawn with them (lib/page-data.ts) */
-await firstLoad(async () => { await personLoad; await whenSettled(); await Promise.all([mineLoad(), teamsLoad()]) })
+/* the person, and the reader's own settings on their own page, awaited briefly (lib/page-data.ts, firstLoad): until they answer, a placeholder, never the sign-in line to somebody signed in */
+const preparing = await firstLoad(async () => { await personLoad; await whenSettled(); await Promise.all([mineLoad(), teamsLoad()]) })
 </script>
 
 <template>
@@ -411,6 +412,7 @@ await firstLoad(async () => { await personLoad; await whenSettled(); await Promi
         </div>
       </template>
 
+      <div v-else-if="preparing" class="pp-wait"><WaitLines block="320px" /></div>
       <div v-else class="pp-wait">
         <h1>{{ W['signin-title'] }}</h1>
         <p>{{ W['signin-line'] }}</p>

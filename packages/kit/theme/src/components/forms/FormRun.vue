@@ -294,9 +294,10 @@ function placeStart() {
 }
 const shown = computed(() => (state.signin || state.unpaid || !ready.value ? [] : screens.value.slice(startAt.value)))
 /* last, once everything above is declared: read what it opens on, then place it (both sides) */
-await firstLoad(prepare)
-placeStart()
-ready.value = true
+/* waited for briefly (lib/page-data.ts, firstLoad); a slower answer keeps the form's loading line until it is in, so it
+   still opens once, at the right slide */
+const preparing = await firstLoad(prepare)
+watch(preparing, (p) => { if (p) return; placeStart(); ready.value = true }, { immediate: true })
 </script>
 
 <template>

@@ -9,6 +9,7 @@
  */
 import { computed } from 'vue'
 import { pageQuery } from 'platformkit/lib/page-data.js'
+import WaitLines from 'platformkit/theme/components/WaitLines.vue'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { us } from 'platformkit/lib/content.js'
 /* the levels as the SITE's instrument names them (#site/instrument): the kit has no idea what a level is called */
@@ -16,7 +17,7 @@ import { LEVELS } from '#site/instrument'
 
 const props = defineProps({ user: { type: String, default: '' }, mine: { type: Boolean, default: false } })
 const W = computed(() => us('spaces')['member-panels'].main)
-/* awaited, so the panel is drawn with its answer (lib/page-data.ts, pageQuery); another person is another answer */
+/* awaited briefly, a placeholder holding its place until it answers (lib/page-data.ts, pageQuery); another person is another answer */
 const who = computed(() => props.user)
 const q = await pageQuery({ queryKey: ['member_working', who], enabled: computed(() => !!who.value),
   queryFn: async () => { const { data } = await supabase!.rpc('member_working', { p_user: who.value }); return data || null } })
@@ -36,6 +37,7 @@ const areas = computed(() => (row.value && row.value.areas) || [])
     <p v-if="areas.length" class="mw-areas">{{ (W['working-areas'] || '').replace('{n}', areas.length) }}</p>
   </div>
   <p v-else-if="done" class="su-quiet">{{ W[mine ? 'working-none-own' : 'working-none'] }}</p>
+  <WaitLines v-else-if="who" :lines="2" />
 </template>
 
 <style scoped>
