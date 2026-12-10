@@ -41,6 +41,8 @@ const failures: string[] = []
 const check = (name: string, ok: boolean, detail = '') => { console.log(`  ${ok ? '✔' : '✖'} ${name}${detail ? ' — ' + detail : ''}`); if (!ok) failures.push(name) }
 
 /* a page whose data and functions calls are held; sign-in (auth) answers at once, as the session is not the question */
+/* lifted for one measurement: the same page with the backend answering at once, against which a held one is compared */
+let holding = true
 async function open(signedIn: boolean) {
   const ctx = await browserContext(browser, { viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' })
   if (signedIn) {
@@ -55,7 +57,7 @@ async function open(signedIn: boolean) {
   const held: { at: number; what: string }[] = []
   await ctx.route((u) => u.href.startsWith(stack.api) && DATA.test(u.pathname), async (route) => {
     held.push({ at: Date.now(), what: new URL(route.request().url()).pathname.replace(/^.*\/v1\//, '') })
-    await new Promise((ok) => setTimeout(ok, HELD_MS)); await route.continue().catch(() => {})
+    if (holding) await new Promise((ok) => setTimeout(ok, HELD_MS)); await route.continue().catch(() => {})
   })
   const page = await ctx.newPage()
   const scripts: string[] = []
@@ -103,21 +105,29 @@ try {
     await ctx.close()
   }
 
-  /* 1b. a member reloads a page with nothing of their account saved, while the backend takes two seconds: the header
-     and the page are drawn within the grace window, not when the account reads answer (auth.ts authShown) */
+  /* 1b. a member reloads a page with nothing of their account saved: held two seconds, the account reads must not hold
+     the header or the first draw (auth.ts authShown). Measured against the same reload with the backend answering at
+     once, because the dev server's own pace is no part of the question */
   {
     const { ctx, page } = await open(true)
     const path = modules.courses !== false ? '/courses/' : '/spaces/'
     await page.goto(origin + path, { waitUntil: 'load' }); await page.waitForTimeout(HELD_MS + 1000)   /* compiled once */
-    await page.evaluate(() => localStorage.removeItem('pk.session'))   /* the saved account answers (session-core.ts STORAGE_KEY) */
-    const t0 = Date.now()
-    await page.reload({ waitUntil: 'commit' })
-    let ms = -1
-    while (Date.now() - t0 < 8000) {
-      if (await page.evaluate(() => !!document.querySelector('.sitehead-in .sitenav') && !document.querySelector('.sitehead-in.settling')).catch(() => false)) { ms = Date.now() - t0; break }
-      await page.waitForTimeout(20)
+    const headerAfterReload = async () => {
+      await page.evaluate(() => localStorage.removeItem('pk.session'))   /* the saved account answers (session-core.ts STORAGE_KEY) */
+      const t0 = Date.now()
+      await page.reload({ waitUntil: 'commit' })
+      while (Date.now() - t0 < 10000) {
+        if (await page.evaluate(() => !!document.querySelector('.sitehead-in .sitenav') && !document.querySelector('.sitehead-in.settling')).catch(() => false)) return Date.now() - t0
+        await page.waitForTimeout(20)
+      }
+      return -1
     }
-    check(`the header is shown within ${SHOWN_WITHIN_MS} ms of a reload while the account reads take ${HELD_MS}`, ms >= 0 && ms < SHOWN_WITHIN_MS, `${ms} ms`)
+    holding = false
+    await headerAfterReload(); const quick = await headerAfterReload()   /* the first one waits on the dev server compiling what the reload asks for */
+    holding = true
+    const held = await headerAfterReload()
+    check(`the header does not wait for account reads that take ${HELD_MS} ms`, quick >= 0 && held >= 0 && held - quick < 1000, `${held} ms held, ${quick} ms answered at once`)
+    await page.waitForTimeout(HELD_MS + 500)
     await ctx.close()
   }
 
