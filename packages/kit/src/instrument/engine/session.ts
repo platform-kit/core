@@ -6,7 +6,7 @@
  * gets serialised, and keeping the serialised shape and the in-memory shape the
  * same is what makes the format easy to reason about across versions.
  */
-import { STORE as LORO } from '../../lib/store.js';
+import { STORE as LOCAL } from '../../lib/store.js';
 
 export let KEY='dl.state.v1', S: any;
 /* Bump whenever scoring changes meaning. Stamped on every stored result (lib/records.js) so old
@@ -17,9 +17,9 @@ export function setEngineVersion(v: any){ ENGINE_VERSION=String(v); }
 /* The booking link is injected by the host. Without one the component renders no
    call to action at all — it has nowhere to send anyone. */
 export let COACH=null;
-/* the saved session is persisted through Loro like everything else; the facade is
+/* the saved session is persisted through the local store like everything else; the facade is
    synchronous, so load() below still runs the moment this module is imported */
-export let STORE=LORO;
+export let STORE=LOCAL;
 export function blank(){ return {v:1,ledger:{domain:{},type:{},words:{},books:{}},resp:{domain:[],type:[],words:[],books:[]}}; }
 /* Answers saved before ids existed keyed on the sentence itself. Map any of those
    that still match a statement onto its id, once, on load — against the bank the site

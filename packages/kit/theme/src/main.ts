@@ -36,7 +36,7 @@ import { get as stored } from 'platformkit/lib/store.js'
   }
 }
 /* the stored choice wins; nothing stored means follow the system. Read straight
-   from the store (Loro) so the theme is set before first paint, no flash */
+   from the local store so the theme is set before first paint, no flash */
 try {
   const saved = stored('dl.theme')
   if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved

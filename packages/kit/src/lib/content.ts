@@ -162,7 +162,7 @@ export const bookIndex = (): any[] => readContent(bookIndexQuery) || []
 export const bookQuery = contentQuery('books.one', ['books'], ({ books }, slug: string) => books.find((b: { slug: any }) => b.slug === slug) || null)
 
 /* How far a reader has got in a book, read from the same per-book state the
-   reader keeps (through Loro). `ch` is the chapter they last had open, zero-based;
+   reader keeps (through the local store). `ch` is the chapter they last had open, zero-based;
    progress is chapters reached over the count velite baked in, so a book can show
    its bar anywhere it is listed. A book never opened returns opened:false and no
    bar is drawn. */
