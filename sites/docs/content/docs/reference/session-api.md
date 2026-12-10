@@ -38,7 +38,7 @@ const { user, status, roles, entitlements, face, emailVerified, isStale, fields,
 | `isStale`        | some field is older than `staleTime` and is being refetched                                          |
 | `refresh(name?)` | asks again now, whatever the age: one field, or all of them                                          |
 
-Each is a Vue ref. The kit's own auth exports (`user`, `isAdmin`, `isStaff`, `isProvider`, `roles`, `entitlements`, `myFace`, `emailVerified`, `roleKnown`, `authSettled`, …, from `platformkit/lib/auth.js`) are views of the same session.
+Each is a Vue ref. The kit's own auth exports (`user`, `isAdmin`, `isStaff`, `isProvider`, `roles`, `entitlements`, `myFace`, `emailVerified`, `roleKnown`, `authSettled`, …, from `platformkit/lib/auth.js`) are views of the same session. `authShown` is `authSettled`, or true once `GRACE_MS` (300 ms) has passed since the session started: what depends on the person (the header's links and buttons, the first draw of a page, a member's view of a written page) waits for it, so slow account reads fill in after the page is drawn instead of holding it.
 
 ## How it is kept
 
