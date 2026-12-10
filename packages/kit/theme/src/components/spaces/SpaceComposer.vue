@@ -322,6 +322,8 @@ function openTiming(e: any) {
           <SpaceIcon name="clip" :size="16" />
         </label>
         <button v-if="mayPoll" type="button" :title="P.make" :aria-label="P.make" @click="emit('poll')"><SpaceIcon name="chart" :size="16" /></button>
+        <!-- what the place hosting the box adds to its row: a reply-or-note switch, a bot to ask -->
+        <slot name="tools" />
         <span class="sc-gap"></span>
         <!-- "also send to the channel" answers a real question in a STREAM, where a thread is off
              to one side and a reply might belong in the room as well. In a FORUM the post IS the

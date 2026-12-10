@@ -297,7 +297,7 @@ async function confirm(afterAuth = false) {
         <h3 class="bk-h">{{ B['what-heading'] }}</h3>
         <div class="bk-choices">
           <button v-for="(o, i) in options" :key="o.event" type="button" class="bk-choice" :class="{ blocked: o.blocked, paid: o.paid && !(o.credits > 0) }" :style="{ '--i': i }" :disabled="o.blocked" @click="choose(o)">
-            <span v-if="!host" class="bk-choice-tag">{{ o.blocked ? (o.span === 'month' ? C['booked-month'] : C['booked-week']) + ' ' + soon(o.next) : costOf(o) }}</span>
+            <span v-if="!host" class="bk-choice-tag pl-tag" :class="{ 'is-accent': !o.blocked && !(o.paid && !(o.credits > 0)) }">{{ o.blocked ? (o.span === 'month' ? C['booked-month'] : C['booked-week']) + ' ' + soon(o.next) : costOf(o) }}</span>
             <b>{{ o.title }}</b>
             <span class="bk-choice-sub">{{ o.sub }}</span>
             <!-- WHOSE IT IS. An offering is a person's time, and a reader booking it is booking that
@@ -445,11 +445,8 @@ async function confirm(afterAuth = false) {
 /* whose it is: quieter than the line, and set apart from it — it is a fact about the offering, not
    more of its description */
 .bk-choice-by { font-family: var(--m); font-size: 11px; letter-spacing: .01em; color: var(--qink3); opacity: .85 }
-.bk-choice-tag { align-self: flex-start; font-family: var(--m); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px;
-  color: var(--qink); background: color-mix(in srgb, var(--c1, #ffe852) 45%, transparent) }
-.bk-choice.paid .bk-choice-tag { background: color-mix(in srgb, var(--c3, #fc5151) 22%, transparent) }
+.bk-choice-tag { align-self: flex-start }   /* the tag (atlas.css .pl-tag): included in the accent, a price plain */
 .bk-choice.blocked { opacity: .55; cursor: default; animation: none }
-.bk-choice.blocked .bk-choice-tag { background: color-mix(in srgb, var(--qink) 10%, transparent) }
 .bk-choice-go { font-style: normal; align-self: flex-end; font-size: 18px; color: var(--qink3); transition: transform .22s, color .22s }
 .bk-choice:hover:not(:disabled) .bk-choice-go { transform: translateX(4px); color: var(--c3, #fc5151) }
 @keyframes bk-rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }

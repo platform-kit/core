@@ -29,6 +29,7 @@ import SpaceIcon from './SpaceIcon.vue'
 const props = defineProps({ token: { type: String, default: '' } })
 const emit = defineEmits(['joined'])
 const W = computed(() => us('spaces').discover.main)
+const PE = computed(() => us('spaces').page.main['place-eyebrow'])
 /* what kind of place it is, in the words the rail already uses for it */
 const R = computed(() => us('spaces').rail.main)
 
@@ -144,9 +145,10 @@ const shut = () => { door.value = null }
 
 <template>
   <section class="sv">
-    <header class="sv-head">
-      <h2>{{ W.title }}</h2>
-      <p>{{ W.line }}</p>
+    <header class="sv-head pl-head">
+      <p v-if="PE" class="lpeyebrow pk-eyebrow">{{ PE }}</p>
+      <h1 class="pl-title">{{ W.title }}</h1>
+      <p class="pl-sub">{{ W.line }}</p>
     </header>
 
     <p v-if="err" class="sv-err">{{ err }}</p>
@@ -249,14 +251,12 @@ const shut = () => { door.value = null }
 /* section.sv, not .sv: the page gives this element its own class too (sp-plain), and a
    parent's scoped style is injected after a child's — so a tie goes to the page, and this surface
    would lose both its padding and its scrolling to it. */
-section.sv { box-sizing: border-box; min-width: 0; overflow-y: auto; margin: 0; padding: 32px 28px 48px; border: 0 }
+section.sv { box-sizing: border-box; min-width: 0; overflow-y: auto; margin: 0; padding: var(--pl-top, 32px) var(--pl-x, 28px) var(--pl-bottom, 48px); border: 0 }
 /* one measure for everything on the page: heading, controls, lists and cards all start and end
    together. A control that belongs to a heading stays beside it rather than at the pane's edge. */
 section.sv > * { max-width: var(--sp-measure, 860px) }
 section.sv > .su-none { max-width: 620px }
-.sv-head { margin: 0 0 20px; padding: 0; border: 0 }
-.sv-head h2 { margin: 0 0 6px; font-size: 25px; font-weight: 800; letter-spacing: -.02em; color: var(--ink) }
-.sv-head p { margin: 0; max-width: 62ch; font-size: 14.5px; line-height: 1.6; color: var(--ink2) }
+.sv-head { padding: 0; border: 0 }   /* the place head (atlas.css .pl-head) */
 .sv-err { margin: 0 0 14px; max-width: 62ch; font-size: 13.5px; color: #c8382f }
 
 .sv-invite { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 13px; align-items: center;
@@ -311,7 +311,7 @@ section.sv > .su-none { max-width: 620px }
 .sv-quietbtn:hover { color: var(--ink) }
 
 @media (max-width: 760px) {
-  section.sv { padding: 22px 16px 36px }
+  section.sv { padding: var(--pl-top, 22px) var(--pl-x, 16px) var(--pl-bottom, 36px) }
   .sv-list { grid-template-columns: minmax(0, 1fr) }
   .sv-invite { grid-template-columns: minmax(0, 1fr) }
 }

@@ -56,12 +56,12 @@ onBeforeUnmount(() => { window.removeEventListener('resize', fit) })
    party and ink for one's own, a field for the composer; the dark set below.
    The site's --card is translucent, so the chat names its own here. */
 .chat { --card: #ffffff; --paper: #ffffff; --chat-side: #faf9f5; --chat-peer: #f1efe8; --chat-field: #f3f1ea;
-  --chat-own: linear-gradient(180deg, #2b2a28, #171716); --chat-own-ink: #ffffff;
+  --chat-own: color-mix(in srgb, var(--accent) 11%, var(--paper)); --chat-own-ink: var(--ink);
   height: 70vh; box-sizing: border-box; display: flex; flex-direction: column; background: var(--paper);
   border-radius: 22px; overflow: hidden; margin-bottom: var(--s3, 16px);
   box-shadow: 0 1px 2px #0000000a, 0 2px 6px #0000000a, 0 30px 70px -40px #00000055 }
-:root[data-theme='dark'] .chat { --card: #16243d; --paper: #111e33; --chat-side: #0d1829; --chat-peer: #1c2c47; --chat-field: #182640; --chat-own: linear-gradient(180deg, #3a4f78, #2a3d62); --chat-own-ink: #ffffff; box-shadow: 0 30px 70px -40px #000 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .chat { --card: #16243d; --paper: #111e33; --chat-side: #0d1829; --chat-peer: #1c2c47; --chat-field: #182640; --chat-own: linear-gradient(180deg, #3a4f78, #2a3d62); --chat-own-ink: #ffffff; box-shadow: 0 30px 70px -40px #000 } }
+:root[data-theme='dark'] .chat { --card: #16243d; --paper: #111e33; --chat-side: #0d1829; --chat-peer: #1c2c47; --chat-field: #182640; --chat-own: color-mix(in srgb, var(--accent) 11%, var(--paper)); --chat-own-ink: var(--ink); box-shadow: 0 30px 70px -40px #000 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .chat { --card: #16243d; --paper: #111e33; --chat-side: #0d1829; --chat-peer: #1c2c47; --chat-field: #182640; --chat-own: color-mix(in srgb, var(--accent) 11%, var(--paper)); --chat-own-ink: var(--ink); box-shadow: 0 30px 70px -40px #000 } }
 .chat-wait, .chat-panes { flex: 1; min-height: 0 }
 .chat-gate { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 18px }
 .chat-gate > * { width: 100%; max-width: 560px }

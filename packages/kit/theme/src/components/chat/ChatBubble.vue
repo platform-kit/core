@@ -114,50 +114,51 @@ function act(fn: () => void) { fn(); open.value = false }
 </template>
 
 <style scoped>
-.cb { display: flex; flex-direction: column; align-items: flex-start; max-width: min(72%, 520px); margin: 2px 0; position: relative }
+.cb { display: flex; flex-direction: column; align-items: flex-start; max-width: min(70%, 560px); margin: 2px 0; position: relative; font-variant-numeric: tabular-nums }
 .cb.own { align-self: flex-end; align-items: flex-end }
 .cb.first { margin-top: 12px }
 .cb-row { position: relative; display: flex; align-items: center; gap: 8px; max-width: 100% }
 .cb.own .cb-row { flex-direction: row-reverse }
-/* theirs: a soft warm shape, no line; mine: ink, the site's own primary */
-.cb-bubble { position: relative; min-width: 0; max-width: 100%; padding: 9px 14px 10px; border-radius: 18px;
-  background: var(--chat-peer, #f1efe8); color: var(--ink) }
-.cb.own .cb-bubble { background: var(--chat-own, linear-gradient(180deg, #2b2a28, #171716)); color: var(--chat-own-ink, #fff);
-  -webkit-font-smoothing: antialiased }
-.cb.own .cb-text { font-weight: 500 }
-.cb.last:not(.own) .cb-bubble { border-bottom-left-radius: 6px }
-.cb.own.last .cb-bubble { border-bottom-right-radius: 6px }
+/* theirs: a soft shape on the ink; mine: the accent's tint, in ink (every inbox's .wq-msg) */
+/* the inbox's two materials (work-ui.css): theirs on the raised sheet, one's own on the accent's tint */
+.cb-bubble { position: relative; min-width: 0; max-width: 100%; padding: 10px 14px; border-radius: 16px; line-height: 1.5;
+  background: var(--chat-peer, var(--ib-raise, color-mix(in srgb, var(--ink) 6%, var(--paper)))); box-shadow: var(--ib-lift, none); color: var(--ink) }
+.cb.own .cb-bubble { background: var(--chat-own, var(--ib-own, color-mix(in srgb, var(--accent) 11%, var(--paper)))); color: var(--chat-own-ink, var(--ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent) }
+.cb.last:not(.own) .cb-bubble { border-bottom-left-radius: 4px }
+.cb.own.last .cb-bubble { border-bottom-right-radius: 4px }
 .cb.pending .cb-bubble { opacity: .6 }
-.cb-text { margin: 0; font-size: 15.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere }
+.cb-text { margin: 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere }
 /* a picture is the bubble: no padding, no ground, the shape's own corners */
-.cb.media .cb-bubble { padding: 0; background: none; border-radius: 18px; overflow: hidden }
+.cb.media .cb-bubble { padding: 0; background: none; box-shadow: none; border-radius: 16px; overflow: hidden }
 .cb-img { display: block; line-height: 0; border: 1px solid var(--hair); border-radius: 18px; overflow: hidden }
 .cb-img img { display: block; width: 100%; height: auto; background: var(--paper) }
 .cb.media { width: 100% }
 .cb-file { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; min-width: 180px }
-.cb-file span { display: flex; flex-direction: column; min-width: 0 } .cb-file b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .cb-file small { font-family: var(--m); font-size: 10.5px; opacity: .7 }
+.cb-file span { display: flex; flex-direction: column; min-width: 0 } .cb-file b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .cb-file small { font-size: 12px; opacity: .8 }
 .cb-gone { margin: 0; font-size: 14px; line-height: 1.45; font-style: italic; opacity: .6 }
 /* the moment: under the last of a run; the others show theirs on hover */
 .cb-meta { display: inline-flex; align-items: center; gap: 4px; margin: 3px 6px 0; height: 14px;
-  font-family: var(--m); font-size: 10.5px; color: var(--ink3); font-variant-numeric: tabular-nums; line-height: 1;
+  font-size: 11.5px; color: var(--ib-soft, color-mix(in srgb, var(--ink) 66%, var(--paper))); line-height: 1;
   opacity: 0; transition: opacity .12s }
 .cb-meta.always, .cb:hover .cb-meta { opacity: 1 }
 .cb:not(.last) .cb-meta { position: absolute; bottom: -2px; left: 100%; margin: 0 0 0 8px; white-space: nowrap; pointer-events: none }
 .cb.own:not(.last) .cb-meta { left: auto; right: 100%; margin: 0 8px 0 0 }
-.cb-tick { display: inline-flex; color: var(--ink3) }
+.cb-tick { display: inline-flex; color: var(--ib-soft, color-mix(in srgb, var(--ink) 66%, var(--paper))) }
 .cb-tick.read { color: var(--accent2) }
 /* the quote, inside either shape */
 .cb-quote { display: block; width: 100%; text-align: left; font: inherit; cursor: pointer; margin: 0 0 8px; padding: 6px 10px;
-  border: 0; border-left: 3px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: inherit }
-.cb.own .cb-quote { background: color-mix(in srgb, #fff 14%, transparent); border-left-color: color-mix(in srgb, #fff 80%, transparent) }
-.cb-quote b { display: block; font-family: var(--m); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent2); margin-bottom: 2px }
-.cb.own .cb-quote b { color: #fff; opacity: .85 }
+  border: 0; border-radius: 8px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: inherit }
+.cb.own .cb-quote { background: color-mix(in srgb, var(--ink) 7%, transparent) }
+.cb-quote b { display: block; font-size: 12px; font-weight: 700; color: var(--accent2); margin-bottom: 2px }
 .cb-quote span { display: block; font-size: 13px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; opacity: .8 }
 /* the strip */
 .cb-acts { display: inline-flex; align-items: center; gap: 1px; padding: 3px; border-radius: 999px; flex: none;
   background: var(--paper); border: 1px solid var(--hair); box-shadow: 0 10px 24px -14px #0009;
   opacity: 0; transform: scale(.92); pointer-events: none; transition: opacity .12s, transform .12s }
 .cb:hover .cb-acts, .cb:focus-within .cb-acts, .cb.open .cb-acts { opacity: 1; transform: none; pointer-events: auto }
+/* on a desk the strip floats beside the bubble, so it never takes the width the words need */
+@media (min-width: 641px) { .cb-acts { position: absolute; bottom: calc(100% - 12px); right: -10px; z-index: 3 } .cb.own .cb-acts { right: auto; left: -10px } }
 @media (hover: none) { .cb:hover .cb-acts { opacity: 0; pointer-events: none } .cb.open .cb-acts { opacity: 1; transform: none; pointer-events: auto } }
 @media (max-width: 640px) { .cb-acts { position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 3 } .cb.own .cb-acts { left: auto; right: 0 } .cb { max-width: 84% } }
 .cb-act { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; font: inherit; font-size: 15px;
@@ -171,7 +172,7 @@ function act(fn: () => void) { fn(); open.value = false }
 .cb.own .cb-chips { justify-content: flex-end }
 .cb-chip { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 13px; line-height: 1; padding: 3px 7px;
   border-radius: 999px; background: var(--paper); border: 1px solid var(--hair); box-shadow: 0 1px 2px #0000000f; cursor: pointer; color: var(--ink2) }
-.cb-chip b { font-family: var(--m); font-size: 10.5px; font-weight: 600 }
+.cb-chip b { font-size: 11.5px; font-weight: 600 }
 .cb-chip.mine { border-color: var(--accent2); color: var(--accent2) }
 .cb-chip:disabled { cursor: default }
 .cb-chips + .cb-meta, .cb-chips ~ .cb-meta { margin-top: 4px }

@@ -11,6 +11,7 @@ sources:
     packages/kit/build/theme.mts,
     packages/kit/build/site.mts,
     packages/kit/theme/src/components/media/MediaPlayer.vue,
+    packages/kit/build/media-player.e2e.mts,
     packages/kit/theme/src/components/media/CaptionLayer.vue,
     packages/kit/theme/src/lib/media-captions.ts,
     packages/kit/modules/recommendations/build/site-node.mts,
@@ -21,7 +22,7 @@ sources:
     packages/kit/theme/src/entry-server.ts,
     packages/kit/src/lib/hydration.ts,
   ]
-reviewed: 2026-12-06
+reviewed: 2026-12-09
 ---
 
 ## Components render on the server first
@@ -73,6 +74,8 @@ The contracts (`INSTRUMENT`, `RECOMMENDATIONS` in `packages/kit/build/site.mts`)
 `invites` is the one that decides whether something is _shown_. It answers whether the site can **earn** recommendations for somebody who has none — a diagnostic to take, a survey, anything other than waiting for them to read more. The kit's answer is no, and then Recommended For You is not in the hub's dropdown at all until there is something in it: no option, no card, no mention of it. A site that says yes gets the option while it is still empty, because there the empty choice is not empty — it carries the invitation.
 
 ## Caption renderers
+
+The player (`MediaPlayer.vue`) loads Video.js only when a player is on the page, and loads a YouTube or Vimeo element only after the player's own: the provider's element finds its player when it is defined, so one defined first has no player, and the play button has nothing to play (Video.js reports `StoreError: NO_TARGET`). `build/media-player.e2e.mts` delays the player's code in a browser and checks that the player still has the video attached and that play raises no such error.
 
 A YouTube or Vimeo track that sets `captions: { mode: overlay }` (see [frontmatter](/content/docs/reference/frontmatter)) has its captions drawn by the site's player rather than the provider's. The kit's own renderer, `CaptionLayer.vue`, shows the active cue low over the frame in the site's display face (`--fd`), fading each line in and out; the audio visualizer uses the same layer centred. A site registers its own by name in the config and a track selects one with `captions.renderer`:
 

@@ -29,8 +29,8 @@ import { messageBlocks } from 'platformkit/lib/chat/markup.js'
 import { raise, ticketsFor } from 'platformkit/lib/desk/tickets.js'
 import { runs, runsHere, summon, stop as stopRun, bots, mayRun } from 'platformkit/lib/agents/api.js'
 
-import { clockOf as clock } from 'platformkit/lib/spaces/model.js'
-import { previewOf } from 'platformkit/lib/chat/model.js'
+import { stampOf } from 'platformkit/lib/spaces/model.js'
+import { previewOf, daySections, groupRuns, timeOf } from 'platformkit/lib/chat/model.js'
 import { plainBody } from 'platformkit/lib/spaces/model.js'
 import VoiceNote from '../chat/VoiceNote.vue'
 import './work-ui.css'   /* the frame every Work queue wears */
@@ -38,6 +38,9 @@ import SpaceAvatar from './SpaceAvatar.vue'
 import SpaceComposer from './SpaceComposer.vue'
 import MessageText from '../chat/MessageText.vue'
 import SpaceIcon from './SpaceIcon.vue'
+import StatusPicker from '../StatusPicker.vue'
+import CommentThread from '../content/CommentThread.vue'
+import ThreadDetails from './ThreadDetails.vue'
 
 const props = defineProps({
   /* which queue this is. It is a place of its own in the person's column, so the component is told
@@ -50,6 +53,8 @@ const props = defineProps({
 })
 
 const W = computed(() => us('spaces').desk.main)
+/* a list of one queue never names the queue on every row; a list that mixes them does */
+const mixed = computed(() => !source.value)
 const text = ref('')
 const sending = ref(false)
 const failed = ref(false)
@@ -132,6 +137,18 @@ const sourcePost = computed(() => thread.row && thread.row.source === 'social'
    clients' queue a path the chat's own module fetches through the signed-in client. */
 const isPic = (m: any) => !!m && m.kind === 'file' && !!m.url && (!m.type || /^image\//.test(m.type))
 const saidIn = (m: any) => messageBlocks(m && m.body)
+/* the thread as days and runs: a run is one person close together, said by which side it is on and,
+   on social, whose it is; the day words are the chat's own (Today, Yesterday) */
+/* only a social line names its author; the support chat's says a role and the coaching chat's an
+   id, so there the person is the row's */
+const social = computed(() => !!thread.row && thread.row.source === 'social')
+const senderOf = (m: any) => (m.mine ? 'me' : social.value ? m.author || m.authorUsername || 'them' : 'them')
+const said = computed(() => (thread.row && thread.row.source !== 'comments'
+  ? daySections(groupRuns(thread.messages.map((m: any) => ({ ...m, sender_id: senderOf(m) }))), now.value, us('chat').page.main)
+  : []))
+const byOf = (m: any) => (m.mine ? W.value.you
+  : social.value ? m.author || m.authorUsername || W.value.someone
+    : (thread.row ? nameOf(thread.row) : '') || W.value.someone)
 /* RAISING A TICKET OUT OF A CONVERSATION. This is the join between the two halves of a desk: a
    chat is where somebody said it, a ticket is the work that follows, and one chat may throw up
    several. The title is offered from what they said, because retyping it is how a desk ends up
@@ -209,6 +226,9 @@ const preview = (row: any) => (row.last
   : '')
 const unreadOf = (row: { unread: number }) => (row.unread === 1 ? W.value['unread-one'] : (W.value['unread-many'] || '').replace('{n}', row.unread))
 const count = computed(() => queueRows.value.filter((r: any) => (r as any).waiting_since && !(r as any).resolved).length)
+/* open or done, as the one picker every inbox uses (StatusPicker); open counts what waits on a reply (openspec: desk-open-conversations) */
+const stateNow = computed({ get: () => (showDone.value ? 'done' : 'open'), set: (v: string) => { showDone.value = v === 'done' } })
+const stateOptions = computed(() => [{ value: 'open', label: W.value['tab-open'], count: count.value || null }, { value: 'done', label: W.value['tab-done'], count: queueDoneCount.value || null }])
 const assigning = ref(false)
 const assignedTo = computed(() => {
   const id = thread.row && thread.row.assignee
@@ -222,15 +242,40 @@ async function finish(row: any, done: boolean|undefined) { await resolve(row, do
    that means "publish" on the way down and "refuse" on the way back is a tick somebody will press
    by accident on somebody else's words. */
 const held = (row: { source: string; state: string }) => !!row && row.source === 'comments' && row.state === 'waiting'
-async function decide(row: any, yes: boolean|undefined) {
-  await resolve(row, yes)
-  closeRow()
-}
 /* what stopped it, for the moderator alone. The author is never told which word caught them: a
    list somebody can probe is a list somebody can walk around. */
 const heldWhy = (row: any) => (row && row.flagged
   ? (W.value['held-flagged'] || '').replace('{word}', row.flagged)
   : held(row) ? W.value.held || '' : '')
+/* the page a comment is on, as a full address: the site's own pages are paths, an embed's is
+   somebody else's address already */
+const pageUrl = computed(() => {
+  const h = thread.row && thread.row.source === 'comments' ? String(thread.row.href || '') : ''
+  if (!h) return ''
+  return h.startsWith('/') && typeof location !== 'undefined' ? location.origin + h : h
+})
+const shortUrl = (u: string) => u.replace(/^https?:\/\//, '').replace(/\/$/, '')
+/* what the title bar no longer carries: who they are elsewhere, where they wrote from, what is
+   owed and why it is held, one line each, behind the Details button */
+const details = computed(() => {
+  const row: any = thread.row
+  if (!row) return []
+  const out: any[] = []
+  const handle = handleOf(row)
+  if (handle) out.push({ text: handle })
+  if (audienceKey(row)) out.push({ text: W.value[audienceKey(row)] || '' })
+  if (mixed.value && sourceOf(row)) out.push({ text: sourceOf(row) })
+  const where = whereOf(row)
+  if (row.source === 'comments') {
+    if (where) out.push({ text: where })
+    if (pageUrl.value) out.push({ text: shortUrl(pageUrl.value), href: pageUrl.value, title: pageUrl.value })
+  } else if (where) out.push(row.source !== 'social' && String(row.detail || '').startsWith('/') ? { text: where, href: row.detail } : { text: where })
+  if (profileIncomplete.value) out.push({ text: W.value['profile-incomplete'] || W.value['profile-unavailable'] || '' })
+  const due = owed(row)
+  if (due) out.push({ text: due.text, tone: due.over ? 'over' : '' })
+  if (heldWhy(row)) out.push({ text: heldWhy(row) })
+  return out.filter((l: any) => l.text)
+})
 const placeholder = computed(() => (thread.row ? (W.value.placeholder || '').replace('{name}', nameOf(thread.row)) : W.value['placeholder-plain']))
 
 
@@ -255,7 +300,9 @@ async function say(said: any) {
   sending.value = false
   if (id) { text.value = ''; draft.value = ''; await toFoot() } else failed.value = true
 }
-async function toFoot() { await nextTick(); const el: any = foot.value; if (el) el.scrollTop = el.scrollHeight }
+/* a conversation opens at its newest line; a comment thread opens on the comment the row is about,
+   which the thread scrolls to itself */
+async function toFoot() { await nextTick(); if (thread.row && thread.row.source === 'comments') return; const el: any = foot.value; if (el) el.scrollTop = el.scrollHeight }
 
 /* the place IS the narrowing: a queue is a source, set when it opens and cleared when it closes,
    so nothing in here chooses and nothing remembers a choice made somewhere else */
@@ -271,23 +318,13 @@ onBeforeUnmount(() => { clearInterval(tick); stop(); closeRow() })
 <template>
   <section class="sd wq">
     <div class="sd-list wq-list">
+      <!-- the inbox's toolbar: its name and its state, open or done -->
       <header class="sd-head wq-head">
         <h2>{{ W['title-' + queue] }}</h2>
+        <StatusPicker v-model="stateNow" :options="stateOptions" :label="W.state" />
       </header>
-      <p class="sd-line wq-line">{{ showDone ? W['line-done'] : W['line-' + queue] }}</p>
       <p v-if="queueStatus.state === 'partial'" class="sd-line wq-line">{{ (W['partial-' + queueStatusName] || '').replace('{n}', queueStatus.failures || 0) }}</p>
       <p v-else-if="queueStatus.state === 'unavailable' || (queueStatus.state === 'ready' && !queueStatus.available)" class="sd-line wq-line">{{ W['unavailable-' + queueStatusName] }}</p>
-      <div class="wq-controls">
-        <div class="wq-seg" role="tablist">
-          <button type="button" role="tab" :aria-selected="!showDone" :class="{ on: !showDone }" @click="showDone = false">
-            <!-- every conversation not resolved; the number is how many of them wait on a reply (openspec: desk-open-conversations) -->
-            {{ W['tab-open'] }}<i v-if="count">{{ count }}</i>
-          </button>
-          <button type="button" role="tab" :aria-selected="showDone" :class="{ on: showDone }" @click="showDone = true">
-            {{ W['tab-done'] }}<i v-if="queueDoneCount">{{ queueDoneCount }}</i>
-          </button>
-        </div>
-      </div>
       <div class="sd-rows wq-rows">
         <p v-if="loading && !booted" class="sd-empty">{{ W.loading }}</p>
         <!-- an empty queue is said once, in the pane beside it -->
@@ -300,20 +337,21 @@ onBeforeUnmount(() => { clearInterval(tick); stop(); closeRow() })
             <span class="sd-top wq-top">
               <b class="wq-title">{{ nameOf(r) }}</b>
               <small v-if="handleOf(r)" class="sd-handle">{{ handleOf(r) }}</small>
-              <i v-if="r.source !== 'social'" class="sd-kind">{{ kindOf(r) }}</i>
+              <i v-if="r.source !== 'social'" class="sd-kind pl-tag">{{ kindOf(r) }}</i>
               <u class="wq-time">{{ when(r.at) }}</u>
             </span>
+            <span class="sd-say wq-say">{{ preview(r) }}</span>
             <span v-if="r.source === 'social'" class="sd-social-meta">
               <span class="sd-from">{{ whereOf(r) }}</span>
               <span v-if="audienceKey(r)" class="sd-audience" :class="audienceKey(r)">{{ W[audienceKey(r)] }}</span>
             </span>
-            <span v-else class="sd-from wq-meta">
-              <SpaceIcon :name="r.source === 'coaching' ? 'dm' : r.source === 'comments' ? 'thread' : 'inbox'" :size="12" />
-              {{ sourceOf(r) }}<template v-if="whereOf(r)"> · {{ whereOf(r) }}</template>
+            <!-- the facts, one line: where it came from (the queue's own name only where the list
+                 mixes queues), what is owed, why it is held -->
+            <!-- the facts line holds only what needs doing: what is owed, why it is held. Where they wrote from is the open conversation's, under their name -->
+            <!-- ONE TAG on the last line, in every queue: what is owed. Why a comment is held is in Details -->
+            <span v-else-if="owed(r)" class="sd-from wq-meta">
+              <span class="wq-due pl-tag" :class="{ over: owed(r).over }">{{ owed(r).text }}</span>
             </span>
-            <span class="sd-say wq-say">{{ preview(r) }}</span>
-            <span v-if="owed(r) && r.source !== 'social'" class="wq-due" :class="{ over: owed(r).over, soft: owed(r).soft }">{{ owed(r).text }}</span>
-            <span v-if="heldWhy(r)" class="sd-held" :class="{ flagged: !!r.flagged }">{{ heldWhy(r) }}</span>
           </span>
           <em v-if="r.unread && !r.resolved" class="sd-n">{{ r.unread }}</em>
           <!-- A HELD COMMENT IS NOT DECIDED FROM THE LIST. Every other row's tick means "I have
@@ -331,27 +369,10 @@ onBeforeUnmount(() => { clearInterval(tick); stop(); closeRow() })
     <div class="sd-pane wq-pane">
       <template v-if="thread.row">
         <header class="sd-thead wq-thead" :class="{ social: thread.row.source === 'social' }">
-          <span class="sd-face"><SpaceAvatar :name="nameOf(thread.row)" :src="avatarOf(thread.row)" :size="thread.row.source === 'social' ? 34 : 28" /></span>
-          <span class="sd-who wq-who" :class="{ 'sd-social-who': thread.row.source === 'social' }">
-            <template v-if="thread.row.source === 'social'">
-              <span class="sd-social-title">
-                <b>{{ nameOf(thread.row) }}</b>
-                <small v-if="handleOf(thread.row)" class="sd-handle">{{ handleOf(thread.row) }}</small>
-                <span v-if="audienceKey(thread.row)" class="sd-audience" :class="audienceKey(thread.row)">{{ W[audienceKey(thread.row)] }}</span>
-              </span>
-              <i v-if="whereOf(thread.row) || profileIncomplete" class="sd-social-provider">
-                {{ whereOf(thread.row) }}<template v-if="profileIncomplete"><span v-if="whereOf(thread.row)"> · </span>{{ W['profile-incomplete'] || W['profile-unavailable'] }}</template>
-              </i>
-            </template>
-            <template v-else>
-              <b>{{ nameOf(thread.row) }}</b>
-              <small v-if="handleOf(thread.row)" class="sd-handle">{{ handleOf(thread.row) }}</small>
-              <i>{{ sourceOf(thread.row) }}<template v-if="whereOf(thread.row)"> · {{ whereOf(thread.row) }}</template></i>
-              <i v-if="heldWhy(thread.row)" class="sd-heldwhy">{{ heldWhy(thread.row) }}</i>
-            </template>
-          </span>
-          <span v-if="owed(thread.row) && thread.row.source !== 'social'" class="wq-due" :class="{ over: owed(thread.row).over, soft: owed(thread.row).soft }">{{ owed(thread.row).text }}</span>
+          <span v-if="thread.row.source !== 'comments'" class="sd-face"><SpaceAvatar :name="nameOf(thread.row)" :src="avatarOf(thread.row)" :size="thread.row.source === 'social' ? 34 : 28" /></span>
+          <span class="sd-who wq-who"><b>{{ thread.row.source === 'comments' ? (thread.row.detail || nameOf(thread.row)) : nameOf(thread.row) }}</b></span>
           <div class="sd-actions wq-actions" :class="{ social: thread.row.source === 'social' }">
+            <ThreadDetails :label="W.details" :heading="nameOf(thread.row)" :lines="details" :close-label="W.close" />
             <div v-if="mayAssign(thread.row)" class="sd-menu">
               <button type="button" class="sd-go wq-btn" @click="assigning = !assigning">
                 {{ assignedTo || W.assign }}
@@ -369,64 +390,68 @@ onBeforeUnmount(() => { clearInterval(tick); stop(); closeRow() })
               :title="TW['from-chat']" @click="raising = true; newTitle = (thread.row.last || {}).body || ''">
               <SpaceIcon name="ticket" :size="14" /><span :class="{ 'wq-lbl': !onIt.length }">{{ onIt.length ? '#' + onIt.join(' #') : TW['from-chat'] }}</span>
             </button>
-            <template v-if="held(thread.row)">
-              <button type="button" class="sd-done wq-btn" @click="decide(thread.row, true)">
-                <SpaceIcon name="tick" :size="14" />{{ W.approve }}
-              </button>
-              <button type="button" class="sd-refuse wq-btn" @click="decide(thread.row, false)">{{ W.refuse }}</button>
-            </template>
-            <button v-else type="button" class="sd-done wq-btn" :class="{ on: thread.row.resolved }" :title="thread.row.resolved ? W.reopen : W.resolve" @click="finish(thread.row, !thread.row.resolved)">
+            <button v-if="thread.row.source !== 'comments'" type="button" class="sd-done wq-btn" :class="{ on: thread.row.resolved }" :title="thread.row.resolved ? W.reopen : W.resolve" @click="finish(thread.row, !thread.row.resolved)">
               <SpaceIcon name="tick" :size="14" /><span class="wq-lbl">{{ thread.row.resolved ? W.reopen : W.resolve }}</span>
             </button>
-            <button type="button" class="sd-x wq-x" :aria-label="W.close" @click="closeRow">×</button>
+            <button type="button" class="sd-x wq-x" :aria-label="W.close" @click="closeRow"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
           </div>
         </header>
+        <!-- where a comment thread is: the page it is on, by its address (an embed's is somebody else's
+             site), on one line under the title bar, shortened and whole on hover; it stays put while
+             the thread scrolls -->
+        <a v-if="pageUrl" class="sd-where" :href="pageUrl" target="_blank" rel="noopener" :title="pageUrl">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg>
+          <span>{{ shortUrl(pageUrl) }}</span>
+        </a>
         <div ref="foot" class="sd-scroll wq-scroll">
           <p v-if="thread.loading" class="sd-empty">{{ W.loading }}</p>
           <article v-if="sourcePost" class="sd-social-post">
             <b>{{ W['social-post-context'] }}</b>
             <p>{{ sourcePost }}</p>
           </article>
-          <div v-for="m in thread.messages" :key="m.id" class="sd-msg wq-msg" :class="{ mine: m.mine, pending: m.pending, deciding: m.subject_of }">
-            <p v-if="m.subject_of" class="sd-deciding">{{ W['this-one'] }}</p>
-            <div v-if="thread.row.source === 'social'" class="sd-author">
-              <SpaceAvatar :name="m.author || m.authorUsername || W.someone" :src="m.authorAvatarUrl || ''" :size="23" />
-              <span class="sd-author-copy">
-                <b>{{ m.author || m.authorUsername || W.someone }}</b>
-                <small v-if="handleForMessage(m)" class="sd-handle">{{ handleForMessage(m) }}</small>
-              </span>
-            </div>
-            <p v-if="m.deleted_at" class="sd-gone">{{ W.withdrawn }}</p>
-            <template v-else>
-              <!-- A FILE IS SHOWN, not described. A picture is the message — which is the whole point
-                   of the gif a prompt opens with — and anything else is a chip that opens it. A line
-                   may carry both a file and words, so the words are drawn after it either way. -->
-              <a v-if="isPic(m)" class="sd-pic" :href="m.url" target="_blank" rel="noopener">
-                <img :src="m.url" :alt="m.name || ''" loading="lazy" />
-              </a>
-              <a v-else-if="m.kind === 'file' && m.url" class="sd-file" :href="m.url" target="_blank" rel="noopener">
-                <SpaceIcon name="ticket" :size="13" /><span>{{ m.name || W.file }}</span>
-              </a>
-              <p v-else-if="m.kind === 'file'" class="sd-body">{{ m.body || W.file }}</p>
-              <VoiceNote v-if="m.kind === 'voice'" class="sd-voice" :message="m" :own="m.mine" />
-              <p v-if="m.body && m.kind !== 'text'" class="sd-body sd-caption"><MessageText :blocks="saidIn(m)" /></p>
-              <p v-else-if="m.kind === 'text' || !m.kind" class="sd-body"><MessageText :blocks="saidIn(m)" /></p>
-            </template>
-            <time :datetime="m.created_at">{{ clock(m.created_at) }}</time>
+          <!-- A COMMENT IS ONE LINE IN A PAGE'S DISCUSSION, and the discussion is a tree, not a chat
+               between two people: the pane draws the same threaded component the page does, in its
+               moderator's view, where every comment carries its own decision and its own reply, and
+               the one this row is about is marked. -->
+          <div v-if="thread.row.source === 'comments'" class="sd-comments">
+            <CommentThread
+              :key="thread.row.key" :kind="thread.row.kind" :subject="thread.row.subject" :href="thread.row.href || ''"
+              bare moderate :focus="thread.row.id" @decided="load" />
           </div>
-        </div>
-        <p v-if="thread.row.resolved" class="sd-closed">{{ W['closed-note'] }}</p>
-        <div v-if="thread.row.source !== 'social' && !thread.row.resolved && (deskBots.length || thinking.length)" class="sd-bots">
-          <template v-if="thinking.length">
-            <span class="sd-thinking"><i></i><i></i><i></i>{{ BW.thinking }}</span>
-            <button v-for="r in thinking" :key="r.id" type="button" class="sd-stop" @click="stopRun(r.id)">{{ BW.stop }}</button>
+          <!-- A THREAD READS AS A CONVERSATION: a day said once between the lines it holds, and each run
+               (one person, close together) headed once by who and when; the lines carry only what was said -->
+          <template v-for="s in said" :key="s.key">
+            <div class="wq-day"><span>{{ s.label }}</span></div>
+            <template v-for="m in s.messages" :key="m.id">
+              <div v-if="m.first" class="wq-by" :class="{ mine: m.mine }">
+                <SpaceAvatar v-if="!m.mine" class="wq-face" :name="byOf(m)" :src="m.authorAvatarUrl || (thread.row.source === 'social' ? '' : avatarOf(thread.row))" :size="22" />
+                <b>{{ byOf(m) }}</b>
+                <small v-if="thread.row.source === 'social' && handleForMessage(m)" class="sd-handle">{{ handleForMessage(m) }}</small>
+                <time :datetime="m.created_at">{{ timeOf(m.created_at) }}</time>
+              </div>
+              <div class="sd-msg wq-msg" :class="{ mine: m.mine, cont: !m.first, pending: m.pending, deciding: m.subject_of }">
+                <p v-if="m.subject_of" class="sd-deciding">{{ W['this-one'] }}</p>
+                <p v-if="m.deleted_at" class="sd-gone">{{ W.withdrawn }}</p>
+                <template v-else>
+                  <!-- A FILE IS SHOWN, not described. A picture is the message — which is the whole point
+                       of the gif a prompt opens with — and anything else is a chip that opens it. A line
+                       may carry both a file and words, so the words are drawn after it either way. -->
+                  <a v-if="isPic(m)" class="sd-pic" :href="m.url" target="_blank" rel="noopener">
+                    <img :src="m.url" :alt="m.name || ''" loading="lazy" />
+                  </a>
+                  <a v-else-if="m.kind === 'file' && m.url" class="sd-file" :href="m.url" target="_blank" rel="noopener">
+                    <SpaceIcon name="ticket" :size="13" /><span>{{ m.name || W.file }}</span>
+                  </a>
+                  <p v-else-if="m.kind === 'file'" class="sd-body">{{ m.body || W.file }}</p>
+                  <VoiceNote v-if="m.kind === 'voice'" class="sd-voice" :message="m" :own="m.mine" />
+                  <p v-if="m.body && m.kind !== 'text'" class="sd-body sd-caption"><MessageText :blocks="saidIn(m)" /></p>
+                  <p v-else-if="m.kind === 'text' || !m.kind" class="sd-body"><MessageText :blocks="saidIn(m)" /></p>
+                </template>
+              </div>
+            </template>
           </template>
-          <button
-            v-for="b in deskBots" v-else :key="b.slug" type="button" class="sd-ask"
-            :disabled="runs.starting" @click="askBot(b)">
-            <SpaceIcon name="sparkle" :size="13" />{{ (BW.ask || '').replace('{name}', b.name) }}
-          </button>
         </div>
+        <p v-if="thread.row.resolved && thread.row.source !== 'comments'" class="sd-closed">{{ W['closed-note'] }}</p>
         <p v-if="draft" class="sd-draft"><SpaceIcon name="sparkle" :size="12" />{{ BW.draft }}</p>
         <p v-if="thread.row.source === 'social' && thread.row.canReply === false" class="sd-closed">{{ W['unsupported-reply-social'] }}</p>
         <div v-if="!thread.row.resolved && thread.row.canReply !== false && audienceKey(thread.row)" class="sd-reply-area">
@@ -435,10 +460,23 @@ onBeforeUnmount(() => { clearInterval(tick); stop(); closeRow() })
           </span>
         </div>
         <SpaceComposer
-          v-if="!thread.row.resolved && thread.row.canReply !== false" class="sd-write wq-write" :key="thread.row.key + ':' + draftAt" :draft="draft"
+          v-if="!thread.row.resolved && thread.row.canReply !== false && thread.row.source !== 'comments'" class="sd-write wq-write" :key="thread.row.key + ':' + draftAt" :draft="draft"
           :placeholder="placeholder" :disabled="sending"
-          :may-mention="false" :may-voice="thread.row.source !== 'social'" :may-file="thread.row.source !== 'social'"
-          @send="say" @voice="saidAloud" @file="attached" />
+          :may-mention="false" :may-voice="thread.row.source !== 'social' && thread.row.source !== 'comments'" :may-file="thread.row.source !== 'social' && thread.row.source !== 'comments'"
+          @send="say" @voice="saidAloud" @file="attached">
+          <!-- the desk's bots, asked from the reply box's own row, since what they write lands in it -->
+          <template v-if="thread.row.source !== 'social' && (deskBots.length || thinking.length)" #tools>
+            <template v-if="thinking.length">
+              <span class="sd-thinking"><i></i><i></i><i></i>{{ BW.thinking }}</span>
+              <button v-for="r in thinking" :key="r.id" type="button" class="sd-stop" @click="stopRun(r.id)">{{ BW.stop }}</button>
+            </template>
+            <button
+              v-for="b in deskBots" v-else :key="b.slug" type="button" class="sd-ask"
+              :disabled="runs.starting" @click="askBot(b)">
+              <SpaceIcon name="sparkle" :size="13" />{{ (BW.ask || '').replace('{name}', b.name) }}
+            </button>
+          </template>
+        </SpaceComposer>
         <p v-if="failed" class="sd-failed">{{ W.failed }}</p>
         <div v-if="raising" class="sd-veil wq-veil" @click.self="raising = false">
           <form class="sd-make wq-make" @submit.prevent="raiseIt">
@@ -467,18 +505,27 @@ onBeforeUnmount(() => { clearInterval(tick); stop(); closeRow() })
    rows, the header, the buttons, the bubbles) is work-ui.css, shared with Support Tickets; what is
    here is the desk's own: the tick on a row, a held comment, the bots, pictures and files, Social. */
 .sd-tick { display: none; place-items: center; align-self: center; width: 26px; height: 26px; border-radius: 7px;
-  color: var(--ink3); border: 1px solid var(--hair) }
+  color: var(--ib-soft); border: 1px solid var(--hair) }
 .sd-row:hover .sd-tick { display: grid }
 .sd-tick:hover { color: var(--sp-go); border-color: color-mix(in srgb, var(--sp-go) 50%, transparent) }
 /* the one line the two acts in the header apply to; everything round it is the conversation it
    was said in, which is the whole reason the pane shows more than the line */
-.sd-msg.deciding { border-left: 2px solid var(--ink); padding-left: 10px; margin-left: -12px }
-.sd-deciding { margin: 0 0 4px; font-family: var(--m); font-size: 10px; font-weight: 600;
-  letter-spacing: .06em; text-transform: uppercase; color: var(--ink3) }
-.sd-held { align-self: start; justify-self: start; margin-top: 3px; font-family: var(--m); font-size: 10.5px; font-weight: 600; letter-spacing: .02em;
-  color: var(--ink3); border: 1px solid var(--sp-hair, var(--hair)); border-radius: 6px; padding: 2px 6px; white-space: nowrap }
-.sd-held.flagged { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 30%, transparent) }
-.sd-heldwhy { font-family: var(--m); font-size: 11px; color: var(--ink3) }
+.sd-msg.deciding { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 40%, transparent) }
+.sd-scroll > .sd-comments { margin: 0 0 auto; padding: 0 0 16px }
+.sd-where { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 9px 20px; border-bottom: 1px solid var(--hair);
+  font-size: 12.5px; font-weight: 500; color: var(--ib-soft); text-decoration: none }
+.sd-where span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.sd-where svg { flex: none }
+.sd-where:hover { color: var(--ink) }
+.sd-where:hover span { text-decoration: underline; text-underline-offset: 3px }
+.sd-where:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }
+.sd-comments > :deep(.cmt) { margin: 0 }   /* a tree reads from the top, not up from the foot as a chat does */
+/* in the inbox the discussion wears the inbox's type: times in the body face, not the page's mono,
+   and the comment this row is about raised off the paper as the open row is, not flooded in accent */
+.sd-comments :deep(:is(.cmt-who time, .cmt-wait, .cmt-n)) { font-family: inherit; font-size: 12px; letter-spacing: 0; color: var(--ib-soft) }
+.sd-comments :deep(.cmt-row.focus) { padding: 12px; background: var(--ib-raise); box-shadow: var(--ib-lift); border-radius: 12px;
+  margin-inline: -12px; margin-left: calc(var(--in, 0) * 30px - 12px) }
+.sd-deciding { margin: 0 0 4px; font-size: 11.5px; font-weight: 700; color: var(--ib-soft) }
 .sd-done.on { color: #fff; background: var(--sp-go); border-color: transparent }
 .sd-menu { position: relative }
 .sd-drop { position: absolute; right: 0; top: calc(100% + 5px); z-index: 20; width: 210px; list-style: none; margin: 0;
@@ -488,76 +535,75 @@ onBeforeUnmount(() => { clearInterval(tick); stop(); closeRow() })
   background: transparent; border: 0; border-radius: 6px; padding: 6px 8px; cursor: pointer }
 .sd-drop button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent) }
 .sd-drop button.on::after { content: ' ✓' }
-.sd-closed { margin: 0; max-width: none; padding: 12px 16px 16px; font-size: 13px; color: var(--ink3);
+.sd-closed { margin: 0; max-width: none; padding: 14px 16px 16px; font-size: 13.5px; color: var(--ib-soft);
   border-top: 1px solid var(--hair) }
 .sd-row.gone .sd-mid { opacity: .6 }
 .sd-chips { flex: none; display: flex; flex-wrap: wrap; gap: 5px; padding: 9px 16px 2px }
 .sd-chips button { font: inherit; font-size: 12px; font-weight: 600; color: var(--ink2); background: transparent;
   border: 1px solid var(--hair); border-radius: 999px; padding: 3px 10px; cursor: pointer }
 .sd-chips button.on { color: var(--paper); background: var(--ink); border-color: var(--ink) }
-.sd-empty { margin: 16px; max-width: none; font-size: 14px; color: var(--ink3) }
-.sd-handle { font: inherit; font-size: 10.5px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.sd-kind { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--ink3); border: 1px solid var(--hair); border-radius: 4px; padding: 0 4px }
-.sd-from { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11.5px; font-weight: 600; color: var(--ink3); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.sd-empty { margin: 16px; max-width: none; font-size: 14px; color: var(--ib-soft) }
+.sd-handle { font: inherit; font-size: 12px; color: var(--ib-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.sd-kind { flex: none; align-self: center; height: 19px; padding: 0 6px }   /* the tag (atlas.css .pl-tag), a row's size */
+.sd-from { margin-top: 1px }
 .sd-social-meta { display: flex; align-items: center; gap: 7px; min-width: 0; margin-top: 3px }
 .sd-social-meta .sd-from { display: block; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.sd-social-meta .sd-audience { flex: none; margin: 0; padding: 1px 5px; font-size: 9px }
+.sd-social-meta .sd-audience { flex: none; margin: 0; padding: 1px 5px; font-size: 11px }
 .sd-audience { display: inline-flex; align-items: center; width: fit-content; max-width: 100%;
   margin-top: 5px; border: 1px solid var(--hair); border-radius: 5px; padding: 2px 6px;
-  font-size: 10px; line-height: 1.3; font-weight: 800; letter-spacing: .045em; text-transform: uppercase;
+  font-size: 11px; line-height: 1.3; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
   color: var(--ink2); background: color-mix(in srgb, var(--ink) 5%, transparent) }
 .sd-audience.public-reply { color: var(--sp-go); border-color: color-mix(in srgb, var(--sp-go) 35%, var(--hair));
   background: color-mix(in srgb, var(--sp-go) 8%, transparent) }
 .sd-audience.private-dm { color: var(--ink2) }
 .sd-reply-area { flex: none; padding: 7px 18px 0 }
-.sd-audience-note { display: block; min-width: 0; padding: 5px 9px; border-left: 2px solid var(--ink3);
-  border-radius: 4px; background: color-mix(in srgb, var(--ink) 3%, transparent); font-size: 12px;
+.sd-audience-note { display: block; min-width: 0; padding: 6px 10px; border: 1px solid var(--hair);
+  border-radius: 8px; background: color-mix(in srgb, var(--ink) 3%, transparent); font-size: 12px;
   line-height: 1.35; color: var(--ink2) }
-.sd-audience-note b { font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase }
-.sd-audience-note.public-reply { border-left-color: var(--sp-go) }
+.sd-audience-note b { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase }
+.sd-audience-note.public-reply { border-color: color-mix(in srgb, var(--sp-go) 40%, var(--hair)) }
 .sd-social-post { flex: none; margin: 14px 18px 8px; padding: 12px 14px; border: 1px solid var(--hair);
   border-radius: 10px; background: color-mix(in srgb, var(--ink) 3%, var(--paper)) }
 .sd-social-post b { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 800;
-  letter-spacing: .05em; text-transform: uppercase; color: var(--ink3) }
+  letter-spacing: .05em; text-transform: uppercase; color: var(--ib-soft) }
 .sd-social-post p { margin: 0; max-width: none; font-size: 13.5px; line-height: 1.5; color: var(--ink);
   white-space: pre-wrap; overflow-wrap: anywhere }
-.sd-n { align-self: center; min-width: 18px; height: 18px; display: grid; place-items: center; font-style: normal;
+.sd-n { align-self: center; min-width: 20px; height: 20px; display: grid; place-items: center; font-style: normal;
   font-size: 11px; font-weight: 800; color: #fff; background: var(--sp-badge); border-radius: 999px; padding: 0 5px }
 .sd-who .sd-handle { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.sd-author { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; color: var(--ink3) }
-.sd-author-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 7px; min-width: 0 }
-.sd-author-copy b { font-size: 10.5px; line-height: 1.3; font-weight: 700; color: var(--ink3) }
 .sd-thead.social .sd-social-who { flex: 1; min-width: 0 }
 .sd-social-title { display: flex; align-items: center; gap: 7px; min-width: 0 }
 .sd-social-title b { display: block; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .sd-social-title .sd-handle { max-width: 10em }
-.sd-social-title .sd-audience { flex: none; margin: 0; padding: 1px 6px; font-size: 9px }
+.sd-social-title .sd-audience { flex: none; margin: 0; padding: 1px 6px; font-size: 11px }
 .sd-social-provider { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-style: normal; font-size: 11px; color: var(--ink3) }
+  font-style: normal; font-size: 11px; color: var(--ib-soft) }
 /* the bot's own row: an offer while nothing is running, and while something is, the one control
    that matters */
-.sd-draft { display: flex; align-items: center; gap: 5px; margin: 0; padding: 6px 18px 0; font-size: 12px; color: var(--ink3) }
-.sd-bots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 18px 0 }
-.sd-ask { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 12.5px; font-weight: 600;
-  color: var(--ink2); background: transparent; border: 1px dashed color-mix(in srgb, var(--ink) 22%, transparent);
-  border-radius: 20px; padding: 4px 11px; cursor: pointer }
-.sd-ask:hover { color: var(--ink); border-style: solid; background: color-mix(in srgb, var(--ink) 4%, transparent) }
+.sd-draft { display: flex; align-items: center; gap: 5px; margin: 0; padding: 8px 16px 0; font-size: 12.5px; color: var(--ib-soft) }
+.sd-ask { display: inline-flex; align-items: center; gap: 5px; height: 26px; margin-left: 2px; font: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--ink2); background: transparent; border: 1px solid var(--hair); border-radius: 7px; padding: 0 9px; cursor: pointer; white-space: nowrap }
+.sd-ask:hover { color: var(--ink); border-color: var(--ib-field); background: var(--ib-hover) }
 .sd-ask:disabled { opacity: .5; cursor: default }
-.sd-thinking { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--ink3) }
+.sd-thinking { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--ib-soft) }
 .sd-thinking i { width: 4px; height: 4px; margin-right: 1px; border-radius: 50%; background: currentColor;
   animation: sd-think 1.2s infinite ease-in-out }
 .sd-thinking i:nth-child(2) { animation-delay: .15s }
 .sd-thinking i:nth-child(3) { animation-delay: .3s; margin-right: 5px }
 @keyframes sd-think { 0%, 60%, 100% { opacity: .25 } 30% { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { .sd-thinking i { animation: none; opacity: .6 } }
-.sd-stop { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); background: transparent;
-  border: 1px solid var(--hair); border-radius: 20px; padding: 3px 11px; cursor: pointer }
+.sd-stop { height: 26px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); background: transparent;
+  border: 1px solid var(--hair); border-radius: 7px; padding: 0 10px; cursor: pointer }
 .sd-stop:hover { background: color-mix(in srgb, var(--ink) 6%, transparent) }
 /* a conversation grows from the foot, as every other message list on the surface does: a short
    one sitting at the top with a screenful of nothing between it and the reply box reads as the
    middle of something that failed to load */
-.sd-scroll { display: flex; flex-direction: column; justify-content: flex-end }
+/* a conversation sits at the foot of its pane, by an auto margin on its first line and never by
+   justify-content: flex-end, which lets a thread taller than the pane overflow upward, where the
+   scrollbar cannot reach its oldest lines */
+.sd-scroll { display: flex; flex-direction: column }
+.sd-scroll > :first-child { margin-top: auto }
+.sd-scroll > .sd-comments:first-child { margin-top: 0 }
 .sd-msg.pending { opacity: .6 }
 /* A PICTURE IS THE MESSAGE, so it fills the bubble and the bubble gives it no padding to sit in;
    it keeps its own shape and is capped so a tall one cannot push the thread about. */
@@ -576,7 +622,7 @@ onBeforeUnmount(() => { clearInterval(tick); stop(); closeRow() })
 /* words beside a file are a caption, not the message */
 .sd-caption { margin-top: 5px; font-size: 13.5px; color: var(--ink2) }
 .sd-body { margin: 0; max-width: none; font-size: 14.5px; line-height: 1.45; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere }
-.sd-gone { margin: 0; max-width: none; font-size: 14px; font-style: italic; color: var(--ink3) }
+.sd-gone { margin: 0; max-width: none; font-size: 14px; font-style: italic; color: var(--ib-soft) }
 .sd-failed { margin: 0 14px 10px; max-width: none; font-size: 12.5px; color: var(--sp-badge) }
 @media (max-width: 900px) {
   .sd-pane { position: fixed; inset: calc(var(--headh) + var(--spbar-m-height, 0px)) 0 var(--pk-dock, 0px); z-index: 33; background: var(--paper) }

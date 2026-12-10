@@ -16,7 +16,7 @@ import type { PropType } from 'vue'
  */
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { us } from 'platformkit/lib/content.js'
-import { say, titleOf } from 'platformkit/lib/provider.js'
+import { titleOf } from 'platformkit/lib/provider.js'
 import { tierRank } from 'platformkit/lib/storefront.js'
 import { previewOf, whenOf, dueOf, spanOf, sortInbox } from 'platformkit/lib/chat/model.js'
 import ChatAvatar from './ChatAvatar.vue'
@@ -69,31 +69,29 @@ const owed: any = (c: any) => { if (!props.coach) return null; const d = dueOf(c
 
 <template>
   <nav class="cl" :aria-label="P.conversations">
+    <!-- the inbox's toolbar, as every inbox's (work-ui.css .wq-head): its name, its order, and a new message -->
     <div class="cl-head">
-      <span class="cl-eyebrow">{{ say(P.eyebrow) }}</span>
       <h1 class="cl-h">{{ P.heading }}</h1>
-      <button v-if="coach" type="button" class="cl-new" @click="emit('new')">
-        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
-        {{ P['new-message'] }}
+      <select v-if="coach && conversations.length > 1" class="cl-sort" :value="order" :aria-label="P['sort-label']" @change="setOrder(($event.target as any).value)">
+        <option v-for="o in ORDERS" :key="o" :value="o">{{ P['sort-' + o] }}</option>
+      </select>
+      <button v-if="coach" type="button" class="cl-new" :aria-label="P['new-message']" :title="P['new-message']" @click="emit('new')">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
       </button>
     </div>
 
-    <!-- a coach orders the inbox -->
-    <div v-if="coach && conversations.length > 1" class="cl-order" role="radiogroup" :aria-label="P['sort-label']">
-      <button v-for="o in ORDERS" :key="o" type="button" role="radio" :aria-checked="order === o" :class="{ on: order === o }" @click="setOrder(o)">{{ P['sort-' + o] }}</button>
-    </div>
     <div class="cl-list">
       <p v-if="loading && !conversations.length" class="cl-empty">{{ P.loading }}</p>
       <p v-else-if="!conversations.length && !coaches.length" class="cl-empty">{{ P['empty-list'] }}</p>
       <TransitionGroup name="cl-move">
       <button v-for="c in rows" :key="c.id" type="button" class="cl-row" :class="{ on: c.id === activeId, unread: c.unread > 0, owed: !!owed(c), over: owed(c) && owed(c).over }"
               :aria-current="c.id === activeId ? 'true' : undefined" @click="emit('pick', c.id)">
-        <ChatAvatar :name="c.peer ? c.peer.name : ''" :size="44" :coach="isProviderOf(c.peer)" />
+        <ChatAvatar :name="c.peer ? c.peer.name : ''" :person="c.peer" :size="34" :coach="isProviderOf(c.peer)" />
         <span class="cl-body">
           <span class="cl-line1"><b>{{ c.peer ? c.peer.name : '' }}</b><time :datetime="c.last_message_at || c.created_at">{{ whenOf(c.last_message_at || c.created_at, now, P) }}</time></span>
           <span class="cl-line2"><span class="cl-last">{{ lastLine(c) || (isProviderOf(c.peer) ? titleOf(c.peer) : P['member-role']) }}</span><i v-if="c.unread > 0" class="cl-n">{{ c.unread }}</i></span>
           <!-- what is owed: the deadline the membership promises, or just that they are waiting -->
-          <span v-if="owed(c)" class="cl-due" :class="{ over: owed(c).over, soft: owed(c).soft }"><i aria-hidden="true" /> {{ owed(c).text }}</span>
+          <span v-if="owed(c)" class="cl-due pl-tag" :class="{ over: owed(c).over }">{{ owed(c).text }}</span>
         </span>
       </button>
       </TransitionGroup>
@@ -101,7 +99,7 @@ const owed: any = (c: any) => { if (!props.coach) return null; const d = dueOf(c
       <template v-if="coaches.length">
         <span class="cl-sub">{{ P.coaches }}</span>
         <button v-for="p in coaches" :key="p.id" type="button" class="cl-row cl-person" @click="start(p.id)">
-          <ChatAvatar :name="p.name" :size="44" coach />
+          <ChatAvatar :name="p.name" :size="34" coach />
           <span class="cl-body"><b>{{ p.name }}</b><span>{{ P.start }}</span></span>
         </button>
       </template>
@@ -110,43 +108,42 @@ const owed: any = (c: any) => { if (!props.coach) return null; const d = dueOf(c
 </template>
 
 <style scoped>
-.cl { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100%; min-height: 0; background: var(--chat-side, #faf9f5) }
-.cl-list { grid-row: 3 }
-.cl-head { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 10px; padding: 18px 18px 6px 20px }
-.cl-eyebrow { grid-column: 1; font-family: var(--m); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3) }
-.cl-h { grid-column: 1; margin: 2px 0 0; font-family: var(--fd); font-weight: 600; font-size: 24px; letter-spacing: -.02em; color: var(--ink) }
-.cl-new { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600;
-  color: var(--paper); background: var(--ink); border: 0; border-radius: 999px; padding: 9px 14px; cursor: pointer; white-space: nowrap; transition: transform .12s }
-.cl-new:hover { transform: translateY(-1px) }
-.cl-list { overflow-y: auto; padding: 0 10px 14px }
-/* the order: three quiet radios in a row under the head */
-.cl-order { display: flex; gap: 2px; margin: 6px 18px 8px 20px; padding: 3px; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 999px; width: max-content; max-width: calc(100% - 38px) }
-.cl-order button { font: inherit; font-size: 12px; color: var(--ink3); background: transparent; border: 0; border-radius: 999px; padding: 5px 11px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s }
-.cl-order button.on { color: var(--paper); background: var(--ink) }
-/* what is owed: a small line under the preview, red past its time */
-.cl-due { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 2px; font-family: var(--m); font-size: 10.5px; letter-spacing: .04em; color: var(--ink2);
-  background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 999px; padding: 2px 8px 2px 6px }
-.cl-due i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink3) }
-.cl-due.soft { color: var(--ink3); background: transparent; padding-left: 0 }
-.cl-due.over { color: #fff; background: var(--accent) }
-.cl-due.over i { background: #fff; animation: cl-pulse 1.4s ease-in-out infinite }
-@keyframes cl-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+/* every inbox's list (work-ui.css): the toolbar, then the rows; the values fall back where the
+   inbox's own (--ib-*) are not set, as on the results sheet's chat */
+.cl { --cl-soft: var(--ib-soft, color-mix(in srgb, var(--ink) 66%, var(--paper)));
+  display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 0; background: var(--ib-list, var(--chat-side, #faf9f5)); font-variant-numeric: tabular-nums }
+.cl-head { display: flex; align-items: center; gap: 8px; height: var(--ib-bar, 56px); box-sizing: border-box; padding: 0 12px 0 var(--ib-x, 16px);
+  border-bottom: 1px solid var(--hair) }
+.cl-h { flex: 1 1 auto; min-width: 0; margin: 0; max-width: none; font-family: var(--fd); font-size: 18px; font-weight: 600; letter-spacing: -.012em; line-height: 1.2;
+  color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cl-sort { height: 28px; padding: 0 24px 0 9px; box-sizing: border-box; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink2);
+  background-color: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer; appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size: 4px 4px; background-repeat: no-repeat }   /* the order, as every inbox's (work-ui.css .wq-sort) */
+.cl-sort:hover { color: var(--ink); border-color: var(--hair) }
+.cl-new { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--paper); background: var(--ink);
+  border: 0; border-radius: 8px; cursor: pointer; transition: filter .15s }   /* the one thing to make (work-ui.css .wq-btn.primary.ico) */
+.cl-new:hover { filter: brightness(1.15) }
+.cl-new:focus-visible, .cl-sort:focus-visible, .cl-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+.cl-list { overflow-y: auto; overscroll-behavior: contain; padding: 6px 8px 18px }
+.cl-due { align-self: flex-start; margin-top: 3px }   /* the community's tag (atlas.css .pl-tag) */
 .cl-move-move { transition: transform .3s cubic-bezier(.2,.8,.3,1) }
 @media (prefers-reduced-motion: reduce) { .cl-due.over i { animation: none } .cl-move-move { transition: none } }
-.cl-sub { display: block; font-family: var(--m); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); padding: 16px 10px 6px }
-.cl-empty { font-size: 14px; color: var(--ink3); padding: 18px 12px; margin: 0 }
-.cl-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: none; border: 0;
-  border-radius: 14px; padding: 11px 12px; cursor: pointer; transition: background .1s }
+.cl-sub { display: block; font-size: 12px; font-weight: 600; color: var(--cl-soft); padding: 16px 10px 6px }
+.cl-empty { font-size: 14px; color: var(--cl-soft); padding: 18px 12px; margin: 0 }
+.cl-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: none; border: 0;
+  border-radius: 10px; padding: 10px; cursor: pointer; transition: background .12s }
+.cl-row + .cl-row { margin-top: 1px }
 .cl-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent) }
-.cl-row.on { background: var(--paper); box-shadow: 0 1px 2px #0000000a, 0 8px 20px -16px #0006 }
+.cl-row.on { background: var(--ib-raise, var(--paper)); box-shadow: var(--ib-lift, 0 0 0 1px var(--hair)) }   /* the open row, raised, as every inbox's (work-ui.css .wq-row.on) */
 .cl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px }
 .cl-line1, .cl-line2 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
-.cl-row b { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.cl-row time { font-family: var(--m); font-size: 10.5px; color: var(--ink3); white-space: nowrap; flex: none }
-.cl-row.unread time { color: var(--accent2) }
-.cl-last { font-size: 13.5px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.cl-row.unread .cl-last { color: var(--ink); font-weight: 500 }
-.cl-n { flex: none; font-family: var(--m); font-style: normal; font-size: 10.5px; font-weight: 600; color: #fff; background: var(--accent);
-  border-radius: 999px; min-width: 19px; height: 19px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center }
-.cl-person .cl-body span { font-size: 13px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.cl-row b { font-weight: 600; font-size: 14.5px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.cl-row time { font-size: 12px; color: var(--cl-soft); white-space: nowrap; flex: none }
+.cl-row.unread time { color: var(--accent2); font-weight: 600 }
+.cl-last { font-size: 13.5px; line-height: 1.4; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.cl-row.unread .cl-last { color: var(--ink); font-weight: 600 }
+.cl-n { flex: none; font-style: normal; font-size: 11.5px; font-weight: 700; color: #fff; background: var(--accent);
+  border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center }
+.cl-person .cl-body span { font-size: 13.5px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 </style>

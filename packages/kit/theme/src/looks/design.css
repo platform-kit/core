@@ -33,8 +33,8 @@
 }
 /* the button: an ink pill with the light for its words by day; by night the pill is light, so the words are the night (--btntext) */
 [data-look] .lproot .lpbtn { color: var(--btntext, var(--sun)); }
-[data-look] .lproot .lpeyebrow { color: var(--accent2); }
-[data-look] .lproot .lpeyebrow::before { background: var(--accent); box-shadow: 0 0 0 4px var(--accentbg); }
+[data-look] .lproot .lpeyebrow, [data-look] .pk-eyebrow { color: var(--accent2); }
+[data-look] .lproot .lpeyebrow::before, [data-look] .pk-eyebrow::before { background: var(--accent); box-shadow: 0 0 0 4px var(--accentbg); }
 [data-look] .lproot h2.lps { font-weight: 500; letter-spacing: -0.02em; }
 [data-look] .lproot h2.lps em { color: var(--accent2); }
 /* the light's colour for every highlight the copy carries (the levels' key lines) */

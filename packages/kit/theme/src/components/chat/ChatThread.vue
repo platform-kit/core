@@ -17,6 +17,8 @@ import { daySections, groupRuns } from 'platformkit/lib/chat/model.js'
 import ChatAvatar from './ChatAvatar.vue'
 import ChatBubble from './ChatBubble.vue'
 import ChatComposer from './ChatComposer.vue'
+import ThreadDetails from '../spaces/ThreadDetails.vue'
+import '../spaces/spaces-ui.css'   /* the empty state every place shows (.su-none) */
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -57,6 +59,8 @@ const peerIsCoach = computed(() => {
 })
 /* their own title wins wherever we are naming THEM; the site's word is the fallback inside titleOf */
 const role = computed(() => (peerIsCoach.value ? titleOf(props.peer) : P['member-role']))
+/* who they are lives behind Details, never under the name in the title bar */
+const details = computed(() => (role.value ? [{ text: role.value }] : []))
 
 const NEAR = 80
 function onScroll() {
@@ -153,11 +157,11 @@ function reply(m: any) { replyTo.value = m; if (composer.value) composer.value.f
       <button v-if="showBack" type="button" class="ct-back" :aria-label="P.back" :title="P.back" @click="emit('back')">
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>
       </button>
-      <ChatAvatar :name="peerName" :size="36" :coach="peerIsCoach" />
+      <ChatAvatar :name="peerName" :person="props.peer || thread.peer" :size="28" :coach="peerIsCoach" />
       <div class="ct-who">
         <b>{{ peerName }}</b>
-        <span>{{ role }}</span>
       </div>
+      <ThreadDetails :label="P.details" :heading="peerName" :lines="details" :close-label="(us('chat').picker || {}).main?.close || P.back" />
     </div>
 
     <div ref="scroller" class="ct-scroll" @scroll.passive="onScroll">
@@ -170,7 +174,8 @@ function reply(m: any) { replyTo.value = m; if (composer.value) composer.value.f
                     :quoted="m.reply_to ? byId[m.reply_to] || null : null" :name-of="nameOf" :can-write="canWrite" :flash="flashId === m.id"
                     @react="(e) => react(m.id, e)" @reply="reply(m)" @remove="remove(m.id)" @jump="jump" />
       </template>
-      <p v-if="!thread.loading && !thread.messages.length && !thread.error" class="ct-note ct-empty">{{ P['empty-thread-open'] }}</p>
+      <!-- a new conversation: the empty state every place shows (spaces-ui.css .su-none) -->
+      <div v-if="!thread.loading && !thread.messages.length && !thread.error" class="su-none ct-empty"><h3>{{ P['empty-thread-open'] }}</h3></div>
     </div>
 
     <button v-if="fresh > 0" type="button" class="ct-fresh" @click="toBottom(true)">
@@ -186,24 +191,33 @@ function reply(m: any) { replyTo.value = m; if (composer.value) composer.value.f
 </template>
 
 <style scoped>
-.ct { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; min-height: 0; position: relative; background: var(--paper) }
-.ct-head { display: flex; align-items: center; gap: 12px; padding: 12px 20px; min-height: 64px; border-bottom: 1px solid var(--hair); background: var(--paper); z-index: 2 }
-.ct-back { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin-left: -8px; color: var(--ink2);
-  background: none; border: 0; border-radius: 50%; cursor: pointer }
-.ct-back:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent) }
-.ct-who { min-width: 0; display: flex; flex-direction: column; line-height: 1.25 }
-.ct-who b { font-family: var(--fd); font-weight: 600; font-size: 17px; letter-spacing: -.01em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.ct-who span { font-family: var(--m); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); margin-top: 2px }
-.ct-scroll { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 10px 22px 16px; scroll-padding-bottom: 20px }
+/* the open conversation, as every inbox draws it (work-ui.css): a toolbar the list's height, the
+   lines growing from the foot, the reply box docked under them */
+.ct { --ct-soft: var(--ib-soft, color-mix(in srgb, var(--ink) 66%, var(--paper)));
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; min-height: 0; position: relative; background: var(--paper); font-variant-numeric: tabular-nums }
+.ct-head { display: flex; align-items: center; gap: 10px; height: var(--ib-bar, 56px); box-sizing: border-box; padding: 0 16px; border-bottom: 1px solid var(--hair); background: var(--paper); z-index: 2 }
+.ct-back { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: -6px; color: var(--ink2);
+  background: none; border: 0; border-radius: 8px; cursor: pointer }
+.ct-back:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent) }
+.ct-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.ct-who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3 }
+.ct-who b { font-weight: 600; font-size: 15px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ct-scroll { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 8px clamp(16px, 4cqi, 36px) 16px; scroll-padding-bottom: 20px; container-type: inline-size }
 .ct-top { height: 1px; flex: none }
-.ct-note { font-family: var(--m); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); text-align: center; margin: 8px 0 }
-.ct-empty { margin-top: auto; margin-bottom: auto; font-family: var(--f); font-size: 14.5px; letter-spacing: 0; text-transform: none; color: var(--ink3) }
-.ct-day { display: flex; justify-content: center; margin: 18px 0 4px }
-.ct-day span { font-family: var(--m); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3) }
-.ct-fresh { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 6px;
+.ct-note { font-size: 12.5px; color: var(--ct-soft); text-align: center; margin: 8px 0 }
+/* a thread with nothing said yet is not an empty room to announce: one quiet line where the first
+   message will land, without the place's empty-state tile */
+.ct-empty.su-none { margin-top: auto; margin-bottom: 8px; padding: 0; gap: 0 }
+.ct-empty.su-none::before, .ct-empty.su-none::after { display: none }
+.ct-empty.su-none h3 { font-family: inherit; font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--ct-soft) }
+/* a day, said between the lines it holds, on a hairline across the thread (work-ui.css .wq-day) */
+.ct-day { display: flex; align-items: center; gap: 12px; margin: 22px 0 6px }
+.ct-day::before, .ct-day::after { content: ''; flex: 1; height: 1px; background: var(--hair) }
+.ct-day span { font-size: 12px; font-weight: 600; color: var(--ct-soft) }
+.ct-fresh { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 6px;
   font: inherit; font-size: 12.5px; font-weight: 600; color: var(--paper); background: var(--ink); border: 0; border-radius: 999px; padding: 8px 14px;
   cursor: pointer; box-shadow: 0 10px 24px -12px #000a }
-.ct-fresh b { font-family: var(--m); font-size: 11px; background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 6px }
-.ct-foot { padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--paper) }
-@media (max-width: 640px) { .ct-scroll { padding: 8px 12px 12px } .ct-foot { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) } .ct-head { padding: 10px 14px; min-height: 58px } }
+.ct-fresh b { font-size: 11.5px; background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 6px }
+.ct-foot { padding: 6px clamp(12px, 3vw, 28px) calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--paper) }   /* docked to the thread's foot, as every inbox's reply box */
+@media (max-width: 640px) { .ct-scroll { padding: 8px 12px 12px } .ct-foot { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) } .ct-head { padding: 0 12px } }
 </style>

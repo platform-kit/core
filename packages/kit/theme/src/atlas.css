@@ -81,10 +81,126 @@ header {
   color: var(--ink3);
   margin-bottom: 16px;
 }
+/* THE PAGE TITLE: the top heading of every page the kit draws (the library, the media index, the courses, the community's
+   home) takes its size, weight and tracking from three tokens, so a site that wants its titles to match its own headings
+   sets them once (in a look's stylesheet) and every page agrees. Unset, they are what h1 always was. */
 h1 {
-  font-size: clamp(34px, 5vw, 50px);
+  font-size: var(--page-title-size, clamp(34px, 5vw, 50px));
+  font-weight: var(--page-title-weight, 700);
+  letter-spacing: var(--page-title-tracking, -0.024em);
   max-width: 16ch;
   margin-bottom: 18px;
+}
+/* THE PAGE HEAD: the block a kit page opens with (the library, the book shelf, the media index, a course's overview). It
+   stands where a landing section's head stands, so a kit page and a page built from landing sections line up: the same
+   distance from the top of the page as a section's padding under the header, an optional eyebrow drawn as a section's
+   eyebrow (.lpeyebrow, with the same gap under it as h2.lps keeps), and the title on the same line height as a section
+   heading, so at the same size its baseline falls on the same pixel. */
+.pk-head {
+  padding-top: calc(96px - var(--headh, 68px));
+}
+.pk-head > .pk-eyebrow {
+  display: flex;
+  width: fit-content;
+  max-width: none;
+  margin: 0 0 14px;
+  line-height: 26px; /* the line a section head's eyebrow stands on (its column's body line), so the 14px under it lands the title where h2.lps lands */
+}
+.pk-head h1 {
+  margin-top: 0;
+  line-height: 1.05;
+}
+/* THE PLACE HEAD (openspec: community-places-one-look): the same head for every place in the community (Home, the inboxes,
+   the course, the sessions, a space, Browse spaces, a site's own place), on the community's measure (SpacesPage.vue --pl-*):
+   an optional eyebrow drawn as the page eyebrow, the title in the place's title face and size, an optional line under it,
+   and the place's own controls (.pl-head-tools) at its right or, in a narrow pane, under it. */
+.pl-head {
+  min-width: 0;
+  margin: 0 0 var(--pl-head-gap, 24px);
+}
+.pl-head > .pk-eyebrow {
+  display: flex;
+  width: fit-content;
+  max-width: none;
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+.pl-head .pl-title {
+  margin: 0;
+  max-width: none;
+  font-family: var(--fd, inherit);
+  font-size: var(--pl-title, 34px);
+  font-weight: var(--page-title-weight, 700);
+  letter-spacing: var(--page-title-tracking, -0.024em);
+  line-height: 1.1;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.pl-head .pl-sub {
+  margin: 10px 0 0;
+  max-width: 62ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink2);
+}
+.pl-head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+.pl-head-row > :first-child {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.pl-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+/* THE TAG: every small label on a card or a row in the community (what a booking costs or that it is included, what is owed and
+   when, who someone is) is one shape, in the words' own case and the body's face, so it reads at a row's size; .is-accent for good news, .over (or .is-alert) once something is late — a clock not yet running is the plain tag */
+.pl-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  width: fit-content;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink2);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.pl-tag.is-accent {
+  color: var(--accent2, var(--accent));
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.pl-tag.over,
+.pl-tag.is-alert {
+  color: #a3160d;
+  background: color-mix(in srgb, #e5484d 12%, transparent);
+}
+[data-theme='dark'] .pl-tag.over,
+[data-theme='dark'] .pl-tag.is-alert {
+  color: #ff9b8f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .pl-tag.over,
+  :root:not([data-theme='light']) .pl-tag.is-alert {
+    color: #ff9b8f;
+  }
 }
 .subtitle {
   font-size: 19px;
@@ -3092,12 +3208,6 @@ html[data-guest] .sitehead-end.settling {
 .wrapwide {
   margin-block: 0;
   padding-block: 0;
-}
-@media (max-width: 700px) {
-  .wrapwide,
-  .lproot section.wrapwide {
-    padding-inline: 20px;
-  }
 }
 .sitetheme {
   /* a count on any round button (the menu's, on a phone) sits on that button, not on the header */

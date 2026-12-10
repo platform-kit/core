@@ -8,7 +8,7 @@
  * (comments_on), and a caller that had to know would be a caller that could get it wrong.
  */
 import { supabase, configured } from './supabase.js'
-import type { CommentLine, CommentCounts, CommentSubject, Said, Refused } from './comments/shapes.js'
+import type { CommentLine, CommentCounts, CommentSubject, Said, Refused, Decided } from './comments/shapes.js'
 export type { CommentLine, CommentCounts, CommentSubject, QueuedComment, Said, Refused, Decided } from './comments/shapes.js'
 
 const on = () => !!supabase && configured
@@ -44,6 +44,14 @@ export async function unsay(id: string): Promise<Refused | { error?: undefined; 
   if (!on()) return { error: 'offline' }
   const { data, error } = await supabase!.rpc('comment_unsay', { p_comment: id })
   return error ? { error: error.message } : ((data as Refused | { ok: true } | null) || {})
+}
+
+/* A MODERATOR'S DECISION on one comment: publish a held one, or refuse a held one / remove a live
+   one (the same act — the database records which it was). The database checks they may. */
+export async function decide(id: string, yes: boolean): Promise<Decided | { error?: string }> {
+  if (!on()) return { error: 'offline' }
+  const { data, error } = await supabase!.rpc(yes ? 'comment_approve' : 'comment_refuse', { p_comment: id })
+  return error ? { error: error.message } : ((data as Decided | null) || {})
 }
 
 /* ---------------------------------------------------------------------------------------------

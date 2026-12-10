@@ -19,11 +19,11 @@
  *
  * Words: '## comments' in the library scope.
  */
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { us } from 'platformkit/lib/content.js'
-import { commentsOn, say, unsay, commentSubject, react, vote } from 'platformkit/lib/comments.js'
+import { commentsOn, say, unsay, commentSubject, react, vote, decide } from 'platformkit/lib/comments.js'
 import { session } from 'platformkit/lib/auth.js'
-import { initials } from 'platformkit/lib/chat/model.js'
+import SpaceAvatar from '../spaces/SpaceAvatar.vue'
 import { shape, sortComments, ordersFor, reactionsOf, voteAfter, voteTally } from 'platformkit/lib/comments/model.js'
 
 const props = defineProps({
@@ -48,7 +48,24 @@ const props = defineProps({
   /* an embed is a narrow column on somebody else's page: indenting in it is how a comment ends up
      eight words wide, so it draws one flat run whatever the surface says */
   depth: { type: Number, default: 0 },
+  /* THE INBOX'S VIEW of the thread: no box for a new comment at the foot (a moderator answers a
+     comment, under it), and the comment the inbox opened on is marked and scrolled to. Moderation
+     itself is not this prop's: wherever the thread is drawn, whoever the database says may
+     moderate it sees every comment's own decision; everybody else sees the reader's thread. */
+  moderate: { type: Boolean, default: false },
+  focus: { type: String, default: '' },
 })
+const emit = defineEmits<{ (e: 'decided', id: string, yes: boolean): void }>()
+const MW = computed(() => ((us('comments') || {}).admin || {}).row || {})
+const mod = computed(() => !!(about.value && about.value.may_moderate))
+/* the reaction palette: one open at a time, opened by a press (not a hover, which a touch screen
+   has not got and which closes as the pointer crosses to it), closed by a pick, Escape or a press
+   anywhere else */
+const palette = ref<string | null>(null)
+const shut = (e: Event) => { if (!(e.target as HTMLElement | null)?.closest?.('.cmt-add')) palette.value = null }
+const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') palette.value = null }
+onMounted(() => { document.addEventListener('pointerdown', shut); document.addEventListener('keydown', esc) })
+onBeforeUnmount(() => { document.removeEventListener('pointerdown', shut); document.removeEventListener('keydown', esc) })
 const W = computed(() => us('library').comments.main)
 
 const rows = ref<any>([])
@@ -83,6 +100,27 @@ async function load() {
      drew nothing until then would never get one. The kind's own wildcard answers instead. */
   if (!about.value) about.value = await commentSubject(props.kind, '*')
   loading.value = false
+  if (props.focus) { await nextTick(); toFocus() }
+}
+/* bring the marked comment to the top of whatever scrolls it (the inbox pane, or the page) and
+   nothing else: scrollIntoView moves every ancestor, the window included, and would push the
+   inbox's own title bar off the screen */
+function toFocus() {
+  const el = typeof document !== 'undefined' ? document.getElementById('cmt-' + props.focus) : null
+  if (!el) return
+  let box: HTMLElement | null = el.parentElement
+  while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+  if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 16
+  else window.scrollBy(0, el.getBoundingClientRect().top - 80)
+}
+watch(() => props.focus, () => { if (props.focus) nextTick(toFocus) })
+async function judge(c: { id: string }, yes: boolean) {
+  if (busy.value) return
+  busy.value = true; failed.value = false
+  const r: any = await decide(c.id, yes)
+  if (r && r.error) failed.value = true
+  else { await load(); emit('decided', c.id, yes) }
+  busy.value = false
 }
 onMounted(load)
 watch(() => [props.kind, props.subject].join('/'), load)
@@ -182,8 +220,8 @@ async function pressVote(row: { my_vote: number; id: any }, dir: number) {
             {{ c.hidden === 1 ? W['more-one'] : fill(W['more-many'], { n: c.hidden }) }}
           </button>
         </li>
-        <li v-else class="cmt-row" :class="{ gone: !!c.deleted_at, held: c.state === 'waiting' }" :style="{ '--in': c.indent }">
-          <span class="cmt-face" aria-hidden="true">{{ initials(c.name || '') }}</span>
+        <li v-else :id="'cmt-' + c.id" class="cmt-row" :class="{ gone: !!c.deleted_at, held: c.state === 'waiting', focus: !!focus && c.id === focus }" :style="{ '--in': c.indent }">
+          <span class="cmt-face" aria-hidden="true"><SpaceAvatar :name="c.name || ''" :size="34" /></span>
           <div class="cmt-body">
             <div class="cmt-who">
               <b>{{ c.name }}</b><time>{{ when(c.created_at) }}</time>
@@ -198,7 +236,8 @@ async function pressVote(row: { my_vote: number; id: any }, dir: number) {
               <!-- HELD IS NOT HIDDEN FROM ITS AUTHOR. They see it, marked as waiting — a comment
                    that vanishes on posting is how somebody decides the site is broken and says the
                    same thing twice. They are never told which word caught them. -->
-              <p v-if="c.state === 'waiting'" class="cmt-wait">{{ W.waiting }}</p>
+              <p v-if="c.state === 'waiting' && mod" class="cmt-flag">{{ c.flagged ? fill(MW['held-word'], { word: c.flagged }) : MW.held }}</p>
+              <p v-else-if="c.state === 'waiting'" class="cmt-wait">{{ W.waiting }}</p>
 
               <div class="cmt-acts">
                 <template v-if="takesVotes">
@@ -217,15 +256,23 @@ async function pressVote(row: { my_vote: number; id: any }, dir: number) {
                   <button v-for="r in reactionsOf(c)" :key="r.emoji" type="button" class="cmt-re" :class="{ on: r.mine }"
                           @click="pressEmoji(c, r.emoji)"><span>{{ r.emoji }}</span>{{ r.n }}</button>
                   <span v-if="may" class="cmt-add">
-                    <button type="button" class="cmt-plus" :aria-label="W.react">+</button>
-                    <span class="cmt-palette">
-                      <button v-for="e in EMOJI" :key="e" type="button" @click="pressEmoji(c, e)">{{ e }}</button>
+                    <button type="button" class="cmt-plus" :aria-label="W.react" :aria-expanded="palette === c.id" @click="palette = palette === c.id ? null : c.id">+</button>
+                    <span v-if="palette === c.id" class="cmt-palette">
+                      <button v-for="e in EMOJI" :key="e" type="button" @click="pressEmoji(c, e); palette = null">{{ e }}</button>
                     </span>
                   </span>
                 </template>
 
                 <button v-if="may" type="button" class="cmt-x" @click="answering = c.id; draft = ''">{{ W.reply }}</button>
                 <button v-if="c.mine" type="button" class="cmt-x" @click="withdraw(c.id)">{{ W.withdraw }}</button>
+                <!-- the moderator's decision, on this comment and no other -->
+                <span v-if="mod" class="cmt-mod">
+                  <template v-if="c.state === 'waiting'">
+                    <button type="button" class="cmt-go" :disabled="busy" @click="judge(c, true)">{{ MW.approve }}</button>
+                    <button type="button" class="cmt-no" :disabled="busy" @click="judge(c, false)">{{ MW.refuse }}</button>
+                  </template>
+                  <button v-else type="button" class="cmt-no" :disabled="busy" @click="judge(c, false)">{{ MW.remove }}</button>
+                </span>
               </div>
 
               <!-- the box opens under the line it answers, so nobody has to remember who they
@@ -246,7 +293,7 @@ async function pressVote(row: { my_vote: number; id: any }, dir: number) {
 
     <p v-else class="cmt-quiet">{{ W.none }}<template v-if="may">{{ ' ' }}{{ W.first }}</template></p>
 
-    <form v-if="may && !answering" class="cmt-form" @submit.prevent="post">
+    <form v-if="may && !answering && !moderate" class="cmt-form" @submit.prevent="post">
       <textarea v-model="draft" rows="3" :placeholder="W.placeholder" :disabled="busy"></textarea>
       <div class="cmt-act">
         <button type="submit" :disabled="busy || !draft.trim()">{{ busy ? W.sending : W.send }}</button>
@@ -261,7 +308,7 @@ async function pressVote(row: { my_vote: number; id: any }, dir: number) {
       {{ W.signin }}
       <button type="button" class="cmt-signin" @click="signIn">{{ W['sign-in'] }}</button>
     </p>
-    <p v-else-if="!loading && !answering" class="cmt-quiet">{{ W.members }}</p>
+    <p v-else-if="!loading && !answering && !moderate" class="cmt-quiet">{{ W.members }}</p>
   </section>
 </template>
 
@@ -316,9 +363,19 @@ async function pressVote(row: { my_vote: number; id: any }, dir: number) {
 .cmt-fold button { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink3); width: auto;
   background: none; border: 0; border-bottom: 1px solid var(--hair); padding: 0 0 2px; cursor: pointer }
 .cmt-fold button:hover { color: var(--ink) }
-.cmt-face { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px;
-  font-family: var(--m); font-size: 12px; font-weight: 700; color: var(--paper);
-  background: color-mix(in srgb, var(--ink) 55%, transparent) }
+.cmt-face { display: block; width: 34px; height: 34px }
+/* the moderator's view: why a comment is held, its own decision, and the one the inbox opened on */
+.cmt-flag { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; color: color-mix(in srgb, var(--ink) 72%, var(--paper)) }
+.cmt-mod { display: inline-flex; gap: 6px; margin-left: auto }
+.cmt-mod button { width: auto; height: 28px; padding: 0 11px; font: inherit; font-size: 12.5px; font-weight: 600; border-radius: 7px; cursor: pointer;
+  color: var(--ink); background: var(--paper); border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent) }
+.cmt-mod button:hover { border-color: color-mix(in srgb, var(--ink) 40%, transparent) }
+.cmt-mod button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.cmt-mod button:disabled { opacity: .5; cursor: default }
+.cmt-mod .cmt-go { color: var(--paper); background: var(--ink); border-color: transparent }
+.cmt-mod .cmt-go:hover { background: color-mix(in srgb, var(--ink) 85%, var(--paper)) }
+.cmt-row.focus { margin-inline: -10px; padding: 10px; border-radius: 10px; margin-left: calc(var(--in, 0) * 30px - 10px);
+  background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent) }
 .cmt-body { min-width: 0 }
 .cmt-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 9px }
 .cmt-who b { font-size: 14px; font-weight: 650; color: var(--ink) }
@@ -345,9 +402,8 @@ async function pressVote(row: { my_vote: number; id: any }, dir: number) {
 .cmt-re span { font-size: 13px }
 .cmt-plus { font-size: 13px; line-height: 1; padding: 3px 9px }
 .cmt-add { position: relative; display: inline-flex }
-.cmt-palette { position: absolute; bottom: calc(100% + 6px); left: 0; display: none; gap: 2px; padding: 4px;
+.cmt-palette { position: absolute; top: calc(100% + 4px); left: 0; display: flex; gap: 2px; padding: 4px;
   background: var(--card); border: 1px solid var(--hair); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.09); z-index: 2 }
-.cmt-add:hover .cmt-palette, .cmt-add:focus-within .cmt-palette { display: flex }
 .cmt-palette button { width: auto; font-size: 15px; line-height: 1; background: none; border: 0; border-radius: 6px; padding: 3px 4px; cursor: pointer }
 .cmt-palette button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent) }
 

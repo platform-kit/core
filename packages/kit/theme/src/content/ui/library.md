@@ -7,6 +7,7 @@ scope: library
 
 ### page
 
+eyebrow:
 heading: Books
 subtitle: Read them right here. We keep your place, save your highlights, and let you set the text how you like it.
 empty: No books yet.
@@ -16,6 +17,7 @@ open: Open
 
 ### page
 
+eyebrow:
 heading: The Library
 subtitle: Every book, article and guide on the site, in one place.
 ### toggle
@@ -91,6 +93,7 @@ href: /app
 
 ### index
 
+eyebrow:
 heading: Articles
 subtitle: Written articles, videos and audio recordings.
 filter-aria: Filter by kind

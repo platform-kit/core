@@ -48,17 +48,21 @@ const emit = defineEmits(['ended', 'unlock'])
 const media = computed(() => playerOf(props.src))
 const provider = computed(() => media.value?.provider || '')
 
-/* the provider's media elements are registered only when a page needs one */
+/* the player's elements are defined once a player is on the page: the library is a third of a megabyte that no page
+   needs before it is on screen. Until then <video-player> and <video-skin> are plain elements around the <video>, and
+   every step that needs them waits for their definition (customElements.whenDefined) */
+const playerDefined = () => Promise.all([import('@videojs/html/video/player'), import('@videojs/html/video/skin')])
+/* THE PROVIDER'S ELEMENT COMES AFTER THE PLAYER, never beside it. A <youtube-video> or <vimeo-video> finds its player by
+   asking up the page when it is defined (a context request), and only a defined <video-player> answers. Loaded side by
+   side, a provider element that arrived first asked nobody: the player had no media, and its play button threw
+   StoreError NO_TARGET and played nothing (build/media-player.e2e.mts). Registered only when a page needs one. */
 const ready = ref(false)
 async function register() {
+  await playerDefined()
   if (provider.value === 'youtube') await import('@videojs/html/media/youtube-video')
   else if (provider.value === 'vimeo') await import('@videojs/html/media/vimeo-video')
   ready.value = true
 }
-/* the player's elements are defined once a player is on the page: the library is a third of a megabyte that no page
-   needs before it is on screen. Until then <video-player> and <video-skin> are plain elements around the <video>, and
-   every step that needs them waits for their definition (customElements.whenDefined) */
-onMounted(() => { import('@videojs/html/video/player'); import('@videojs/html/video/skin') })
 onMounted(register)
 watch(provider, () => { ready.value = false; register() })
 

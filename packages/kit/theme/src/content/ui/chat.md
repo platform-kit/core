@@ -8,6 +8,7 @@ scope: chat
 ### main
 
 title: Chat
+details: Details
 eyebrow: {work}
 heading: Messages
 empty-list: No conversations yet.

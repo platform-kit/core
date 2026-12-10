@@ -1,121 +1,216 @@
 /*
- * THE STAFF'S QUEUES WEAR ONE FRAME. Support Chat, Clients, Comments, the Social queues (SpaceDesk)
- * and Support Tickets (SpaceTickets) are different work — a conversation, a ticket with a state and
- * a priority — and each keeps what is its own; what they share is drawn once, here, so moving from
- * one row of Work to the next changes what is in the room and never the room:
+ * EVERY INBOX WEARS ONE FRAME. Support Chat, Clients, Comments, the Social queues (SpaceDesk),
+ * Support Tickets (SpaceTickets), a customer's own tickets (SpaceMyTickets) and the coaching inbox
+ * (CoachingPanel, ChatList, ChatThread) are different work, and each keeps what is its own; what
+ * they share is drawn once, here, so moving from one inbox to the next changes what is in the room
+ * and never the room. An inbox is a tool, not a page: no page title, no eyebrow, no line under it.
  *
  *   .wq            the two panes: a list of one width, and what is open
- *   .wq-head       the list's title row (a count or one action on the right), its line under it
- *   .wq-controls   whatever narrows the list — the segmented state first — ruled off below
- *   .wq-row        a row: what it is about on top, the facts under it, the clock as a soft label
- *   .wq-thead      the open thing's header: who or what, then the actions, one line of each
- *   .wq-btn        every action in a header; .primary for the one that makes something
+ *   .wq-head       the list's toolbar: the inbox's name, its state, its one action; one row
+ *   .wq-controls   search and whatever else narrows the list, one row under the toolbar, only where it exists
+ *   .wq-row        a row, three lines at most: who or what and when, what was said, the facts
+ *   .wq-thead      the open thing's toolbar, the list's height, so one rule runs across both:
+ *                  its title and the actions, no data; the rest opens behind Details (ThreadDetails.vue)
+ *   .wq-btn        every action in a toolbar; .primary for the one that makes something; .ico for a glyph alone
  *   .wq-msg        a line said: theirs on the left, the staff's on the right
- *   .wq-pick       the pane with nothing open: one quiet sentence, centred
+ *   .wq-write      the reply box at the thread's foot
+ *   .wq-pick       the pane with nothing open
  *
- * Every class is prefixed, since the site's global stylesheet owns the bare names.
+ * The inbox's own values (--ib-*) are set on every inbox's root. --ib-soft is the secondary text:
+ * mixed from the ink, never --ink3, which is a hair under 4.5:1 on the paper at the sizes an inbox
+ * uses. Every class is prefixed, since the site's global stylesheet owns the bare names.
  */
-.wq { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
-  min-height: 0; height: 100%; margin: 0; padding: 0; background: var(--paper); overflow: hidden }
-.wq-list { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--hair) }
+.wq, .ib {
+  --ib-bar: 56px;
+  --ib-soft: color-mix(in srgb, var(--ink) 66%, var(--paper));
+  --ib-peer: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  --ib-own: color-mix(in srgb, var(--accent) 7%, var(--paper));
+  --ib-own-edge: color-mix(in srgb, var(--accent) 18%, var(--paper));
+  --ib-hover: color-mix(in srgb, var(--ink) 4%, transparent);
+  --ib-on: color-mix(in srgb, var(--ink) 7.5%, transparent);
+  --ib-field: color-mix(in srgb, var(--ink) 18%, transparent);
+  --ib-x: var(--pl-x, 16px);
+  /* TWO MATERIALS. The list sits a shade under the paper, what is open sits on it, and whatever is
+     held up off it (the open row, a line someone else said, the reply box) is raised: a lighter
+     sheet with a hairline ring and a breath of shadow, so the eye reads depth rather than boxes */
+  --ib-list: color-mix(in srgb, var(--ink) 2.5%, var(--paper));
+  --ib-raise: color-mix(in srgb, #fff 64%, var(--paper));
+  --ib-ring: color-mix(in srgb, var(--ink) 9%, transparent);
+  --ib-lift: 0 0 0 1px var(--ib-ring), 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent), 0 2px 8px -4px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+[data-theme='dark'] :is(.wq, .ib) {
+  --ib-list: color-mix(in srgb, #000 16%, var(--paper));
+  --ib-raise: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  --ib-ring: color-mix(in srgb, var(--ink) 11%, transparent);
+  --ib-own: color-mix(in srgb, var(--accent) 20%, var(--paper));
+  --ib-lift: 0 0 0 1px var(--ib-ring), 0 1px 2px #0005;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) :is(.wq, .ib) {
+    --ib-list: color-mix(in srgb, #000 16%, var(--paper));
+    --ib-raise: color-mix(in srgb, var(--ink) 7%, var(--paper));
+    --ib-ring: color-mix(in srgb, var(--ink) 11%, transparent);
+    --ib-own: color-mix(in srgb, var(--accent) 20%, var(--paper));
+    --ib-lift: 0 0 0 1px var(--ib-ring), 0 1px 2px #0005;
+  }
+}
+.wq { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  min-height: 0; height: 100%; margin: 0; padding: 0; background: var(--paper); overflow: hidden; font-variant-numeric: tabular-nums }
+.wq-list { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--hair); background: var(--ib-list) }
 
-.wq-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  height: 60px; margin: 0; padding: 0 16px; border: 0 }
-.wq-head h2 { margin: 0; font-family: var(--fd); font-weight: 800; font-size: 18px; letter-spacing: -.005em; color: var(--ink) }
-.wq-count { font-style: normal; font-family: var(--m); font-size: 11.5px; font-weight: 700; color: var(--ink3); white-space: nowrap }
-.wq-line { flex: none; margin: -10px 16px 12px; max-width: none; font-size: 12.5px; line-height: 1.45; color: var(--ink3) }
-.wq-line + .wq-line { margin-top: -6px }
+/* --- the list's toolbar --- */
+.wq-head { flex: none; display: flex; align-items: center; gap: 8px; height: var(--ib-bar); margin: 0;
+  padding: 0 12px 0 var(--ib-x); border: 0; border-bottom: 1px solid var(--hair) }
+.wq-head h2 { flex: 1 1 auto; min-width: 0; margin: 0; max-width: none; font-family: var(--fd, inherit); font-size: 18px; font-weight: 600;
+  letter-spacing: -.012em; line-height: 1.2; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.wq-head .stp { flex: none }
+.wq .wq-head .stp-list { left: auto; right: 0 }
+/* a notice about the queue itself (a source that could not be read in full), under the toolbar */
+.wq-line { flex: none; margin: 0; max-width: none; padding: 8px var(--ib-x); font-size: 12.5px; line-height: 1.45; color: var(--ib-soft);
+  background: color-mix(in srgb, var(--ink) 3%, transparent); border-bottom: 1px solid var(--hair) }
 
-.wq-controls { flex: none; display: grid; gap: 8px; padding: 0 16px 12px; border-bottom: 1px solid var(--hair) }
-/* the state: a segmented control, the chosen one raised */
-.wq-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 10px;
-  background: color-mix(in srgb, var(--ink) 6%, transparent) }
-.wq-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 12.5px; font-weight: 600;
-  color: var(--ink2); background: transparent; border: 0; border-radius: 8px; padding: 6px 8px; cursor: pointer; white-space: nowrap;
-  transition: background .2s cubic-bezier(.2, .8, .2, 1), color .2s, box-shadow .2s }
-.wq-seg button:hover { color: var(--ink) }
-.wq-seg button.on { color: var(--ink); background: var(--paper); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 15%, transparent) }
-.wq-seg i { font-style: normal; font-family: var(--m); font-size: 10.5px; font-weight: 700; color: var(--ink3);
-  background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 999px; padding: 0 6px; line-height: 17px }
-.wq-find { display: flex; align-items: center; gap: 7px; padding: 0 10px; height: 34px;
-  border: 1px solid var(--hair); border-radius: 9px; color: var(--ink3); background: var(--paper) }
-.wq-find:focus-within { border-color: color-mix(in srgb, var(--ink) 30%, transparent) }
-.wq-find input { flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 0; outline: none; padding: 0 }
+.wq-controls { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0;
+  padding: 10px 12px 10px var(--ib-x); border-bottom: 1px solid var(--hair) }
+.wq-find { flex: 1 1 100%; display: flex; align-items: center; gap: 7px; padding: 0 10px; height: 32px; box-sizing: border-box;
+  border: 1px solid var(--hair); border-radius: 8px; color: var(--ib-soft); background: var(--paper); transition: border-color .15s }
+.wq-find:focus-within { border-color: var(--ib-field) }
+.wq-find input { flex: 1; min-width: 0; font: inherit; font-size: 13.5px; color: var(--ink); background: transparent; border: 0; outline: none; padding: 0 }
+.wq-find input::placeholder { color: var(--ib-soft) }
+/* a filter that is on or off, and a choice of order: the same height, edge and type as the state */
+.wq-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; box-sizing: border-box; font: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--ink2); background: transparent; border: 1px solid var(--hair); border-radius: 7px; cursor: pointer; white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s }
+.wq-chip:hover { color: var(--ink); border-color: var(--ib-field) }
+.wq-chip.on { color: var(--paper); background: var(--ink); border-color: var(--ink) }
+.wq-sort { height: 28px; margin-left: auto; padding: 0 24px 0 9px; box-sizing: border-box; font: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--ink2); background-color: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size: 4px 4px; background-repeat: no-repeat }
+.wq-sort:hover { color: var(--ink); border-color: var(--hair) }
 
-.wq-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 8px 18px }
-.wq-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%;
-  text-align: left; font: inherit; background: transparent; border: 0; border-radius: 10px; padding: 10px; cursor: pointer;
-  transition: background .15s }
-.wq-row + .wq-row { margin-top: 2px }
-.wq-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent) }
-.wq-row.on { background: color-mix(in srgb, var(--ink) 7%, transparent) }
+/* --- the rows --- */
+.wq-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 8px 18px; overscroll-behavior: contain }
+.wq-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%;
+  text-align: left; font: inherit; color: var(--ink); background: transparent; border: 0; border-radius: 10px; padding: 10px; cursor: pointer;
+  transition: background .12s }
+.wq-row + .wq-row { margin-top: 1px }
+.wq-row:hover { background: var(--ib-hover) }
+.wq-row.on { background: var(--ib-raise); box-shadow: var(--ib-lift) }
+.wq-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
 .wq-mid { display: flex; flex-direction: column; gap: 3px; min-width: 0 }
-.wq-top { display: flex; align-items: baseline; gap: 6px; min-width: 0 }
-.wq-title { min-width: 0; font-family: var(--fd); font-size: 14.5px; font-weight: 700; color: var(--ink);
+.wq-top { display: flex; align-items: baseline; gap: 7px; min-width: 0 }
+.wq-title { min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.35; color: var(--ink);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.wq-time { flex: none; margin-left: auto; text-decoration: none; font-family: var(--m); font-size: 11px; color: var(--ink3) }
-.wq-meta { display: flex; align-items: center; gap: 4px 8px; min-width: 0; font-size: 11.5px; font-weight: 600; color: var(--ink3);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.wq-say { display: block; font-size: 13.5px; line-height: 1.4; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-/* the clock: a soft label, red only once it is late */
-.wq-due { display: inline-block; justify-self: start; align-self: flex-start; width: fit-content; margin-top: 3px;
-  font-size: 11px; font-weight: 700; font-style: normal; color: var(--ink2); white-space: nowrap;
-  background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 999px; padding: 2px 8px }
-.wq-due.over { color: var(--sp-badge); background: color-mix(in srgb, var(--sp-badge) 12%, transparent) }
-.wq-due.soft { font-weight: 600; color: var(--ink3) }
-.wq-quiet { margin: 18px 12px; max-width: none; text-align: center; font-size: 13px; color: var(--ink3) }
+.wq-time { flex: none; margin-left: auto; text-decoration: none; font-size: 12px; color: var(--ib-soft) }
+.wq-say { display: block; min-width: 0; font-size: 13.5px; line-height: 1.4; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.wq-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; font-weight: 500; line-height: 20px; color: var(--ib-soft);
+  white-space: nowrap; overflow: hidden }
+.wq-meta > * { flex: none }
+.wq-meta > .wq-where { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.wq-meta .pl-tag { height: 20px }
+.wq-quiet { margin: 18px 12px; max-width: none; text-align: center; font-size: 13.5px; color: var(--ib-soft) }
 
-.wq-pane { display: flex; flex-direction: column; min-height: 0; container: wq-pane / inline-size }
+/* --- what is open --- */
+.wq-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; container: wq-pane / inline-size }
 .wq-pane:has(> .wq-pick) { display: grid; place-items: center }
-.wq-pick { margin: 0; max-width: none; text-align: center; font-size: 14px; color: var(--ink3) }
+.wq-pick { margin: 0; max-width: none; text-align: center; font-size: 14px; color: var(--ib-soft) }
 
-.wq-thead { flex: none; display: flex; align-items: center; gap: 10px; min-height: 60px; margin: 0; padding: 8px 16px;
-  border: 0; border-bottom: 1px solid var(--hair) }
-/* the clock sits beside the name it is about; the actions keep the right */
-.wq-who { display: block; flex: 0 1 auto; min-width: 7em }
-.wq-who > b, .wq-who > h3 { display: block; margin: 0; font-family: var(--fd); font-size: 15px; font-weight: 700; color: var(--ink);
+.wq-thead { flex: none; display: flex; align-items: center; gap: 10px; height: var(--ib-bar); box-sizing: border-box; margin: 0;
+  padding: 0 10px 0 16px; border: 0; border-bottom: 1px solid var(--hair) }
+.wq-who { display: block; flex: 0 1 auto; min-width: 6em }
+.wq-who > b, .wq-who > h3 { display: block; margin: 0; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.wq-who > i, .wq-who > p { display: block; margin: 1px 0 0; max-width: none; font-style: normal; font-size: 11.5px; color: var(--ink3);
+.wq-who > i, .wq-who > p { display: block; margin: 1px 0 0; max-width: none; font-style: normal; font-size: 12.5px; line-height: 1.35; color: var(--ib-soft);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.wq-actions { flex: none; display: flex; align-items: center; gap: 7px; margin-left: auto }
+.wq-actions { flex: none; display: flex; align-items: center; gap: 6px; margin-left: auto }
 
-.wq-btn { display: inline-flex; align-items: center; gap: 5px; height: 30px; font: inherit; font-size: 12.5px; font-weight: 600;
-  color: var(--ink2); background: transparent; border: 1px solid var(--hair); border-radius: 8px; padding: 0 10px;
-  cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s }
-.wq-btn:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 28%, transparent); background: color-mix(in srgb, var(--ink) 4%, transparent) }
-.wq-btn.primary { color: var(--paper); border-color: transparent;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, #fff), var(--accent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22) }
-.wq-btn.primary:hover { color: var(--paper); filter: brightness(1.05) }
+.wq-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; box-sizing: border-box; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--ink); background: var(--ib-raise); border: 1px solid var(--ib-ring); border-radius: 8px; padding: 0 12px;
+  box-shadow: 0 1px 1px color-mix(in srgb, var(--ink) 5%, transparent);
+  cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s, transform .1s }
+.wq-btn:hover { border-color: var(--ib-field) }
+.wq-btn:active:not(:disabled) { transform: translateY(.5px) }
+/* a glyph alone in a toolbar is a ghost: no edge until the pointer is on it, the way the close and
+   Details sit beside it, so a row of actions reads as one family rather than a run of boxes */
+.wq-btn.ico { width: 32px; padding: 0; color: var(--ink2); background: transparent; border-color: transparent; box-shadow: none }
+.wq-btn.ico:hover { color: var(--ink); background: var(--ib-on); border-color: transparent }
+.wq-btn:focus-visible, .wq-x:focus-visible, .wq-chip:focus-visible, .wq-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+/* the one thing to make, in ink, as every inbox's */
+.wq-btn.primary { color: var(--paper); border-color: transparent; background: var(--ink); box-shadow: none }
+.wq-btn.primary:hover { color: var(--paper); background: var(--ink); filter: brightness(1.15) }
 .wq-btn.go { color: #fff; background: var(--sp-go); border-color: transparent }
 .wq-btn:disabled { opacity: .45; cursor: default }
-.wq-x { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; font: inherit; font-size: 18px; line-height: 1;
-  color: var(--ink3); background: transparent; border: 0; border-radius: 8px; cursor: pointer }
-.wq-x:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent) }
+.wq-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; font: inherit; line-height: 0;
+  color: var(--ink2); background: transparent; border: 0; border-radius: 8px; cursor: pointer }
+.wq-x:hover { color: var(--ink); background: var(--ib-on) }
 
-.wq-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 18px }
-.wq-msg { width: fit-content; max-width: 68%; margin-bottom: 8px; padding: 7px 11px; border-radius: 12px 12px 12px 3px;
-  background: color-mix(in srgb, var(--ink) 5%, transparent) }
-.wq-msg.mine { margin-left: auto; border-radius: 12px 12px 3px 12px; background: color-mix(in srgb, var(--sp-link) 13%, transparent) }
-.wq-msg > time, .wq-msg > footer { display: block; margin: 2px 0 0; padding: 0; border: 0; font-family: var(--m); font-size: 10px; color: var(--ink3) }
-.wq-write { flex: none; padding: 10px 14px 12px; border-top: 1px solid var(--hair) }
+.wq-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px clamp(16px, 4cqi, 36px) 20px; overscroll-behavior: contain }
+
+/* A DAY, said once between the lines it holds, on a hairline across the thread */
+.wq-day { display: flex; align-items: center; gap: 12px; margin: 22px 0 6px; font-size: 12px; font-weight: 600; color: var(--ib-soft) }
+.wq-day::before, .wq-day::after { content: ''; flex: 1; height: 1px; background: var(--hair) }
+
+/* A RUN: the lines one person says close together. Who and when head the run once, on the side the
+   run is on; the lines under it carry only what was said */
+.wq-by { display: flex; align-items: center; gap: 8px; margin: 18px 0 6px; font-size: 12px; line-height: 1.3; color: var(--ib-soft) }
+.wq-by > b { font-size: 13px; font-weight: 600; color: var(--ink) }
+.wq-by > time { white-space: nowrap }
+.wq-by.mine { justify-content: flex-end }
+.wq-by.mine .wq-face { display: none }
+.wq-by .wq-face { flex: none }
+
+/* a line said, as the coaching inbox draws one (ChatBubble): theirs on the raised sheet, the staff's
+   on the accent's tint, both in ink, so whatever the message draws inside it reads */
+.wq-msg { width: fit-content; max-width: min(72%, 600px); margin: 0 0 3px; padding: 10px 14px; border-radius: 4px 16px 16px 16px;
+  font-size: 14.5px; line-height: 1.5; color: var(--ink); background: var(--ib-raise); box-shadow: var(--ib-lift) }
+.wq-msg.mine { margin-left: auto; border-radius: 16px 4px 16px 16px; background: var(--ib-own);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent) }
+.wq-msg.cont { border-top-left-radius: 16px }
+.wq-msg.mine.cont { border-top-left-radius: 16px; border-top-right-radius: 16px }
+.wq-msg :is(p, .sd-body, .st-text) { color: inherit }
+.wq-msg > time, .wq-msg > footer { display: block; margin: 3px 0 0; padding: 0; border: 0; background: none; font-size: 11.5px; line-height: 1.3; color: var(--ib-soft) }
+.wq-msg.mine > time, .wq-msg.mine > footer { text-align: right }
+
+/* something that happened rather than was said: one quiet line, centred, no box */
+.wq-event { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 0 6px; margin: 14px auto; max-width: none;
+  font-size: 12.5px; line-height: 1.45; color: var(--ib-soft); text-align: center }
+.wq-event :is(b, i) { font-style: normal; font-weight: 600; color: var(--ink2) }
+.wq-event time { opacity: .85 }
+
+/* the reply box at the foot: the rooms' own composer, raised off the paper like a line about to be
+   said; its marks wait until the box is in use, so a quiet thread is not crowned with a toolbar */
+.wq-write { flex: none }
+.wq .sc.wq-write { max-width: none; padding: 6px clamp(12px, 3cqi, 28px) 16px; border-top: 0; background: var(--paper) }
+.wq .wq-write .sc-box { border: 0; border-radius: 14px; background: var(--ib-raise); box-shadow: var(--ib-lift); transition: box-shadow .15s }
+.wq .wq-write .sc-box:focus-within { box-shadow: 0 0 0 1px var(--ib-field), 0 0 0 4px color-mix(in srgb, var(--ink) 5%, transparent), 0 2px 10px -4px color-mix(in srgb, var(--ink) 14%, transparent) }
+.wq .wq-write .sc-marks { display: none }
+.wq .wq-write .sc-box:focus-within .sc-marks { display: flex }
+.wq .wq-write .sc-row { padding: 4px 8px 8px }
+/* send: a round ink button once there is something to send, a quiet circle until then */
+.wq .wq-write .sc-send { width: 32px !important; height: 32px !important; border: 0 !important; border-radius: 50% !important; color: var(--ib-soft) !important;
+  background: color-mix(in srgb, var(--ink) 6%, transparent) !important; transition: background .15s, color .15s, transform .12s }
+.wq .wq-write .sc-send.on { color: var(--paper) !important; background: var(--ink) !important }
+.wq .wq-write .sc-send.on:hover { transform: scale(1.05) }
+.wq .wq-write .sc-send.on:active { transform: scale(.96) }
 
 .wq-veil { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center;
   background: color-mix(in srgb, var(--ink) 40%, transparent); padding: 20px }
-.wq-make { width: min(500px, 100%); max-height: 86vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
-  background: var(--paper); border-radius: 14px; padding: 20px }
-.wq-make h3 { margin: 0; font-family: var(--fd); font-weight: 800; font-size: 18px; color: var(--ink) }
-.wq-make label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink2) }
+.wq-make { width: min(500px, 100%); max-height: 86vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  background: var(--paper); border-radius: 14px; padding: 22px; box-shadow: 0 24px 60px -20px color-mix(in srgb, #000 50%, transparent) }
+.wq-make h3 { margin: 0; font-family: var(--fd); font-weight: 600; font-size: 19px; color: var(--ink) }
+.wq-make label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink2) }
 .wq-make input, .wq-make textarea, .wq-make select { font: inherit; font-size: 14px; font-weight: 400; color: var(--ink);
-  background: var(--paper); border: 1px solid var(--hair); border-radius: 9px; padding: 8px 11px }
-.wq-make footer { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; border: 0 }
+  background: var(--paper); border: 1px solid var(--hair); border-radius: 8px; padding: 8px 11px }
+.wq-make :is(input, textarea, select):focus { outline: none; border-color: var(--ib-field); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 5%, transparent) }
+.wq-make footer { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; border: 0; background: none }
 
 /* a narrow pane keeps the person: the actions fall back to their glyphs, the words in their titles */
 @container wq-pane (max-width: 620px) {
   .wq-actions .wq-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-  .wq-actions .wq-btn:has(.wq-lbl) { padding-inline: 8px }
+  .wq-actions .wq-btn:has(.wq-lbl) { width: 32px; padding: 0; color: var(--ink2); background: transparent; border-color: transparent; box-shadow: none }
+  .wq-actions .wq-btn:has(.wq-lbl):hover { color: var(--ink); background: var(--ib-on) }
 }
-@container wq-pane (max-width: 470px) { .wq-thead > .wq-due { display: none } }
 
 @media (max-width: 900px) {
   .wq { grid-template-columns: minmax(0, 1fr) }

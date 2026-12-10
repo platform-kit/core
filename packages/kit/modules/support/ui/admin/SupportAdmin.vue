@@ -27,6 +27,7 @@ import ChatBubble from 'platformkit/theme/components/chat/ChatBubble.vue'
 import ChatAvatar from 'platformkit/theme/components/chat/ChatAvatar.vue'
 import SupportComposer from '../widget/SupportComposer.vue'
 import AdminHead from 'platformkit/theme/components/admin/AdminHead.vue'
+import StatusPicker from 'platformkit/theme/components/StatusPicker.vue'
 import type { SupportReturns as Says, InboxItem } from 'platformkit/lib/support/shapes.js'
 
 const props = defineProps({ name: { type: String, default: '' } })   /* a conversation id in the path */
@@ -294,9 +295,7 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
       <template #actions>
         <div v-if="state === 'ok'" class="su-tools">
           <input v-model="q" type="search" class="su-search" :placeholder="FL.search" :aria-label="FL.search" />
-          <div class="su-seg" role="tablist">
-            <button v-for="s in ['open', 'pending', 'resolved', 'all']" :key="s" type="button" :class="{ on: f.status === s }" @click="f.status = s">{{ FL['status-' + s] }} <i>{{ counts[s] }}</i></button>
-          </div>
+          <StatusPicker v-model="f.status" :options="['open', 'pending', 'resolved', 'all'].map((s) => ({ value: s, label: FL['status-' + s], count: (counts as any)[s] }))" :label="FL.status" />
           <label class="su-sel"><span>{{ FL.who }}</span><select v-model="f.who"><option v-for="w in ['all', 'guest', 'user', 'customer']" :key="w" :value="w">{{ FL['who-' + w] }}</option></select></label>
           <label class="su-sel"><span>{{ FL.assignee }}</span><select v-model="f.assignee"><option value="all">{{ FL['assignee-all'] }}</option><option value="mine">{{ FL['assignee-mine'] }}</option><option value="none">{{ FL['assignee-none'] }}</option></select></label>
           <label class="su-sel"><span>{{ FL.sort }}</span><select v-model="f.sort"><option value="waiting">{{ FL['sort-waiting'] }}</option><option value="activity">{{ FL['sort-activity'] }}</option></select></label>
@@ -413,10 +412,6 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
 .su-title { font-family: var(--fd); font-weight: 600; font-size: 30px; letter-spacing: -.02em; margin: 0 0 4px }
 .su-subtitle { margin: 0; color: var(--ink2); font-size: 14.5px }
 .su-tools { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; min-width: 0 }
-.su-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--hair); border-radius: 999px; background: var(--card) }
-.su-seg button { border: 0; background: transparent; color: var(--ink2); font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap }
-.su-seg button i { font-style: normal; color: var(--ink3); font-size: 11.5px; margin-left: 2px }
-.su-seg button.on { background: var(--ink); color: var(--paper) } .su-seg button.on i { color: var(--paper); opacity: .7 }
 .su-sel { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink2) }
 .su-sel select, .su-assign { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--hair); border-radius: 999px; padding: 6px 10px }
 .su-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink2); cursor: pointer }

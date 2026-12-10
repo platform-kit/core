@@ -20,8 +20,8 @@
       <a v-if="!alone" class="crs-crumb" :href="base"><CourseIcon name="back" :size="15" />{{ K.back }}</a>
 
       <div class="crs-ov-body">
-        <div class="crs-ov-head">
-          <p class="crs-kicker">{{ K.kicker }}</p>
+        <div class="crs-ov-head pk-head">
+          <p v-if="K.kicker" class="lpeyebrow pk-eyebrow">{{ K.kicker }}</p>
           <h1>{{ state.title }}</h1>
           <p v-if="lead" class="crs-lead">{{ lead }}</p>
         </div>

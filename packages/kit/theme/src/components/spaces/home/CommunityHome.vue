@@ -43,6 +43,7 @@ const props = defineProps({
 const W = computed(() => us('spaces').home.main)
 const I = computed(() => us('spaces').index.main)
 const C = computed(() => settings())
+const PE = computed(() => us('spaces').page.main['place-eyebrow'])   /* the eyebrow every place's head carries (atlas.css .pl-head), empty unless a site sets it */
 
 /* the hour, said as a person would say it, with their first name where we have one */
 const first = computed(() => {
@@ -114,17 +115,18 @@ const settled = computed(() => waitedOut.value || (postsKnown.value && cards.val
   <div class="cmh">
     <header class="cmh-band">
       <img v-if="C.cover" class="cmh-cover" :src="C.cover" alt="" aria-hidden="true" />
-      <div class="cmh-band-in">
+      <div class="cmh-band-in pl-head">
+        <p v-if="PE" class="lpeyebrow pk-eyebrow">{{ PE }}</p>
         <template v-if="gate">
-          <h1 class="cmh-hello">{{ C.tagline || C.name }}</h1>
+          <h1 class="cmh-hello pl-title">{{ C.tagline || C.name }}</h1>
           <div class="cmh-door">
             <button v-if="offer || !isSignedIn" type="button" class="cmh-join" :disabled="busy" @click="join">{{ A.join }}<span v-if="price"> · {{ price }}</span></button>
             <span v-if="!isSignedIn" class="cmh-member">{{ W['gate-member'] }} <button type="button" class="cmh-signin" @click="signIn">{{ W['gate-signin'] }}</button></span>
           </div>
         </template>
         <template v-else>
-          <h1 class="cmh-hello">{{ greeting }}</h1>
-          <p v-if="C.tagline" class="cmh-tagline">{{ C.tagline }}</p>
+          <h1 class="cmh-hello pl-title">{{ greeting }}</h1>
+          <p v-if="C.tagline" class="cmh-tagline pl-sub">{{ C.tagline }}</p>
         </template>
       </div>
     </header>
@@ -167,7 +169,10 @@ const settled = computed(() => waitedOut.value || (postsKnown.value && cards.val
 .cmh-band { position: relative; overflow: hidden; margin: 0 0 30px; padding: 0; border: 0; background: none; }
 .cmh-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .18; pointer-events: none; }
 .cmh-band-in { position: relative; }
-.cmh-hello { max-width: none; text-wrap: pretty; margin: 0; font-family: var(--fd, inherit); font-size: var(--pl-title, 34px); line-height: 1.15; letter-spacing: -.02em; font-weight: 600; color: var(--ink); }
+/* the community's front page: its title is the page title (atlas.css h1), in the places' size (SpacesPage --pl-title, which
+   follows the page title's size when a site sets one) */
+.cmh-band-in.pl-head { margin: 0; }   /* the band keeps the gap under it */
+.cmh-hello { text-wrap: pretty; }   /* face, size and weight: the place head's (atlas.css .pl-title) */
 .cmh-door { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 18px; }
 .cmh-join { font: inherit; font-size: 15px; font-weight: 700; padding: 11px 26px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); cursor: pointer; }
 .cmh-join span { font-weight: 500; opacity: .85; }
@@ -180,7 +185,6 @@ const settled = computed(() => waitedOut.value || (postsKnown.value && cards.val
 .cmh-join:disabled { opacity: .6; cursor: default; }
 .cmh-member { font-size: 14.5px; color: var(--ink3); }
 .cmh-signin { font: inherit; font-size: 14.5px; font-weight: 600; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; cursor: pointer; }
-.cmh-tagline { max-width: none; margin: 8px 0 0; font-size: 16.5px; line-height: 1.5; color: var(--ink3); }
 .cmh-grid { display: grid; grid-template-columns: repeat(var(--across, 2), minmax(0, 1fr)); gap: var(--pl-gap, 16px); }
 .cmh-cell { min-width: 0; display: flex; }
 .cmh-cell > :deep(*) { flex: 1; }
@@ -209,7 +213,7 @@ const settled = computed(() => waitedOut.value || (postsKnown.value && cards.val
 .cmh .hc { position: relative; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; min-height: 100%; margin: 0; padding: 20px 22px 22px;
   border: 1px solid var(--hair); border-radius: var(--pl-r, 16px); background: var(--pl-card, var(--paper)); box-shadow: var(--pl-shadow, none); color: var(--ink); }
 .cmh .hc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 4px; padding: 0; border: 0; background: none; }
-.cmh .hc-kicker { max-width: none; margin: 0; font-family: inherit; font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--ink3); font-weight: 500; }
+.cmh .hc-kicker { max-width: none; margin: 0; font-family: var(--m); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); font-weight: 400; }   /* a card's label: the quiet kicker every card in the community wears */
 .cmh .hc-more { font-size: 13.5px; color: var(--ink3); text-decoration: none; white-space: nowrap; }
 .cmh .hc-more:hover { color: var(--ink); text-decoration: underline; }
 .cmh .hc-title { max-width: none; text-wrap: pretty; margin: 0; font-size: 19px; line-height: 1.3; font-weight: 700; letter-spacing: -.005em; color: var(--ink); }

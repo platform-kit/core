@@ -8,6 +8,7 @@ scope: spaces
 ### main
 
 title: Spaces
+place-eyebrow:
 loading: Loading…
 no-spaces: You are not in any space yet.
 no-spaces-line: Join a space and it will show up here.
@@ -443,6 +444,7 @@ all-read: You're all caught up.
 ### main
 
 title-support: Support Chat
+details: Details
 title-clients: Clients
 title-comments: Comments
 social-comments: Social Comments
@@ -475,6 +477,7 @@ empty-comments: No comments waiting for review.
 empty-done: No resolved conversations yet.
 tab-open: Open
 tab-done: Done
+state: Status
 resolve: Resolve
 reopen: Reopen
 assign: Assign
@@ -666,6 +669,7 @@ failed: Something went wrong.
 ### main
 
 title: Support Tickets
+details: Details
 line: Official requests for support
 mine-title: Your tickets
 mine-line: Your support requests and their status.

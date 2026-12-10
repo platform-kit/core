@@ -11,7 +11,7 @@ sources:
     packages/kit/vite/strings-split.mts,
     packages/kit/build/strings-admin.mts,
   ]
-reviewed: 2026-12-05
+reviewed: 2026-12-10
 ---
 
 Use the UI strings files for text shown in the app: headings, labels, prompts, button text, empty states, placeholders, and visible accessibility labels. Do not hardcode reader-facing copy in Vue or JavaScript components.
@@ -23,6 +23,8 @@ Some words are reserved. A theme string may say `{provider}`, `{providers}`, `{a
 The theme provides defaults in `packages/kit/theme/src/content/ui/<scope>.md`. A site can override any of those values in `content/app/ui/<scope>.md`. The build merges them by scope, group, key, and field; a site value replaces the theme's value, and omitted values keep the theme default.
 
 Scopes group text by interface area. Common examples include `library`, `store`, `forms`, and `analytics`. The `usage` scope also supplies copy for membership billing, including plan status, renewal, cancellation, and saved-payment readiness, and the site-wide banner for a usage payment that needs the reader (`alert`). The `checkout` scope is an offer's own checkout page at `/checkout/<sku>`. The instrument scopes `glossary`, `topics`, `concepts`, and `patterns` belong to the site and have no theme defaults. Longer site copy belongs in `content/strings/<lang>/` and is read with `t('ns:key')` from `platformkit/lib/content.js`, not the UI strings helpers: the `site` namespace by default, a dotted path into the catalog, `{{name}}` filled from the options, and the key itself when nothing is found.
+
+An eyebrow, the small line over a page's title, is a string the theme leaves empty, so nothing is drawn until a site writes one: `eyebrow` in the `library` scope for the shelf (`shelf.page`), the content hub (`hub.page`) and the article index (`article.index`), and `place-eyebrow` in the `spaces` scope (`page.main`) for every community place that is a page (an inbox has no eyebrow). The `spaces` scope's `desk.main` also names the status dropdown of the inboxes (`state`).
 
 ## File format
 
