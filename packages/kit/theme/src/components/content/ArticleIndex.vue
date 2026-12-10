@@ -63,7 +63,8 @@ const meta = (a: any) => [a.date ? longDate(a.date) : '', lengthOf(a)].filter(Bo
 
 <template>
   <div class="wrapwide">
-    <header class="ai-head">
+    <header class="pk-head ai-head">
+      <p v-if="T.eyebrow" class="lpeyebrow pk-eyebrow">{{ T.eyebrow }}</p>
       <h1>{{ T.heading }}</h1>
       <p class="subtitle">{{ T.subtitle }}</p>
       <div v-if="present.length > 1" class="ai-tabs" role="group" :aria-label="T['filter-aria']">
@@ -111,7 +112,7 @@ const meta = (a: any) => [a.date ? longDate(a.date) : '', lengthOf(a)].filter(Bo
 
 <style scoped>
 .ai-head { padding-bottom: 8px }
-.ai-head h1 { font-family: var(--fd); font-optical-sizing: auto; font-weight: 600; letter-spacing: -.02em }
+.ai-head h1 { font-family: var(--fd); font-optical-sizing: auto }   /* size, weight and tracking: the page title's (atlas.css h1) */
 .ai-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px }
 .ai-tabs button { font: inherit; font-size: 14px; cursor: pointer; border: 0; background: none; font-weight: 500; text-decoration: none; color: var(--ink2); padding: 8px 16px; border-radius: 999px;
   box-shadow: inset 0 0 0 1px var(--hair); transition: background 160ms ease, color 160ms ease, transform 120ms ease }

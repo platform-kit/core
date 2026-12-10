@@ -2,9 +2,15 @@
 title: Looks and landing sections
 description: One design, a palette per look, skins, and how a section type is three things that must agree.
 order: 46
-reviewed: 2026-11-20
+reviewed: 2026-12-09
 sources:
   [
+    packages/kit/theme/src/atlas.css,
+    packages/kit/theme/src/components/content/ContentHub.vue,
+    packages/kit/theme/src/components/content/BookShelf.vue,
+    packages/kit/theme/src/components/content/ArticleIndex.vue,
+    packages/kit/modules/courses/ui/CourseOverview.vue,
+    packages/kit/modules/courses/ui/courses.css,
     packages/kit/theme/src/components/landing/LandingAnnouncement.vue,
     packages/kit/build/typefaces.mts,
     packages/kit/build/font-host.mts,
@@ -46,6 +52,10 @@ face here sets the type everywhere at once. The build writes the Google Fonts li
 into the head, before anything paints; **no site edits its `index.html` to change a face.** A slot
 left unset is the theme's own (Fraunces, Bitter, IBM Plex Mono), so a site that names none keeps
 the type it has.
+
+**Every page title is one style.** The top heading of each page the kit draws (the library, the media index, the courses, the community's home) takes its size, weight and tracking from three tokens in `theme/src/atlas.css`: `--page-title-size` (unset: `clamp(34px, 5vw, 50px)`), `--page-title-weight` (700) and `--page-title-tracking` (-0.024em). A look that sets them makes every page title match, for instance to its landing section headings; the community's places (`--pl-title` in `pages/SpacesPage.vue`) follow the size when one is set and keep their own smaller one when not.
+
+**Every page head stands where a section head stands.** The library, the book shelf, the media index and a course's overview open with one page head (`.pk-head` in `theme/src/atlas.css`): the same distance below the header as a landing section's padding, an optional eyebrow drawn as a section's eyebrow (`.lpeyebrow`, coloured by `design.css` as on the landing), and the title on a section heading's line height, so with the page-title tokens set to the section heading's size a kit page's title and a landing-built page's first heading share a baseline. The eyebrow is the `eyebrow` string of each page (`shelf.page`, `hub.page` and `article.index` in the library scope; the course overview's `kicker`), empty by default, so a site sets it in its own strings overrides. Every such page stands on one column, `.wrap`'s 1120px with 28px each side at every width (`.wrapwide` and the course screens' `.crs-wrap` included); a course inside the community keeps its place's own column and a quiet kicker.
 
 The faces are **served from the site itself**, never from Google at page load. The dev server and the build fetch each Google Fonts link in the head once (the chosen faces, and any family a site links in its own `index.html`), keep the files, write their `@font-face` rules into the head pointing at `/_fonts/`, and preload the upright latin file of each chosen face. The type arrives with the page, so it never swaps from a system face on load. With Google unreachable at build, the links stay as they were.
 

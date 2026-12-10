@@ -12,7 +12,8 @@ const TR = us('library').trophy.tier
 
 <template>
   <div class="wrap">
-    <header>
+    <header class="pk-head">
+      <p v-if="S.eyebrow" class="lpeyebrow pk-eyebrow">{{ S.eyebrow }}</p>
       <h1>{{ S.heading }}</h1>
       <p class="subtitle">{{ S.subtitle }}</p>
     </header>

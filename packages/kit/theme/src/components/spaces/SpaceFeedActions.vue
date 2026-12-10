@@ -62,7 +62,7 @@ async function share() {
 </template>
 
 <style scoped>
-.sfa { display: flex; align-items: center; justify-content: space-between; max-width: 440px; margin: 8px 0 0 -8px }
+.sfa { display: flex; align-items: center; gap: 4px; margin: 8px 0 0 -8px }   /* the post's actions together, one group under the words, never spread across the card */
 .sfa-b { display: inline-flex; align-items: center; gap: 5px; min-width: 52px; padding: 6px 8px; border: 0; border-radius: 999px;
   background: transparent; color: var(--ink3); font: inherit; font-size: 13px; cursor: pointer;
   transition: background .15s cubic-bezier(.2, .8, .2, 1), color .15s cubic-bezier(.2, .8, .2, 1) }
@@ -74,7 +74,7 @@ async function share() {
 @keyframes sfa-pop { 40% { transform: scale(1.3) } }
 .sfa-b.done { color: #17a46b }
 .sfa-b:disabled { opacity: .5; cursor: default }
-.sfa-gap { visibility: hidden; pointer-events: none }
+.sfa-b.sfa-gap { display: none }   /* the spacers that once spread the actions across the card */
 .sfa-indent { margin-left: 38px }
 .sfa-write { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 0; border: 0; background: transparent; cursor: text; font: inherit }
 .sfa-write span.sfa-ph { flex: 1; text-align: left; padding: 9px 14px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 5%, var(--paper));

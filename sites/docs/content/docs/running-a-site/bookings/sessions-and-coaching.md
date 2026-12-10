@@ -45,7 +45,7 @@ sources:
     packages/kit/theme/src/content/ui/library.md,
     packages/kit/src/lib/call,
   ]
-reviewed: 2026-12-05
+reviewed: 2026-12-10
 ---
 
 This guide covers booking setup, provider availability, and the coaching chat. A provider has the `provider` role; older accounts with the `coach` role are still recognized. Administrators can manage bookings and assign provider roles. The booking rules below apply whether a type is scheduled by the site or by cal.com.
@@ -370,6 +370,8 @@ The Chat tab of the app (`/app/chat`): a member's conversations with the coaches
 The inbox says what is owed. Each thread waiting on the coach carries a badge — "Reply due in 4h", "Overdue by 2h" (red, and it pulses), or "Awaiting your reply" when the member has no promised time — from the reply time the member's highest tier promises (`chat-hours` on the product). The order control sorts by activity, by newest thread, or by longest wait. A member sees none of this.
 
 **New message** lets a coach open a thread to any member by name or email.
+
+The inbox is drawn as every community inbox is: its list under one toolbar row (its name, the order, and New message as a small button), each person as their picture (else the face drawn from their seed, never initials), the badges as the community's tags, the member's lines on a soft ground and the coach's own on the accent's tint, an empty state when nothing is open, and the composer at the foot of the thread. With `coaching.where: spaces`, Sessions opens under the community's place head, with the coaching inbox's own eyebrow.
 
 ## Change interface wording
 

@@ -211,10 +211,22 @@ So there are two surfaces, and they are not the same list:
 - **The desk's Comments queue** (`src/lib/desk/comments.js`) — the unattached ones that are waiting
   to be decided, in the staff's one list beside the support desk and the clients' threads. The
   source is a file and a line, so it needed no change to the desk itself.
+  Opening one shows its page's whole discussion as the page draws it — `CommentThread.vue` with
+  `moderate` (no new-comment box at the foot) and `focus` (the row's comment, scrolled to the top of
+  the pane and marked) — under a link to the page the comments are on, shortened to one line and
+  repeated in the thread's Details.
 - **The admin's Comments section** (`/admin/comments`) — _every_ comment on the site, narrowed by
   state (waiting · live · removed), by where it is, and by kind.
 
-Both offer **Publish it** and **Refuse it** by name. Neither uses the desk's tick for it, and neither
+**Moderation happens where the comments are.** Wherever `CommentThread.vue` is drawn (the page,
+the embed, the inbox), a person `comment_subject` says may moderate the thread sees every comment's
+own decision: **Publish it** or **Refuse it** on a held one, with the reason it was held (the
+flagged word included), and **Remove it** on a published one. A decision is per comment (`decide()`
+in `src/lib/comments.ts`); there is none for a whole thread. Anybody else sees the reader's thread,
+with no other person's held comment in it. A comment's reaction palette opens on a press and closes
+on a pick, Escape or a press elsewhere, never on hover.
+
+The inbox and the admin both offer **Publish it** and **Refuse it** by name. Neither uses the desk's tick for it, and neither
 has a control that edits somebody else's words: a moderator publishing something happens before
 anybody else has read it, and rewriting what a person said is the one act this system does not have.
 

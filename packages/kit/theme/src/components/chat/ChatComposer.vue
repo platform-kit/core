@@ -116,30 +116,31 @@ watch(() => props.replyTo, (r) => { if (r) nextTick(focus) })
 
 <style scoped>
 .cc { display: flex; flex-direction: column; gap: 8px }
-.cc-row { display: flex; align-items: flex-end; gap: 6px; padding: 5px 5px 5px 16px; border-radius: 24px;
-  background: var(--chat-field, #f3f1ea); border: 1px solid transparent; transition: border-color .12s, background .12s }
-.cc-row:focus-within { border-color: var(--hair); background: var(--paper); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 5%, transparent) }
-.cc-in { flex: 1; min-width: 0; font: inherit; font-size: 15.5px; line-height: 1.45; color: var(--ink); background: none; border: 0; outline: none;
-  resize: none; padding: 9px 0; max-height: 160px }
-.cc-in::placeholder { color: var(--ink3) }
+.cc-row { display: flex; align-items: flex-end; gap: 4px; padding: 6px 6px 6px 14px; border-radius: 14px;
+  background: var(--ib-raise, var(--paper)); border: 0; box-shadow: var(--ib-lift, 0 0 0 1px var(--hair));   /* a field docked at the foot of the thread, as every composer in the community is */ transition: border-color .12s, background .12s }
+.cc-row:focus-within { box-shadow: 0 0 0 1px var(--ib-field, color-mix(in srgb, var(--ink) 18%, transparent)), 0 0 0 4px color-mix(in srgb, var(--ink) 5%, transparent), 0 2px 10px -4px color-mix(in srgb, var(--ink) 14%, transparent) }
+.cc-in { flex: 1; min-width: 0; font: inherit; font-size: 15px; line-height: 1.45; color: var(--ink); background: none; border: 0; outline: none;
+  resize: none; padding: 8px 0; max-height: 160px }
+.cc-in::placeholder { color: var(--ib-soft, color-mix(in srgb, var(--ink) 66%, var(--paper))) }
 /* the marks and the clip sit quietly beside the box: they are there when wanted and never the
    first thing the eye lands on, which is the send button */
 .cc-mark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 34px; flex: none;
-  font: inherit; font-size: 14px; color: var(--ink3); background: none; border: 0; cursor: pointer; border-radius: 8px }
+  font: inherit; font-size: 14px; color: var(--ib-soft, var(--ink2)); background: none; border: 0; cursor: pointer; border-radius: 8px }
 .cc-mark:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent) }
 .cc-mark b { font-weight: 800 }
 .cc-mark i { font-family: var(--fd); font-style: italic; font-weight: 700 }
 .cc-file { display: none }
-.cc-send, .cc-mic { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: none;
+.cc-send, .cc-mic { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none;
   border: 0; border-radius: 50%; cursor: pointer; transition: transform .12s, background .12s, color .12s }
 .cc-send { color: var(--paper); background: var(--ink) }
-.cc-send:hover { transform: scale(1.06) }
+.cc-send:hover { transform: scale(1.05) }
+.cc-send:active { transform: scale(.96) }
 .cc-mic { color: var(--ink2); background: none }
 .cc-mic:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent) }
 .cc-reply { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 14px;
-  background: var(--chat-field, #f3f1ea); border-left: 3px solid var(--accent) }
+  background: var(--chat-field, color-mix(in srgb, var(--ink) 5%, var(--paper))); border: 1px solid var(--hair) }
 .cc-reply-in { flex: 1; min-width: 0 }
-.cc-reply-in b { display: block; font-family: var(--m); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent2) }
+.cc-reply-in b { display: block; font-size: 12px; font-weight: 700; color: var(--accent2) }
 .cc-reply-in span { display: block; font-size: 13px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .cc-x { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; color: var(--ink3);
   background: none; border: 0; border-radius: 50%; cursor: pointer }

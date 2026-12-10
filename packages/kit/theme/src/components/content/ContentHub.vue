@@ -199,7 +199,8 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
 <template>
   <!-- one view: the heading, then each kind in its own lane; the books lane's dropdown leads with Recommended For You -->
   <div class="wrapwide hub">
-    <header style="border:none;">
+    <header class="pk-head" style="border:none;">
+      <p v-if="HUB.page.eyebrow" class="lpeyebrow pk-eyebrow">{{ HUB.page.eyebrow }}</p>
       <h1>{{ HUB.page.heading }}</h1>
       <p class="subtitle">{{ HUB.page.subtitle }}</p>
     </header>

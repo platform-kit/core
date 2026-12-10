@@ -1171,13 +1171,13 @@ vueWatch(() => open.messages.length, () => { if (open.id && view.value === 'chan
       <!-- THE OPEN SPACE, in the social layout: its name and its tabs above the column -->
       <div v-if="SOCIAL && inSpace && space && !(view === 'events' && eventsAll)" class="sp-shead">
         <div class="sp-shead-row">
-          <div class="sp-shead-title">
-            <span v-if="roomTitled" class="sp-seyebrow">{{ space.name }}</span>
-            <h2 v-if="roomTitled">
+          <div class="sp-shead-title pl-head">
+            <p v-if="roomTitled ? space.name : W['place-eyebrow']" class="lpeyebrow pk-eyebrow">{{ roomTitled ? space.name : W['place-eyebrow'] }}</p>
+            <h2 v-if="roomTitled" class="pl-title">
               <SpaceIcon v-if="channel.visibility === 'private'" name="lock" :size="17" />{{ channelTitle }}
               <span v-if="channel.encrypted" class="sp-sealed-mark" role="img" :title="EN.room.sealed" :aria-label="EN.room.sealed"><SpaceIcon name="shield" :size="15" /></span>
             </h2>
-            <h2 v-else>{{ space.name }}</h2>
+            <h2 v-else class="pl-title">{{ space.name }}</h2>
           </div>
           <div class="sp-shead-tools">
             <!-- the open room's own tools land here (the room's header below teleports them) -->
@@ -1730,7 +1730,7 @@ vueWatch(() => open.messages.length, () => { if (open.id && view.value === 'chan
   --pl-card: color-mix(in srgb, var(--ink) 2.5%, var(--paper));
   --pl-r: 18px; --pl-r-in: 14px;
   --pl-shadow: 0 1px 2px #0000000a, 0 18px 40px -28px #00000066;
-  --pl-title: clamp(26px, 3vw, 34px);
+  --pl-title: var(--page-title-size, clamp(26px, 3vw, 34px));   /* a site's page-title size, when it sets one (atlas.css h1) */
 }
 @media (max-width: 760px) { .sp-page { --pl-x: 16px; --pl-top: 20px; --pl-bottom: 56px; --pl-gap: 12px } }
 /* Home as an overview: the page's own ground, and the feed beneath the cards one column, as wide as they are */
@@ -1847,7 +1847,7 @@ vueWatch(() => open.messages.length, () => { if (open.id && view.value === 'chan
    what was said, Like · Comment · Share under it, its first comments, and a box to add one */
 .sp-fwrite { border-radius: 16px; background: transparent }
 .sp-fwrite > :deep(*) { margin: 0 !important; border-radius: 16px }
-.sp-fcard { padding: 14px 16px 12px; border: 1px solid var(--hair); border-radius: 16px; background: var(--paper); box-shadow: 0 1px 2px rgba(0, 0, 0, .04) }
+.sp-fcard { padding: 16px 18px 14px; border: 1px solid var(--hair); border-radius: var(--pl-r, 16px); background: var(--pl-card, var(--paper)); box-shadow: var(--pl-shadow, 0 1px 2px rgba(0, 0, 0, .04)) }   /* a post is every place's card (--pl-*) */
 .sp-fcard > :deep(.sl) { padding-left: 0; padding-right: 0 }
 .sp-fcard > :deep(.sl .sl-text), .sp-fcard > :deep(.sl .sl-body) { font-size: 15.5px; line-height: 1.55 }
 .sp-freplies { margin: 10px 0 0; padding: 4px 0 0; border-top: 1px solid var(--hair) }
@@ -2017,14 +2017,14 @@ vueWatch(() => open.messages.length, () => { if (open.id && view.value === 'chan
   grid-template-columns: 260px minmax(0, 680px) 340px; grid-template-rows: auto minmax(0, 1fr); justify-content: center }
 .sp-social .sp-nav { display: block; grid-column: 1; grid-row: 1 / -1; min-height: 0 }
 .sp-social .sp-snav { height: 100% }
-.sp-social .sp-shead { grid-column: 2; grid-row: 1; padding: 18px 20px 0; animation: sp-in .4s var(--e);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--paper)), var(--paper));
+.sp-social .sp-shead { grid-column: 2; grid-row: 1; padding: var(--pl-top, 18px) 20px 0; animation: sp-in .4s var(--e);
+  background: var(--paper);   /* the place's own ground: a space opens with the head every place has (atlas.css .pl-head) */
   border-left: 1px solid var(--hair); border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair) }
-.sp-shead-row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.sp-shead-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px }
 .sp-shead-title { min-width: 0; flex: 1 1 auto }
+.sp-shead-title.pl-head { margin: 0 }
 .sp-shead-title h2 { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .sp-shead-title h2 > svg { flex: none; color: var(--ink3) }
-.sp-seyebrow { display: block; margin: 0 0 2px; font-family: var(--m); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink3) }
 .sp-shead-tools { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 0 10px }
 .sp-shead-tools .sp-pin { margin: 0 }
 .sp-shead-room, .sp-shead-room .sp-tools { display: flex; align-items: center; gap: 8px }
@@ -2040,10 +2040,10 @@ vueWatch(() => open.messages.length, () => { if (open.id && view.value === 'chan
 .sp-pin.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent) }
 .sp-fmedia { margin: 4px 0 0 52px }
 @media (max-width: 700px) { .sp-fmedia { margin-left: 0 } }
-.sp-social .sp-shead h2 { margin: 0 0 10px; max-width: none; font-family: var(--fd); font-size: 24px; font-weight: 800; letter-spacing: -.015em; color: var(--ink) }
-.sp-sline { margin: -5px 0 12px; max-width: none; font-size: 13.5px; line-height: 1.4; color: var(--ink3);
+.sp-social .sp-shead h2 { margin: 0 }   /* face and size: the place title's (atlas.css .pl-title) */
+.sp-sline { margin: 10px 0 0; max-width: none; font-size: 16px; line-height: 1.5; color: var(--ink2);   /* the place head's line (atlas.css .pl-sub), kept to one line */
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.sp-stabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none }
+.sp-stabs { display: flex; gap: 4px; margin-top: 18px; overflow-x: auto; scrollbar-width: none }
 .sp-stabs button { flex: none; padding: 0 12px; border: 0; border-radius: 10px 10px 0 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink3); cursor: pointer;
   transition: color .2s var(--e), background .2s var(--e) }
 .sp-stabs button:hover { background: color-mix(in srgb, var(--ink) 4%, transparent) }
@@ -2077,6 +2077,7 @@ vueWatch(() => open.messages.length, () => { if (open.id && view.value === 'chan
 .sp-social .sp-shead { padding-left: 0; padding-right: 0 }
 .sp-social .sp-shead > * { max-width: var(--pl-max); margin-left: auto; margin-right: auto; padding-left: var(--pl-x); padding-right: var(--pl-x); box-sizing: border-box }
 .sp-social .sp-feedch { max-width: var(--pl-max); padding-left: var(--pl-x); padding-right: var(--pl-x) }   /* the feed's cards are boxes, their edge where Home's cards stand */
+.sp-social .sp-feedch :deep(.sc) { padding-left: 0; padding-right: 0 }   /* the composer on the cards' edge */
 .sp-social .sp-net .sp-net-in > :deep(.fd-main) { max-width: var(--pl-max); margin-left: auto; margin-right: auto; border: 0; padding-left: max(0px, calc(var(--pl-x) - 16px)); padding-right: max(0px, calc(var(--pl-x) - 16px)); box-sizing: border-box }
 /* NOTHING COMING UP: the sidebar draws nothing and its column stays, empty, so nothing moves */
 .sp-social .sp-body > .sp-saside.sa-none { display: none }

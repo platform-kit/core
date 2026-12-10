@@ -23,6 +23,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import ChatList from './ChatList.vue'
 import ChatThread from './ChatThread.vue'
 import ChatNewMessage from './ChatNewMessage.vue'
+import '../spaces/work-ui.css'   /* the frame and values every inbox shares (.ib) */
 import { route, navigate, replace } from '../../router.js'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
@@ -128,7 +129,7 @@ async function start(peerId: any) {
 </script>
 
 <template>
-  <div class="cpan" :class="{ narrow, open: !!activeId }">
+  <div class="cpan ib" :class="{ narrow, open: !!activeId }">
     <aside v-show="!narrow || !activeId" class="cpan-list">
       <ChatList :coach="coach" :conversations="inbox" :people="people" :active-id="activeId" :me="me" :loading="loadingInbox"
                 @pick="go" @start="start" @new="picking = true" />
@@ -136,12 +137,8 @@ async function start(peerId: any) {
     <main v-show="!narrow || activeId" class="cpan-main">
       <ChatThread v-if="activeId" :key="activeId" :id="activeId" :me="me" :peer="active ? active.peer : null" :can-write="allowed"
                   :name-of="nameOf" :show-back="narrow" @back="back" />
-      <div v-else class="cpan-empty">
-        <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M8 12a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H20l-8 7v-7a4 4 0 0 1-4-4z"/><path d="M16 17h16M16 23h10"/>
-        </svg>
-        <p>{{ P['empty-thread'] }}</p>
-      </div>
+      <!-- nothing picked: the empty state every place shows (spaces-ui.css .su-none) -->
+      <div v-else class="cpan-empty"><div class="su-none"><h3>{{ P['empty-thread'] }}</h3></div></div>
     </main>
     <ChatNewMessage v-if="picking" @pick="picked" @close="picking = false" />
   </div>
@@ -149,11 +146,10 @@ async function start(peerId: any) {
 
 <style scoped>
 /* the site's global stylesheet styles bare elements; every class here says what it wants instead */
-.cpan { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) }
-.cpan-list { min-height: 0; border-right: 1px solid var(--hair) }
+.cpan { height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr) }   /* the list at the Work queues' width (work-ui.css .wq) */
+.cpan-list { min-height: 0; border-right: 1px solid var(--hair); background: var(--ib-list) }
 .cpan-main { min-height: 0; min-width: 0 }
-.cpan-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--ink3) }
-.cpan-empty p { margin: 0; font-size: 15px }
+.cpan-empty { height: 100%; display: grid; place-items: center }
 @media (max-width: 819px) {
   .cpan { grid-template-columns: minmax(0, 1fr) }
   .cpan-list { border-right: 0 }

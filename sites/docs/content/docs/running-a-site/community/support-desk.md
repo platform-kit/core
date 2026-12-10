@@ -8,8 +8,9 @@ sources:
     packages/kit/src/lib/support,
     packages/kit/modules/support/ui/widget,
     packages/kit/modules/support/ui/admin/SupportAdmin.vue,
+    packages/kit/theme/src/components/StatusPicker.vue,
   ]
-reviewed: 2026-11-10
+reviewed: 2026-12-10
 ---
 
 The support desk is a chat on every public page — for a guest and a signed-in person alike — and an inbox for the staff. It is kept entirely apart from the coaching chat: its own conversations, its own words, its own people. A support agent never sees a coaching thread, and a coach's inbox never fills with returns. Module: `support`.
@@ -31,7 +32,7 @@ Once per thread, after the person's first real line, a system line says the mess
 
 Community → **Support** — in the editing admin and on the live site alike, the one rail; a support agent's rail holds Support and Notifications and nothing else. The staff are accounts with the **admin** or the **support** role.
 
-- **Filters:** status (open · pending · resolved), who (guest · reader · customer — a customer is an account with a paid purchase or a live membership), whose (mine · unassigned · all), unread. Sort by longest waiting or by activity.
+- **Filters:** status (open · pending · resolved · all), chosen from the one status dropdown every inbox uses (`components/StatusPicker.vue`), each state with its count; who (guest · reader · customer — a customer is an account with a paid purchase or a live membership), whose (mine · unassigned · all), unread. Sort by longest waiting or by activity.
 - **A thread:** the conversation, the contact's card (kind, last seen, last page, orders, and what a page set on the contact through `$chatwidget` or the Client API as key: value lines), a **private note** on the contact that only the staff see, the reply box with **canned replies** above it (edited under UI strings → support, `## canned`), a voice recorder, a file clip. Typing shows both ways.
 - **Actions:** assign to me, pending, resolve, reopen; **Export** a transcript; **Delete** a thread (its files first, then the thread). A line may be withdrawn by whoever wrote it; the bubble stays as a placeholder.
 - A contact's line on a resolved thread reopens it.

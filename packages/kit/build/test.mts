@@ -60,6 +60,7 @@ const KIT_TESTS = [
   ['page-delivery.test.mts'],   /* each page carries only its own data: content through queries, never in code, the page data a render writes and the browser starts from, faces off the page's path */
   ['page-wait.test.mts'],   /* a page never waits on a reader's own data: the grace window under a slow backend, a fast answer drawn once, a seen answer drawn at once, a prefetched one not asked again */
   ['page-wait.e2e.mts'],   /* the same in a browser on the run's app: the backend client in idle time, the courses and the community shown within the grace window while the backend takes 2 s */
+  ['media-player.e2e.mts'],   /* a YouTube or Vimeo video's player has its video, with the player's own code arriving late: play raises no NO_TARGET */
   ['static-render.test.mts'],   /* a written page is its components as rendered, in the shell with its own head; the tools name no theme */
   ['hydration.test.mts'],   /* every page the server writes is taken over as written: no mismatch, no page error */
   ['checkout-params.test.mts'],  /* a trial, tax, the payment methods accepted and a quantity the buyer may change — four things Stripe always offered and the store never passed; and the assertion that an offer declaring none of them resolves to exactly what it did before */

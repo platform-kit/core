@@ -42,7 +42,7 @@ async function visitor(timezoneId: string, opts: { gpc?: boolean } = {}) {
   const page = await ctx.newPage()
   return { ctx, page, meta, consents }
 }
-const banner = (page: any) => page.locator('.cb')
+const banner = (page: any) => page.locator('.consent')
 /* a page, drawn: the app mounted, and the Pixel's door answered or the module's config read from the session */
 const open = async (page: any, path: string) => {
   await page.goto(S.app.replace(/\/$/, '') + path, { waitUntil: 'domcontentloaded' })
@@ -68,7 +68,7 @@ try {
     await banner(v.page).waitFor({ state: 'visible', timeout: 20000 }).catch(() => { /* asserted below */ })
     ok('Europe/Berlin: the banner shows', await banner(v.page).isVisible(), await v.page.content().then((h: string) => h.length))
     ok('and no Meta script or request is made before an answer', v.meta.length === 0, v.meta)
-    const [a, d] = [v.page.locator('.cb-btn').nth(0), v.page.locator('.cb-btn').nth(1)]
+    const [a, d] = [v.page.locator('.consent-btn').nth(0), v.page.locator('.consent-btn').nth(1)]
     const [sa, sd] = await Promise.all([a.boundingBox(), d.boundingBox()])
     const [wa, wd] = await Promise.all([a.evaluate((e: any) => getComputedStyle(e).fontWeight), d.evaluate((e: any) => getComputedStyle(e).fontWeight)])
     ok('Accept and Decline are the same size and weight', sa && sd && Math.abs(sa.width - sd.width) < 1 && Math.abs(sa.height - sd.height) < 1 && wa === wd, { sa, sd, wa, wd })
@@ -83,7 +83,7 @@ try {
   {
     const v = await visitor('Europe/Berlin')
     await open(v.page, '/')
-    await v.page.locator('.cb-btn').nth(1).click(); await settle(v.page)
+    await v.page.locator('.consent-btn').nth(1).click(); await settle(v.page)
     ok('after Decline nothing loads', v.meta.length === 0, v.meta)
     await open(v.page, '/content')
     ok('the banner does not return on later pages', !(await banner(v.page).isVisible()))
