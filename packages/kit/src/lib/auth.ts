@@ -6,14 +6,15 @@
  *
  * The class comes from the entitlements ledger (get_my_entitlements()), which is
  * written only by the service role, so the client can never talk itself into a
- * higher rung. It is cached in the Loro store so a returning reader's gates
- * resolve before the network answers, and refreshed on every session change,
- * on focus, and right after a Checkout success redirect. Signing in attaches the
+ * higher rung. It is one field of the session (lib/session.ts): saved, so a returning reader's gates
+ * resolve before the network answers, refetched behind the page once stale and when the tab comes back into view,
+ * and asked again right after a Checkout success redirect. Signing in attaches the
  * cloud sync (src/lib/sync.js); signing out detaches it and leaves the local
  * copy for the guest.
  */
-/* a member's reads, begun while the app's code was arriving (lib/auth-early.ts) */
-import { early } from './auth-early.js'
+/* who is here and what is known of them: the session (lib/session.ts, openspec: session). The exports below are views
+   of it, so every caller keeps asking what it asked */
+import { session as identitySession, useSession, storedSession } from './session.js'
 import { ref, computed, watch } from 'vue'
 import { identityBus } from './identity.js'
 import { configured, getSupabase } from './supabase-env.js'
@@ -25,7 +26,7 @@ type Held = {
 }
 import { attachSync, detachSync, pushNow } from './sync.js'
 import { entries } from './content-query.js'
-import { get as storeGet, set as storeSet, del as storeDel, reset as resetStore } from './store.js'
+import { reset as resetStore } from './store.js'
 import { clear as clearCart } from './cart.js'
 import { toast } from './toast.js'
 import { us } from './content.js'
@@ -52,26 +53,30 @@ export const isSignedIn = computed(() => !!user.value)
 /* the signed-in reader's role, read from their own profile row (which only
    they can read); the server re-checks it on every admin call, so this only
    decides what to show */
-export const isAdmin = ref(false)
+const S = useSession()
+const has = (r: string) => S.roles.value.includes(r)
+export const isAdmin = computed(() => has('admin'))
 /* …or anybody who runs any part of the site at all */
-export const isStaff = ref(false)
+export const isStaff = computed(() => S.roles.value.length > 0)
 /* THE ROLES THIS PERSON HOLDS, and what each of them reaches. A person holds a SET — a coach who
    also writes articles holds both and is not thereby an administrator — and nothing outside this
    file compares a role's name: the four below are what a component asks, in the same words the
    database and the Edge Functions use, so the three can never drift apart about what a role means.
    The server re-checks every one of them; these only decide what to show. */
-export const roles = ref<any>([])
-export const isProvider = ref(false)
-export const mayEditContent = ref(false)
-export const maySeeFigures = ref(false)
-export const isSupport = ref(false)
+export const roles = S.roles
+/* 'coach' is the old word for 'provider': a row written before the rename may still hold it, and the database's
+   is_provider() accepts both the same way. It goes when the backfill has run everywhere, by a change of its own. */
+export const isProvider = computed(() => has('provider') || has('coach') || has('admin'))
+export const mayEditContent = computed(() => has('editor') || has('admin'))
+export const maySeeFigures = computed(() => has('analyst') || has('admin'))
+export const isSupport = computed(() => has('support') || has('admin'))
 /* the address is proven (profiles.email_verified_at): the results wait for it.
    Supabase gives a session at sign-up; the proof is our own magic link, and
    mark_email_verified() sets the flag only for a token that came from one */
-export const emailVerified = ref(false)
-/* the role and the flag have been read for the current session (the lockdown
-   waits for this before deciding anyone is not an admin) */
-export const roleKnown = ref(false)
+export const emailVerified = S.emailVerified
+/* the role and the flag have been read for the current session — fetched, or saved and young enough to use (the
+   lockdown waits for this before deciding anyone is not an admin) */
+export const roleKnown = computed(() => !!S.userId.value && S.status.value === 'authenticated')
 /*
  * THE FACE THIS PERSON WEARS, for the chrome that is on every page.
  *
@@ -81,11 +86,13 @@ export const roleKnown = ref(false)
  * every page: they could design a face, save it, and still be a letter everywhere. A page that
  * needs the whole profile still asks for it (loadMe in account.js); this is only what is worn.
  */
-export const myFace = ref<any>(null)
+/* writable: a screen that has just saved the person's face sets it here, and the session keeps it, with no read */
+export const myFace = computed<any>({ get: () => S.face.value, set: (v) => identitySession.set('face', v) })
 /* who is here is known: the session read and, for a signed-in reader, the role and the entitlements
-   answered (or refused) — the header shows nothing that depends on the person until this is true, so
-   the buttons arrive together instead of popping in one database answer at a time */
-export const authSettled = ref(false)
+   answered (or refused), or saved and young enough to use — the header shows nothing that depends on the person until
+   this is true, so the buttons arrive together instead of popping in one database answer at a time */
+const started = ref(false)
+export const authSettled = computed(() => !configured || (started.value && S.status.value !== 'loading'))
 /* the same, to wait on: resolves once the person and their reads are known. `await authSettled` awaits a ref, which
    returns at once, so a reader asked as a guest whoever they were */
 export const whenSettled = (): Promise<void> => authSettled.value ? Promise.resolve() : new Promise((done) => { const stop = watch(authSettled, (v) => { if (v) { stop(); done() } }) })
@@ -110,84 +117,44 @@ const bus = identityBus()
 export const onIdentity = (fn: any) => bus.on(fn)
 const detached = (fn: any, id: any) => Promise.resolve().then(() => fn(id)).catch(() => { /* not another module's problem */ })
 
-/* starts the reads for a session (or settles a guest at once); true when it started them */
+/* starts the session for a person (or settles a guest); true when it is a different person from the last. The modules
+   are told once their identity is known — fetched, or saved and young enough to use */
 function settle(s: any) {
   const id = s ? s.user.id : null
-  if (!bus.begin(id)) return false
-  if (!s) { authSettled.value = true; bus.settle(id, detached); return true }
-  authSettled.value = false
-  Promise.all([refreshEntitlements(), refreshRole().then(markVerified)]).finally(() => {
+  if (!bus.begin(id)) { if (s) identitySession.begin(s.user); return false }
+  identitySession.begin(s ? s.user : null).then(() => whenKnown(id)).then(() => {
     /* a late answer for somebody who has already gone announces nobody: the bus drops it */
-    if (bus.settle(id, detached)) authSettled.value = true
+    bus.settle(id, detached)
+    if (id) markVerified()
   })
   return true
 }
-function setRoles(held: any) {
-  const has = (r: string) => held.includes(r)
-  roles.value = held
-  isAdmin.value = has('admin')
-  isStaff.value = held.length > 0
-  /* 'coach' is the old word for it: a row written before the rename may still hold it, and the
-     database's is_provider() accepts both the same way. It goes when the backfill has run
-     everywhere, by a change of its own. */
-  isProvider.value = has('provider') || has('coach') || has('admin')
-  mayEditContent.value = has('editor') || has('admin')
-  maySeeFigures.value = has('analyst') || has('admin')
-  isSupport.value = has('support') || has('admin')
-}
-const clearRoles = () => setRoles([])
+const whenKnown = (id: string | null) => new Promise<void>((done) => {
+  const ready = () => S.userId.value !== id || S.status.value !== 'loading'
+  if (ready()) return done()
+  const stop = watch([S.userId, S.status], () => { if (ready()) { stop(); done() } })
+})
 
-async function refreshRole() {
-  if (!configured || !session.value) { clearRoles(); emailVerified.value = false; roleKnown.value = false; myFace.value = null; return }
-  roleKnown.value = false
-  try {
-    const { data } = await (early('profile', session.value.user.id) || (await getSupabase()).from('profiles').select('roles, role, email_verified_at, email, avatar, avatar_style, avatar_seed, avatar_options').eq('id', session.value.user.id).maybeSingle())
-    /*
-     * THE FACE, THROUGH THE FUNCTION. A select cannot answer the seed a person has when they have
-     * chosen none — the database makes it from their address, and every other surface is given it
-     * already made. Drawn from the raw columns the header fell back to the id and drew a face
-     * nobody else was looking at, which reads as the site showing the wrong avatar, because it is.
-     */
-    try {
-      const { data: mine } = await (early('face', session.value.user.id) || (await getSupabase()).rpc('my_profile'))
-      myFace.value = mine || null
-    } catch { myFace.value = data ? { id: session.value.user.id, email: data.email, avatar: data.avatar, avatar_style: data.avatar_style, avatar_seed: data.avatar_seed, avatar_options: data.avatar_options } : null }
-    /* `role` is what this replaced: read as a fallback so the app works against a database the
-       backfill has not reached yet. It is dropped by a change of its own. */
-    const held = Array.isArray(data && data.roles) && data!.roles.length ? data!.roles
-      : data && data.role && data.role !== 'user' ? [data.role] : []
-    setRoles(held)
-    emailVerified.value = !!(data && data.email_verified_at)
-    roleKnown.value = true
-  } catch (e) { /* offline — keep what we had */ }
-}
+/* asks again now, whatever the age of the saved answer: a role given, a profile changed */
+async function refreshRole() { await identitySession.refresh('profile'); await identitySession.refresh('face') }
 /* a session that came from the confirmation link (or a provider) proves the
    address; the server reads the proof off the token itself */
 async function markVerified() {
   if (!configured || !session.value || emailVerified.value) return
   try {
     const { data } = await (await getSupabase()).rpc('mark_email_verified')
-    if (data === true) emailVerified.value = true
+    if (data === true) await identitySession.refresh('profile')
   } catch (e) { /* offline */ }
 }
 
 /* hasClass — monotonic: a subscriber also clears every lower bar — is the shared rule's, re-exported above */
 
-/* ---- entitlements ---- */
-const ENT_KEY = 'dl.entitlements.v1'
-function readCached() {
-  try { const raw = storeGet(ENT_KEY); return raw ? JSON.parse(raw) : null } catch (e) { return null }
-}
-export const entitlements = ref(readCached())
-
+/* ---- entitlements: the session's (saved, refreshed behind the page; lib/session.ts) ---- */
+export const entitlements = computed<(Held & { at?: number }) | null>(() => S.entitlements.value || null)
+/* asks again now: after a purchase or a booking, when what is held has just changed */
 export async function refreshEntitlements() {
-  if (!configured || !session.value) { entitlements.value = null; return }
-  try {
-    const { data, error } = await (early('entitlements', session.value.user.id) || (await getSupabase()).rpc('get_my_entitlements'))
-    if (error || !data) return
-    entitlements.value = { ...(data as Held), at: Date.now() }
-    storeSet(ENT_KEY, JSON.stringify(entitlements.value))
-  } catch (e) { /* offline — the cached answer stands */ }
+  if (!configured || !session.value) return
+  await identitySession.refresh('entitlements')
 }
 
 /* the rung the user stands on; a signed-in user with no grants is 'authenticated' */
@@ -249,13 +216,19 @@ const redirectTo = (target = '') => {
    here first — a password reset's landing says type=recovery */
 const BOOT_HASH = typeof window !== 'undefined' ? window.location.hash || '' : ''
 
-let started = false
+let initStarted = false
 /* read the persisted session (no network wait for first paint), attach sync +
    entitlements if signed in, and follow every later change */
 export async function initAuth() {
-  if (started) return
-  if (!configured) { authSettled.value = true; return }
-  started = true
+  if (initStarted) return
+  if (!configured) return   /* authSettled is true by itself: there is nobody to know */
+  initStarted = true
+  /* A RETURNING MEMBER IS KNOWN AT ONCE: the session Supabase stored names them, and their saved identity, young enough,
+     settles the session before Supabase has loaded or refreshed an expired token (lib/session.ts). getSession() below
+     replaces it with the session as Supabase confirms it, or with nobody. */
+  const stored = typeof localStorage !== 'undefined' ? storedSession(localStorage) : null
+  if (stored) { session.value = stored; settle(stored) }
+  started.value = true
 
   /* A checkout return is only a request to verify the payment, never proof by itself. */
   const params = new URLSearchParams(window.location.search)
@@ -366,12 +339,11 @@ export async function initAuth() {
        choosing a new password, and the modal opens on that form (AuthModal watches this) */
     if (event === 'PASSWORD_RECOVERY') recovery.value = true
     setTimeout(() => {
-      if (s) { attachSync(s); if (!settle(s)) { refreshEntitlements(); refreshRole().then(markVerified) } }
-      else { detachSync(); entitlements.value = null; clearRoles(); emailVerified.value = false; roleKnown.value = false; storeDel(ENT_KEY); settle(null) }
+      /* the same person again (a refreshed token, another tab) keeps what is known; the session refetches what has gone
+         stale on its own, and when the tab comes back into view */
+      if (s) { attachSync(s); settle(s) }
+      else { detachSync(); identitySession.end().finally(() => settle(null)) }
     }, 0)
-  })
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && session.value) refreshEntitlements()
   })
 }
 
@@ -429,6 +401,8 @@ export async function signOut() {
   await pushNow().catch(() => { /* offline — the last debounced push already ran */ })
   await (await getSupabase()).auth.signOut()
   detachSync()
+  /* nothing of them stays saved (lib/session.ts) */
+  await identitySession.end()
   await resetStore()
   try { sessionStorage.removeItem('dl.sid') } catch (e) { /* private mode */ }
   window.location.reload()

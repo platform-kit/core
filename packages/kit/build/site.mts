@@ -33,8 +33,33 @@ export async function loadSite(root = process.cwd()) {
   const mod = await import(/* @vite-ignore */ pathToFileURL(siteFile(root)).href + '?t=' + Date.now())
   const c = mod.default || mod
   captionRenderersOf(c, root)
+  authOf(c)   /* refused here, not when the browser first asks */
   const manifests = resolveModules(root)
   return { root, ...c, manifests, moduleKeys: [...manifests.keys()], looks: c.looks || {}, modules: c.modules || {}, deployment: deploymentOf(c), defaultLook: c.defaultLook || Object.keys(c.looks || {})[0] || 'classic', languages: c.languages || ['en'] }
+}
+
+/*
+ * THE SESSION'S LIMITS (openspec: session). A signed-in person's identity is kept in the browser and used at once while it
+ * is younger than maxAge, refetched behind the page once it is older than staleTime (src/lib/session.ts). Each is
+ * milliseconds or a duration — '90s', '5m', '24h', '7d'. Anything else is refused here, when the config is read.
+ */
+export const SESSION_DEFAULTS = { maxAge: 24 * 60 * 60 * 1000, staleTime: 5 * 60 * 1000 }
+const UNIT: Record<string, number> = { ms: 1, s: 1000, m: 60 * 1000, h: 60 * 60 * 1000, d: 24 * 60 * 60 * 1000 }
+export function durationOf(v: unknown, at: string): number {
+  if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v
+  const m = typeof v === 'string' ? v.trim().match(/^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d)$/) : null
+  if (!m) throw new Error(`${at}: ${JSON.stringify(v)} is not a duration — give milliseconds or a number with ms, s, m, h or d ('24h')`)
+  return Number(m[1]) * UNIT[m[2]]
+}
+export function authOf(c: any) {
+  const s = (c && c.auth && c.auth.session) || {}
+  if (typeof s !== 'object' || Array.isArray(s)) throw new Error('auth.session must be { maxAge?, staleTime? }')
+  const odd = Object.keys(s).filter((k) => !(k in SESSION_DEFAULTS))
+  if (odd.length) throw new Error(`auth.session: ${odd.join(', ')} is not a setting — the settings are maxAge and staleTime`)
+  const maxAge = s.maxAge === undefined ? SESSION_DEFAULTS.maxAge : durationOf(s.maxAge, 'auth.session.maxAge')
+  const staleTime = s.staleTime === undefined ? SESSION_DEFAULTS.staleTime : durationOf(s.staleTime, 'auth.session.staleTime')
+  if (staleTime > maxAge) throw new Error('auth.session: staleTime is longer than maxAge — an identity would be thrown away before it was ever refreshed')
+  return { session: { maxAge, staleTime } }
 }
 
 export function captionRenderersOf(c: any, root = c?.root || process.cwd()): Record<string, string> {
@@ -403,7 +428,7 @@ export function articlesOf(c: any) {
   return { path: p }
 }
 /* what the browser may know: no paths */
-export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), community: communityOf(c), articles: articlesOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c) })
+export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), community: communityOf(c), articles: articlesOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c), auth: authOf(c) })
 /* whether a visitor is asked before an advertising tag loads by their region, or everybody is (openspec: tracking-consent) */
 export const trackingOf = (c: any) => ({ consent: c && c.tracking && c.tracking.consent === 'opt-in' ? 'opt-in' : 'by-region' })
 /* how the community shows in the site's header. A site whose community is the point of it wants the
