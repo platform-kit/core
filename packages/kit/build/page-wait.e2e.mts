@@ -103,6 +103,24 @@ try {
     await ctx.close()
   }
 
+  /* 1b. a member reloads a page with nothing of their account saved, while the backend takes two seconds: the header
+     and the page are drawn within the grace window, not when the account reads answer (auth.ts authShown) */
+  {
+    const { ctx, page } = await open(true)
+    const path = modules.courses !== false ? '/courses/' : '/spaces/'
+    await page.goto(origin + path, { waitUntil: 'load' }); await page.waitForTimeout(HELD_MS + 1000)   /* compiled once */
+    await page.evaluate(() => localStorage.removeItem('pk.session'))   /* the saved account answers (session-core.ts STORAGE_KEY) */
+    const t0 = Date.now()
+    await page.reload({ waitUntil: 'commit' })
+    let ms = -1
+    while (Date.now() - t0 < 8000) {
+      if (await page.evaluate(() => !!document.querySelector('.sitehead-in .sitenav') && !document.querySelector('.sitehead-in.settling')).catch(() => false)) { ms = Date.now() - t0; break }
+      await page.waitForTimeout(20)
+    }
+    check(`the header is shown within ${SHOWN_WITHIN_MS} ms of a reload while the account reads take ${HELD_MS}`, ms >= 0 && ms < SHOWN_WITHIN_MS, `${ms} ms`)
+    await ctx.close()
+  }
+
   /* 2. a member opens the courses while the backend takes two seconds (a guest's courses ask the backend nothing) */
   if (modules.courses !== false) {
     const { ctx, page, held } = await open(true)

@@ -1,7 +1,7 @@
 /* the app itself, imported by main.js once the content is in place: the css, the look, the session, the mount */
 import { createApp, createSSRApp, watch, nextTick } from 'vue'
 import App from './App.vue'
-import { initAuth, authSettled } from 'platformkit/lib/auth.js'
+import { initAuth, authShown } from 'platformkit/lib/auth.js'
 import { initLockdown } from 'platformkit/lib/lockdown.js'
 import { initBuildCheck } from 'platformkit/lib/build-check.js'
 import { registerServiceWorker } from 'platformkit/lib/sw-register.js'
@@ -112,16 +112,15 @@ if (hydrate) {
      once, whole. Mounted at once, the header drew over an empty page, the session's buttons and face settled into it, and
      the page arrived a moment later: three versions of one page. So the first page's data and code (its sections, its
      styles) and the session are waited for, the screen stays as the browser left it meanwhile, and then the app draws
-     the page as it stays. The session's wait is capped: a network that never answers draws the guest's page. */
+     the page as it stays. The session's wait is the grace window (auth.ts authShown): slower reads fill in after. */
   const settled = new Promise<void>((done) => {
-    if (authSettled.value) return done()
-    const stop = watch(authSettled, (v) => { if (v) { stop(); done() } })
-    setTimeout(done, 3000)
+    if (authShown.value) return done()
+    const stop = watch(authShown, (v) => { if (v) { stop(); done() } })
   })
   Promise.all([loadPageData(route.value).catch(() => {}), loadPageCode(route.value).catch(() => {}), avatarsReady(), settled])
     .catch(() => {}).then(() => app.mount('#app'))   /* the page is drawn when it resolves (App.vue, <Suspense>) */
 }
 
 /* a baked page is the guest's; a browser with a session kept it hidden (build/prerender-app.mts, memberGuard) until
-   the app knows who is here and has drawn their page */
-watch(authSettled, (v) => { if (v) nextTick(() => document.getElementById('pk-member-hide')?.remove()) }, { immediate: true })
+   the app knows who is here and has drawn their page, or the grace window has passed (auth.ts authShown) */
+watch(authShown, (v) => { if (v) nextTick(() => document.getElementById('pk-member-hide')?.remove()) }, { immediate: true })

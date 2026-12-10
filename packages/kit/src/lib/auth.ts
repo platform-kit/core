@@ -18,6 +18,7 @@ import { session as identitySession, useSession, storedSession } from './session
 import { ref, computed, watch } from 'vue'
 import { identityBus } from './identity.js'
 import { configured, getSupabase } from './supabase-env.js'
+import { GRACE_MS } from './page-data.js'
 /* get_my_entitlements (40-commerce.sql): what this person holds, by class, product, credit and tier, and their plan */
 type Held = {
   class: 'subscribed' | 'paid' | 'authenticated' | 'guest'; products: string[]; credits: Record<string, number>; tiers: string[]
@@ -93,6 +94,14 @@ export const myFace = computed<any>({ get: () => S.face.value, set: (v) => ident
    this is true, so the buttons arrive together instead of popping in one database answer at a time */
 const started = ref(false)
 export const authSettled = computed(() => !configured || (started.value && S.status.value !== 'loading'))
+/* WHO IS HERE, SHOWN WITHIN THE GRACE WINDOW. What depends on the person (the header's links and buttons, the first draw
+   of a page, a member's view of a written page) waits for authSettled at most GRACE_MS after the session starts, as a
+   page waits for a reader's own data (lib/page-data.ts); then it is drawn with what is known (the stored session, any
+   saved answers), and what the reads change follows. Uncapped, a reader whose account reads were slow (the first visit
+   after signing in, or a reload that cut them off before they were saved) had a page with no header for as long as the
+   backend took. */
+const graceOver = ref(false)
+export const authShown = computed(() => authSettled.value || graceOver.value)
 /* the same, to wait on: resolves once the person and their reads are known. `await authSettled` awaits a ref, which
    returns at once, so a reader asked as a guest whoever they were */
 export const whenSettled = (): Promise<void> => authSettled.value ? Promise.resolve() : new Promise((done) => { const stop = watch(authSettled, (v) => { if (v) { stop(); done() } }) })
@@ -229,6 +238,7 @@ export async function initAuth() {
   const stored = typeof localStorage !== 'undefined' ? storedSession(localStorage) : null
   if (stored) { session.value = stored; settle(stored) }
   started.value = true
+  setTimeout(() => { graceOver.value = true }, GRACE_MS)
 
   /* A checkout return is only a request to verify the payment, never proof by itself. */
   const params = new URLSearchParams(window.location.search)
