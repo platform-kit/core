@@ -36,7 +36,7 @@ import CourseOverview from './CourseOverview.vue'
 import CoursePlayer from './CoursePlayer.vue'
 import CourseWorkbook from './CourseWorkbook.vue'
 import { words, rpc, leadOf, courseState, loadCourse, keepCourse, forgetCourses, libraryQueries } from './course-ui.js'
-import { pageQuery } from 'platformkit/lib/page-data.js'
+import { pageQuery, briefly } from 'platformkit/lib/page-data.js'
 import './courses.css'
 
 const props = defineProps({
@@ -99,8 +99,8 @@ watch([() => props.path, () => (user.value ? user.value.id : null), solo], ([, i
   }
 }, { immediate: true })
 
-/* the course and the lesson asked for, awaited, so the page is drawn with them (App.vue, <Suspense>) */
-await loaded
+/* the course and the lesson asked for, awaited briefly (lib/page-data.ts, briefly): later, their placeholders hold the page */
+await briefly(loaded)
 
 function signIn() { if ((window as any).DLauth) (window as any).DLauth.open({}) }
 async function enroll() {

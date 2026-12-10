@@ -18,7 +18,7 @@ import { loadPageCode } from './lib/page-code.js'
 import { startPrefetch } from './lib/prefetch.js'
 import { hydrating } from 'platformkit/lib/hydration.js'
 import { VueQueryPlugin } from '@tanstack/vue-query'
-import { makeQueryClient, startFromPage } from 'platformkit/lib/page-data.js'
+import { makeQueryClient, startFromPage, setPageClient } from 'platformkit/lib/page-data.js'
 import { useClient, loadPageData } from 'platformkit/lib/content-query.js'
 import { avatarsReady } from 'platformkit/lib/avatar.js'
 
@@ -44,6 +44,8 @@ const app = hydrate ? createSSRApp(App) : createApp(App)
 const queryClient = makeQueryClient()
 startFromPage(queryClient)
 useClient(queryClient)
+/* and a page's preload may start a reader's queries in it before the click (lib/page-data.ts, prefetchReader) */
+setPageClient(queryClient)
 app.use(VueQueryPlugin, { queryClient })
 
 function start() {

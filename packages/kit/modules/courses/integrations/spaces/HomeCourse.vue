@@ -23,14 +23,15 @@ const W = computed(() => us('courses').home.main)
 const LIMIT = 3
 
 const stateOf = (c: any) => (c.completed_at ? 'done' : c.enrolled && (c.done > 0 || c.next) ? 'going' : 'new')
-/* the library's own read (course-ui.ts), awaited, so the card is drawn with its courses (lib/page-data.ts, pageQuery) */
+/* the library's own read (course-ui.ts), awaited briefly (lib/page-data.ts, pageQuery) */
 const listQ = await pageQuery(libraryQueries(computed(() => (user.value ? user.value.id : null))).list as any)
 /* under way first, most recently worked in; then not started; then finished */
 const rank: any = { going: 0, new: 1, done: 2 }
 const list = computed<any[]>(() => (((listQ.data.value as any[]) || []).map((c) => ({ ...c, state: stateOf(c) })))
   .sort((a, b) => rank[a.state] - rank[b.state] || String(b.last_at || '').localeCompare(String(a.last_at || '')))
   .slice(0, LIMIT))
-watch(list, (l) => emit('state', l.length ? 'ready' : 'empty'), { immediate: true })
+/* said once the answer is in: a card still waiting says nothing, and the overview holds its place (CommunityHome) */
+watch([list, () => listQ.isPending.value], ([l, waiting]) => { if (!waiting) emit('state', l.length ? 'ready' : 'empty') }, { immediate: true })
 
 const one = computed(() => list.value.length === 1)
 const anyGoing = computed(() => list.value.some((c) => c.state === 'going'))

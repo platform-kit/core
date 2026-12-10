@@ -14,6 +14,7 @@
  */
 import { ref, computed, onMounted, defineAsyncComponent, markRaw } from 'vue'
 import { pageQuery } from 'platformkit/lib/page-data.js'
+import WaitLines from 'platformkit/theme/components/WaitLines.vue'
 import { us } from 'platformkit/lib/content.js'
 import { user } from 'platformkit/lib/auth.js'
 import { supabase } from 'platformkit/lib/supabase.js'
@@ -94,7 +95,7 @@ async function join() {
 function signIn() { if ((window as any).DLauth) (window as any).DLauth.open() }
 
 /* THE FEED BENEATH, once there is anything in it: one row asked for, never an empty state */
-/* awaited, so the overview is drawn knowing it (lib/page-data.ts, pageQuery) */
+/* awaited briefly (lib/page-data.ts, pageQuery); a late answer adds the feed under the cards, moving nothing above it */
 const postsQ = await pageQuery({ queryKey: ['home_feed_any', computed(() => (user.value ? user.value.id : null))],
   enabled: computed(() => !props.gate && !!supabase && !!user.value),
   queryFn: async () => { const { data } = await supabase!.rpc('network_timeline', { p_before: null, p_limit: 1, p_all_spaces: true }); return Array.isArray(data) && data.length > 0 } })
@@ -128,6 +129,10 @@ const settled = computed(() => waitedOut.value || (postsKnown.value && cards.val
       </div>
     </header>
 
+    <!-- while the cards decide, card-shaped placeholders hold the page, never a blank space -->
+    <div v-if="!settled" class="cmh-grid cmh-skel" :style="{ '--across': 2 }" aria-hidden="true">
+      <div v-for="c in small" :key="c.key" class="cmh-cell"><WaitLines block="168px" /></div>
+    </div>
     <div class="cmh-body" :class="{ 'cmh-wait': !settled }">
     <div class="cmh-grid" :style="{ '--across': across }">
       <div v-for="c in small" v-show="state[c.key] === 'ready'" :key="c.key" class="cmh-cell" :class="{ 'cmh-odd': c.key === lastOdd }">
@@ -158,7 +163,7 @@ const settled = computed(() => waitedOut.value || (postsKnown.value && cards.val
 /* QUIET BY DESIGN: one greeting, outlined cards on the page's own ground, one weight of label. The cards hold the
    member's things; nothing around them competes. Every rule says what it wants, since the site styles bare elements
    (an h1 is capped at 16ch there, which broke the greeting over two lines). */
-.cmh { max-width: var(--pl-max, 1040px); margin: 0 auto; padding: var(--pl-top, 44px) var(--pl-x, 32px) var(--pl-bottom, 72px); box-sizing: border-box; }
+.cmh { position: relative; max-width: var(--pl-max, 1040px); margin: 0 auto; padding: var(--pl-top, 44px) var(--pl-x, 32px) var(--pl-bottom, 72px); box-sizing: border-box; }
 .cmh-band { position: relative; overflow: hidden; margin: 0 0 30px; padding: 0; border: 0; background: none; }
 .cmh-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .18; pointer-events: none; }
 .cmh-band-in { position: relative; }
@@ -166,9 +171,10 @@ const settled = computed(() => waitedOut.value || (postsKnown.value && cards.val
 .cmh-door { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 18px; }
 .cmh-join { font: inherit; font-size: 15px; font-weight: 700; padding: 11px 26px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); cursor: pointer; }
 .cmh-join span { font-weight: 500; opacity: .85; }
-/* the cards and the feed, held back until all have answered, then in together */
+/* the cards and the feed, held back until all have answered, then in together; meanwhile they are out of the flow
+   (still mounted, so each can answer) and the placeholders above hold their place */
 .cmh-body { transition: opacity .35s ease; }
-.cmh-body.cmh-wait { opacity: 0; pointer-events: none; }
+.cmh-body.cmh-wait { opacity: 0; pointer-events: none; position: absolute; left: var(--pl-x, 32px); right: var(--pl-x, 32px); }
 @media (prefers-reduced-motion: reduce) { .cmh-body { transition: none; } }
 .cmh-join:hover { opacity: .9; }
 .cmh-join:disabled { opacity: .6; cursor: default; }
