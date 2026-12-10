@@ -20,6 +20,7 @@ import crypto from 'node:crypto'
 import { spawn, spawnSync } from 'node:child_process'
 import { PLACEHOLDER, siteRules, fillRedirects, mergedText, parseRedirects } from './rewrites.mjs'
 import { hostRules } from './host-config.mjs'
+import { kitHeaders, servedHeaders, headersAt, headersText, headersFor, nginxAddHeaders, nginxHeaderLocations, type HeaderRule } from './headers.mjs'
 
 export type Rule = { source: string; to: string; status: number; comment: string }
 
@@ -78,7 +79,9 @@ proxy_read_timeout 120s;
 
 /* The whole configuration. `temp` puts every path nginx writes under one folder (a runtime where only the project is
    writable); the image leaves it unset. The proxy settings are inlined unless `include` asks for proxy.conf beside it. */
-export function nginxConfig({ rules, root, backend, port = 80, temp = '' }: { rules: Rule[]; root: string; backend: string; port?: number | string; temp?: string }) {
+/* headers: the merged response headers (build/headers.mts); the kit's defaults when not given */
+export function nginxConfig({ rules, root, backend, port = 80, temp = '', headers = kitHeaders() }: { rules: Rule[]; root: string; backend: string; port?: number | string; temp?: string; headers?: HeaderRule[] }) {
+  const pages = nginxAddHeaders(headersFor(headers, '/'))
   const fallback = rules.at(-1)
   if (!fallback || fallback.source !== '/*' || fallback.to !== '/shell.html') throw new Error('_redirects: the last rule must be the app, "/* /shell.html 200"')
   const own = rules.slice(0, -1).flatMap((r, i) => locationFor(r, i, backend))
@@ -106,17 +109,16 @@ ${temps.join('\n')}
     absolute_redirect off;
     port_in_redirect off;
 
-    # kept a year only where the name changes with the content: the build's hashed files and fonts
-    location ^~ /assets/ { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
-    location ^~ /_fonts/ { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
+    # the response headers of _headers, each path its own (build/headers.mts): the hashed files kept a year, the worker never
+${nginxHeaderLocations(headers).join('\n')}
 
     # the rules of _redirects, in its order; a file the build wrote answers first
 ${own.join('\n')}
 
     # any other file: kept, asked again; not there, 404 — never the app
-    location ~ \\.[A-Za-z0-9]+$ { add_header Cache-Control "no-cache"; try_files $uri =404; }
+    location ~ \\.[A-Za-z0-9]+$ { ${pages} try_files $uri =404; }
     # every other address: the file, the folder's page, else the app
-    location / { add_header Cache-Control "no-cache"; try_files $uri $uri/index.html /shell.html; }
+    location / { ${pages} try_files $uri $uri/index.html /shell.html; }
   }
 }
 `
@@ -225,7 +227,7 @@ export function startNginx({ dist, port, nginx, project = process.cwd(), stdio =
   const run = ownDir(project, 'nginx-run', String(port)); fs.mkdirSync(run, { recursive: true })
   if (nginx.kind === 'docker') {
     const local = (r: Rule) => ({ ...r, to: r.to.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/])/, '$1host.docker.internal') })
-    fs.writeFileSync(path.join(run, 'nginx.conf'), nginxConfig({ rules: rules.map(local), root: '/srv/site', backend: '', port: 8080 }))
+    fs.writeFileSync(path.join(run, 'nginx.conf'), nginxConfig({ rules: rules.map(local), root: '/srv/site', backend: '', port: 8080, headers: servedHeaders(dist) }))
     const name = 'platformkit-serve-' + port
     spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' })
     const child = spawn('docker', ['run', '--rm', '--name', name, '-p', '127.0.0.1:' + port + ':8080', '--add-host', 'host.docker.internal:host-gateway',
@@ -234,7 +236,7 @@ export function startNginx({ dist, port, nginx, project = process.cwd(), stdio =
   }
   for (const d of ['logs', 'tmp']) fs.mkdirSync(path.join(run, d), { recursive: true })
   const conf = path.join(run, 'nginx.conf')
-  fs.writeFileSync(conf, nginxConfig({ rules, root: path.resolve(dist), backend: '', port, temp: path.join(run, 'tmp') }))
+  fs.writeFileSync(conf, nginxConfig({ rules, root: path.resolve(dist), backend: '', port, temp: path.join(run, 'tmp'), headers: servedHeaders(dist) }))
   const args = ['-p', run, '-e', 'stderr', '-c', conf, '-g', 'daemon off; pid ' + path.join(run, 'nginx.pid') + ';']
   const test = spawnSync(nginx.bin, [...args.slice(0, 6), '-t', '-g', 'pid ' + path.join(run, 'nginx.pid') + ';'], { env: nginx.env, encoding: 'utf8' })
   if (test.status !== 0) throw new Error('nginx: the configuration was refused:\n' + test.stderr)
@@ -288,12 +290,16 @@ export async function siteServedRules(cwd = process.cwd(), env: NodeJS.ProcessEn
 
 export async function writeServedRules(cwd = process.cwd(), env: NodeJS.ProcessEnv = process.env) {
   const { hostsOf } = await import('./host-config.mjs')
-  if (hostsOf(env).includes('netlify')) return null
   const dist = path.join(cwd, 'dist')
   if (!fs.existsSync(dist)) throw new Error('nginx: dist/ is missing — run the build first')
+  /* the response headers (build/headers.mts) for every host: Netlify and Cloudflare Pages read dist/_headers themselves,
+     `serve` and the nginx image make their locations from it */
+  const headers = headersAt(cwd)
+  fs.writeFileSync(path.join(dist, '_headers'), headersText(headers))
+  if (hostsOf(env).includes('netlify')) return null
   const url = env.HOST_SUPABASE_URL || env.VITE_SUPABASE_URL || ''
   const rules = await siteServedRules(cwd, env)
-  nginxConfig({ rules, root: '/', backend: url || 'http://backend.invalid' })   /* a rule nginx cannot say stops the build here, naming it */
+  nginxConfig({ rules, root: '/', backend: url || 'http://backend.invalid', headers })   /* a rule nginx cannot say stops the build here, naming it */
   /* the backend's address filled in where the build knows it; else the rules keep $SUPABASE_URL and `serve` fills it from its environment */
   fs.writeFileSync(path.join(dist, '_redirects'), url ? outputRedirects(rules, url) : mergedText(rules))
   return path.join(dist, '_redirects')

@@ -84,6 +84,14 @@ sources:
     packages/kit/build/steps/rewrites.mts,
     packages/kit/build/rewrites.test.mts,
     packages/kit/deploy/_redirects,
+    packages/kit/deploy/_headers,
+    packages/kit/build/headers.mts,
+    packages/kit/build/headers.test.mts,
+    packages/kit/build/service-worker.mts,
+    packages/kit/build/steps/service-worker.mts,
+    packages/kit/build/service-worker.test.mts,
+    packages/kit/src/lib/sw-register.ts,
+    packages/kit/src/lib/sw-takeover.ts,
     packages/kit/build/steps,
     packages/kit/build/steps.mts,
     packages/kit/modules/print/build/steps/print.mts,
@@ -349,7 +357,7 @@ Every function starts in `serve()` (`supabase/functions/_shared/serve.ts`), whic
 
 ## Serving with nginx
 
-`build/nginx.mts` makes the two files a site needs to be served by nginx instead of a static host. `outputRules` and `outputRedirects` give one `_redirects` in Netlify's format: the kit's rules for the enabled modules, merged with the site's own `_redirects` where it keeps one (a site rule naming a kit rule's address replaces it), ending with the app, `/* /shell.html 200`. `nginxConfig` turns that list into a whole nginx configuration, the same for every site: a file the build wrote always answers first, then the folder's page (`/pricing` → `pricing/index.html`, with no redirect), then the app shell; a missing file with an extension is a 404; the build's hashed files are kept a year and everything else is asked again. A rule nginx cannot express (a named placeholder such as `/:id`, a `*` that is not a trailing `/*`, another status) stops it, naming the rule. `build/nginx.test.mts` runs the configuration in the official nginx image over a stand-in build. Every build writes that `_redirects` into `dist/` (the `served-rules` step; where `HOST_CONFIG` names netlify, the host's own file is left in its place).
+`build/nginx.mts` makes the two files a site needs to be served by nginx instead of a static host. `outputRules` and `outputRedirects` give one `_redirects` in Netlify's format: the kit's rules for the enabled modules, merged with the site's own `_redirects` where it keeps one (a site rule naming a kit rule's address replaces it), ending with the app, `/* /shell.html 200`. `nginxConfig` turns that list into a whole nginx configuration, the same for every site: a file the build wrote always answers first, then the folder's page (`/pricing` → `pricing/index.html`, with no redirect), then the app shell; a missing file with an extension is a 404; each path answers with the headers of the merged `_headers` (below). A rule nginx cannot express (a named placeholder such as `/:id`, a `*` that is not a trailing `/*`, another status) stops it, naming the rule. `build/nginx.test.mts` runs the configuration in the official nginx image over a stand-in build. Every build writes that `_redirects` into `dist/` (the `served-rules` step; where `HOST_CONFIG` names netlify, the host's own file is left in its place).
 
 `platformkit serve` serves a build that way: `platformkit build`, then `platformkit serve` (`--port`, or `PORT`, default 8080; `--dist`, default `dist`) shows exactly what production will serve. It uses nginx on the path; on Linux without one, it places the pinned official nginx in `.platformkit/bin/nginx` (nginx.org's Debian package and Debian's OpenSSL 3, unpacked without root, each checked against its recorded SHA-256; glibc 2.34 or later); elsewhere, where Docker runs, the official nginx image with the build mounted. A platform runs it as its start command.
 
@@ -377,6 +385,25 @@ All three run the deploy in the order above; `--nginx` adds the served-site chec
 A push then builds and checks the site, changes the backend last, and starts nginx. A build or check that fails leaves the backend unchanged, and the platform keeps the previous version running.
 
 **The image.** `npx platformkit deploy --nginx --docker` writes a `Dockerfile` and a `.dockerignore` (`.env*`, `node_modules`, `.git`, `dist`, `.platformkit`) and deploys nothing; commit them, and the platform builds the image on every push. Stage 1 is Node with the prerender's browser: it installs the dependencies, declares the deploy's keys as build arguments and runs `platformkit deploy --nginx`, then writes the nginx configuration as a template. Stage 2 is the official nginx image with the built output and that template, which the image fills with `PORT` (80 when unset) as it starts; it holds no Node, no source and no key, because build arguments stay in the stage that declares them. **The key list is the kit's**: the deploy's guards and the deployment's own keys, the functions' secrets, the bundle's public keys, each enabled module's keys, the payment provider's, every key an enabled step needs, and the site's `deployment.env`. Running `--docker` again refreshes both files while they carry the kit's marker line, so a module switched on brings its keys with it; delete the marker line and the files are the site's own, and are never touched again. A key the deploy needs and the platform did not pass stops the deploy by name before anything changes. `build/nginx-docker.test.mts` builds the generated file and searches the image's layers, history and environment for each key.
+
+## Caching
+
+Two parts keep a returning reader from waiting on files they already have, and both change the moment a deploy does.
+
+**The response headers.** The kit's `deploy/_headers` (Netlify's format: a path, then its headers indented under it) holds the defaults; a site adds or overrides any of them in a `_headers` beside its `platformkit.config.js`, merged by path and header name, the site's value winning, the catch-all `/*` read last (`build/headers.mts`). The defaults:
+
+| Paths                                                                       | `Cache-Control`                                                                                                |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `/assets/*`, `/_fonts/*`                                                    | `public, max-age=31536000, immutable`: the build names these by their content, so a changed file is a new name |
+| `/sw.js`, `/build.json`, `/_redirects`, `/_headers`                         | `no-cache`: what says which build is current is asked for every time                                           |
+| `/form.js`, `/form.css`, `/analytics.js`, `/static/array.js`, `/packs/js/*` | `public, max-age=300, stale-while-revalidate=86400`: scripts other sites embed at a fixed address              |
+| `/*`                                                                        | `public, max-age=0, must-revalidate`: every page, answered "not modified" when nothing changed                 |
+
+Every build writes the merged list to `dist/_headers` (the `served-rules` step), which Netlify and Cloudflare Pages read themselves; `platformkit serve` and the nginx image make a `location` per path from it, the most specific winning (an exact path, then the longer prefix, then `/*`), and set no header on an error answer, so a missing file is never kept a year. With `RENDER_API_KEY` set, the build also replaces the Render service's headers through its API (`PUT /v1/services/{RENDER_SERVICE_ID}/headers`); a refusal is said in the log and does not stop the build. Every build lists the headers beside the rewrite rules.
+
+**The service worker.** The build writes `dist/sw.js` with Workbox (`build/service-worker.mts`, the `service-worker` step after the pages). It precaches the app's core: the scripts and styles `shell.html` loads, every file the entry preloads, their static imports, the fonts, and the shell itself. A hashed file carries no revision (its name is its version); the shell carries its content hash. After a deploy, the browser fetches only the entries whose name or hash changed, and deletes the ones no longer listed. A route's own chunk is kept the first time it is opened. Navigations go to the network first, falling back to the cached page after three seconds or offline, else to the shell. Images are answered from the cache and refreshed behind, at most a hundred for seven days. `/v1/`, `/api/`, `/xrpc/`, `/.well-known/`, other origins, anything but a GET, and files over 2 MB are never kept.
+
+The app registers `/sw.js` in a production build with `updateViaCache: 'none'`, so the browser checks the worker on every load (`src/lib/sw-register.ts`). A new worker waits rather than take over an open page. While one is waiting, the next navigation inside the site activates it and loads that address in full (`takeNavigation` in `src/lib/router.ts`), so the reader sees the page they asked for once, from the new build, and no page runs files from two builds. `serviceWorker: false` in `platformkit.config.js` registers nothing and ships a `sw.js` that deletes the caches an earlier worker made and unregisters itself. `build/headers.test.mts` and `build/service-worker.test.mts` hold each case.
 
 ## A page's address ends in a slash
 

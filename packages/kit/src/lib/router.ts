@@ -238,12 +238,18 @@ export function appLink(a: HTMLAnchorElement): string | null {
   return target
 }
 
+/* A NAVIGATION TAKEN OVER: a hook that answers true loads the address itself (a full load), and the app does not draw
+   it — what a waiting service worker does, so no page runs the files of two builds (src/lib/sw-register.ts) */
+const takers: ((address: string) => boolean)[] = []
+export function takeNavigation(fn: (address: string) => boolean) { takers.push(fn) }
+
 export function navigate(path: string|URL) {
   const url = new URL(path, location.origin)
   const legacyUsage = isLegacyUsagePath(url.pathname)
   const next = normalise(url.pathname)
   const hash = legacyUsage ? '#usage' : url.hash
   const destination = `${pageAddress(next)}${url.search}${hash}`
+  if (takers.some((take) => take(destination))) return
   if (destination !== location.pathname + location.search + location.hash) {
     history.pushState(null, '', destination)
   }

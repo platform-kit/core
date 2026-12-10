@@ -34,6 +34,7 @@ import path from 'node:path'
 import { siteRulesAt, mergedText, fillRedirects, PLACEHOLDER } from './rewrites.mjs'
 import { loadSite } from './site.mjs'
 import { isMain } from './is-main.mjs'
+import { headersAt, syncRenderHeaders } from './headers.mjs'
 
 export const HOSTS = ['netlify', 'render']
 export const RENDER_API = 'https://api.render.com/v1'
@@ -110,6 +111,12 @@ export async function writeHostConfig(cwd = process.cwd(), env: NodeJS.ProcessEn
   if (hosts.includes('render')) {
     const n = await syncRender(renderRoutes(await rulesFor(cwd, env), url), { key: env.RENDER_API_KEY || '', service: env.RENDER_SERVICE_ID || '', fetcher })
     done.push(`Render's ${n} rules`)
+    /* the response headers too (build/headers.mts): a refusal is said, never fatal — the rules above are what the site
+       needs to work, the headers what makes it fast */
+    try {
+      const h = await syncRenderHeaders(headersAt(cwd), { key: env.RENDER_API_KEY || '', service: env.RENDER_SERVICE_ID || '', api: RENDER_API, fetcher })
+      done.push(`Render's ${h} headers`)
+    } catch (e: any) { console.warn('⚠ host-config: the response headers were not set on Render — ' + (e.message || e)) }
   }
   return { hosts, done }
 }
@@ -147,6 +154,11 @@ if (isMain(import.meta.url) && process.argv.includes('--print')) {
       : 'set these in the host\'s Redirects/Rewrites, in this order (or set RENDER_API_KEY and each build sets them)'
     console.log(`\nThe host's rewrite rules (${host}) — ${how}:\n${await rulesText(process.cwd(), process.env, host)}\n`)
   } catch (e: any) { console.warn('⚠ host-config: the rules could not be listed — ' + (e.message || e)) }
+  try {
+    /* and the response headers, by path (build/headers.mts): dist/_headers on every host */
+    const list = headersAt(process.cwd())
+    console.log(`The response headers (deploy/_headers and the site's _headers):\n${list.map((r) => r.headers.map(([n, v]) => `    ${r.path.padEnd(24)} ${n}: ${v}`).join('\n')).join('\n')}\n`)
+  } catch (e: any) { console.error('✖ host-config: ' + (e.message || e)); process.exitCode = 1 }
   try {
     const { hosts, done } = await writeHostConfig()
     if (hosts.length) console.log(`✔ host-config: ${done.join(', ')}`)

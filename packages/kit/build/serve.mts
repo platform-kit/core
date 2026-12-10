@@ -10,6 +10,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { findNginx, startNginx, servedRules, nginxConfig } from './nginx.mjs'
+import { servedHeaders } from './headers.mjs'
 import { fillRedirects, PLACEHOLDER } from './rewrites.mjs'
 
 const args = process.argv.slice(2)
@@ -23,7 +24,7 @@ if (out) {
     const rules = servedRules(dist).map((r) => ({ ...r, to: fillRedirects(r.to, address) }))
     if (rules.some((r) => r.to.startsWith(PLACEHOLDER))) throw new Error('the rules reach the backend, and neither SUPABASE_URL nor VITE_SUPABASE_URL is set')
     fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true })
-    fs.writeFileSync(out, nginxConfig({ rules, root: opt('--root') || dist, backend: '', port: '${PORT}' }))
+    fs.writeFileSync(out, nginxConfig({ rules, root: opt('--root') || dist, backend: '', port: '${PORT}', headers: servedHeaders(dist) }))
     console.log('› nginx configuration written to ' + out)
     process.exit(0)
   } catch (e: any) { console.error('✖ ' + e.message); process.exit(1) }

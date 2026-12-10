@@ -34,6 +34,7 @@ export async function loadSite(root = process.cwd()) {
   const c = mod.default || mod
   captionRenderersOf(c, root)
   authOf(c)   /* refused here, not when the browser first asks */
+  serviceWorkerOf(c)
   const manifests = resolveModules(root)
   return { root, ...c, manifests, moduleKeys: [...manifests.keys()], looks: c.looks || {}, modules: c.modules || {}, deployment: deploymentOf(c), defaultLook: c.defaultLook || Object.keys(c.looks || {})[0] || 'classic', languages: c.languages || ['en'] }
 }
@@ -60,6 +61,14 @@ export function authOf(c: any) {
   const staleTime = s.staleTime === undefined ? SESSION_DEFAULTS.staleTime : durationOf(s.staleTime, 'auth.session.staleTime')
   if (staleTime > maxAge) throw new Error('auth.session: staleTime is longer than maxAge — an identity would be thrown away before it was ever refreshed')
   return { session: { maxAge, staleTime } }
+}
+
+/* THE SERVICE WORKER (openspec: caching, build/service-worker.mts): on unless the site sets serviceWorker: false */
+export function serviceWorkerOf(c: any): boolean {
+  const v = c && c.serviceWorker
+  if (v === undefined) return true
+  if (typeof v !== 'boolean') throw new Error(`serviceWorker: ${JSON.stringify(v)} is not a setting — give true or false (false ships a worker that removes an earlier one)`)
+  return v
 }
 
 export function captionRenderersOf(c: any, root = c?.root || process.cwd()): Record<string, string> {
@@ -428,7 +437,7 @@ export function articlesOf(c: any) {
   return { path: p }
 }
 /* what the browser may know: no paths */
-export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), community: communityOf(c), articles: articlesOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c), auth: authOf(c) })
+export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), community: communityOf(c), articles: articlesOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c), auth: authOf(c), serviceWorker: serviceWorkerOf(c) })
 /* whether a visitor is asked before an advertising tag loads by their region, or everybody is (openspec: tracking-consent) */
 export const trackingOf = (c: any) => ({ consent: c && c.tracking && c.tracking.consent === 'opt-in' ? 'opt-in' : 'by-region' })
 /* how the community shows in the site's header. A site whose community is the point of it wants the

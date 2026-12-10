@@ -4,6 +4,7 @@ import App from './App.vue'
 import { initAuth, authSettled } from 'platformkit/lib/auth.js'
 import { initLockdown } from 'platformkit/lib/lockdown.js'
 import { initBuildCheck } from 'platformkit/lib/build-check.js'
+import { registerServiceWorker } from 'platformkit/lib/sw-register.js'
 import { initAuthNotices } from 'platformkit/lib/auth-notices.js'
 import { init as initAnalytics } from 'platformkit/lib/analytics.js'
 import './tailwind.css'
@@ -59,6 +60,8 @@ function start() {
   startPrefetch()
   /* a page open since an earlier build is offered a reload, on focus and on navigation (lib/build-check.ts) */
   initBuildCheck(() => route.value)
+  /* the worker that keeps the app's files, activated at a navigation once a deploy is in (lib/sw-register.ts) */
+  registerServiceWorker()
 }
 /* A PAGE TAKEN OVER starts the session only once it is: the server drew the guest's page, and hydration keeps whatever
    the server wrote (a class, an attribute) without comparing it again, so a session that had settled first would leave
