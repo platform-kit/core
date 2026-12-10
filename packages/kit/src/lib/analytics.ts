@@ -17,7 +17,7 @@
  * pagehide/hidden via a keepalive fetch with the session's token, which the door reads the user from. Network failure
  * drops the batch: analytics must never block or break the app.
  *
- * Identity: the anonymous id is a fingerprint (FingerprintJS's visitorId, cached in the Loro store as dl.fp — the
+ * Identity: the anonymous id is a fingerprint (FingerprintJS's visitorId, cached in the local store as dl.fp — the
  * same browser is the same visitor across storage cleared and a private window), or a random id (dl.anon) where none
  * can be computed or the reader has opted out; a session_id rolls after 30 idle minutes (sessionStorage). The
  * signed-in user is the session's, taken by the door from the token, never sent in the body. A session's first
@@ -37,7 +37,7 @@ import { makeDeployingFetch } from './deploying.js'
    functions (openspec: host-rules) — never through /api/events, which is PostHog's shape for an outside SDK and a rule
    a site adds only for that */
 const door = () => (publicFunctionsUrl ? publicFunctionsUrl.replace(/\/+$/, '') : (import.meta.env.VITE_SUPABASE_URL + '/functions/v1').replace(/\/+$/, '')) + '/ingest'
-/* the core over the Loro store (dl.fp, dl.anon, dl.super, dl.optout, dl.distinct) and the session's token */
+/* the core over the local store (dl.fp, dl.anon, dl.super, dl.optout, dl.distinct) and the session's token */
 const core = createCore({
   endpoint: typeof window !== 'undefined' && configured ? door() : '',
   /* a batch sent during a deploy's backend step waits it out, without a toast: nobody asked for it (openspec: maintenance-mode) */

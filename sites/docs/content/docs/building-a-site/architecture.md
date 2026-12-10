@@ -66,7 +66,7 @@ documents its setup and commands, including the Router prefix and Card Vault the
 
 ## Reader state
 
-The browser stores reader state—such as answers, reading positions, and highlights—in a local Loro document (`packages/kit/src/lib/store.ts`). After sign-in, the document syncs with the account's cloud copy (`sync.js`); local changes can be queued while offline. The forms embed uses a smaller local-storage implementation (`store-light.js`) so it does not load the full Loro runtime.
+The browser stores reader state—such as answers, reading positions, and highlights—as one JSON copy in `localStorage` (`packages/kit/src/lib/store.ts`), each key with the time it last changed; reads and writes are synchronous and nothing is downloaded for them. After sign-in, the copy syncs with the account's cloud copy in `user_docs` (`sync.js`), merged key by key with the later change winning, so a guest's state survives their first sign-in and a deletion is not undone by an older copy; local changes are kept while offline. A cloud copy in the format of the earlier Loro store is set aside and replaced at the next push. The forms embed uses a smaller local-storage implementation (`store-light.js`) that keeps only a guest's id and never syncs.
 
 The kit's `supabase.js` provides the shared Supabase client, and `toast.js` provides the shared toast interface.
 

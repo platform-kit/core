@@ -14,7 +14,7 @@
  *
  * so "7 of the 10 pieces you opened were about power" outranks a single visit,
  * and a reader whose results name a wound outranks one who merely browsed it.
- * Ties break on the ad's priority. Frequency lives in the Loro store: a
+ * Ties break on the ad's priority. Frequency lives in the local store: a
  * full modal at most once an hour, and each ad honours its own cooldown
  * after being shown or dismissed.
  *

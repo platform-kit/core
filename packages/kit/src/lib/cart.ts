@@ -1,5 +1,5 @@
 /*
- * The bag — a small reactive list persisted in the Loro store (so it survives a
+ * The bag — a small reactive list persisted in the local store (so it survives a
  * reload, and for a signed-in reader follows them across devices), plus the
  * open/closed state of the drawer that shows it. A line is one offer (its sku)
  * at one variant (a size); its key is the two together. Amounts are display only —

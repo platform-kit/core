@@ -1,7 +1,7 @@
 /*
  * Mastery of a book: the chapter quizzes a reader has passed, and the trophy
  * that earns — bronze for the first chapter, silver at half, gold when every
- * chapter with a quiz is passed. Kept in the Loro store under
+ * chapter with a quiz is passed. Kept in the local store under
  * dl.book.<slug>.quiz, apart from the reading state, so it follows a signed-in
  * reader across devices like everything else under dl.*.
  */

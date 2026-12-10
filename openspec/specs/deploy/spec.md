@@ -281,7 +281,7 @@ as it does now.
 `PLATFORMKIT_SITES` SHALL narrow the list to the sites named, so a fixture site in the tree
 (`sites/brochure`) is never published by existing.
 
-**Intent.** Two sites on one origin share `localStorage`, the Loro store, the session and the
+**Intent.** Two sites on one origin share `localStorage`, the local store, the session and the
 service worker, so a sign-in on one shows on the other. Separate hosts is the only thing that
 separates them.
 

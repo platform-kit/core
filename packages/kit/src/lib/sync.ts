@@ -1,17 +1,17 @@
 /*
- * Loro ↔ cloud. For a signed-in user the cloud copy (user_docs) is the source of
- * truth; Loro stays the local engine that buffers offline work and merges.
+ * The device's state ↔ the account's copy (openspec: platform-data). For a signed-in user the store
+ * (src/lib/store.ts) is mirrored to user_docs as its JSON snapshot, each key with the time it last changed.
  *
- * On sign-in: pull the remote snapshot and import it — a CRDT merge with whatever
- * the device already held, so a guest's diagnostic answers and reading places
- * survive their first login — reconcile the synchronous view, then push the merged
- * document back. After that: push (debounced) after every local commit, pull
+ * On sign-in: pull the account's copy and merge it — key by key, the later change winning — with whatever
+ * the device already held, so a guest's state survives their first login; then push the merged copy back.
+ * A copy in an earlier store's format (a Loro snapshot) merges nothing and is replaced by that push.
+ * After that: push (debounced) after every local commit, pull
  * whenever the tab regains focus. On sign-out: stop; the local copy remains for
  * the guest. Every network failure is swallowed — offline, the local copy is
  * authoritative until the next commit or focus retries.
  */
 import { getSupabase } from './supabase-env.js'
-import { ready, loroDoc, onCommit, reconcileFromDoc, b64ToBytes, bytesToB64 } from './store.js'
+import { onCommit, merge, snapshot } from './store.js'
 
 let userId: any = null
 let offCommit: any = null
@@ -26,25 +26,17 @@ async function pull() {
   if (!userId || pulling) return
   pulling = true
   try {
-    await ready
-    const doc = loroDoc()   /* the live document — a sign-out swaps in a new one */
-    if (!doc) return
     const { data, error } = await (await getSupabase())
       .from('user_docs').select('snapshot').eq('user_id', userId).maybeSingle()
     if (error || !data || !data.snapshot) return
-    doc.import(b64ToBytes(data.snapshot))
-    reconcileFromDoc()
+    merge(data.snapshot)
   } catch (e) { /* offline or transient */ } finally { pulling = false }
 }
 
 async function push() {
   if (!userId) return
   try {
-    await ready
-    const doc = loroDoc()
-    if (!doc) return
-    const snapshot = bytesToB64(doc.export({ mode: 'snapshot' }))
-    await (await getSupabase()).from('user_docs').upsert({ user_id: userId, snapshot }, { onConflict: 'user_id' })
+    await (await getSupabase()).from('user_docs').upsert({ user_id: userId, snapshot: snapshot() }, { onConflict: 'user_id' })
   } catch (e) { /* offline — the next commit or focus retries */ }
 }
 

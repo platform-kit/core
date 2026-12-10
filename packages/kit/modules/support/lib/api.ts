@@ -3,7 +3,7 @@
  * site. Everything goes through the `support` Edge Function (never the tables: a guest has no
  * row-level identity), with the session's JWT when there is one and, for a guest, the contact
  * token the first message earned, kept in raw localStorage under dl.support.token — outside
- * the Loro store on purpose, since that is thrown away at sign-out and synced across devices,
+ * the local store on purpose, since that is thrown away at sign-out and synced across devices,
  * and a guest's token must be neither. A guest who signs in sends both once: the function
  * links or merges the guest contact into the account's and says so, and the token is dropped.
  *

@@ -735,7 +735,7 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
          * `application/wasm`. A deep import of the file instead is refused: the package's exports
          * map has only one entry.
          */
-        optimizeDeps: { esbuildOptions: { target: 'esnext' }, exclude: ['onnxruntime-web', '@matrix-org/matrix-sdk-crypto-wasm', '@myriaddreamin/typst-ts-web-compiler', 'loro-crdt'] },
+        optimizeDeps: { esbuildOptions: { target: 'esnext' }, exclude: ['onnxruntime-web', '@matrix-org/matrix-sdk-crypto-wasm', '@myriaddreamin/typst-ts-web-compiler'] },
         /* the in-browser voice runs in a module worker whose runtime is a dynamic import */
         worker: { format: 'es' },
         /* IN_BROWSER_TTS, LOCKDOWN_MODE and CONTENT_STORE are the client flags read by name */

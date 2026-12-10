@@ -6,7 +6,7 @@
  * weight — a goal, and its verdict. Pages and ads know nothing about testing;
  * the experiment points at them.
  *
- * A visitor is dealt a variant at random by weight and keeps it (in the Loro
+ * A visitor is dealt a variant at random by weight and keeps it (in the local
  * store, so it follows a signed-in reader across devices). Showing the variant
  * is recorded once per session as an `experiment` event naming the goal; the
  * goal is met by a later pageview of the goal path in the same session, or —

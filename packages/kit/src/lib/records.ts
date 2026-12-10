@@ -1,13 +1,13 @@
 /*
  * Answers and results as rows — the record of truth for the diagnostic.
  *
- * The Loro document stays the device's state and its offline buffer; what a
+ * The local store (src/lib/store.ts) stays the device's state and its offline buffer; what a
  * signed-in reader has answered lives in `answers`, one row per answer, keyed
  * naturally (user, test, item, when). A blockages answer is amended later in the
  * same round (recall / again / self report), so a row is upserted, never
  * duplicated. Each finished round writes a `results` snapshot from the scorer.
  *
- * Writes go through a small persistent outbox (a Loro key), coalesced by that
+ * Writes go through a small persistent outbox (a store key), coalesced by that
  * natural key and drained with a short debounce, on focus, and — via a
  * keepalive request, the analytics pattern — when the page hides. Anything the
  * network refused stays in the outbox for the next attempt; upserts make the
@@ -155,7 +155,7 @@ export async function hydrate() {
   const id = uid()
   if (!id || !configured) return false
   await flush()
-  /* the cloud document lands first — a CRDT merge into the local one — and the
+  /* the account's copy lands first — merged key by key into the local one — and the
      engine's session is re-read from it, so the union below starts from the
      merged state rather than the blank one a fresh boot loaded. Without this a
      reader whose rows could not be read saw an empty sheet until a reload, and
