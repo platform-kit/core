@@ -232,9 +232,11 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
     if (id === V['#site/analytics']) {
       /* panels added to the admin's content analytics: { key, component } */
       const panels = (c.analytics && c.analytics.panels) || []
-      /* the site's own events (a key, a label, goal, value) and its sources' names — never a source's key or hosts */
+      /* the site's own events (a key, a label, goal, value) and its sources — names for the dashboard's
+         source filter, keys so the theme can init posthog-js against its own door (the same key the
+         drop-in script embeds at build time; exposing it here is the same boundary the script already crosses) */
       const events = ((c.analytics && c.analytics.events) || []).map((e: any) => ({ key: String(e.key || ''), label: String(e.label || e.key || ''), goal: !!e.goal, value: e.value ? String(e.value) : null })).filter((e: any) => e.key)
-      const sources = ((c.analytics && c.analytics.sources) || []).map((s: any) => ({ name: String(s.name || '') })).filter((s: any) => s.name)
+      const sources = ((c.analytics && c.analytics.sources) || []).map((s: any) => ({ name: String(s.name || ''), key: String(s.key || '') })).filter((s: any) => s.name)
       return panels.map((t: any, i: any) => `import P${i} from ${J(from(t.component))}`).join('\n') + `\nexport const panels = [${panels.map((t: any, i: any) => `{ key: ${J(t.key)}, component: P${i} }`).join(', ')}]\nexport const events = ${J(events)}\nexport const sources = ${J(sources)}\n`
     }
     if (id === V['#site/admin']) {

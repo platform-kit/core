@@ -1,5 +1,5 @@
 import { get as stored } from 'platformkit/lib/store.js'
-import { startBugCapture } from './lib/bug-report.js'
+import { startBugCapture } from './lib/posthog-capture.js'
 
 {
   /* WHERE THE HOST HAS NO REWRITE, the site's shell answers the path (it answers every path) and

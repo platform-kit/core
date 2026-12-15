@@ -1,11 +1,21 @@
 /*
- * Bug reporting: unhandled errors and manual reports are captured with a rolling
- * rrweb recording of the session, and sent to the bug_reports table (RPC first,
- * edge function fallback). The modal is disabled by default — capture still runs;
- * `?bug=1` opts back into the modal for this page view.
+ * PostHog capture for the theme's own pages.
+ *
+ * posthog-js is already a dependency (it is the kit's PostHog-compatible analytics door's
+ * official client). The theme loads it after first paint — never blocking the page — pointed at
+ * the site's own origin as `api_host`, with the site's registered browser source key. Session
+ * recording, autocapture and exception capture then come from posthog-js itself, through the
+ * same `/api/events` door the drop-in script and every other PostHog SDK use.
+ *
+ * `startBugCapture()` starts posthog-js and hooks the page's unhandled errors and rejections.
+ * `reportBug()` is the manual door (`window.reportPlatformKitBug`). Both write through
+ * posthog-js's `captureException` (an `$exception` event through the door) and through the
+ * existing `record_bug_report` RPC chain — one capture, two records, both first-party.
+ *
+ * Where posthog-js is blocked or recording is off, reports still send without replay.
  */
-import { getSupabase } from 'platformkit/lib/supabase-env.js'
-import { EventType, type eventWithTime, record } from 'rrweb'
+import { EventType, type eventWithTime } from 'rrweb'
+import { sources as siteSources } from '#site/analytics'
 
 declare const __PK_KIT_VERSION__: string | undefined
 declare const __PK_SITE_VERSION__: string | undefined
@@ -24,23 +34,54 @@ const buildMeta = () => ({
   commitSha: typeof __PK_COMMIT_SHA__ !== 'undefined' ? __PK_COMMIT_SHA__ : null,
 })
 
-/* ---- rolling rrweb capture: the last N events are attached to every report ---- */
+/* the site's own browser source key — the same key the drop-in script embeds at build time */
+const sourceKeyOf = () => {
+  try {
+    const s = (siteSources || []).find((x: any) => x.hosts === '*' || (x.hosts || []).includes(location.hostname))
+    return s?.key || ''
+  } catch { return '' }
+}
+
+/* ---- posthog-js, loaded after first paint ---- */
+let ph: any = null
+let phReady = false
+let phPending: Array<(ph: any) => void> = []
+
+const loadPostHog = async () => {
+  if (phReady) return ph
+  try {
+    const mod = await import('posthog-js')
+    ph = mod.default || mod
+  } catch { /* posthog-js unavailable; reports still send through the RPC chain */ }
+  phReady = true
+  for (const fn of phPending) try { fn(ph) } catch { /* none */ }
+  phPending = []
+  return ph
+}
+
+const phRun = (fn: (ph: any) => void) => {
+  if (phReady) { try { fn(ph) } catch { /* none */ } }
+  else phPending.push(fn)
+}
+
+/* ---- rolling replay buffer from posthog-js's session recording ---- */
 const MAX_EVENTS = 300
 let replayEvents: eventWithTime[] = []
-let started = false
 
-function startReplay() {
-  if (started) return
-  started = true
+const snapshotReplay = () => {
+  /* posthog-js keeps its own recording buffer; ask it for the recent events */
+  let events: eventWithTime[] = []
   try {
-    record({
-      emit(event) {
-        replayEvents.push(event as eventWithTime)
-        if (replayEvents.length > MAX_EVENTS) replayEvents = replayEvents.slice(-MAX_EVENTS)
-      },
-    })
-  } catch { /* rrweb unavailable (SSR, blocked); reports still send without replay */ }
+    const sr = ph?.sessionRecording
+    if (sr && typeof sr.getEvents === 'function') events = sr.getEvents() || []
+  } catch { /* none */ }
+  const meaningful = events.filter((e) => e.type !== EventType.Meta)
+  if (!meaningful.length) return null
+  return { events: events.slice(-MAX_EVENTS) }
 }
+
+/* ---- send chain: RPC first, edge function fallback, direct fetch last ---- */
+import { getSupabase } from 'platformkit/lib/supabase-env.js'
 
 async function send(payload: any) {
   try {
@@ -64,6 +105,77 @@ async function send(payload: any) {
     })
     return r.ok
   } catch { return false }
+}
+
+/* ---- reporting ---- */
+const modalWanted = () => {
+  try { return new URLSearchParams(location.search).get('bug') === '1' } catch { return false }
+}
+
+export function reportBug(message: unknown, extra: Record<string, unknown> = {}) {
+  const msg = trim(message, 2000)
+  if (!msg) return
+  const payload = {
+    name: trim(extra?.['name'], 200),
+    href: location.href,
+    ...extra,
+    ...buildMeta(),
+    replay: snapshotReplay(),
+  }
+  void send({
+    source: 'browser',
+    fingerprint: hash([msg, location.pathname, trim(extra?.['name'], 120), trim(extra?.['stack'], 1000).split('\n').slice(0, 3).join('\n')]),
+    route: location.pathname,
+    message: msg,
+    stack: trim(extra?.['stack'], 12000),
+    payload,
+  })
+  /* posthog-js's own exception capture: an $exception event through the door */
+  phRun((p: any) => {
+    try { p.captureException(new Error(msg), { ...extra, ...buildMeta(), replay: snapshotReplay() }) } catch { /* never breaks the page */ }
+  })
+  if (modalWanted()) showModal(msg, trim(extra?.['stack'], 12000), payload)
+}
+
+export function startBugCapture() {
+  void loadPostHog()
+  phRun((p: any) => {
+    try {
+      const key = sourceKeyOf()
+      if (!key) return
+      p.init(key, {
+        api_host: location.origin,
+        autocapture: true,
+        capture_pageview: true,
+        capture_pageleave: true,
+        persistence: 'localStorage+cookie',
+        debug: false,
+      })
+      p.startSessionRecording()
+    } catch { /* recording off or blocked */ }
+  })
+  const onErr = (message: string, payload: Record<string, unknown>) => {
+    const fallbackStack = [
+      trim(payload.stack, 12000),
+      payload.filename ? `at ${payload.filename}:${payload.line || '?'}:${payload.column || '?'}` : '',
+      payload.name ? `error type: ${payload.name}` : '',
+    ].filter(Boolean).join('\n')
+    reportBug(message, { ...payload, stack: fallbackStack })
+  }
+  addEventListener('error', (event: ErrorEvent) => {
+    const error = event.error as Error | undefined
+    onErr(error?.message || event.message || 'Script error', {
+      name: error?.name || 'Error', stack: error?.stack || '', filename: event.filename || '', line: event.lineno || null, column: event.colno || null,
+    })
+  })
+  addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
+    const reason = event.reason
+    if (reason instanceof Error) return onErr(reason.message, { name: reason.name, stack: reason.stack || '' })
+    onErr(trim(reason, 2000), { name: 'UnhandledRejection' })
+  })
+  ;(window as any).reportPlatformKitBug = (message: string, details?: Record<string, unknown>) => {
+    reportBug(message, { ...(details || {}), name: 'ManualReport', stack: trim(details?.stack, 12000) })
+  }
 }
 
 /* ---- modal (opt-in via ?bug=1) ---- */
@@ -124,64 +236,5 @@ function showModal(message: string, stack: string, basePayload: Record<string, u
     sendBtn.disabled = false
     sendBtn.textContent = 'Send report'
     state.textContent = 'Could not send report. Please copy technical details and try again.'
-  }
-}
-
-/* ---- reporting ---- */
-const modalWanted = () => {
-  try { return new URLSearchParams(location.search).get('bug') === '1' } catch { return false }
-}
-
-function snapshotReplay() {
-  /* wait for at least one non-Meta event so a report never ships an empty recording */
-  const meaningful = replayEvents.filter((e) => e.type !== EventType.Meta)
-  if (!meaningful.length) return null
-  return { events: replayEvents.slice(-MAX_EVENTS) }
-}
-
-export function reportBug(message: unknown, extra: Record<string, unknown> = {}) {
-  const msg = trim(message, 2000)
-  if (!msg) return
-  const payload = {
-    name: trim(extra?.['name'], 200),
-    href: location.href,
-    ...extra,
-    ...buildMeta(),
-    replay: snapshotReplay(),
-  }
-  void send({
-    source: 'browser',
-    fingerprint: hash([msg, location.pathname, trim(extra?.['name'], 120), trim(extra?.['stack'], 1000).split('\n').slice(0, 3).join('\n')]),
-    route: location.pathname,
-    message: msg,
-    stack: trim(extra?.['stack'], 12000),
-    payload,
-  })
-  if (modalWanted()) showModal(msg, trim(extra?.['stack'], 12000), payload)
-}
-
-export function startBugCapture() {
-  startReplay()
-  const onErr = (message: string, payload: Record<string, unknown>) => {
-    const fallbackStack = [
-      trim(payload.stack, 12000),
-      payload.filename ? `at ${payload.filename}:${payload.line || '?'}:${payload.column || '?'}` : '',
-      payload.name ? `error type: ${payload.name}` : '',
-    ].filter(Boolean).join('\n')
-    reportBug(message, { ...payload, stack: fallbackStack })
-  }
-  addEventListener('error', (event: ErrorEvent) => {
-    const error = event.error as Error | undefined
-    onErr(error?.message || event.message || 'Script error', {
-      name: error?.name || 'Error', stack: error?.stack || '', filename: event.filename || '', line: event.lineno || null, column: event.colno || null,
-    })
-  })
-  addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
-    const reason = event.reason
-    if (reason instanceof Error) return onErr(reason.message, { name: reason.name, stack: reason.stack || '' })
-    onErr(trim(reason, 2000), { name: 'UnhandledRejection' })
-  })
-  ;(window as any).reportPlatformKitBug = (message: string, details?: Record<string, unknown>) => {
-    reportBug(message, { ...(details || {}), name: 'ManualReport', stack: trim(details?.stack, 12000) })
   }
 }

@@ -7,7 +7,7 @@ import { initBuildCheck } from 'platformkit/lib/build-check.js'
 import { registerServiceWorker } from 'platformkit/lib/sw-register.js'
 import { initAuthNotices } from 'platformkit/lib/auth-notices.js'
 import { init as initAnalytics } from 'platformkit/lib/analytics.js'
-import { startBugCapture } from './lib/bug-report.js'
+import { startBugCapture } from './lib/posthog-capture.js'
 import './tailwind.css'
 import './tokens.css'   /* the design's tokens, shared with the embeds */
 import './atlas.css'
