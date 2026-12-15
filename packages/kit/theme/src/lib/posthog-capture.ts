@@ -52,6 +52,7 @@ const loadPostHog = async () => {
   try {
     const mod = await import('posthog-js')
     ph = mod.posthog || mod.default || mod
+    window.posthog = ph
   } catch (e) { console.error("posthog-js load failed:", e) }
   phReady = true
   for (const fn of phPending) try { fn(ph) } catch { /* none */ }
