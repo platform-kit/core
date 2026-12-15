@@ -7,6 +7,7 @@ import { initBuildCheck } from 'platformkit/lib/build-check.js'
 import { registerServiceWorker } from 'platformkit/lib/sw-register.js'
 import { initAuthNotices } from 'platformkit/lib/auth-notices.js'
 import { init as initAnalytics } from 'platformkit/lib/analytics.js'
+import { startBugCapture } from './lib/bug-report.js'
 import './tailwind.css'
 import './tokens.css'   /* the design's tokens, shared with the embeds */
 import './atlas.css'
@@ -49,6 +50,7 @@ setPageClient(queryClient)
 app.use(VueQueryPlugin, { queryClient })
 
 function start() {
+  startBugCapture()
   /* restore any signed-in session and follow later changes; not awaited, so
      first paint never waits on the network (it degrades to the guest app) */
   initAuth()

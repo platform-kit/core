@@ -20,7 +20,7 @@ sources:
     sites/docs/package.json,
     sites/docs/platformkit.config.ts,
   ]
-reviewed: 2026-12-05
+reviewed: 2026-12-14
 ---
 
 PlatformKit sites use three packages. Before changing code, identify which package owns the behavior:

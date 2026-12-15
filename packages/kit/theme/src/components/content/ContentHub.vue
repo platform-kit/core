@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ARTICLES_BASE, articleHref } from 'platformkit/lib/articles-path.js'
-import Book3D from '../Book3D.vue'
+import BookThumb from './BookThumb.vue'
 import { mediaBadge, longDate } from './meta'
-import { articleIndex, docTree, contentCorpus, forYou, embedText, warmEmbedder, concepts, booksForConcept, bookShelf, bookProgress, dropFinished, coverTint, us } from 'platformkit/lib/content.js'
+import { articleIndex, docTree, contentCorpus, forYou, embedText, warmEmbedder, concepts, booksForConcept, bookShelf, bookProgress, dropFinished, us } from 'platformkit/lib/content.js'
 import { profileText } from 'platformkit/lib/rank.js'
 import { hubBooksOf, recommendedHubBooks } from '../../lib/content-hub.js'
 import { interests, forgetInterests, seenKey, EMPTY as NO_INTERESTS } from 'platformkit/lib/interests.js'
@@ -231,17 +231,7 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
         <a class="find-cta" href="/app">{{ HUB.nudge.cta }} &rarr;</a>
       </div>
       <div class="shelf shelf-in" v-else-if="conceptBooks.length" :key="concept">
-        <a v-for="b in conceptBooks" :key="b.slug" class="thumb" :href="'/content/books/' + b.slug">
-          <span class="thumb-img" :style="b.cover ? null : { backgroundImage: coverTint(b.slug) }">
-            <Book3D v-if="b.cover" :slug="b.slug" :art="b.cover.src" :alt="b.title + ' cover'" :title="b.title" :author="b.author" mode="still" />
-            <span v-else class="thumb-ph">{{ b.title }}</span>
-          </span>
-          <b>{{ b.title }}</b>
-          <span v-if="b.author" class="thumb-author">{{ b.author }}</span>
-          <span v-if="b.prog && b.prog.opened" class="thumb-prog" :aria-label="b.prog.pct + '% ' + PROG['aria-read']">
-            <span class="thumb-prog-fill" :style="{ width: b.prog.pct + '%' }" />
-          </span>
-        </a>
+        <BookThumb v-for="b in conceptBooks" :key="b.slug" :book="b" :progress-aria-read="PROG['aria-read']" />
       </div>
       <p v-else class="disc-empty">{{ HUB.browse['empty-pre'] }} <a href="/content/books">{{ HUB.browse['empty-link'] }}</a>.</p>
     </section>
@@ -388,21 +378,4 @@ const img = (a: any) => a.data.image || (Array.isArray(a.data.media) ? a.data.me
 /* shelf */
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px }
 @media (max-width: 640px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px } }   /* two to a row on a phone */
-.thumb { display: block; text-decoration: none; color: var(--ink) }
-/* the stage the book stands on: room for its tilt, no box of its own; a book with no
-   cover keeps the generated tint as a flat board */
-.thumb-img { position: relative; display: block; padding: 3% 9% 7% 1%; border-radius: 8px 12px 12px 8px; transition: transform .18s ease }
-.thumb-img[style] { padding: 0; aspect-ratio: 2 / 3; overflow: hidden; box-shadow: inset 5px 0 0 #00000022, var(--sh) }
-.thumb:hover .thumb-img { transform: translateY(-4px) }
-.thumb-img img { width: 100%; height: 100%; object-fit: cover; display: block }
-.thumb-ph { display: flex; align-items: flex-end; height: 100%; padding: 18px 16px;
-  color: #F6FBF6; font-weight: 700; font-size: 16px; line-height: 1.3; letter-spacing: -.01em }
-.thumb b { display: block; font-size: 15.5px; letter-spacing: -.01em; margin-top: 10px }
-.thumb-author, .thumb-why { display: block; font-family: var(--m); font-size: 9.5px; letter-spacing: .1em;
-  text-transform: uppercase; color: var(--ink3); margin-top: 3px }
-.thumb-why { color: var(--accent2) }
-/* reading progress, hugging the foot of the cover */
-/* how far the book is read: a thin bar under the caption, in the accent */
-.thumb-prog { display: block; margin-top: 8px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden }
-.thumb-prog-fill { display: block; height: 100%; background: var(--accent); transition: width .3s ease }
 </style>

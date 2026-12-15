@@ -29,7 +29,8 @@ async function call(path: string|URL, opts: any = {}) {
     }
     return data
   }
-  const r = await fetch(API + path, opts)
+  const method = String(opts.method || 'GET').toUpperCase()
+  const r = await fetch(API + path, { ...opts, ...(method === 'GET' ? { cache: 'no-store' as RequestCache } : {}) })
   const j = await r.json().catch(() => ({}))
   if (!r.ok) { const e: any = new Error(j.error || r.statusText); Object.assign(e, j); e.status = r.status; throw e }
   return j

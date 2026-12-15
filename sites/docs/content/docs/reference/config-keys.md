@@ -15,7 +15,7 @@ sources:
     packages/kit/build/payment-provider-registry.mts,
     packages/kit/build/modules/manifest.mts,
   ]
-reviewed: 2026-12-06
+reviewed: 2026-12-14
 ---
 
 | Key                                                     | Type                                                                                     | Default                                       | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

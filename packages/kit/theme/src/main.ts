@@ -1,4 +1,5 @@
 import { get as stored } from 'platformkit/lib/store.js'
+import { startBugCapture } from './lib/bug-report.js'
 
 {
   /* WHERE THE HOST HAS NO REWRITE, the site's shell answers the path (it answers every path) and
@@ -41,6 +42,7 @@ try {
   const saved = stored('dl.theme')
   if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved
 } catch (e) { /* private mode */ }
+startBugCapture()
 /* THE APP AT ONCE. It starts from the content it was built with, which is what the page's HTML shows, so taking the page
    over waits on nothing. In cloud mode (CONTENT_STORE=cloud) the live rows follow once the page has loaded and the
    browser is idle; an edit made since the build is fetched then and put in place before the next page is drawn, never

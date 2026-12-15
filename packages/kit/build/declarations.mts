@@ -89,6 +89,7 @@ export const STATE = {
   form_webhooks: 'a subscription somebody made — a deployment may also SHIP one, and those carry source = file',
   /* analytics */
   events: 'what happened',
+  bug_reports: 'a bug a reader or a developer reported — the message, the stack and the replay of what the page was doing',
   /* commerce */
   purchases: 'somebody paid',
   subscriptions: 'somebody is paying',

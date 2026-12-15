@@ -45,7 +45,7 @@ sources:
     packages/kit/build/module-drop.mts,
     packages/kit/build/modules-off-db.test.mts,
   ]
-reviewed: 2026-12-05
+reviewed: 2026-12-14
 ---
 
 ## Module switches

@@ -29,6 +29,7 @@
 import fs from 'node:fs'
 import { templateTransform, pageLinksImport } from './page-links.mjs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { gatesOf } from '../src/lib/member-panels.js'
 import { allModuleDirs } from '../build/modules/folders.mjs'
 import { loadSite, publicSite, communityOf, courseKindsOf, avatarsOf, captionRenderersOf, INSTRUMENT, RECOMMENDATIONS, PERMISSIONS, DESK, deskSourcesOf, navOf, ctaOf } from '../build/site.mjs'
@@ -620,11 +621,21 @@ function appStylesheets(): Plugin {
  * (src/lib/build-check.ts). The server answers it without the cache (build/nginx.mts: every file with an extension).
  */
 export const BUILD_ID = (process.env.PLATFORMKIT_BUILD_ID ||= `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${Math.random().toString(36).slice(2, 8)}`)
+const readVersion = (file: string) => { try { return String(JSON.parse(fs.readFileSync(file, 'utf8'))?.version || '') } catch { return '' } }
+const KIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const KIT_VERSION = readVersion(path.join(KIT_ROOT, 'package.json'))
+const SITE_VERSION = readVersion(path.resolve(process.cwd(), 'package.json'))
+const COMMIT_SHA = ['PLATFORMKIT_COMMIT', 'RENDER_GIT_COMMIT', 'GITHUB_SHA', 'VERCEL_GIT_COMMIT_SHA', 'SOURCE_COMMIT', 'CF_PAGES_COMMIT_SHA'].map((k) => process.env[k] || '').find(Boolean) || ''
 function buildId(): Plugin {
   let outDir = '', ssr = false
   return {
     name: 'platformkit-build-id',
-    config: () => ({ define: { __PK_BUILD__: JSON.stringify(BUILD_ID) } }),
+    config: () => ({ define: {
+      __PK_BUILD__: JSON.stringify(BUILD_ID),
+      __PK_KIT_VERSION__: JSON.stringify(KIT_VERSION),
+      __PK_SITE_VERSION__: JSON.stringify(SITE_VERSION),
+      __PK_COMMIT_SHA__: JSON.stringify(COMMIT_SHA),
+    } }),
     configResolved(r: any) { outDir = path.resolve(r.root, r.build.outDir); ssr = !!r.build.ssr },
     async closeBundle() {
       if (ssr || !outDir) return

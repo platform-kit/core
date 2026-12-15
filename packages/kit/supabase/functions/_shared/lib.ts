@@ -14,7 +14,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import type { Database } from './database.types.ts'
 import { createSitePaymentProvider } from './payment-provider-registry.ts'
 import type { PaymentProviderAdapter } from './payment-provider.d.ts'
-import { requestContext, TwoFactorRequired } from './serve.ts'
+import { requestContext, setErrorReporter, TwoFactorRequired } from './serve.ts'
 import { aalOf, requirementsOf, functionRequired, coversAdmin } from './two-factor.ts'
 /* every function starts through serve() (openspec: two-factor-auth) */
 export { serve } from './serve.ts'
@@ -54,6 +54,39 @@ export const admin = createClient<Database>(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   { auth: { persistSession: false, autoRefreshToken: false } },
 )
+
+const trim = (s: unknown, n = 4000) => String(s ?? '').slice(0, n)
+const hash = (parts: Array<string | null | undefined>) => {
+  let x = 0x811c9dc5
+  const text = parts.filter(Boolean).join('|')
+  for (let i = 0; i < text.length; i++) { x ^= text.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0 }
+  return x.toString(16).padStart(8, '0')
+}
+setErrorReporter(async ({ req, fn, error }) => {
+  const e = error instanceof Error ? error : new Error(trim(error, 1000))
+  const stack = trim(e.stack || '', 12000)
+  const message = trim(e.message || String(error), 2000)
+  const route = (() => { try { return new URL(req.url).pathname } catch { return '' } })()
+  const fingerprint = hash([fn, route, e.name, message, stack.split('\n').slice(0, 4).join('\n')])
+  const payload = {
+    name: trim(e.name || 'Error', 200),
+    method: req.method,
+    route,
+    buildId: trim(Deno.env.get('PLATFORMKIT_BUILD_ID') || '', 120),
+    commitSha: trim(Deno.env.get('PLATFORMKIT_COMMIT') || Deno.env.get('GITHUB_SHA') || Deno.env.get('VERCEL_GIT_COMMIT_SHA') || '', 120),
+    userAgent: trim(req.headers.get('user-agent') || '', 500),
+    at: new Date().toISOString(),
+  }
+  await (admin as any).rpc('record_bug_report', {
+    p_fingerprint: fingerprint,
+    p_source: 'edge',
+    p_message: message,
+    p_stack: stack,
+    p_function: trim(fn, 200),
+    p_route: trim(route, 500),
+    p_payload: payload,
+  })
+})
 
 export { cors } from './cors.ts'
 import { cors } from './cors.ts'

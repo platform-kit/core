@@ -13,6 +13,11 @@ import { cors as CORS } from './cors.ts'
 import { pauseAnswer, type Webhook } from './maintenance.ts'
 export type { Webhook } from './maintenance.ts'
 
+type ErrorReport = { req: Request, fn: string, error: unknown }
+type ErrorReporter = (report: ErrorReport) => Promise<void> | void
+let reportUnhandled: ErrorReporter | null = null
+export const setErrorReporter = (reporter: ErrorReporter | null) => { reportUnhandled = reporter }
+
 export type RequestContext = {
   fn: string
   /* people whose staff roles wait for the second step on this request (a requirement covering them reaches the admin) */
@@ -47,6 +52,7 @@ export function serve(handler: (req: any, info?: any) => Response | Promise<Resp
       if (e instanceof TwoFactorRequired) {
         return new Response(JSON.stringify({ error: e.message, code: 'two_factor_required' }), { status: 403, headers: { ...CORS, 'Content-Type': 'application/json' } })
       }
+      try { await reportUnhandled?.({ req, fn: functionName(req), error: e }) } catch { /* bug capture never masks the original failure */ }
       throw e
     }
   }))

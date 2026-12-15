@@ -125,7 +125,7 @@ sources:
     packages/kit/theme/src/components/landing/index.ts,
     packages/kit/build/page-delivery.test.mts,
   ]
-reviewed: 2026-12-09
+reviewed: 2026-12-14
 ---
 
 ## Restarting development
