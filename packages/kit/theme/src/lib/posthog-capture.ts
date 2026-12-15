@@ -37,7 +37,7 @@ const buildMeta = () => ({
 /* the site's own browser source key — the same key the drop-in script embeds at build time */
 const sourceKeyOf = () => {
   try {
-    const s = (siteSources || []).find((x: any) => x.hosts === '*' || (x.hosts || []).includes(location.hostname))
+    const s = (siteSources || []).find((x: any) => x.key)
     return s?.key || ''
   } catch { return '' }
 }
@@ -51,8 +51,8 @@ const loadPostHog = async () => {
   if (phReady) return ph
   try {
     const mod = await import('posthog-js')
-    ph = mod.default || mod
-  } catch { /* posthog-js unavailable; reports still send through the RPC chain */ }
+    ph = mod.posthog || mod.default || mod
+  } catch (e) { console.error("posthog-js load failed:", e) }
   phReady = true
   for (const fn of phPending) try { fn(ph) } catch { /* none */ }
   phPending = []
