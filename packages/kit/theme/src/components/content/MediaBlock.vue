@@ -9,6 +9,7 @@ import { isAudioOnlySource, previewSecondsFor, runtimeLabelOf, runtimeSourceOf }
 import { createPlaylistOrder, nextTrackIndex, previousTrackIndex, trackAfterEnd, type RepeatMode } from '../../lib/playlist-controls.js'
 import { userClass } from 'platformkit/lib/auth.js'
 import { allowedBy, requiredBy } from 'platformkit/lib/access.js'
+import { get as storeGet, set as storeSet, onReconcile } from 'platformkit/lib/store.js'
 
 /*
  * The featured media on an article, wiki or docs page: one track or a playlist,
@@ -40,6 +41,48 @@ function unlock() {
 
 const tracks = computed(() => (Array.isArray(props.media) ? props.media : [props.media]))
 const runtimeLabels = ref<Record<string, string>>({})
+type TrackProgress = { currentTime: number; duration: number; ratio: number; updatedAt: number }
+const PLAYLIST_PROGRESS_KEY = 'dl.playlist.progress.v1'
+const savedProgress = ref<Record<string, TrackProgress>>({})
+let lastPersistAt = 0
+function progressKeyOf(track: any): string {
+  const source = runtimeSourceOf(track)
+  return typeof source === 'string' && source ? source : String(track?.src || '')
+}
+function clampRatio(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.max(0, Math.min(1, value))
+}
+function progressOf(track: any): TrackProgress | null {
+  const key = progressKeyOf(track)
+  if (!key) return null
+  return savedProgress.value[key] || null
+}
+function persistProgress() {
+  try { storeSet(PLAYLIST_PROGRESS_KEY, JSON.stringify(savedProgress.value)) }
+  catch (reason) { console.error('Playlist progress could not be saved:', reason) }
+}
+function loadProgress() {
+  try {
+    const raw = storeGet(PLAYLIST_PROGRESS_KEY)
+    if (!raw) return
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+    const next: Record<string, TrackProgress> = {}
+    for (const [key, value] of Object.entries(parsed)) {
+      if (!value || typeof value !== 'object') continue
+      const row = value as Partial<TrackProgress>
+      const duration = Number.isFinite(row.duration) && Number(row.duration) > 0 ? Number(row.duration) : 0
+      const currentTime = Number.isFinite(row.currentTime) && Number(row.currentTime) >= 0 ? Number(row.currentTime) : 0
+      const ratio = clampRatio(Number.isFinite(row.ratio) ? Number(row.ratio) : (duration > 0 ? currentTime / duration : 0))
+      const updatedAt = Number.isFinite(row.updatedAt) ? Number(row.updatedAt) : 0
+      next[key] = { currentTime, duration, ratio, updatedAt }
+    }
+    savedProgress.value = next
+  } catch (reason) {
+    console.error('Playlist progress could not be read:', reason)
+  }
+}
 const at = ref(0)
 const cur = computed(() => tracks.value[at.value])
 const curIsAudioOnly = computed(() => cur.value.audioOnly === true && isAudioOnlySource(cur.value.src))
@@ -65,7 +108,11 @@ onErrorCaptured((err, _instance, info) => {
   if (!redraw && redraws < 5) redraw = setTimeout(() => { redraw = null; playerKey.value += 1 }, 1000 * 2 ** redraws++)
   return false
 })
-onBeforeUnmount(() => { if (redraw) clearTimeout(redraw) })
+onBeforeUnmount(() => {
+  if (redraw) clearTimeout(redraw)
+  if (offProgressReconcile) { offProgressReconcile(); offProgressReconcile = null }
+  persistProgress()
+})
 const canGoNext = computed(() => nextTrackIndex(order.value, at.value, repeat.value) !== null)
 const repeatLabel = computed(() => M['repeat-' + repeat.value])
 
@@ -100,6 +147,39 @@ async function loadRuntimeLabels() {
 }
 
 onMounted(loadRuntimeLabels)
+onMounted(loadProgress)
+let offProgressReconcile: (() => void) | null = null
+onMounted(() => {
+  offProgressReconcile = onReconcile((keys) => {
+    if (keys.indexOf(PLAYLIST_PROGRESS_KEY) >= 0) loadProgress()
+  })
+})
+
+function onTrackProgress(payload: { currentTime: number; duration: number; ratio: number }) {
+  const track = cur.value
+  if (!track) return
+  const key = progressKeyOf(track)
+  if (!key) return
+  const currentTime = Number.isFinite(payload.currentTime) && payload.currentTime >= 0 ? payload.currentTime : 0
+  const duration = Number.isFinite(payload.duration) && payload.duration > 0 ? payload.duration : 0
+  const ratio = clampRatio(Number.isFinite(payload.ratio) ? payload.ratio : (duration > 0 ? currentTime / duration : 0))
+  const previous = savedProgress.value[key]
+  const changed = !previous || Math.abs(previous.currentTime - currentTime) >= 1 || Math.abs(previous.ratio - ratio) >= 0.005 || Math.abs(previous.duration - duration) >= 1
+  if (!changed) return
+  savedProgress.value = { ...savedProgress.value, [key]: { currentTime, duration, ratio, updatedAt: Date.now() } }
+  const nowMs = Date.now()
+  if (ratio >= 0.995 || nowMs - lastPersistAt > 1200) {
+    lastPersistAt = nowMs
+    persistProgress()
+  }
+}
+
+function trackRuntimeLabel(track: any): string {
+  const base = runtimeLabelOf(track, runtimeLabels.value[track.src], { audio: M.audio, video: M.video })
+  const progress = progressOf(track)
+  if (!progress || progress.ratio <= 0) return base
+  return base + ' · ' + Math.round(progress.ratio * 100) + '%'
+}
 
 function restartTrack() {
   autostart.value = true
@@ -157,6 +237,7 @@ function onEnded() {
       :visualizer-switch="tracks.length < 2"
       @ended="onEnded"
       @unlock="unlock"
+      @progress="onTrackProgress"
     />
 
     <figcaption v-if="tracks.length > 1" class="playlist">
@@ -199,12 +280,13 @@ function onEnded() {
         :key="i"
         type="button"
         class="track"
-        :class="{ on: i === at }"
+        :class="{ on: i === at, 'has-progress': (progressOf(t)?.ratio || 0) > 0 }"
         @click="selectTrack(i)"
       >
         <span class="track-n">{{ String(i + 1).padStart(2, '0') }}</span>
         <span class="track-t">{{ t.title || M.track + ' ' + (i + 1) }}</span>
-        <span class="track-k">{{ runtimeLabelOf(t, runtimeLabels[t.src], { audio: M.audio, video: M.video }) }}</span>
+        <span class="track-k">{{ trackRuntimeLabel(t) }}</span>
+        <span class="track-p" aria-hidden="true"><span class="track-pf" :style="{ width: ((progressOf(t)?.ratio || 0) * 100) + '%' }" /></span>
       </button>
     </figcaption>
   </figure>
@@ -242,7 +324,7 @@ function onEnded() {
 .playlist-switch input:checked + .playlist-switch-track::before { transform: translateX(16px); background: var(--accent2) }
 .playlist-switch input:focus-visible + .playlist-switch-track { outline: 2px solid var(--accent2); outline-offset: 2px }
 .playlist-auto:hover .playlist-switch-track { border-color: var(--ink3) }
-.track { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+.track { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px 12px; align-items: center;
   width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--hair);
   font: inherit; padding: 12px 16px; cursor: pointer; color: var(--ink2) }
 .track:first-child { border-top: 0 }
@@ -252,6 +334,9 @@ function onEnded() {
 .track-n { font-family: var(--m); font-size: 11px; color: var(--accent2) }
 .track-t { font-size: 14.5px }
 .track-k { font-family: var(--m); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3) }
+.track-p { position: absolute; left: 62px; right: 16px; bottom: 0; display: block; height: 3px; border-radius: 999px; background: transparent; overflow: hidden; pointer-events: none; opacity: 0 }
+.track.has-progress .track-p { opacity: 1 }
+.track-pf { display: block; height: 100%; background: var(--accent); transition: width .2s ease }
 @media (max-width: 560px) {
   .playlist-bar { grid-template-columns: 1fr 1fr; row-gap: 8px }
   .playlist-count { grid-column: 1; grid-row: 1 }

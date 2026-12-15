@@ -1234,3 +1234,133 @@ $$;
 REVOKE ALL ON FUNCTION "public"."ad_match_sweep"() FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."ad_match_sweep"() FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."ad_match_sweep"() TO "service_role";
+
+-- bug reports: deduped by fingerprint, with hit counts for ranking in the admin panel
+CREATE TABLE IF NOT EXISTS "public"."bug_reports" (
+    "id" bigint NOT NULL,
+    "fingerprint" "text" NOT NULL,
+    "source" "text" NOT NULL,
+    "function_name" "text",
+    "route" "text",
+    "message" "text" NOT NULL,
+    "stack" "text",
+    "payload" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "hits" integer DEFAULT 1 NOT NULL,
+    "first_seen" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "last_seen" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "status" "text" DEFAULT 'open'::"text" NOT NULL,
+    CONSTRAINT "bug_reports_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "bug_reports_fingerprint_key" UNIQUE ("fingerprint"),
+    CONSTRAINT "bug_reports_source_check" CHECK (("source" = ANY (ARRAY['edge'::"text", 'browser'::"text", 'manual'::"text"]))),
+    CONSTRAINT "bug_reports_status_check" CHECK (("status" = ANY (ARRAY['open'::"text", 'muted'::"text", 'resolved'::"text"])) )
+);
+
+ALTER TABLE "public"."bug_reports" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME "public"."bug_reports_id_seq"
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+CREATE INDEX IF NOT EXISTS "bug_reports_last_seen_idx" ON "public"."bug_reports" USING "btree" ("last_seen" DESC);
+CREATE INDEX IF NOT EXISTS "bug_reports_hits_idx" ON "public"."bug_reports" USING "btree" ("hits" DESC, "last_seen" DESC);
+
+ALTER TABLE "public"."bug_reports" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE "public"."bug_reports" FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON TABLE "public"."bug_reports" TO "service_role";
+GRANT ALL ON SEQUENCE "public"."bug_reports_id_seq" TO "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."record_bug_report"(
+  "p_fingerprint" "text",
+  "p_source" "text",
+  "p_message" "text",
+  "p_stack" "text" DEFAULT NULL::"text",
+  "p_function" "text" DEFAULT NULL::"text",
+  "p_route" "text" DEFAULT NULL::"text",
+  "p_payload" "jsonb" DEFAULT '{}'::"jsonb"
+) RETURNS bigint
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare out_id bigint;
+begin
+  insert into public.bug_reports (fingerprint, source, message, stack, function_name, route, payload)
+  values (
+    left(coalesce(nullif(p_fingerprint, ''), md5(coalesce(p_source, '') || '|' || coalesce(p_message, '') || '|' || coalesce(p_function, '') || '|' || coalesce(p_route, ''))), 200),
+    coalesce(nullif(p_source, ''), 'manual'),
+    coalesce(nullif(p_message, ''), 'Unknown error'),
+    p_stack,
+    p_function,
+    p_route,
+    coalesce(p_payload, '{}'::jsonb)
+  )
+  on conflict (fingerprint) do update
+    set hits = public.bug_reports.hits + 1,
+        last_seen = now(),
+        message = excluded.message,
+        stack = coalesce(excluded.stack, public.bug_reports.stack),
+        function_name = coalesce(excluded.function_name, public.bug_reports.function_name),
+        route = coalesce(excluded.route, public.bug_reports.route),
+        payload = public.bug_reports.payload || excluded.payload
+  returning id into out_id;
+  return out_id;
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."record_bug_report"("text", "text", "text", "text", "text", "text", "jsonb") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."record_bug_report"("text", "text", "text", "text", "text", "text", "jsonb") FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."record_bug_report"("text", "text", "text", "text", "text", "text", "jsonb") TO "anon", "authenticated", "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."admin_bug_reports"("p_days" integer DEFAULT 30, "p_limit" integer DEFAULT 50) RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select case when public.may_see_figures() then
+    coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', b.id,
+        'fingerprint', b.fingerprint,
+        'source', b.source,
+        'function', b.function_name,
+        'route', b.route,
+        'message', b.message,
+        'stack', b.stack,
+        'payload', b.payload,
+        'hits', b.hits,
+        'first_seen', b.first_seen,
+        'last_seen', b.last_seen,
+        'status', b.status
+      ) order by b.hits desc, b.last_seen desc)
+      from public.bug_reports b
+      where b.last_seen >= now() - make_interval(days => greatest(coalesce(p_days, 30), 1))
+      limit greatest(coalesce(p_limit, 50), 1)
+    ), '[]'::jsonb)
+  else null end
+$$;
+REVOKE ALL ON FUNCTION "public"."admin_bug_reports"(integer, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."admin_bug_reports"(integer, integer) FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."admin_bug_reports"(integer, integer) TO "authenticated", "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."admin_bug_report_set_status"("p_id" bigint, "p_status" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if not public.may_see_figures() then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  if p_status not in ('open', 'muted', 'resolved') then
+    return jsonb_build_object('ok', false, 'error', 'invalid status');
+  end if;
+  update public.bug_reports
+    set status = p_status,
+        last_seen = case when p_status = 'open' then now() else last_seen end
+  where id = p_id;
+  if not found then return jsonb_build_object('ok', false, 'error', 'not found'); end if;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+REVOKE ALL ON FUNCTION "public"."admin_bug_report_set_status"(bigint, "text") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."admin_bug_report_set_status"(bigint, "text") FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."admin_bug_report_set_status"(bigint, "text") TO "authenticated", "service_role";

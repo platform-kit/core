@@ -1,0 +1,34 @@
+---
+title: Bug reporting and session replay
+description: Every page error captured with a rolling rrweb replay and reported to the site's own database; the admin Bugs tab that reads, replays and triages them; the manual door a developer or a willing reader uses.
+order: 56.85
+sources:
+  [
+    packages/kit/theme/src/lib/bug-report.ts,
+    packages/kit/theme/src/components/AnalyticsAdmin.vue,
+    packages/kit/supabase/schemas/30-analytics.sql,
+    packages/kit/supabase/functions/bug-report,
+    packages/kit/build/declarations.mts,
+  ]
+reviewed: 2026-12-14
+---
+
+## What a site gets
+
+A reader's page throws, and the site learns it. `startBugCapture()`, called from the theme's `main.ts` and `app.ts`, starts rrweb's recorder on load with a rolling buffer of the last ~300 events (bounded memory, no timer, trimmed on push) and hooks `window.onerror`, `unhandledrejection` and Vite's `vite:errorOverlay` event. An error is fingerprinted — message, route and the top three stack lines hashed — and sent with the buffer's snapshot attached as `payload.replay.events`, along the send chain: the `record_bug_report` RPC first, the `bug-report` edge function second, a plain `keepalive` fetch last, so a report leaves even while the page unloads. All three carry the identical payload shape.
+
+The same error from many readers collapses to one row: `bug_reports` upserts on the fingerprint and increments `hits`, so the admin triages by the bug, not by the occurrence. Every report carries the build identity the Vite plugin stamps (`__PK_KIT_VERSION__`, `__PK_SITE_VERSION__`, `__PK_COMMIT_SHA__`, `__PK_BUILD__`), so a bug read on Tuesday says which build made it.
+
+Capture never interrupts the reader. Whatever fails inside it — rrweb blocked, the RPC missing, the network gone — the page continues; a site whose schema predates the table fails silently by design.
+
+## The manual door
+
+Silence is the default: errors are captured and reported, nothing is shown. A developer or a willing reader opts into the modal with `?bug=1` on the URL — the note field makes their awareness explicit, and the note travels with the report. `window.reportPlatformKitBug()` is the programmatic door for a site's own error handling.
+
+## The admin Bugs tab
+
+The analytics dashboard's **Bugs** section reads `admin_bug_reports(days, limit)` — the same `may_see_figures()` gate as every other admin read — ranked by hits and last seen. Each row opens a detail pane: the stack, the route, the build identity, the **playback trail** (the reader's clicks and the HTTP failures rrweb's ledger saw), and the **visual replay** — the rrweb player, dynamically imported on click, rendering the recorded session in a sandboxed iframe. Status is set per bug: `open`, `muted`, `resolved`, through `admin_bug_report_set_status(id, status)` with the same gate.
+
+## The table and who may write
+
+`bug_reports` is state — what people reported, not what a file declares — classified in `build/declarations.mts`. The insert RPC `record_bug_report` is granted to `anon` and `authenticated` (a bug report must be writable by a guest: the reader who saw it), and it writes fixed columns plus a JSONB payload; no table grant, no select, no update for guests. The two admin RPCs take the default grant back by name and are granted to `authenticated` and `service_role` only.

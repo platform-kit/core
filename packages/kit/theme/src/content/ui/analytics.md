@@ -1,4 +1,5 @@
 ---
+
 scope: analytics
 ---
 
@@ -47,6 +48,7 @@ content: Content & answers
 content-only: Content
 commerce: Commerce
 events: Events
+bugs: Bugs
 experiments: Experiments
 explore: Explore
 usage: Usage
@@ -272,6 +274,38 @@ properties: Top values
 properties-subtitle: the first properties the event carries, each with its most frequent values
 no-properties: This event carries no properties.
 none: No event was sent in this window.
+
+## bugs
+
+### ui
+
+title: Bug reports
+subtitle: ranked by how often they hit in this window
+issue: Issue
+route: Function / route
+hits: Hits
+status: Status
+last-seen: Last seen
+details: Report details
+source: Source
+first-seen: First seen
+total-hits: Total hits
+build-id: Build ID
+kit-version: Kit version
+site-version: Site version
+commit: Commit
+stack: Stack trace
+no-stack: No stack trace was captured for this report.
+trail: Playback trail
+no-trail: No playback trail was captured for this report.
+replay: Visual replay
+no-replay: No visual replay was captured for this report.
+load-replay: Load replay
+none: No bug reports in this range.
+fault: Could not load bug reports.
+source-edge: Server/edge
+source-browser: Browser
+source-manual: Manual report
 
 ## experiments
 
@@ -547,7 +581,6 @@ choices: What they pick
 none: No one has picked anything in this range yet.
 own: Started on their own
 gone: A prompt since taken down
-
 
 ## funnels
 

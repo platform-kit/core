@@ -29,7 +29,11 @@ const props = defineProps({
   visualizerSwitch: { type: Boolean, default: true },   /* false in a playlist, whose bar carries the switch */
   captions: { type: Object, default: null },
 })
-const emit = defineEmits(['ended', 'unlock'])
+const emit = defineEmits<{
+  ended: []
+  unlock: []
+  progress: [{ currentTime: number; duration: number; ratio: number }]
+}>()
 
 const mediaEl = ref<AudioProviderElement | null>(null)
 const playing = ref(false)
@@ -51,11 +55,18 @@ const viz = useVisualizer({
   locked,
   preview: () => props.preview,
 })
+function reportProgress(currentTime: number, duration: number) {
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0
+  const safeTime = Number.isFinite(currentTime) && currentTime >= 0 ? currentTime : 0
+  const ratio = safeDuration > 0 ? Math.max(0, Math.min(1, safeTime / safeDuration)) : 0
+  emit('progress', { currentTime: safeTime, duration: safeDuration, ratio })
+}
 
 function updateMetadata() {
   const media = mediaEl.value
   if (!media) return
   if (Number.isFinite(media.duration) && media.duration > 0) total.value = media.duration
+  reportProgress(now.value, total.value)
   ready.value = true
 }
 function updateTime() {
@@ -63,6 +74,7 @@ function updateTime() {
   if (!media) return
   const time = Number.isFinite(media.currentTime) ? media.currentTime : 0
   now.value = locked.value && props.preview ? props.preview : time
+  reportProgress(now.value, total.value)
   if (!locked.value) hold(time)
 }
 function onPlay() {
@@ -78,6 +90,7 @@ function onPause() { playing.value = false }
 function onEnded() {
   if (mediaEl.value?.error) { onError(); return }
   playing.value = false
+  reportProgress(total.value, total.value)
   emit('ended')
 }
 function onError() {

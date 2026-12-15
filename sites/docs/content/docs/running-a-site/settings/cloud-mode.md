@@ -26,7 +26,7 @@ sources:
     packages/kit/theme/src/main.ts,
     packages/kit/theme/src/App.vue,
   ]
-reviewed: 2026-12-04
+reviewed: 2026-12-14
 ---
 
 Cloud mode stores editable content in Supabase instead of relying on files in a checkout. Use it when editors need to change published content from the live site. It requires a backend and the live admin at `/admin`; a static site cannot use it.

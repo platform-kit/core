@@ -27,7 +27,7 @@ sources:
     packages/kit/modules/two-factor/tests/two-factor-db.test.mts,
     packages/kit/modules/two-factor/tests/two-factor.test.mts,
   ]
-reviewed: 2026-11-30
+reviewed: 2026-12-14
 ---
 
 Two-step sign-in asks for a 6-digit code from an authenticator app as well as a password. It is the `two-factor` module, on unless the site's config says `two-factor: false`. It uses the database platform's own multi-factor sign-in, so the site never keeps a secret or checks a code itself.

@@ -21,6 +21,7 @@ import FilterChips from './FilterChips.vue'
 import { useFilters } from '../lib/analytics-filters.js'
 import { events as SITE_EVENTS, sources as SITE_SOURCES } from '#site/analytics'
 import './analytics.css'
+import 'rrweb-player/dist/style.css'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
@@ -60,10 +61,15 @@ const EVENT_LABEL = Object.fromEntries((SITE_EVENTS || []).map((e: any) => [(e a
 const eventLabel = (k: string|number) => EVENT_LABEL[k] || k
 const EV = T.events ? T.events.ui : {}
 const events = ref<any>(null)
+const bugReports = ref<any[]>([])
+const bugBusy = ref('')
+const bugFault = ref('')
+const openBug = ref('')
 const openEvent = ref('')
 const retention = ref<any>(null)
 /* the tabs: overview · acquisition · audience · content · commerce · experiments · explore, one at a time, remembered per browser */
 const TB = T.page.tabs || {}
+const BG = T.bugs ? T.bugs.ui : {}
 const AQ = T.acquisition ? T.acquisition.ui : {}
 const AU = T.audience ? T.audience.ui : {}
 const TAB_KEY = 'dl.analytics.tab'
@@ -71,7 +77,7 @@ const tab = ref((() => { try { return localStorage.getItem(TAB_KEY) || 'overview
 watch(tab, (v) => { try { localStorage.setItem(TAB_KEY, v) } catch (e) { /* private mode */ } })
 const tabs = computed(() => [
   { key: 'overview', label: TB.overview }, { key: 'acquisition', label: TB.acquisition }, { key: 'audience', label: TB.audience }, { key: 'content', label: INSTRUMENT_ON ? TB.content : TB['content-only'] },
-  { key: 'commerce', label: TB.commerce }, { key: 'usage', label: TB.usage }, { key: 'events', label: TB.events }, { key: 'experiments', label: TB.experiments }, { key: 'explore', label: TB.explore },
+  { key: 'commerce', label: TB.commerce }, { key: 'usage', label: TB.usage }, { key: 'events', label: TB.events }, { key: 'bugs', label: TB.bugs || 'Bugs' }, { key: 'experiments', label: TB.experiments }, { key: 'explore', label: TB.explore },
 ])
 watch(tabs, (list) => { if (!list.some((t) => t.key === tab.value)) tab.value = 'overview' })
 const state = ref('idle')      /* idle | loading | ok | denied | error */
@@ -99,21 +105,49 @@ async function load() {
   members.value = m.data
   retention.value = r.data || []
   events.value = e.data || null
+  void loadBugReports()
   const all = (s.data as AdminReturns['admin_series'] | null) || []
   series.value = all.slice(-days.value)
   seriesPrev.value = all.slice(0, all.length - days.value)
   state.value = 'ok'
   loadNow()
 }
+
+async function loadBugReports() {
+  if (!supabase) return
+  bugFault.value = ''
+  try {
+    const r = await (supabase as any).rpc('admin_bug_reports', { p_days: days.value, p_limit: 100 })
+    if (!r?.error && Array.isArray(r?.data)) { bugReports.value = r.data; return }
+    bugReports.value = []
+    bugFault.value = r?.error?.message || (BG.fault || 'Could not load bug reports.')
+  } catch (e: any) { bugReports.value = []; bugFault.value = e?.message || (BG.fault || 'Could not load bug reports.') }
+}
+watch(tab, (t) => { if (t === 'bugs') void loadBugReports() })
 /* right now: asked on load and every minute while the tab is visible */
 async function loadNow() { if (!configured || !isSignedIn.value) return; const { data: n } = await supabase!.rpc('admin_now'); if (n) now.value = n }
 let nowTimer: any = null
+const replayPlayers = new Map<string, any>()
 onMounted(() => { nowTimer = setInterval(() => { if (document.visibilityState !== 'hidden' && state.value === 'ok') loadNow() }, 60000) })
-onBeforeUnmount(() => clearInterval(nowTimer))
+onBeforeUnmount(() => {
+  clearInterval(nowTimer)
+  for (const p of replayPlayers.values()) { try { p?.$destroy?.() } catch { /* noop */ } }
+  replayPlayers.clear()
+})
 onMounted(load)
 watch([isSignedIn, days, audience, () => JSON.stringify(forRead.value)], load)
 /* one event opened on the Events tab: its series, channels and values */
 async function openTheEvent(type: string) { openEvent.value = openEvent.value === type ? '' : type; if (!openEvent.value) return; const { data: e } = await supabase!.rpc('admin_events', { days: days.value, audience: audience.value, filters: forRead.value, event: openEvent.value }); if (e) events.value = e }
+async function setBugStatus(id: string|number, status: 'open'|'muted'|'resolved') {
+  if (!supabase) return
+  bugBusy.value = String(id)
+  try {
+    const { data, error } = await (supabase as any).rpc('admin_bug_report_set_status', { p_id: Number(id), p_status: status })
+    if (error || !data?.ok) return
+    const row = bugReports.value.find((r: any) => String(r.id) === String(id))
+    if (row) row.status = status
+  } finally { bugBusy.value = '' }
+}
 
 /* ---- helpers ---- */
 const num = (n: any) => new Intl.NumberFormat().format(Math.round(n || 0))
@@ -265,7 +299,68 @@ const experiments = computed(() => ((data.value && data.value.experiments) || []
   return { ...e, title: rec ? rec.title : (e as any).experiment, kind: rec ? rec.kind : 'page', variants: vs, leader, lift, started, ends,
     status, ended: status === 'ended', winner, maxRate: Math.max(0.0001, ...vs.map((v: any) => v.rate)) }
 }))
-const fmtDate = (d: any) => (d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—')
+const fmtDate = (d: any) => {
+  if (!d) return '—'
+  const x = d instanceof Date ? d : new Date(String(d))
+  return isNaN(x.getTime()) ? '—' : x.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+const bugSummary = (m: any) => {
+  const s = String(m || 'Unexpected error')
+  return s.length > 120 ? s.slice(0, 117) + '…' : s
+}
+const fullDateTime = (d: any) => {
+  if (!d) return '—'
+  const x = d instanceof Date ? d : new Date(String(d))
+  return isNaN(x.getTime()) ? '—' : x.toLocaleString()
+}
+const bugSourceLabel = (s: any) => {
+  if (s === 'edge') return BG['source-edge'] || 'Server/edge'
+  if (s === 'browser') return BG['source-browser'] || 'Browser'
+  if (s === 'manual') return BG['source-manual'] || 'Manual report'
+  return String(s || 'Unknown')
+}
+const esc = (s: unknown) => String(s || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const bugStackHtml = (stack: any) => {
+  const raw = String(stack || '')
+  if (!raw) return ''
+  return esc(raw)
+    .replace(/^(\w*Error:.*)$/gm, '<span class="an-stack-err">$1</span>')
+    .replace(/^(\s*at\s+.*)$/gm, '<span class="an-stack-at">$1</span>')
+    .replace(/(https?:\/\/[^\s)]+)/g, '<span class="an-stack-url">$1</span>')
+}
+const bugMeta = (r: any) => ({
+  buildId: r?.payload?.buildId || '—',
+  kitVersion: r?.payload?.kitVersion || '—',
+  siteVersion: r?.payload?.siteVersion || '—',
+  commitSha: r?.payload?.commitSha || '—',
+})
+const bugTrail = (r: any) => Array.isArray(r?.payload?.playbackTrail) ? r.payload.playbackTrail.slice(-12) : []
+const bugReplay = (r: any) => {
+  const events = r?.payload?.replay?.events
+  return Array.isArray(events) && events.length > 1 ? events : null
+}
+const replayIdOf = (r: any) => `bug-replay-${String(r?.id || '')}`
+async function mountReplay(r: any) {
+  const events = bugReplay(r)
+  if (!events) return
+  const id = String(r.id)
+  if (replayPlayers.has(id)) return
+  const target = document.getElementById(replayIdOf(r))
+  if (!target) return
+  target.innerHTML = ''
+  const mod: any = await import('rrweb-player')
+  const Player = mod.default || mod
+  const player = new Player({
+    target,
+    props: {
+      events,
+      width: Math.min(860, Math.max(420, target.clientWidth || 640)),
+      height: 360,
+      autoPlay: false,
+    },
+  })
+  replayPlayers.set(id, player)
+}
 
 /* ---- explore ---- */
 const picked = ref(['pageviews', 'sessions'])
@@ -355,6 +450,12 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
 
     <!-- ============================== THE TABS: one view at a time ============================== -->
     <template v-else-if="state === 'ok'">
+      <div class="an-tabselect">
+        <label class="an-k" for="an-tabselect">Section</label>
+        <select id="an-tabselect" class="an-select" :value="tab" @change="tab = String(($event.target as HTMLSelectElement).value)">
+          <option v-for="t in tabs" :key="'sel-' + t.key" :value="t.key">{{ t.label }}</option>
+        </select>
+      </div>
       <div class="an-tabs" role="tablist">
         <button v-for="t in tabs" :key="t.key" type="button" role="tab" :class="{ on: tab === t.key }" :aria-selected="tab === t.key" @click="tab = t.key">{{ t.label }}</button>
       </div>
@@ -681,6 +782,77 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
                     </div>
                   </div>
                 </td></tr>
+              </template>
+            </tbody>
+          </table>
+        </section>
+      </template>
+
+      <template v-else-if="tab === 'bugs'">
+        <section class="an-card">
+          <div class="an-ch"><h2>{{ BG.title || 'Bug reports' }}</h2><p>{{ BG.subtitle || 'ranked by how often they hit in this window' }}</p></div>
+          <p v-if="bugFault" class="an-none">{{ bugFault }}</p>
+          <p v-if="!bugReports.length" class="an-none">{{ BG.none || 'No bug reports in this range.' }}</p>
+          <table v-else class="an-table an-events">
+            <thead><tr><th>{{ BG.issue || 'Issue' }}</th><th>{{ BG.route || 'Function / route' }}</th><th class="an-td-num">{{ BG.hits || 'Hits' }}</th><th>{{ BG.status || 'Status' }}</th><th>{{ BG['last-seen'] || 'Last seen' }}</th><th></th></tr></thead>
+            <tbody>
+              <template v-for="r in bugReports" :key="r.id">
+                <tr class="an-chrow" :class="{ open: openBug === String(r.id) }" @click="openBug = openBug === String(r.id) ? '' : String(r.id)">
+                  <td class="an-td-title">
+                    <b>{{ bugSummary(r.message) }}</b>
+                    <div class="an-muted" style="margin-top:4px;font-size:12px;">Fingerprint: <code>{{ r.fingerprint }}</code></div>
+                  </td>
+                  <td><code>{{ r.function || '—' }}</code><div class="an-muted"><code>{{ r.route || '—' }}</code></div></td>
+                  <td class="an-td-num"><b>{{ num(r.hits) }}</b></td>
+                  <td>
+                    <select class="an-select" :disabled="bugBusy === String(r.id)" :value="r.status" @click.stop @change="setBugStatus(r.id, ($event.target as any).value)">
+                      <option value="open">open</option>
+                      <option value="muted">muted</option>
+                      <option value="resolved">resolved</option>
+                    </select>
+                  </td>
+                  <td>{{ fmtDate(r.last_seen) }}</td>
+                  <td class="an-td-open">{{ openBug === String(r.id) ? '−' : '+' }}</td>
+                </tr>
+                <tr v-if="openBug === String(r.id)" class="an-chrefs">
+                  <td colspan="6">
+                    <div class="an-evdetail">
+                      <div class="an-two">
+                        <div>
+                          <h3 class="an-sub">{{ BG.details || 'Report details' }}</h3>
+                          <ol class="an-list an-list-tight">
+                            <li><div class="an-rowtxt"><span>{{ BG.source || 'Source' }}</span><b>{{ bugSourceLabel(r.source) }}</b></div></li>
+                            <li><div class="an-rowtxt"><span>{{ BG['first-seen'] || 'First seen' }}</span><b>{{ fullDateTime(r.first_seen) }}</b></div></li>
+                            <li><div class="an-rowtxt"><span>{{ BG['last-seen'] || 'Last seen' }}</span><b>{{ fullDateTime(r.last_seen) }}</b></div></li>
+                            <li><div class="an-rowtxt"><span>{{ BG['total-hits'] || 'Total hits' }}</span><b>{{ num(r.hits) }}</b></div></li>
+                            <li><div class="an-rowtxt"><span>{{ BG['build-id'] || 'Build ID' }}</span><b><code>{{ bugMeta(r).buildId }}</code></b></div></li>
+                            <li><div class="an-rowtxt"><span>{{ BG['kit-version'] || 'Kit version' }}</span><b><code>{{ bugMeta(r).kitVersion }}</code></b></div></li>
+                            <li><div class="an-rowtxt"><span>{{ BG['site-version'] || 'Site version' }}</span><b><code>{{ bugMeta(r).siteVersion }}</code></b></div></li>
+                            <li><div class="an-rowtxt"><span>{{ BG.commit || 'Commit' }}</span><b><code>{{ bugMeta(r).commitSha }}</code></b></div></li>
+                          </ol>
+                        </div>
+                        <div>
+                          <h3 class="an-sub">{{ BG.stack || 'Stack trace' }}</h3>
+                          <p v-if="!r.stack" class="an-none">{{ BG['no-stack'] || 'No stack trace was captured for this report.' }}</p>
+                          <pre v-else class="an-stack" v-html="bugStackHtml(r.stack)"></pre>
+                          <h3 class="an-sub">{{ BG.trail || 'Playback trail' }}</h3>
+                          <p v-if="!bugTrail(r).length" class="an-none">{{ BG['no-trail'] || 'No playback trail was captured for this report.' }}</p>
+                          <ol v-else class="an-list an-list-tight">
+                            <li v-for="(t, i) in bugTrail(r)" :key="r.id + '-trail-' + i">
+                              <div class="an-rowtxt stack"><span><code>{{ t.type || 'event' }}</code> · {{ t.data }}</span><small class="an-muted">{{ fullDateTime(t.t) }}</small></div>
+                            </li>
+                          </ol>
+                          <h3 class="an-sub">{{ BG.replay || 'Visual replay' }}</h3>
+                          <p v-if="!bugReplay(r)" class="an-none">{{ BG['no-replay'] || 'No visual replay was captured for this report.' }}</p>
+                          <div v-else>
+                            <button type="button" class="an-ghost" @click.stop="mountReplay(r)">{{ BG['load-replay'] || 'Load replay' }}</button>
+                            <div :id="replayIdOf(r)" class="an-replay"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
               </template>
             </tbody>
           </table>

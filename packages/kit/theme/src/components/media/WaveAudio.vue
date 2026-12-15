@@ -18,7 +18,11 @@ const props = defineProps({
   visualizerSwitch: { type: Boolean, default: true },   /* false in a playlist, whose bar carries the switch */
   captions: { type: Object, default: null },
 })
-const emit = defineEmits(['ended', 'unlock'])
+const emit = defineEmits<{
+  ended: []
+  unlock: []
+  progress: [{ currentTime: number; duration: number; ratio: number }]
+}>()
 const locked = ref(false)
 const waveEl = ref<HTMLElement | null>(null)
 const playing = ref(false)
@@ -33,6 +37,12 @@ let ws: WaveSurfer | null = null
 let audio: HTMLAudioElement | null = null
 let themeObserver: MutationObserver | null = null
 let darkQuery: MediaQueryList | null = null
+function reportProgress(currentTime: number, duration: number) {
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0
+  const safeTime = Number.isFinite(currentTime) && currentTime >= 0 ? currentTime : 0
+  const ratio = safeDuration > 0 ? Math.max(0, Math.min(1, safeTime / safeDuration)) : 0
+  emit('progress', { currentTime: safeTime, duration: safeDuration, ratio })
+}
 const viz = useVisualizer({
   src: () => props.src,
   settings: () => props.visualizer,
@@ -86,11 +96,11 @@ function build() {
       progressColor: '#c8382f',
     })
     paint()
-    ws.on('ready', (d: number) => { ready.value = true; total.value = d; if (props.autoplay) play() })
-    ws.on('timeupdate', (t: number) => { now.value = t; hold(t) })
+    ws.on('ready', (d: number) => { ready.value = true; total.value = d; reportProgress(now.value, d); if (props.autoplay) play() })
+    ws.on('timeupdate', (t: number) => { now.value = t; hold(t); reportProgress(t, total.value) })
     ws.on('play', () => { if (props.preview && ws && ws.getCurrentTime() >= props.preview - 0.05) { ws.pause(); locked.value = true; return } playing.value = true })
     ws.on('pause', () => { playing.value = false })
-    ws.on('finish', () => { playing.value = false; emit('ended') })
+    ws.on('finish', () => { playing.value = false; reportProgress(total.value, total.value); emit('ended') })
   } else {
     audio.addEventListener('timeupdate', onTimeUpdate)
     audio.addEventListener('play', onPlay)
@@ -114,12 +124,14 @@ function destroy() {
 function onMetadata() {
   if (!audio || !isFinite(audio.duration)) return
   total.value = audio.duration
+  reportProgress(now.value, total.value)
   if (!ws) ready.value = true
 }
 function onTimeUpdate() {
   if (!audio) return
   now.value = audio.currentTime
   hold(now.value)
+  reportProgress(now.value, total.value)
 }
 function onVolumeChange() {
   if (!audio || locked.value) return
@@ -141,7 +153,7 @@ function onPlay() {
   playing.value = true
 }
 function onPause() { playing.value = false }
-function onEnded() { playing.value = false; emit('ended') }
+function onEnded() { playing.value = false; reportProgress(total.value, total.value); emit('ended') }
 function onAudioError() {
   error.value = 'This audio could not be loaded.'
   ready.value = true

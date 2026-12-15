@@ -111,6 +111,7 @@ const ENV = { root: ROOT, store: STORE, site: SITE, models, describe, validateSe
 const send = (res: any, code: number, obj: any) => {
   res.statusCode = code
   res.setHeader('content-type', 'application/json')
+  res.setHeader('cache-control', 'no-store')
   res.end(JSON.stringify(obj))
 }
 const body = (req: any) => new Promise((resolve, reject) => {

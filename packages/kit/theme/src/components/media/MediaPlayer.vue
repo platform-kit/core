@@ -43,7 +43,11 @@ const props = defineProps({
   visualizer: { type: Object, default: null },    /* an audio track's visualizer setting: { background, video?, options? } */
   visualizerSwitch: { type: Boolean, default: true },   /* false in a playlist, whose bar carries the Visualizer switch */
 })
-const emit = defineEmits(['ended', 'unlock'])
+const emit = defineEmits<{
+  ended: []
+  unlock: []
+  progress: [{ currentTime: number; duration: number; ratio: number }]
+}>()
 
 const media = computed(() => playerOf(props.src))
 const provider = computed(() => media.value?.provider || '')
@@ -106,6 +110,12 @@ function onPlay() {
 }
 function onPause() { paused.value = true }
 function onEnd() { paused.value = true; if (!videoLocked.value) emit('ended') }
+function reportProgress(currentTime: number, duration: number) {
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0
+  const safeTime = Number.isFinite(currentTime) && currentTime >= 0 ? currentTime : 0
+  const ratio = safeDuration > 0 ? Math.max(0, Math.min(1, safeTime / safeDuration)) : 0
+  emit('progress', { currentTime: safeTime, duration: safeDuration, ratio })
+}
 const covered = computed(() => provider.value === 'youtube' && started.value && paused.value && !videoLocked.value)
 /* the warm-up: the provider's element starts with preload "none" and is built in place — preload
    "metadata" and its load() — never replaced, since a replaced element loses a press already made on it */
@@ -395,11 +405,36 @@ onBeforeUnmount(() => {
   if (clockEl) for (const [e, f] of CLOCK_EVENTS) clockEl.removeEventListener(e, f)
   motion?.removeEventListener('change', onMotion)
 })
+
+let progressEl: StandardVideoElement | null = null
+function emitVideoProgress() {
+  if (!progressEl || props.audio) return
+  reportProgress(progressEl.currentTime || 0, progressEl.duration || 0)
+}
+const VIDEO_PROGRESS_EVENTS: Array<[string, () => void]> = [
+  ['timeupdate', emitVideoProgress],
+  ['seeked', emitVideoProgress],
+  ['loadedmetadata', emitVideoProgress],
+  ['durationchange', emitVideoProgress],
+  ['ended', emitVideoProgress],
+]
+watch(embedEl, (el) => {
+  if (progressEl) for (const [event, fn] of VIDEO_PROGRESS_EVENTS) progressEl.removeEventListener(event, fn)
+  progressEl = el
+  if (!progressEl || props.audio) return
+  for (const [event, fn] of VIDEO_PROGRESS_EVENTS) progressEl.addEventListener(event, fn)
+  emitVideoProgress()
+})
+watch(() => props.audio, () => emitVideoProgress())
+onBeforeUnmount(() => {
+  if (!progressEl) return
+  for (const [event, fn] of VIDEO_PROGRESS_EVENTS) progressEl.removeEventListener(event, fn)
+})
 </script>
 
 <template>
   <div v-if="media" ref="root" class="vp" :class="{ 'vp-audio': audio, 'vp-keyed': keyed }" @pointerenter="warmUp" @focusin="onFocusIn" @focusout="keyed = false" @touchstart.passive="warmUp">
-    <WaveAudio v-if="audio" :src="media.src" :title="title" :autoplay="autoplay" :waveform="waveform" :preview="preview" :lock="lock" :visualizer="visualizer" :visualizer-switch="visualizerSwitch" :captions="captions" @ended="emit('ended')" @unlock="emit('unlock')" />
+    <WaveAudio v-if="audio" :src="media.src" :title="title" :autoplay="autoplay" :waveform="waveform" :preview="preview" :lock="lock" :visualizer="visualizer" :visualizer-switch="visualizerSwitch" :captions="captions" @ended="emit('ended')" @unlock="emit('unlock')" @progress="emit('progress', $event)" />
     <ProviderAudio
       v-else-if="audioOnly && (provider === 'youtube' || provider === 'vimeo') && ready"
       :key="media.src"
@@ -414,6 +449,7 @@ onBeforeUnmount(() => {
       :captions="captions"
       @ended="emit('ended')"
       @unlock="emit('unlock')"
+      @progress="emit('progress', $event)"
     />
     <div v-else-if="provider === 'loom'" class="vp-frame">
       <iframe :src="loomSrc" :title="title" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
