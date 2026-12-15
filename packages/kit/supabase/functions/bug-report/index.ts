@@ -1,4 +1,5 @@
-import { admin, cors, json, preflight, serve } from '../_shared/lib.ts'
+import { admin, cors, json, preflight } from '../_shared/lib.ts'
+import { serve } from '../_shared/serve.ts'
 
 const trim = (s: unknown, n = 4000) => String(s ?? '').slice(0, n)
 

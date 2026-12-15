@@ -18,6 +18,38 @@ type ErrorReporter = (report: ErrorReport) => Promise<void> | void
 let reportUnhandled: ErrorReporter | null = null
 export const setErrorReporter = (reporter: ErrorReporter | null) => { reportUnhandled = reporter }
 
+/* every function request is recorded as a $function_request event through the same analytics door
+   the browser uses — fire-and-forget, never masks the original response or failure */
+async function reportFunctionRequest(req: Request, fn: string, status: number, durationMs: number) {
+  try {
+    const url = Deno.env.get('SUPABASE_URL') ?? ''
+    const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    if (!url || !key) return
+    const route = new URL(req.url).pathname
+    const nil = '00000000-0000-0000-0000-000000000000'
+    const body = JSON.stringify({
+      batch: [{
+        type: '$function_request',
+        session_id: nil,
+        anon_id: nil,
+        path: route,
+        props: {
+          function: fn,
+          method: req.method,
+          status,
+          duration_ms: durationMs,
+        },
+        occurred_at: new Date().toISOString(),
+      }]
+    })
+    await fetch(`${url.replace(/\/+$/, '')}/functions/v1/ingest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+      body,
+    }).catch(() => { /* never masks the original failure */ })
+  } catch { /* never masks the original failure */ }
+}
+
 export type RequestContext = {
   fn: string
   /* people whose staff roles wait for the second step on this request (a requirement covering them reaches the admin) */
@@ -45,15 +77,16 @@ export function functionName(req: Request): string {
  */
 export function serve(handler: (req: any, info?: any) => Response | Promise<Response>, opts: { webhook?: Webhook } = {}) {
   return Deno.serve((req: Request, info: unknown) => store.run({ fn: functionName(req), staffHeld: new Set() }, async () => {
+    const started = Date.now()
     const paused = await pauseAnswer(req, opts.webhook)
-    if (paused) return paused
+    if (paused) { await reportFunctionRequest(req, functionName(req), 503, Date.now() - started); return paused }
+    let status = 200
     try { return await handler(req, info) }
     catch (e) {
-      if (e instanceof TwoFactorRequired) {
-        return new Response(JSON.stringify({ error: e.message, code: 'two_factor_required' }), { status: 403, headers: { ...CORS, 'Content-Type': 'application/json' } })
-      }
+      status = e instanceof TwoFactorRequired ? 403 : 500
       try { await reportUnhandled?.({ req, fn: functionName(req), error: e }) } catch { /* bug capture never masks the original failure */ }
       throw e
     }
+    finally { await reportFunctionRequest(req, functionName(req), status, Date.now() - started) }
   }))
 }
