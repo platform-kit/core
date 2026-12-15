@@ -4,7 +4,7 @@ description: Every page error captured with a rolling rrweb replay and reported 
 order: 56.85
 sources:
   [
-    packages/kit/theme/src/lib/bug-report.ts,
+    packages/kit/theme/src/lib/posthog-capture.ts,
     packages/kit/theme/src/components/AnalyticsAdmin.vue,
     packages/kit/supabase/schemas/30-analytics.sql,
     packages/kit/supabase/functions/bug-report,

@@ -171,6 +171,7 @@
     "pg": "^8.23.0",
     "picomatch": "^4.0.2",
     "playwright": "^1.63.0",
+    "posthog-js": "^1.428.3",
     "primevue": "^4.5.5",
     "rrweb": "^2.4.0",
     "rrweb-player": "^2.4.0",
@@ -260,7 +261,6 @@
     "contentful": "^11.12.10",
     "contentful-management": "^11.76.0",
     "matrix-js-sdk": "^43.0.0",
-    "posthog-js": "^1.428.3",
     "stripe": "^23.1.0",
     "typescript": "5.9.3",
     "vue-tsc": "3.3.14"
