@@ -1364,3 +1364,41 @@ $$;
 REVOKE ALL ON FUNCTION "public"."admin_bug_report_set_status"(bigint, "text") FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."admin_bug_report_set_status"(bigint, "text") FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."admin_bug_report_set_status"(bigint, "text") TO "authenticated", "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."admin_heatmaps"("p_days" integer DEFAULT 30, "p_path_prefix" "text" DEFAULT '%') RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select case when public.may_see_figures() then
+    coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'path', path,
+        'clicks', clicks
+      ) order by path)
+      from (
+        select path,
+               jsonb_agg(jsonb_build_object(
+                 'x', (props ->> 'el_x')::int,
+                 'y', (props ->> 'el_y')::int,
+                 'vx', (props ->> 'viewport_width')::int,
+                 'vy', (props ->> 'viewport_height')::int,
+                 'tag', props ->> 'el_tag',
+                 'text', props ->> 'el_text',
+                 'n', cnt
+               ) order by cnt desc) as clicks
+        from (
+          select path, props, count(*) as cnt
+          from public.events
+          where type = '$autocapture'
+            and occurred_at >= now() - make_interval(days => greatest(coalesce(p_days, 30), 1))
+            and path like p_path_prefix
+          group by path, props
+        ) g
+        group by path
+      ) h
+    ), '[]'::jsonb)
+  else null end
+$$;
+REVOKE ALL ON FUNCTION "public"."admin_heatmaps"(integer, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."admin_heatmaps"(integer, text) FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."admin_heatmaps"(integer, text) TO "authenticated", "service_role";

@@ -64,12 +64,16 @@ const events = ref<any>(null)
 const bugReports = ref<any[]>([])
 const bugBusy = ref('')
 const bugFault = ref('')
+const heatmaps = ref<any[]>([])
+const heatmapFault = ref('')
+const heatmapBusy = ref('')
 const openBug = ref('')
 const openEvent = ref('')
 const retention = ref<any>(null)
 /* the tabs: overview · acquisition · audience · content · commerce · experiments · explore, one at a time, remembered per browser */
 const TB = T.page.tabs || {}
 const BG = T.bugs ? T.bugs.ui : {}
+const HM = T.heatmaps ? T.heatmaps.ui : {}
 const AQ = T.acquisition ? T.acquisition.ui : {}
 const AU = T.audience ? T.audience.ui : {}
 const TAB_KEY = 'dl.analytics.tab'
@@ -77,7 +81,7 @@ const tab = ref((() => { try { return localStorage.getItem(TAB_KEY) || 'overview
 watch(tab, (v) => { try { localStorage.setItem(TAB_KEY, v) } catch (e) { /* private mode */ } })
 const tabs = computed(() => [
   { key: 'overview', label: TB.overview }, { key: 'acquisition', label: TB.acquisition }, { key: 'audience', label: TB.audience }, { key: 'content', label: INSTRUMENT_ON ? TB.content : TB['content-only'] },
-  { key: 'commerce', label: TB.commerce }, { key: 'usage', label: TB.usage }, { key: 'events', label: TB.events }, { key: 'bugs', label: TB.bugs || 'Bugs' }, { key: 'experiments', label: TB.experiments }, { key: 'explore', label: TB.explore },
+  { key: 'commerce', label: TB.commerce }, { key: 'usage', label: TB.usage }, { key: 'events', label: TB.events }, { key: 'bugs', label: TB.bugs || 'Bugs' }, { key: 'heatmaps', label: TB.heatmaps || 'Heatmaps' }, { key: 'experiments', label: TB.experiments }, { key: 'explore', label: TB.explore },
 ])
 watch(tabs, (list) => { if (!list.some((t) => t.key === tab.value)) tab.value = 'overview' })
 const state = ref('idle')      /* idle | loading | ok | denied | error */
@@ -123,7 +127,18 @@ async function loadBugReports() {
     bugFault.value = r?.error?.message || (BG.fault || 'Could not load bug reports.')
   } catch (e: any) { bugReports.value = []; bugFault.value = e?.message || (BG.fault || 'Could not load bug reports.') }
 }
-watch(tab, (t) => { if (t === 'bugs') void loadBugReports() })
+async function loadHeatmaps() {
+  if (!supabase) return
+  heatmapFault.value = ''
+  try {
+    const r = await (supabase as any).rpc('admin_heatmaps', { p_days: days.value, p_path_prefix: '%' })
+    if (!r?.error && Array.isArray(r?.data)) { heatmaps.value = r.data; return }
+    heatmaps.value = []
+    heatmapFault.value = r?.error?.message || (HM.fault || 'Could not load heatmaps.')
+  } catch (e: any) { heatmaps.value = []; heatmapFault.value = e?.message || (HM.fault || 'Could not load heatmaps.') }
+}
+watch(tab, (t) => { if (t === 'bugs') void loadBugReports(); if (t === 'heatmaps') void loadHeatmaps() })
+watch(heatmaps, () => { for (const h of heatmaps.value) mountHeatmap(h) })
 /* right now: asked on load and every minute while the tab is visible */
 async function loadNow() { if (!configured || !isSignedIn.value) return; const { data: n } = await supabase!.rpc('admin_now'); if (n) now.value = n }
 let nowTimer: any = null
@@ -360,6 +375,38 @@ async function mountReplay(r: any) {
     },
   })
   replayPlayers.set(id, player)
+}
+
+/* ---- heatmaps: draw click density on a canvas per page path ---- */
+const heatmapCanvases = new Map<string, any>()
+function mountHeatmap(h: any) {
+  const path = h.path
+  if (heatmapCanvases.has(path)) return
+  const canvas = document.getElementById('hm-' + path) as HTMLCanvasElement | null
+  if (!canvas) return
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const clicks = (h.clicks || []).slice(0, 40)
+  if (!clicks.length) return
+  const max = Math.max(...clicks.map((c: any) => c.n || 1))
+  const w = canvas.clientWidth || 400
+  const hgt = canvas.clientHeight || 200
+  canvas.width = w
+  canvas.height = hgt
+  ctx.clearRect(0, 0, w, hgt)
+  for (const c of clicks) {
+    const vx = c.vx || w
+    const vy = c.vy || hgt
+    const x = Math.min(w - 1, Math.max(0, Math.round((c.x || 0) / vx * w)))
+    const y = Math.min(hgt - 1, Math.max(0, Math.round((c.y || 0) / vy * hgt)))
+    const n = c.n || 1
+    const alpha = 0.15 + 0.7 * (n / max)
+    ctx.fillStyle = 'rgba(220, 40, 40, ' + alpha + ')'
+    ctx.beginPath()
+    ctx.arc(x, y, 8 + 6 * (n / max), 0, Math.PI * 2)
+    ctx.fill()
+  }
+  heatmapCanvases.set(path, true)
 }
 
 /* ---- explore ---- */
@@ -856,6 +903,31 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
               </template>
             </tbody>
           </table>
+        </section>
+      </template>
+
+      <!-- heatmaps -->
+      <template v-else-if="tab === 'heatmaps'">
+        <section class="an-card">
+          <div class="an-ch"><h2>{{ HM.title || 'Heatmaps' }}</h2><p>{{ HM.subtitle || 'where people click on each page' }}</p></div>
+          <p v-if="heatmapFault" class="an-none">{{ heatmapFault }}</p>
+          <p v-if="!heatmaps.length" class="an-none">{{ HM.none || 'No clicks recorded in this window.' }}</p>
+          <div v-else class="an-grid2 tight">
+            <div v-for="h in heatmaps" :key="h.path" class="an-hm">
+              <h3 class="an-sub">{{ h.path }}</h3>
+              <div class="an-hm-canvas">
+                <canvas :id="'hm-' + h.path" class="an-hm-cvs"></canvas>
+              </div>
+              <ol class="an-list an-list-tight an-hm-list">
+                <li v-for="(c, i) in (h.clicks || []).slice(0, 8)" :key="i" class="an-hm-row">
+                  <span class="an-hm-dot" :style="{ background: 'hsl(' + (((i as number) * 40) % 360) + ', 70%, 50%)' }"></span>
+                  <span class="an-hm-tag">{{ c.tag || '?' }}</span>
+                  <span class="an-hm-text">{{ c.text || '' }}</span>
+                  <span class="an-hm-num">{{ c.n }}×</span>
+                </li>
+              </ol>
+            </div>
+          </div>
         </section>
       </template>
 

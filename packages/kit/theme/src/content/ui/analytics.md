@@ -307,6 +307,15 @@ source-edge: Server/edge
 source-browser: Browser
 source-manual: Manual report
 
+## heatmaps
+
+### ui
+
+title: Heatmaps
+subtitle: where people click on each page
+none: No clicks recorded in this window.
+fault: Could not load heatmaps.
+
 ## experiments
 
 ### ui
