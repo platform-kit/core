@@ -280,6 +280,16 @@ if (PLAN.order.includes('backend')) parts.backend = async () => {
   /* cloud mode: the content's writes — the rows and the bucket brought to the checkout; the build read them and wrote nothing */
   if (PLAN.contentExport) run(`node ${KIT('content-export.mjs')} --database-only`)
   },
+  async () => {
+  /* heatmaps: the page copies this build kept, uploaded insert-only once the bucket exists (above); a build that kept
+     none (cloud mode, no analytics source, PRERENDER=0) sends nothing (build/heatmap-snapshots.mts) */
+  const { uploadSnapshots } = await import('./heatmap-snapshots.mjs')
+  await uploadSnapshots({ url, key: env.SUPABASE_SERVICE_ROLE_KEY || '', dist: 'dist' })
+  /* read-aloud: the speech function's allow-list this build wrote, each list replacing the one before; none written,
+     nothing sent (build/tts-allowed.mts) */
+  const { uploadAllowLists } = await import('./tts-allowed.mjs')
+  await uploadAllowLists({ url, key: env.SUPABASE_SERVICE_ROLE_KEY || '', root: process.cwd() })
+  },
   async () => { if (PLAN.functionsDeploy) run('npx supabase functions deploy') },
   async () => {
   /* server-only function secrets, via a temp env-file so values never appear in a process listing */
