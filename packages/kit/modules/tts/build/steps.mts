@@ -10,7 +10,7 @@ export default [{
   key: 'tts', title: 'The spoken books', phase: 'after', module: 'tts', after: ['funnels-run'],
   when: (env: { TTS: string; }) => env.TTS === '1', whenText: 'TTS is not 1',
   inputs: ['content/books/**', 'content/companions/**', 'audio/books/**'],
-  needs: { env: ['SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL'], tools: ['git-lfs'], packages: ['onnxruntime-node', 'ffmpeg-static'] },
+  needs: { env: ['SUPABASE_SERVICE_ROLE_KEY', 'VITE_SUPABASE_URL'], tools: ['git-lfs'], packages: ['onnxruntime-node', 'ffmpeg-static'] },
   run: ({ script }: any) => script(here('./tts.mjs'), ['--all']) && script(here('./setup.mjs'), ['--mirror']),
 }, {
   /* a site engine's model files and the voice clips the site can be read in, into the site's models bucket, each once
@@ -19,7 +19,7 @@ export default [{
   key: 'tts-engine-models', title: "The site engines' model files and voice clips", phase: 'after', module: 'tts', after: ['funnels-run'],
   when: (_env: any, site: any) => Object.keys(enginesWithModels(site)).length > 0 || clipsOf(site?.root, site).length > 0,
   whenText: 'no engine lists model files (tts.engines.<key>.models) and no voice has a clip',
-  needs: { env: ['SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL'] },
+  needs: { env: ['SUPABASE_SERVICE_ROLE_KEY', 'VITE_SUPABASE_URL'] },
   run: async ({ site, env, log }: any) => {
     const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL || '', key = env.SUPABASE_SERVICE_ROLE_KEY || ''
     await mirrorEngineModels({ url, key, engines: enginesWithModels(site), log })
