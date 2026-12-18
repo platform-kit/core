@@ -214,3 +214,11 @@ test('the deploy copies each voice clip once, insert-only, from its address to t
   assert.equal(calls.every((c) => c.startsWith('HEAD')), true)
   assert.deepEqual(await mirrorVoiceClips({ url: '', key: 'service', clips: [CLIP_URL], fetch: fake }), { uploaded: 0, present: 0, refused: 0 })
 })
+
+/* a deploy's check refuses a step whose variable is unset, so a step asking for the address under another name stops a
+   deploy that has it */
+test('every build step asks for the database address by the name a deploy sets', async () => {
+  const { STEPS } = await import('../../../build/steps/index.mts')
+  assert.ok(STEPS.some((s: any) => s.key === 'tts-engine-models'))
+  assert.deepEqual(STEPS.filter((s: any) => s.needs?.env?.includes('SUPABASE_URL')).map((s: any) => s.key), [])
+})
