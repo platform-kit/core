@@ -1,8 +1,9 @@
 <script lang="ts">
 import { shallowReactive as shared } from 'vue'
 /* the flags, shared by every picker and fetched once each; a page with a picker hidden in a panel asks for them as soon
-   as it knows its voices (preloadFlags), so they are there when the panel opens */
-const FLAG_MODULES = import.meta.glob<string>('#flags/*.js', { import: 'default' })
+   as it knows its voices (preloadFlags), so they are there when the panel opens. The pattern must not end in a plain .js:
+   a production build's CommonJS step would open it as a file (build/glob-patterns.test.mts) */
+const FLAG_MODULES = import.meta.glob<string>('#flags/[A-Z]*.{js,mjs}', { import: 'default' })
 const FLAGS = shared<Record<string, string>>({})
 function flagFor(code: string) {
   if (code in FLAGS) return
