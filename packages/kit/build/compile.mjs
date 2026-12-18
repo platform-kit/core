@@ -88,7 +88,8 @@ function typescriptIn(root) {
   return out
 }
 const themeSources = () => typescriptIn(THEME)
-const functionSources = () => typescriptIn(FUNCTIONS)
+/* the shared modules, and each module folder's own functions: its build may read one (modules/tts/functions/tts-speak/names.ts) */
+const functionSources = () => [FUNCTIONS, ...fs.readdirSync(path.join(KIT, 'modules')).map((m) => `modules/${m}/functions`)].flatMap(typescriptIn)
 
 export function compile() {
   clean()

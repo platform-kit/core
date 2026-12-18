@@ -46,6 +46,21 @@ if (packed) {
   /* unpacked inside the workspace, so it resolves its dependencies from the workspace's node_modules as an installed copy would from its own */
   const tar = spawnSync('tar', ['-xzf', path.join(packDir, packed.filename), '-C', packDir], { encoding: 'utf8' })
   ok('…and unpacks', tar.status === 0, tar.stderr)
+  /* a module's build, followed through every file it imports: one left uncompiled stops a host's build, and no checkout shows it */
+  const unpacked = path.join(packDir, 'package')
+  const missing: string[] = [], seen = new Set<string>()
+  const follow = (file: string) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    for (const [, to] of fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/^\s*(?:(?:import|export)\b[^'"`;]*?\bfrom|import)\s*['"](\.{1,2}\/[^'"]+)['"]/gm)) {
+      const at = path.resolve(path.dirname(file), to)
+      if (!fs.existsSync(at)) missing.push(`${path.relative(unpacked, file)} imports ${to}`)
+      else if (/\.m?js$/.test(at)) follow(at)
+    }
+  }
+  const builds = fs.readdirSync(path.join(unpacked, 'modules')).map((m) => path.join(unpacked, 'modules', m, 'build', 'index.mjs')).filter((f) => fs.existsSync(f))
+  for (const f of builds) follow(f)
+  ok('…every module\'s build with every file it imports', builds.length > 5 && missing.length === 0, missing.join('\n') || `${builds.length} module builds found`)
   const help = spawnSync(process.execPath, [path.join(packDir, 'package', 'bin', 'platformkit.mjs'), '--help'], { cwd: packDir, encoding: 'utf8' })
   ok('the command runs from the packed package', help.status === 0 && /\bdev\b/.test(help.stdout), (help.stdout || '') + (help.stderr || ''))
 }
