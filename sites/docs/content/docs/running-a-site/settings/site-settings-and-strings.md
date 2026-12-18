@@ -16,7 +16,7 @@ sources:
     packages/kit/theme/src/pages/AdminPage.vue,
     packages/kit/src/lib/look.ts,
   ]
-reviewed: 2026-12-14
+reviewed: 2026-12-17
 ---
 
 ## Site settings

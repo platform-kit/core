@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import VideoPreviewGate from './VideoPreviewGate.vue'
 
@@ -71,8 +71,26 @@ function setVolume(event: Event) {
   emit('volumeChange', Number((event.target as HTMLInputElement).value))
 }
 
-watch(() => props.locked, (locked) => { if (locked) closeVolume() })
-onBeforeUnmount(clearVolumeClose)
+/* THE PLAYER'S SETTINGS (a read-aloud player's voice): a cog stacked above the volume, opening a panel with whatever the
+   page puts in the settings slot. Shown only where the page has settings to offer. Escape, a click outside or the cog
+   again closes it, and the focus goes back to the cog */
+const slots = useSlots()
+const settingsOpen = ref(false)
+const settingsRoot = ref<HTMLDivElement | null>(null)
+const settingsButton = ref<HTMLButtonElement | null>(null)
+const settingsPanel = ref<HTMLDivElement | null>(null)
+function toggleSettings() {
+  settingsOpen.value = !settingsOpen.value
+  if (settingsOpen.value) nextTick(() => (settingsPanel.value?.querySelector('[tabindex="0"], button, input, select') as HTMLElement | null)?.focus())
+}
+function closeSettings(focus = true) { settingsOpen.value = false; if (focus) nextTick(() => settingsButton.value?.focus()) }
+function onSettingsKeyDown(event: KeyboardEvent) { if (event.key === 'Escape' && settingsOpen.value) { event.preventDefault(); event.stopPropagation(); closeSettings() } }
+function settingsOutside(event: PointerEvent) { if (settingsOpen.value && !settingsRoot.value?.contains(event.target as Node)) closeSettings(false) }
+watch(settingsOpen, (open) => { if (open) document.addEventListener('pointerdown', settingsOutside, true); else document.removeEventListener('pointerdown', settingsOutside, true) })
+defineExpose({ closeSettings })
+
+watch(() => props.locked, (locked) => { if (locked) { closeVolume(); settingsOpen.value = false } })
+onBeforeUnmount(() => { clearVolumeClose(); document.removeEventListener('pointerdown', settingsOutside, true) })
 
 const clock = (s: number) => {
   if (!isFinite(s) || s < 0) s = 0
@@ -88,6 +106,8 @@ const clock = (s: number) => {
       <div class="wa-top">
         <b v-if="title" class="wa-title">{{ title }}</b>
         <span class="wa-meta">
+          <!-- a control of the player's own beside the time (a read-aloud player's voice) -->
+          <slot name="meta" />
           <span class="wa-time"><span>{{ clock(now) }}</span><span class="wa-sep">/</span><span>{{ clock(total) }}</span></span>
           <label v-if="visual && visualSwitch !== false" class="wa-visual">
             <span>{{ V.label }}</span>
@@ -110,6 +130,15 @@ const clock = (s: number) => {
         <div v-if="error" class="wa-error" role="alert">{{ error }}</div>
       </div>
       <div class="wa-actions">
+        <div v-if="slots.settings" ref="settingsRoot" class="wa-settings-control" @keydown="onSettingsKeyDown">
+          <button ref="settingsButton" type="button" class="wa-rate wa-volume-toggle wa-settings-toggle" :aria-label="M.settings || 'Settings'" :title="M.settings || 'Settings'"
+                  aria-haspopup="dialog" :aria-expanded="settingsOpen" @click="toggleSettings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+          </button>
+          <div v-if="settingsOpen" ref="settingsPanel" class="wa-settings-panel" role="dialog" :aria-label="M.settings || 'Settings'">
+            <slot name="settings" />
+          </div>
+        </div>
         <div
           ref="volumeRoot"
           class="wa-volume-control"
@@ -238,6 +267,14 @@ const clock = (s: number) => {
 .wa-main-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; margin-top: 2px }
 .wa-actions { display: flex; flex-direction: column; align-items: center; gap: 8px }
 .wa-volume-control { position: relative; display: grid; place-items: center }
+.wa-settings-control { position: relative; display: grid; place-items: center }
+.wa-settings-panel {
+  position: absolute; z-index: 6; right: calc(100% + 10px); top: 0; min-width: 240px; max-width: min(360px, 80vw); max-height: 320px; overflow-y: auto;
+  padding: 12px; border: 1px solid var(--hair); border-radius: 16px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 12px 30px -12px #0009;
+}
+@media (prefers-reduced-motion: no-preference) { .wa-settings-panel { animation: wa-settings-in 140ms ease-out } }
+@keyframes wa-settings-in { from { opacity: 0; transform: translateX(6px) } }
 .wa-volume-toggle { display: grid; place-items: center; padding: 0; width: 48px }
 .wa-volume-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 .wa-volume-popover {

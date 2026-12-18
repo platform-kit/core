@@ -2,6 +2,7 @@
 title: The chats and push, internally
 description: The coaching chat's tables and policies, the support desk's function and its live channel, the push triggers, and the two queues the staff answer from.
 order: 56
+reviewed: 2026-12-18
 sources:
   [
     packages/kit/src/lib/mp3.ts,

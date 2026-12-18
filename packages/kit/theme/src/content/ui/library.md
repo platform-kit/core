@@ -198,6 +198,7 @@ repeat-all: Repeat all
 repeat-one: Repeat one
 shuffle: Shuffle
 volume: Volume
+settings: Settings
 
 ### runtime
 
@@ -655,6 +656,13 @@ pause: Pause
 speed: Playback speed
 failed: The audio could not be loaded.
 aria: Listen
+voice: Voice
+voice-female: Female {n}
+voice-male: Male {n}
+voice-by: by {credit}
+gender-female: female
+gender-male: male
+gender-neutral: neutral
 
 ### generate
 
@@ -668,6 +676,22 @@ starting: Converting this chapter
 queued: Waiting its turn — {n} ahead
 failed: The voice could not be made on this computer.
 retry: Try again
+
+### article
+
+eyebrow: Listen to this article
+play: Play
+pause: Pause
+speed: Playback speed
+failed: The audio could not be loaded.
+aria: Listen
+generate-eyebrow: Read aloud
+generate-button: Generate audio
+generate-note: Takes just a moment.
+generate-starting: Converting this article
+generate-speaking: Converting this article — {i} of {n}
+generate-failed: The voice could not be made on this computer.
+generate-retry: Try again
 
 ### mode
 

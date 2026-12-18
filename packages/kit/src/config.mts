@@ -45,6 +45,51 @@ export interface MediaSettings {
   captionRenderers?: Record<string, string>
 }
 
+/* a voice: a name, or an entry — its id, and optionally the name shown, a credit shown faintly after it, a clip (an
+   http(s) URL to a wav or mp3) an engine that clones makes the voice from, and the picker's gender and country marks */
+export type TtsVoice = string | { id: string, label?: string, credit?: string, sample?: string, gender?: 'female' | 'male' | 'neutral', country?: string }
+
+export interface TtsProviderSettings {
+  enabled?: boolean
+  endpoint?: string
+  apiKeyEnv?: string
+  model?: string
+  defaultVoice?: string
+  voices?: TtsVoice[]
+  authenticatedOnly?: boolean
+  /* the site's own adapter for another API (a module in the site's functions folder): speaks one part in a voice and
+     answers the audio's bytes and type. Unset, the kit's OpenAI-compatible one */
+  adapter?: string
+}
+
+/* the in-browser voice: which engine reads by default (the kit's own, Supertonic, unless the site names one of its
+   tts.engines), which of its voices a site offers, and which it starts in. Unset, all of the engine's, starting in its
+   default. An article or a book can name another engine and narrow or replace the list for itself. */
+export interface TtsBrowserSettings {
+  engine?: string
+  voices?: TtsVoice[]
+  defaultVoice?: string
+}
+
+/* a site's own in-browser engine (modules/tts/lib/engines.ts): the module that implements it (default export: the
+   factory), the voices it has and its default, a credit for them, whether it clones a voice from a clip, and files from
+   installed packages it needs served from the site's own origin (they are served flat, under one folder it is told) */
+export interface TtsEngineSettings {
+  module: string
+  label?: string
+  credit?: string
+  clones?: boolean
+  voices?: TtsVoice[]
+  defaultVoice?: string
+  files?: string[]
+}
+
+export interface TtsSettings {
+  provider?: TtsProviderSettings
+  browser?: TtsBrowserSettings
+  engines?: Record<string, TtsEngineSettings>
+}
+
 export interface BuildSettings {
   /* the site's own module manifests, as module paths, each exporting one (or a list) by default */
   modules?: string[]
@@ -83,6 +128,7 @@ export interface SiteConfig {
   articles?: { path?: string }
   /* advertising tags: whether a visitor is asked first by region (the default) or everybody is (openspec: tracking-consent) */
   tracking?: { consent?: 'by-region' | 'opt-in' }
+  tts?: TtsSettings
   courses?: Record<string, unknown>
   dev?: Record<string, unknown>
   enrichment?: Record<string, unknown>

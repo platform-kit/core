@@ -1369,36 +1369,76 @@ CREATE OR REPLACE FUNCTION "public"."admin_heatmaps"("p_days" integer DEFAULT 30
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
+  -- heatmaps (openspec: heatmap-build-mode-scope): by page, by the page version and A/B variant each event carried, and
+  -- by the kind of device it came from (PostHog's $device_type: phone, tablet, desktop):
+  --   clicks — the clicks PostHog's autocapture sent, each element chain with its count and the spots inside the
+  --            element where they landed (spot_x, spot_y: shares of its width and height; lib/posthog-capture.ts);
+  --   scroll — each page view's deepest block reached (page_scroll: its place under the app's root and the part seen).
+  -- The admin finds each chain's element, and each block, in the stored copy of that version (lib/heatmap-keys.ts);
+  -- events carrying no version are counted, never drawn. A value that is not a number is ignored, never cast.
+  with ev as (
+    select path,
+           coalesce(props ->> 'page_version', '') as version,
+           coalesce(props ->> 'page_variant', '') as variant,
+           case lower(coalesce(props ->> '$device_type', '')) when 'mobile' then 'phone' when 'tablet' then 'tablet' else 'desktop' end as device,
+           type, props, occurred_at
+    from public.events
+    where occurred_at >= now() - make_interval(days => greatest(coalesce(p_days, 30), 1))
+      and path like p_path_prefix
+      and ((type = '$autocapture' and coalesce(props ->> '$event_type', 'click') = 'click') or type = 'page_scroll')
+  ),
+  spots as (
+    select path, version, variant, device, coalesce(props ->> '$elements_chain', '') as chain,
+           case when jsonb_typeof(props -> 'spot_x') = 'number' then round(least(greatest((props ->> 'spot_x')::numeric, 0), 1), 2) end as sx,
+           case when jsonb_typeof(props -> 'spot_y') = 'number' then round(least(greatest((props ->> 'spot_y')::numeric, 0), 1), 2) end as sy,
+           count(*)::int as n, min(occurred_at) as first_at, max(occurred_at) as last_at
+    from ev where type = '$autocapture'
+    group by 1, 2, 3, 4, 5, 6, 7
+  ),
+  chains as (
+    select path, version, variant, device, chain, sum(n)::int as n, min(first_at) as first_at, max(last_at) as last_at,
+           coalesce(jsonb_agg(jsonb_build_array(sx, sy, n)) filter (where sx is not null and sy is not null), '[]'::jsonb) as spots
+    from spots group by 1, 2, 3, 4, 5
+  ),
+  clicks as (
+    select path, version, variant, device, sum(n)::int as total, min(first_at) as first_at, max(last_at) as last_at,
+           jsonb_agg(jsonb_build_object('chain', chain, 'n', n, 'spots', spots) order by n desc) as clicks
+    from chains group by 1, 2, 3, 4
+  ),
+  reach as (
+    select path, version, variant, device, views, first_at, last_at, scroll
+    from (
+      select path, version, variant, device, sum(n)::int as views, min(first_at) as first_at, max(last_at) as last_at,
+             jsonb_agg(jsonb_build_object('block', block, 'part', part, 'n', n)) as scroll
+      from (
+        select path, version, variant, device, props ->> 'block' as block,
+               case when jsonb_typeof(props -> 'part') = 'number' then round(least(greatest((props ->> 'part')::numeric, 0), 1), 1) else 1 end as part,
+               count(*)::int as n, min(occurred_at) as first_at, max(occurred_at) as last_at
+        from ev where type = 'page_scroll' and coalesce(props ->> 'block', '') <> ''
+        group by 1, 2, 3, 4, 5, 6
+      ) b group by 1, 2, 3, 4
+    ) r
+  ),
+  groups as (
+    select path, version, variant, device from clicks union select path, version, variant, device from reach
+  )
   select case when public.may_see_figures() then
     coalesce((
       select jsonb_agg(jsonb_build_object(
-        'path', path,
-        'clicks', clicks
-      ) order by path)
-      from (
-        select path,
-               jsonb_agg(jsonb_build_object(
-                 'x', (props ->> 'el_x')::int,
-                 'y', (props ->> 'el_y')::int,
-                 'vx', (props ->> 'viewport_width')::int,
-                 'vy', (props ->> 'viewport_height')::int,
-                 'tag', props ->> 'el_tag',
-                 'text', props ->> 'el_text',
-                 'n', cnt
-               ) order by cnt desc) as clicks
-        from (
-          select path, props, count(*) as cnt
-          from public.events
-          where type = '$autocapture'
-            and occurred_at >= now() - make_interval(days => greatest(coalesce(p_days, 30), 1))
-            and path like p_path_prefix
-          group by path, props
-        ) g
-        group by path
-      ) h
+        'path', g.path, 'version', g.version, 'variant', g.variant, 'device', g.device,
+        'first_at', least(c.first_at, r.first_at), 'last_at', greatest(c.last_at, r.last_at),
+        'total', coalesce(c.total, 0), 'clicks', coalesce(c.clicks, '[]'::jsonb),
+        'views', coalesce(r.views, 0), 'scroll', coalesce(r.scroll, '[]'::jsonb)
+      ) order by g.path, greatest(c.last_at, r.last_at) desc)
+      from groups g
+      left join clicks c on c.path = g.path and c.version = g.version and c.variant = g.variant and c.device = g.device
+      left join reach r on r.path = g.path and r.version = g.version and r.variant = g.variant and r.device = g.device
     ), '[]'::jsonb)
   else null end
 $$;
 REVOKE ALL ON FUNCTION "public"."admin_heatmaps"(integer, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."admin_heatmaps"(integer, text) FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."admin_heatmaps"(integer, text) TO "authenticated", "service_role";
+
+-- heatmaps' page copies (build/heatmap-snapshots.mts): written by the deploy's service key alone, read by whoever may see the figures
+CREATE POLICY "heatmap page copies read by figures" ON "storage"."objects" FOR SELECT TO "authenticated" USING (bucket_id = 'heatmaps' and public.may_see_figures());

@@ -91,10 +91,12 @@ export function toRow(e: { properties: any; distinct_id: any; event: any; timest
 }
 const safePath = (u: any) => { try { return new URL(String(u)).pathname } catch { return null } }
 
-/* what the SDK is told about flags, recording, surveys and compression: everything off, gzip-js welcome */
+/* what the SDK is told about flags, recording, surveys and compression: everything off, gzip-js welcome — except
+   autocapture, which the door leaves to each SDK's own setting (heatmaps are drawn from its clicks), sent as the
+   compact element chain so a click stays well under the door's size for a row */
 export const FLAGS = (token: string) => ({
   flags: {}, featureFlags: {}, featureFlagPayloads: {}, errorsWhileComputingFlags: false, hasFeatureFlags: false,
-  sessionRecording: false, surveys: false, heatmaps: false, autocapture_opt_out: true, capturePerformance: false, autocaptureExceptions: false,
-  supportedCompression: ['gzip-js'], config: { enable_collect_everything: false }, siteApps: [], toolbarParams: {}, isAuthenticated: false, elementsChainAsString: false, token,
+  sessionRecording: false, surveys: false, heatmaps: false, autocapture_opt_out: false, capturePerformance: false, autocaptureExceptions: false,
+  supportedCompression: ['gzip-js'], config: { enable_collect_everything: false }, siteApps: [], toolbarParams: {}, isAuthenticated: false, elementsChainAsString: true, token,
 })
 export const remoteConfigJs = (token: string) => `window._POSTHOG_REMOTE_CONFIG = window._POSTHOG_REMOTE_CONFIG || {};\nwindow._POSTHOG_REMOTE_CONFIG[${JSON.stringify(token)}] = { config: ${JSON.stringify(FLAGS(token))}, siteApps: [] };\n`

@@ -37,7 +37,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
 import { stripTypeScriptTypes } from 'node:module'
-import { loadSite, deploymentShape, pipeSiteConfigSource } from './site.mjs'
+import { loadSite, deploymentShape, pipeSiteConfigSource, ttsServerOf, ttsAdapterOf } from './site.mjs'
 import { moduleSet } from './steps.mjs'
 import { backendFor, kitBackend } from './modules/backend.mjs'
 import { MODULES as KIT_MODULES } from './modules/kit.mjs'
@@ -109,6 +109,7 @@ const put = (to: string, from: string) => { if (plan.has(to)) throw new Error(`a
 /* what of the kit's data layer is this site's: core, the modules it has on, the glue between them */
 const modules = await moduleSet(c)
 const backend = backendFor(modules, c.modules || {}, KIT)
+plan.set('functions/_shared/tts-config.ts', { from: 'platformkit.config.js', content: Buffer.from(`export default ${JSON.stringify(ttsServerOf(c))}\n`) })
 /* the site's own module folders that are on (src/modules/<key>/), each the site's as db/ is: its schema with the
    site's schema, its functions with the site's functions, its rows and seed after the site's (openspec: modules-as-packages) */
 const siteFolders = [...MODULE_DIRS].filter(([k, d]) => !d.startsWith(KIT_MODULES_DIR) && d.startsWith(path.resolve(ROOT) + path.sep) && backend.on(k)).map(([k, d]) => ({ key: k, ...folderBackend(d, k) }))
@@ -176,6 +177,13 @@ for (const name of backend.functions) {
 for (const [key, src] of Object.entries(backend.shared)) for (const f of walk(src)) if (!emitted(f)) put('functions/_shared/' + key + '/' + rel(src, f), f)
 const siteFn = path.resolve(ROOT, D.functions)
 for (const f of walk(siteFn)) { const r = rel(siteFn, f); if (path.basename(r) === '.gitkeep') continue; put('functions/' + r, f) }
+/* THE SITE'S SPEECH ADAPTER (tts.provider.adapter; modules/tts/functions/tts-speak/openai.ts): a module in the site's
+   functions folder, which tts-speak imports as @pk/core/tts-adapter.ts; none, and the kit's OpenAI-compatible one speaks */
+{
+  const named = ttsAdapterOf(c)
+  if (named && !plan.has('functions/' + named)) throw new Error(`assemble: tts.provider.adapter ${named} is not in the site's functions folder (${D.functions}/${named})`)
+  plan.set('functions/_shared/tts-adapter.ts', { from: 'platformkit.config.js', content: Buffer.from(named ? `export { default } from './${path.posix.relative('_shared', named)}'\n` : 'export default null\n') })
+}
 for (const m of siteFolders) {
   for (const [name, src] of Object.entries(m.functions)) for (const f of walk(src)) put('functions/' + name + '/' + rel(src, f), f)
   if (m.shared) for (const f of walk(m.shared)) put('functions/_shared/' + m.key + '/' + rel(m.shared, f), f)

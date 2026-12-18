@@ -13,6 +13,7 @@ import type { AdminReturns } from 'platformkit/lib/admin/shapes.js'
  * refuse anyone who isn't an admin. Copy lives in content/app/ui/analytics.md.
  */
 import { moduleOn } from 'platformkit/lib/modules.js'
+import { CLOUD } from 'platformkit/lib/router.js'
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import VChart from 'vue-echarts'
 import { base, tokens, PALETTE, chartKind, timeSeries, timeAxis } from '../lib/charts-theme.js'
@@ -31,6 +32,7 @@ import { modules } from '#site'
 import AdminHead from './admin/AdminHead.vue'
 import UsageAdmin from './UsageAdmin.vue'
 import { entries as contentEntries } from 'platformkit/lib/content-query.js'
+import { keyOfChain, keysOfElement, placeOfChain, elementAt } from 'platformkit/lib/heatmap-keys.js'
 /* the content through its queries (lib/content-query.ts) */
 const EXPERIMENTS = (): any[] => contentEntries('experiments')
 const PRODUCTS = (): any[] => contentEntries('products')
@@ -64,9 +66,21 @@ const events = ref<any>(null)
 const bugReports = ref<any[]>([])
 const bugBusy = ref('')
 const bugFault = ref('')
+/* heatmaps: the click groups (page × version × variant) admin_heatmaps returns, and the one drawn */
 const heatmaps = ref<any[]>([])
 const heatmapFault = ref('')
-const heatmapBusy = ref('')
+const hmPath = ref('')
+const hmVersion = ref('')
+const hmVariant = ref('')
+const hmDoc = ref('')
+const hmNoCopy = ref(false)
+const hmTop = ref<Array<{ label: string; n: number }>>([])
+const hmUnmatched = ref(0)
+const hmFrame = ref<HTMLIFrameElement | null>(null)
+const hmDevice = ref('desktop')
+const hmMode = ref<'clicks' | 'scroll'>('clicks')
+const hmCopyVariants = ref<string[]>([])   /* the variants the stored copy holds: the one shown, and each kept beside it */
+const hmDraw = ref(0)   /* a new frame each draw: the same markup with another variant must load again */
 const openBug = ref('')
 const openEvent = ref('')
 const retention = ref<any>(null)
@@ -110,6 +124,7 @@ async function load() {
   retention.value = r.data || []
   events.value = e.data || null
   void loadBugReports()
+  void loadHeatmaps()
   const all = (s.data as AdminReturns['admin_series'] | null) || []
   series.value = all.slice(-days.value)
   seriesPrev.value = all.slice(0, all.length - days.value)
@@ -128,17 +143,20 @@ async function loadBugReports() {
   } catch (e: any) { bugReports.value = []; bugFault.value = e?.message || (BG.fault || 'Could not load bug reports.') }
 }
 async function loadHeatmaps() {
-  if (!supabase) return
+  if (!supabase || CLOUD) return
   heatmapFault.value = ''
   try {
-    const r = await (supabase as any).rpc('admin_heatmaps', { p_days: days.value, p_path_prefix: '%' })
-    if (!r?.error && Array.isArray(r?.data)) { heatmaps.value = r.data; return }
-    heatmaps.value = []
-    heatmapFault.value = r?.error?.message || (HM.fault || 'Could not load heatmaps.')
+    const { data, error } = await (supabase as any).rpc('admin_heatmaps', { p_days: days.value, p_path_prefix: '%' })
+    if (error) throw error
+    /* every click counts: one that carries no page version (made where no copy of the page was kept) is listed and
+       totalled under its own entry, which says it has no copy to draw on */
+    heatmaps.value = Array.isArray(data) ? data : []
+    /* the home page first, when it has anything to show; else the busiest page */
+    if (!hmPaths.value.includes(hmPath.value)) hmPath.value = hmPaths.value.includes('/') ? '/' : hmPaths.value[0] || ''
+    else void drawHeatmap()
   } catch (e: any) { heatmaps.value = []; heatmapFault.value = e?.message || (HM.fault || 'Could not load heatmaps.') }
 }
 watch(tab, (t) => { if (t === 'bugs') void loadBugReports(); if (t === 'heatmaps') void loadHeatmaps() })
-watch(heatmaps, () => { for (const h of heatmaps.value) mountHeatmap(h) })
 /* right now: asked on load and every minute while the tab is visible */
 async function loadNow() { if (!configured || !isSignedIn.value) return; const { data: n } = await supabase!.rpc('admin_now'); if (n) now.value = n }
 let nowTimer: any = null
@@ -377,36 +395,304 @@ async function mountReplay(r: any) {
   replayPlayers.set(id, player)
 }
 
-/* ---- heatmaps: draw click density on a canvas per page path ---- */
-const heatmapCanvases = new Map<string, any>()
-function mountHeatmap(h: any) {
-  const path = h.path
-  if (heatmapCanvases.has(path)) return
-  const canvas = document.getElementById('hm-' + path) as HTMLCanvasElement | null
-  if (!canvas) return
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  const clicks = (h.clicks || []).slice(0, 40)
-  if (!clicks.length) return
-  const max = Math.max(...clicks.map((c: any) => c.n || 1))
-  const w = canvas.clientWidth || 400
-  const hgt = canvas.clientHeight || 200
-  canvas.width = w
-  canvas.height = hgt
-  ctx.clearRect(0, 0, w, hgt)
-  for (const c of clicks) {
-    const vx = c.vx || w
-    const vy = c.vy || hgt
-    const x = Math.min(w - 1, Math.max(0, Math.round((c.x || 0) / vx * w)))
-    const y = Math.min(hgt - 1, Math.max(0, Math.round((c.y || 0) / vy * hgt)))
-    const n = c.n || 1
-    const alpha = 0.15 + 0.7 * (n / max)
-    ctx.fillStyle = 'rgba(220, 40, 40, ' + alpha + ')'
-    ctx.beginPath()
-    ctx.arc(x, y, 8 + 6 * (n / max), 0, Math.PI * 2)
-    ctx.fill()
+/* ---- heatmaps (openspec: heatmap-build-mode-scope): a page version's stored copy, its clicks counted on its elements ----
+   The copy comes from the private `heatmaps` bucket (build/heatmap-snapshots.mts): the page's markup with no script, its
+   stylesheets inlined from the copies kept beside it, and the files they name as local addresses. It is drawn in a frame
+   that runs nothing (sandbox without scripts), and each click's element chain is matched to an element by the one rule
+   both sides share (lib/heatmap-keys.ts). */
+/* the kinds of device a click or a view came from (the RPC's device), and the width each is laid out at */
+const HM_DEVICES = [{ key: 'desktop', label: 'Desktop', width: 1440 }, { key: 'tablet', label: 'Tablet', width: 820 }, { key: 'phone', label: 'Phone', width: 390 }] as const
+const hmGroups = computed(() => heatmaps.value.filter((g) => g.path === hmPath.value && g.version === hmVersion.value))
+const hmPaths = computed(() => {
+  const tot: Record<string, number> = {}
+  for (const g of heatmaps.value) tot[g.path] = (tot[g.path] || 0) + (g.total || 0) + (g.views || 0)
+  return Object.keys(tot).sort((a, b) => tot[b] - tot[a])
+})
+const hmVersions = computed(() => {
+  const by: Record<string, { version: string; last_at: string }> = {}
+  for (const g of heatmaps.value) if (g.path === hmPath.value) { const v = by[g.version]; if (!v || g.last_at > v.last_at) by[g.version] = { version: g.version, last_at: g.last_at } }
+  return Object.values(by).sort((a, b) => (a.last_at < b.last_at ? 1 : -1))
+})
+/* what one group counts in the mode shown: its clicks, or its page views */
+const hmCount = (g: any) => (hmMode.value === 'scroll' ? g.views || 0 : g.total || 0)
+const hmDeviceCounts = computed(() => {
+  const n: Record<string, number> = {}
+  for (const g of hmGroups.value) if (!hmVariant.value || !g.variant || g.variant === hmVariant.value) n[g.device] = (n[g.device] || 0) + hmCount(g)
+  return n
+})
+/* every variant the version holds (its stored copy names them all) and any a click or view carried, each with its count */
+const hmVariants = computed(() => [...new Set([...hmCopyVariants.value, ...hmGroups.value.filter((g) => g.variant).map((g) => g.variant as string)])].sort())
+const hmVariantCounts = computed(() => {
+  const n: Record<string, number> = {}
+  for (const g of hmGroups.value) if (g.variant && g.device === hmDevice.value) n[g.variant] = (n[g.variant] || 0) + hmCount(g)
+  return n
+})
+const hmShown = (g: any) => g.device === hmDevice.value && (!hmVariant.value || !g.variant || g.variant === hmVariant.value)
+/* the clicks drawn: each element chain with its count and the spots inside the element it was clicked at */
+const hmClicks = computed(() => {
+  const by: Record<string, { n: number; spots: Array<[number, number, number]> }> = {}
+  for (const g of hmGroups.value) {
+    if (!hmShown(g)) continue
+    for (const c of g.clicks || []) { const e = (by[c.chain] ||= { n: 0, spots: [] }); e.n += c.n || 0; e.spots.push(...(c.spots || [])) }
   }
-  heatmapCanvases.set(path, true)
+  return by
+})
+/* the page views drawn: each view's deepest block and the part of it seen */
+const hmReach = computed(() => hmGroups.value.filter(hmShown).flatMap((g) => g.scroll || []) as Array<{ block: string; part: number; n: number }>)
+const hmTotal = computed(() => hmGroups.value.filter(hmShown).reduce((s, g) => s + hmCount(g), 0))
+const hmWhen = (at: string) => { try { return new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) } catch { return at } }
+watch(hmPath, () => { const next = hmVersions.value[0]?.version || ''; if (hmVersion.value === next) void drawHeatmap(); else hmVersion.value = next })
+watch(hmVersion, () => void drawHeatmap())
+/* the same copy drawn again: another variant, device or map needs a fresh frame, never a new download */
+watch([hmVariant, hmDevice, hmMode], () => { if (hmDoc.value) hmDraw.value++ })
+/* the frame is laid out at the device's width and scaled to fit the card, never enlarged */
+const hmBox = ref<HTMLElement | null>(null)
+const hmBoxW = ref(0)
+let hmBoxWatch: ResizeObserver | null = null
+watch(hmBox, (el) => { hmBoxWatch?.disconnect(); hmBoxWatch = null; if (el) { hmBoxWatch = new ResizeObserver(() => { hmBoxW.value = el.clientWidth }); hmBoxWatch.observe(el) } })
+const hmFrameStyle = computed(() => {
+  const dw = (HM_DEVICES.find((x) => x.key === hmDevice.value) || HM_DEVICES[0]).width
+  const W = hmBoxW.value || dw
+  const scale = Math.min(1, W / dw)
+  return { inset: 'auto', top: '0', left: Math.max(0, (W - dw * scale) / 2) + 'px', width: dw + 'px', height: Math.round(720 / scale) + 'px', transform: `scale(${scale})`, transformOrigin: '0 0' }
+})
+
+const hmBlobs: string[] = []
+async function drawHeatmap() {
+  hmTop.value = []; hmUnmatched.value = 0; hmNoCopy.value = false; hmCopyVariants.value = []
+  for (const u of hmBlobs.splice(0)) URL.revokeObjectURL(u)
+  const v = hmVersion.value
+  if (!supabase) { hmDoc.value = ''; return }
+  if (!v) { hmNoCopy.value = hmVersions.value.length > 0; hmDoc.value = ''; return }
+  const bucket = (supabase as any).storage.from('heatmaps')
+  /* the newest copy of this version: a styling change keeps the version and adds a copy beside it */
+  const { data: list } = await bucket.list('pages/' + v, { sortBy: { column: 'created_at', order: 'desc' }, limit: 1 })
+  const name = list && list[0] && list[0].name
+  const got = name ? await bucket.download(`pages/${v}/${name}`) : null
+  if (!got || !got.data) { hmNoCopy.value = true; hmDoc.value = ''; return }
+  let doc = await got.data.text()
+  const asset = async (p: string) => {
+    const r = await bucket.download('assets/' + p.replace(/^\//, ''))
+    if (!r.data) return null
+    const u = URL.createObjectURL(r.data); hmBlobs.push(u); return u
+  }
+  /* each stylesheet inlined, the files it names pointed at local copies */
+  for (const m of [...doc.matchAll(/<link\b[^>]*rel=["']?stylesheet["']?[^>]*>/gi)]) {
+    const href = (/href=["']([^"']+)["']/i.exec(m[0]) || [])[1]
+    if (!href || !href.startsWith('/')) continue
+    const r = await bucket.download('assets/' + href.replace(/^\//, ''))
+    let css = r.data ? await r.data.text() : ''
+    for (const u of [...new Set([...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map((x) => x[1]))]) {
+      if (/^(data:|https?:|#|%23)/i.test(u)) continue   /* an inline image, another site, or a reference inside the page (#id, written %23id inside an inline SVG) */
+      const abs = (u.startsWith('/') ? u : href.replace(/[^/]*$/, '') + u).split(/[?#]/)[0]
+      const local = await asset(abs)
+      if (local) css = css.split(u).join(local)
+    }
+    doc = doc.replace(m[0], () => `<style>${css}</style>`)
+  }
+  /* the variants this copy holds: the one in the page, and each kept beside it for the visitors shown another */
+  let shown = ''
+  try { shown = JSON.parse(((/<meta name="pk-heatmap" content="([^"]*)"/.exec(doc) || [])[1] || '{}').replace(/&quot;/g, '"').replace(/&amp;/g, '&')).shown || '' } catch { /* none */ }
+  hmCopyVariants.value = [...new Set([shown, ...[...doc.matchAll(/id="pk-variant-([^"]+)"/g)].map((x) => x[1])].filter(Boolean))]
+  if (hmVariants.value.length && !hmVariants.value.includes(hmVariant.value)) hmVariant.value = shown || hmVariants.value[0]
+  else if (!hmVariants.value.length) hmVariant.value = ''
+  hmDraw.value++
+  hmDoc.value = doc
+}
+
+/* heatmap.js as it is published: a plain script that sets window.h337. Bundled as a module it runs in strict mode,
+   where its colouring step assigns to ImageData.data and throws, so it is loaded the way it was written to be */
+let heatmapJs: Promise<any> | null = null
+const loadHeatmapJs = () => (heatmapJs ||= import('heatmap.js/build/heatmap.min.js?url').then((m) => new Promise((resolve, reject) => {
+  const w = window as any
+  if (w.h337) return resolve(w.h337)
+  const script = document.createElement('script')
+  script.src = m.default
+  script.onload = () => (w.h337 ? resolve(w.h337) : reject(new Error('heatmap.js did not load')))
+  script.onerror = () => { heatmapJs = null; reject(new Error('heatmap.js did not load')) }
+  document.head.appendChild(script)
+})))
+
+/* the frame drawn: the chosen variant put in place, the page made view-only, then the map chosen — the clicks as a heat
+   layer (heatmap.js) on the elements and at the spots inside them where they landed, each element with its count; or
+   the scroll map, the page shaded by the share of views that reached each part of it */
+async function markHeatmap() {
+  const d = hmFrame.value && hmFrame.value.contentDocument
+  if (!d || !d.body) return
+  let info: any = {}
+  try { info = JSON.parse(d.querySelector('meta[name="pk-heatmap"]')?.getAttribute('content') || '{}') } catch { /* none */ }
+  const app = d.getElementById('app')
+  const t = hmVariant.value && hmVariant.value !== info.shown ? d.getElementById('pk-variant-' + hmVariant.value) as HTMLTemplateElement | null : null
+  if (app && t) app.innerHTML = t.innerHTML
+  /* VIEW-ONLY: the copy is looked at, never used. Nothing in it takes a pointer or the keyboard (inert), so no link is
+     followed and no button or field reacts; the page itself still scrolls */
+  for (const el of Array.from(d.body.children)) el.setAttribute('inert', '')
+  const still = d.createElement('style')
+  still.textContent = 'body *{pointer-events:none!important;user-select:none!important}html,body{pointer-events:auto}'
+  d.head.appendChild(still)
+  /* the copy is the page a guest is served and no app runs in it, so the header that waits for the session would
+     never be shown; it is shown as a guest's is (build/prerender-app.mts, memberGuard) */
+  d.documentElement.setAttribute('data-guest', '')
+  const root = app || d.body
+  let render: () => Promise<void> | void
+  if (hmMode.value === 'scroll') {
+    const rows = hmReach.value
+    render = () => { hmUnmatched.value = drawScroll(d, root, rows) }
+    hmTop.value = []
+  } else {
+    /* each chain placed: by its element's place in the page, confirmed by its key; else by its key alone */
+    const byKey = new Map<string, Element>()
+    for (const el of Array.from(root.querySelectorAll('*'))) for (const k of keysOfElement(el)) if (!byKey.has(k)) byKey.set(k, el)
+    const hits = new Map<Element, { n: number; spots: Array<[number, number, number]> }>()
+    let unmatched = 0
+    for (const [chain, c] of Object.entries(hmClicks.value)) {
+      const key = keyOfChain(chain)
+      if (key === null) continue   /* an ad: counted by the ads */
+      const placed = elementAt(root, placeOfChain(chain))
+      const el = placed && keysOfElement(placed).includes(key) ? placed : byKey.get(key)
+      if (!el) { unmatched += c.n; continue }
+      const h = hits.get(el) || { n: 0, spots: [] }
+      h.n += c.n; h.spots.push(...c.spots)
+      hits.set(el, h)
+    }
+    render = async () => { hmUnmatched.value = unmatched + await drawHeat(d, hits) }
+    hmTop.value = [...hits.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 10).map(([el, h]) => ({ label: `${el.tagName.toLowerCase()} ${(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60)}`.trim(), n: h.n }))
+  }
+  await render()
+  /* THE MAP IS DRAWN FROM WHERE THE ELEMENTS ARE NOW, and again whenever the copy is laid out again (a font arriving,
+     an image loading): watched from this page, as the copy runs no script of its own */
+  let size = d.documentElement.clientWidth + 'x' + d.documentElement.scrollHeight, queued = 0
+  const watcher = new ResizeObserver(() => {
+    if (queued) return
+    queued = requestAnimationFrame(() => {
+      queued = 0
+      if (!d.defaultView) { watcher.disconnect(); return }   /* the frame was replaced: another page, version or map */
+      const now = d.documentElement.clientWidth + 'x' + d.documentElement.scrollHeight
+      if (now !== size) { size = now; void render() }
+    })
+  })
+  watcher.observe(hmFrame.value as HTMLIFrameElement)
+  watcher.observe(d.body)
+}
+
+/* the layer a map is drawn on: the copy's own, inside the frame, over the page and scrolling with it. The page's own
+   stylesheets reach into the copy (a rule on div or img could hide, move or shrink it), so what the layer is made of
+   is set so nothing of the page's can change it */
+const fix = (el: HTMLElement, css: Record<string, string>) => { for (const [k, v] of Object.entries(css)) el.style.setProperty(k, v, 'important') }
+function heatLayer(d: Document) {
+  d.querySelector('[data-pk-heat]')?.remove()
+  const width = d.documentElement.scrollWidth, height = d.documentElement.scrollHeight
+  const layer = d.createElement('div')
+  layer.setAttribute('data-pk-heat', '')
+  fix(layer, { position: 'absolute', left: '0', top: '0', width: width + 'px', height: height + 'px', 'pointer-events': 'none', 'z-index': '2147483646', display: 'block', opacity: '1', visibility: 'visible', margin: '0', padding: '0', transform: 'none' })
+  d.body.style.position = 'relative'
+  return { layer, width, height, view: d.defaultView as Window }
+}
+const badgeOf = (d: Document, text: string, x: number, y: number) => {
+  const b = d.createElement('span')
+  b.textContent = text
+  fix(b, { position: 'absolute', left: x + 'px', top: y + 'px', 'min-width': '20px', padding: '2px 6px', 'border-radius': '999px', background: 'rgba(20,20,20,.82)', color: '#fff', font: '600 11px/16px system-ui,sans-serif', 'text-align': 'center', 'z-index': '1', 'white-space': 'nowrap' })
+  return b
+}
+
+/* THE CLICKS: a point at each spot inside its element (shares of its width and height, so it lands on the same part
+   of the element at any width), or at the element's middle for a click that has no spot; the count at each element.
+   Answers the clicks on elements the copy holds but does not show at this width, which are counted as not shown. */
+async function drawHeat(d: Document, hits: Map<Element, { n: number; spots: Array<[number, number, number]> }>): Promise<number> {
+  const { layer, width, height, view } = heatLayer(d)
+  const points: { x: number; y: number; value: number; radius: number }[] = []
+  const badges: HTMLElement[] = []
+  let hidden = 0
+  for (const [el, h] of hits) {
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height) { hidden += h.n; continue }
+    const left = r.left + view.scrollX, top = r.top + view.scrollY
+    let rest = h.n
+    const spotRadius = Math.round(Math.min(40, Math.max(18, Math.min(r.width, r.height) / 1.5)))
+    for (const [sx, sy, n] of h.spots) { points.push({ x: Math.round(left + sx * r.width), y: Math.round(top + sy * r.height), value: n, radius: spotRadius }); rest -= n }
+    if (rest > 0) points.push({ x: Math.round(left + r.width / 2), y: Math.round(top + r.height / 2), value: rest, radius: Math.round(Math.min(90, Math.max(28, Math.max(r.width, r.height) / 2))) })
+    badges.push(badgeOf(d, String(h.n), Math.round(left + r.width) - 10, Math.round(top) - 12))
+  }
+  if (points.length) {
+    const max = Math.max(1, ...points.map((p) => p.value))
+    const h337 = await loadHeatmapJs()
+    /* IN BANDS: a browser does not show a canvas much taller than 16,000 pixels, and a page can be far longer, so the
+       colour is a stack of heatmap.js maps 4,000 pixels tall, each given the points within its reach (a point near an
+       edge is drawn in both bands, so its glow crosses the seam) */
+    const BAND = 4000
+    for (let top = 0; top < height; top += BAND) {
+      const h = Math.min(BAND, height - top)
+      const mine = points.filter((p) => p.y + p.radius >= top && p.y - p.radius <= top + h).map((p) => ({ ...p, y: p.y - top }))
+      if (!mine.length) continue
+      /* heatmap.js makes its container position:relative, so each band is a box inside one that holds it in place */
+      const at = d.createElement('div')
+      fix(at, { position: 'absolute', left: '0', top: top + 'px', width: width + 'px', height: h + 'px', display: 'block', margin: '0', padding: '0' })
+      const box = d.createElement('div')
+      fix(box, { width: width + 'px', height: h + 'px', display: 'block', margin: '0', padding: '0' })
+      /* heatmap.js draws on a canvas; the copy shows the drawing as an image. A canvas in a document whose scripts are
+         off (the frame's sandbox allows none) shows nothing (HTML standard, the canvas element: with scripting disabled
+         it represents its fallback content), and an image shows in any document */
+      const canvas = d.createElement('canvas')
+      box.appendChild(canvas)
+      at.appendChild(box)
+      layer.appendChild(at)
+      h337.create({ container: box, canvas, width, height: h, maxOpacity: 0.65, minOpacity: 0.05, blur: 0.85 }).setData({ max, min: 0, data: mine })
+      const img = d.createElement('img')
+      img.alt = ''
+      img.src = canvas.toDataURL('image/png')
+      fix(img, { position: 'absolute', left: '0', top: '0', width: width + 'px', height: h + 'px', 'max-width': 'none', 'max-height': 'none', display: 'block', opacity: '1', visibility: 'visible', margin: '0', padding: '0', border: '0' })
+      box.replaceChildren(img)
+    }
+  }
+  for (const b of badges) layer.appendChild(b)
+  d.body.appendChild(layer)
+  return hidden
+}
+
+/* THE SCROLL MAP: each view reached a block (its place in the page) and a part of it; that depth is read from the
+   copy as laid out now, so the map holds at any width. The page is shaded from hot (every view got this far) to cool
+   (few did), with a line where the share falls past three quarters, a half and a quarter, named by the share below. Answers the views whose
+   block the copy does not hold or does not show at this width, which are counted as not shown. */
+function drawScroll(d: Document, root: Element, rows: Array<{ block: string; part: number; n: number }>): number {
+  const { layer, width, height, view } = heatLayer(d)
+  const ends: { y: number; n: number }[] = []
+  let lost = 0
+  for (const r of rows) {
+    const el = elementAt(root, r.block)
+    const b = el && el.getBoundingClientRect()
+    if (!b || (!b.width && !b.height)) { lost += r.n; continue }
+    ends.push({ y: Math.round(b.top + view.scrollY + b.height * (r.part ?? 1)), n: r.n })
+  }
+  const views = ends.reduce((s, e) => s + e.n, 0)
+  if (views) {
+    ends.sort((a, b) => a.y - b.y)
+    /* the share still reading below each depth: every view at the top, less each one as it ends */
+    const colour = (share: number) => `hsla(${Math.round((1 - share) * 240)}, 90%, 50%, 0.34)`
+    const stops = [`${colour(1)} 0px`]
+    const lines: { y: number; share: number }[] = []
+    let left = views
+    for (const e of ends) {
+      const before = left / views
+      left -= e.n
+      const after = left / views
+      stops.push(`${colour(before)} ${e.y}px`, `${colour(after)} ${e.y}px`)
+      /* a line where the share falls past three quarters, a half or a quarter: one line at each depth, named by the
+         share still reading below it */
+      if ([0.75, 0.5, 0.25].some((at) => before >= at && after < at)) { const same = lines.find((l) => l.y === e.y); if (same) same.share = after; else lines.push({ y: e.y, share: after }) }
+    }
+    stops.push(`${colour(left / views)} ${height}px`)
+    const shade = d.createElement('div')
+    fix(shade, { position: 'absolute', left: '0', top: '0', width: width + 'px', height: height + 'px', display: 'block', margin: '0', padding: '0', background: `linear-gradient(to bottom, ${stops.join(', ')})` })
+    layer.appendChild(shade)
+    for (const l of lines) {
+      const line = d.createElement('div')
+      fix(line, { position: 'absolute', left: '0', top: l.y + 'px', width: width + 'px', height: '0', 'border-top': '2px dashed rgba(20,20,20,.75)', display: 'block', margin: '0', padding: '0' })
+      layer.appendChild(line)
+      layer.appendChild(badgeOf(d, Math.round(l.share * 100) + '%', 12, l.y + 4))
+    }
+  }
+  d.body.appendChild(layer)
+  return lost
 }
 
 /* ---- explore ---- */
@@ -910,24 +1196,36 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
       <template v-else-if="tab === 'heatmaps'">
         <section class="an-card">
           <div class="an-ch"><h2>{{ HM.title || 'Heatmaps' }}</h2><p>{{ HM.subtitle || 'where people click on each page' }}</p></div>
-          <p v-if="heatmapFault" class="an-none">{{ heatmapFault }}</p>
-          <p v-if="!heatmaps.length" class="an-none">{{ HM.none || 'No clicks recorded in this window.' }}</p>
-          <div v-else class="an-grid2 tight">
-            <div v-for="h in heatmaps" :key="h.path" class="an-hm">
-              <h3 class="an-sub">{{ h.path }}</h3>
-              <div class="an-hm-canvas">
-                <canvas :id="'hm-' + h.path" class="an-hm-cvs"></canvas>
+          <p v-if="CLOUD" class="an-none">{{ HM.cloud || 'Heatmaps are not available for this site yet.' }}</p>
+          <template v-else>
+            <p v-if="heatmapFault" class="an-none">{{ heatmapFault }}</p>
+            <p v-else-if="!hmPaths.length" class="an-none">{{ HM.none || 'No clicks recorded in this window.' }}</p>
+            <template v-else>
+              <div class="an-hm-bar">
+                <label class="an-source"><select v-model="hmPath" :aria-label="HM.title || 'Heatmaps'"><option v-for="p in hmPaths" :key="p" :value="p">{{ p }}</option></select></label>
+                <label class="an-source"><span>{{ HM.version }}</span><select v-model="hmVersion"><option v-for="v in hmVersions" :key="v.version" :value="v.version">{{ hmWhen(v.last_at) }}</option></select></label>
+                <div class="an-seg" role="tablist" :aria-label="HM.map || 'Map'">
+                  <button type="button" role="tab" :aria-selected="hmMode === 'clicks'" :class="{ on: hmMode === 'clicks' }" @click="hmMode = 'clicks'">{{ HM.clicks || 'Clicks' }}</button>
+                  <button type="button" role="tab" :aria-selected="hmMode === 'scroll'" :class="{ on: hmMode === 'scroll' }" @click="hmMode = 'scroll'">{{ HM.scroll || 'Scroll' }}</button>
+                </div>
+                <div class="an-seg" role="tablist" :aria-label="HM.device || 'Device'">
+                  <button v-for="x in HM_DEVICES" :key="x.key" type="button" role="tab" :aria-selected="hmDevice === x.key" :class="{ on: hmDevice === x.key }" @click="hmDevice = x.key">{{ HM[x.key] || x.label }} <span class="an-hm-n">{{ hmDeviceCounts[x.key] || 0 }}</span></button>
+                </div>
+                <div v-if="hmVariants.length > 1" class="an-seg" role="tablist" :aria-label="HM.variant || 'Variant'">
+                  <button v-for="k in hmVariants" :key="k" type="button" role="tab" :aria-selected="hmVariant === k" :class="{ on: hmVariant === k }" @click="hmVariant = k">{{ k }} <span class="an-hm-n">{{ hmVariantCounts[k] || 0 }}</span></button>
+                </div>
+                <span class="an-hm-total">{{ hmTotal }} {{ hmMode === 'scroll' ? (HM.views || 'views') : (HM.clickcount || 'clicks') }}</span>
               </div>
-              <ol class="an-list an-list-tight an-hm-list">
-                <li v-for="(c, i) in (h.clicks || []).slice(0, 8)" :key="i" class="an-hm-row">
-                  <span class="an-hm-dot" :style="{ background: 'hsl(' + (((i as number) * 40) % 360) + ', 70%, 50%)' }"></span>
-                  <span class="an-hm-tag">{{ c.tag || '?' }}</span>
-                  <span class="an-hm-text">{{ c.text || '' }}</span>
-                  <span class="an-hm-num">{{ c.n }}×</span>
-                </li>
+              <p v-if="hmNoCopy" class="an-none">{{ HM.nocopy }}</p>
+              <div v-else-if="hmDoc" ref="hmBox" class="an-hm-frame">
+                <iframe :key="hmDraw" ref="hmFrame" class="an-hm-iframe" sandbox="allow-same-origin" :srcdoc="hmDoc" :title="hmPath" :style="hmFrameStyle" @load="markHeatmap" />
+              </div>
+              <ol v-if="hmTop.length" class="an-list an-list-tight an-hm-list">
+                <li v-for="(c, i) in hmTop" :key="i" class="an-hm-row"><span class="an-hm-text">{{ c.label }}</span><span class="an-hm-num">{{ c.n }}</span></li>
               </ol>
-            </div>
-          </div>
+              <p v-if="hmUnmatched" class="an-hm-unmatched">{{ hmUnmatched }} {{ hmMode === 'scroll' ? (HM.unplaced || 'views not shown') : (HM.unmatched || 'clicks not shown') }}</p>
+            </template>
+          </template>
         </section>
       </template>
 

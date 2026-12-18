@@ -16,6 +16,21 @@ export class Mp3Writer {
     ;(this as any).parts = []
     ;(this as any).bytes = 0
     ;(this as any).pending = new Int16Array(0)
+    ;(this as any).taken = 0
+  }
+  /* the MP3 bytes written since the last take, in order: a part played while it is made is fed these as they come
+     (modules/tts/lib/live.ts); together with the rest after finish() they are the file, byte for byte */
+  take(): Uint8Array {
+    /* the encoder hands back signed bytes; viewed as they are, never converted */
+    const parts: ArrayBufferView[] = (this as any).parts
+    const fresh = parts.slice((this as any).taken).map((p) => new Uint8Array(p.buffer, p.byteOffset, p.byteLength))
+    ;(this as any).taken = parts.length
+    let n = 0
+    for (const p of fresh) n += p.length
+    const out = new Uint8Array(n)
+    let at = 0
+    for (const p of fresh) { out.set(p, at); at += p.length }
+    return out
   }
   /* float samples in [-1, 1] → 16-bit, in whole frames; the remainder waits */
   write(float32: string|any[]|Float32Array<ArrayBuffer>) {

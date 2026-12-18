@@ -109,12 +109,12 @@ export const docTree = (collection: string) => readContent(docTreeQuery, String(
 
 /* ---- articles ---- */
 /* one compiled article, in the shape the article page and the index read */
-export const articleView = (a: { id: any; title: any; description: any; date: any; body: any; excerpt: any; tags: any; metadata: { readingTime: any }; media: any; image: any; author: any; canAccess: any; gated: any }) => ({
-  id: a.id, title: a.title, description: a.description || '', date: day(a.date),
+export const articleView = (a: { id: any; title: any; description: any; date: any; body: any; excerpt: any; tags: any; metadata: { readingTime: any }; media: any; image: any; author: any; canAccess: any; gated: any; tts: any; slug: any }) => ({
+  id: a.id, slug: a.slug || a.id, title: a.title, description: a.description || '', date: day(a.date),
   html: a.body, excerpt: a.excerpt, tags: a.tags || [],
   readingTime: a.metadata && a.metadata.readingTime,
   data: { media: a.media || null, image: a.image || null, author: a.author || null,
-    tags: a.tags || [], date: day(a.date), canAccess: a.canAccess, gated: !!a.gated },
+    tags: a.tags || [], date: day(a.date), canAccess: a.canAccess, gated: !!a.gated, tts: a.tts || false },
 })
 const byDate = (list: any[]) => list.slice().sort((a: { date: any }, b: { date: any }) => String(b.date || '').localeCompare(String(a.date || '')))
 /* the index carries what a card shows; one article's page asks for that article whole */

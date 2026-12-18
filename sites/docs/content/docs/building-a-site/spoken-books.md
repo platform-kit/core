@@ -11,8 +11,17 @@ sources:
     packages/kit/modules/tts/lib,
     packages/kit/theme/src/components/content/BookAudio.vue,
     packages/kit/theme/src/components/content/BookGenerate.vue,
+    packages/kit/theme/src/components/content/ArticleTTS.vue,
+    packages/kit/theme/src/components/content/VoicePicker.vue,
+    packages/kit/theme/src/components/content/BookReader.vue,
+    packages/kit/theme/src/components/media/AudioPlayerCard.vue,
+    packages/kit/vite/index.mts,
+    packages/kit/modules/tts/functions/tts-speak,
+    packages/kit/build/site.mts,
+    packages/kit/build/tts-allowed.mts,
+    packages/kit/supabase/schemas/15-library.sql,
   ]
-reviewed: 2026-11-14
+reviewed: 2026-12-18
 ---
 
 ## The step
@@ -39,7 +48,9 @@ Uploading needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The deploy runs 
 
 ## The in-browser voice
 
-The same model runs on onnxruntime-web: a desktop browser reading a chapter with no recording is offered **Generate audiobook** (`BookGenerate.vue`): it speaks the current chapter first, mounts the player, and goes on through every later chapter in the background; turning to a chapter mid-run moves it to the front. `IN_BROWSER_TTS=false` switches it off; it is never offered on a phone or tablet (`lib/tts/support.js`). The modules under `lib/tts/`: `weights.js` (the seven files, ~400 MB, fetched once into the Cache API — Hugging Face first, the `models` bucket as fallback — and prefetched quietly the first time a reader lands on a page that is not a landing page), `engine.js` (WebGPU when it works, WASM otherwise), `mp3.js` (a streaming lamejs encoder), `tts.worker.js`, `audiobook.js` (the queue and the cache; a finished chapter is put at `/__audio/<hash>.mp3`).
+The same model runs on onnxruntime-web: a desktop browser reading a chapter with no recording is offered **Generate audiobook** (`BookGenerate.vue`): it speaks the current chapter first, mounts the player as soon as the chapter's first part is made, and goes on through every later chapter in the background; turning to a chapter mid-run moves it to the front. `IN_BROWSER_TTS=false` switches it off; it is never offered on a phone or tablet (`lib/tts/support.js`). The modules under `lib/tts/`: `weights.js` (the seven files, ~400 MB, fetched once into the Cache API — Hugging Face first, the `models` bucket as fallback — and prefetched quietly the first time a reader lands on a page that is not a landing page, where the site's content is read by the kit's engine or the copilot or bots module is on), `engine.js` (WebGPU when it works, WASM otherwise), `mp3.js` (a streaming lamejs encoder), `tts.worker.js`, `audiobook.js` (the queue and the cache; a finished chapter is put at `/__audio/<hash>.mp3`).
+
+**A long text is recorded in parts, and plays from the first.** A page hands the queue its whole text (`recordingOf` in `lib/audiobook.ts`: a chapter, an article) and it is cut by `recordingParts` (`lib/chunks.ts`): a short opening part (the first sentences, up to 400 characters) and then whole paragraphs, cut only between paragraphs: the second up to 1,200 characters, so it is made while the opening plays, and the rest up to 2,400. Each part is its own job, named by its own words (`hashText`), cached and shared like any recording. The player (`BookAudio.vue`, given `parts` and `more`) starts the first part as soon as it exists and goes on to each next part as it is finished, waiting at the end of what is made until more is; pause works throughout. A part takes less time to make than to hear, so after the opening part the making stays ahead. A recording saved whole — by the script, or by a browser before parts existed — is still found by the whole text's name and played as one file. **Nothing waits for play that need not.** The warm-up only downloads the weights; building the engine from them (`warm()` in `lib/audiobook.ts`: the worker, four sessions, a test sentence) is done as soon as a book chapter with no recording is open, so Generate waits only for the opening part. An article whose provider cannot be used for the reader starts making its recording the moment its player loads. What the player is handed at each stage is `playbackOf` in `lib/parts.ts`, pinned by `modules/tts/tests/parts.test.mts`.
 
 **The same worker also speaks for the assistant, and a conversation asks the opposite of a chapter.**
 A chapter is made before anybody presses play, so it is packed into long pieces at full quality and
@@ -60,8 +71,118 @@ because **a recording's name is a hash of the engine's settings**: a default cha
 quietly rename every file in the store and the next run would speak the whole library again.
 `packages/kit/modules/tts/tests/speech.test.mts` reproduces every committed name and is what holds that.
 
-**The bucket fills as people read.** Before a chapter is made in a browser, the bucket is asked for its name (a HEAD, once per name): a recording any reader has already made plays at once. A chapter a **signed-in** reader's browser finishes is uploaded to the same place with its metadata; guests generate for themselves only. The policy lets the authenticated role insert under exactly that name shape and nothing else — never update, never delete — so a name once taken is never replaced by a reader. The script's `adoptFromBucket` makes browser-made chapters the copy of record on the next local run. The reader never writes a manifest; the script owns it.
+**The bucket fills as people read.** Before a chapter is made in a browser, the bucket is asked for its whole name and its opening part's, and for each later part as it comes up (a HEAD, once per name): a recording any reader has already made plays at once. A chapter a **signed-in** reader's browser finishes is uploaded to the same place with its metadata; guests generate for themselves only. The policy lets the authenticated role insert under exactly that name shape and nothing else — never update, never delete — so a name once taken is never replaced by a reader. The script's `adoptFromBucket` makes recordings named for a whole chapter the copy of record on the next local run; parts a browser made are not adopted. The reader never writes a manifest; the script owns it.
 
 ## The player
 
-velite reads each book's manifest into the book as `audio` (title → `{ full, summary }` urls); `BookReader.vue` mounts `BookAudio.vue` (wavesurfer.js: waveform, playhead, play/pause, time, speed) above the chapter bar where a recording exists for the chapter and mode. No manifest, no recording, no player.
+velite reads each book's manifest into the book as `audio` (title → `{ full, summary }` urls); `BookReader.vue` mounts `BookAudio.vue` (play/pause, time and a waveform drawn on a canvas from the decoded audio) above the chapter bar where a recording exists for the chapter and mode. No manifest, no recording, no player. The voice and the playback speed are in the reader's settings, after the type settings, where the book can be heard (the voice only where there is a choice); the speed applies at once and is remembered (`pk-tts-rate`). The site's footer is hidden while a book is being read.
+
+`BookAudio.vue` shows **one timeline over the whole text**, whether the recording is one file or in parts (`timelineOf`, `lib/parts.ts`). Every part is on it from the start: a made part at its real length, the rest at a length estimated from their words (fourteen and a half characters a second until made parts give the recording's own pace). Made parts draw as waveform, the rest as a dotted line, and the part being made as low bars in a slow ripple (held still under reduced motion). Seeking anywhere goes there. A part not made yet is made at once (`needPart`): the part the kit's voice is on is stopped at its next piece and queued again (`interrupts`; a part on its last piece is let finish), and the queue becomes the sought part, the parts after it, then the parts before it (`fromPart`); the provider's request already out finishes alongside. Playback starts at the chosen point as soon as the part reaches it (below), or, in a browser that cannot play a part while it is made, at the same share of the part once it exists. Two audio elements play it, the next made part loaded while the current one plays, so parts follow without a gap. Arrow keys step five seconds.
+
+**A part is heard while it is made.** Each in-browser engine, the kit's and a site's, hands over its MP3 as it is written (`Mp3Writer.take()`, `src/lib/mp3.ts`; the workers post `bytes` when asked to stream), and the player plays the part being made from that feed through Media Source Extensions (`lib/live.ts`, `LiveHub` and `playLive`; the `stream` prop of `BookAudio.vue`), at the reader's speed and volume, the clock and the waveform moving. Sound starts with the engine's first piece, not when the part is finished. A point inside that part waits, paused, until the audio reaches it; a part that ends short of the point is entered at the same share of it. When the part is saved the element plays the feed to its end and goes on to the next part, so there is no gap; the saved file is byte for byte what was heard, named, cached and shared as before. A part that stops being made (a seek elsewhere, another voice, a failure) leaves the player waiting at the same point for the saved part, and the book reader keeps the player up meanwhile so the place is never lost. A browser without Media Source Extensions for MP3 waits for each saved part.
+
+Once every part of a recording is made, the parts are **joined into one file** with mediabunny in the reader's browser (`modules/tts/lib/join-parts.ts`, loaded through `lib/join.ts`; the speech function never joins, so no request's cost grows with an item's length): parts that share a codec are copied packet by packet, timestamps run on; parts that differ are decoded and encoded again as AAC in MP4 where the browser can. The kit voice's whole is kept under the whole text's name, which the player prefers, and shared to the bucket like a part; a provider recording's whole stays in the browser that joined it, since readers cannot write to the provider's files. The player carries on from the same point when it arrives.
+
+## Articles read aloud
+
+An article turns read-aloud on in its frontmatter: `tts: true`, or an object naming its voices (below). The player is the audio embed's card (`ArticleTTS.vue` mounting `BookAudio.vue` with `variant="article"`). What it plays, in order:
+
+The words are cut into parts (`recordingParts`, `lib/chunks.ts`: a short opening part, then whole paragraphs up to 2,400 characters, a longer paragraph cut between its sentences), the same for either voice.
+
+1. **A recording already made.** The provider's, for the chosen voice: its whole, else its parts, at `audio/provider/articles/<slug>/<voice>/<name>.mp3` (names in `functions/tts-speak/names.ts`: model, voice and the part's words, or the parts' keys for the whole); else one a browser made with the kit's voice, from this browser's cache or the bucket's `audio/articles/<slug>/<hash>.mp3` (named like a chapter, by `hashText`).
+2. **The speech provider's,** when play is pressed and the provider serves the reader: one part per request to `tts-speak`, from the part the reader is at, each saved insert-only (two readers asking at once get the same file, and every voice asked for is kept). Each request makes only its own part; the reader's browser joins the parts once every one is made.
+3. **The kit's own voice,** in the browser, when there is no provider, the provider fails for any reason (remembered in this browser for an hour, so a dead provider is not asked on every page), or the reader is a guest of a signed-in-only provider. Where that is known before play, the recording starts being made as soon as the player loads: the same Supertonic engine as the books (`lib/audiobook.ts`, `startRecording(slug, rec, '', 'articles')`), recorded in parts that play as they are finished, its progress shown in the card, cached here and shared to the bucket when the reader is signed in (the bucket's insert policy in `15-library.sql` admits `books/` and `articles/`).
+
+### Voices
+
+Each voice has its own list and starting voice (`voiceListFor`, `itemVoices`, `modules/tts/lib/voices.ts`). The in-browser engine ships ten voices, `F1`–`F5` and `M1`–`M5`, labelled Female 1–5 and Male 1–5 from the strings (`reader.audio.voice-female`, `voice-male`); a site may narrow them and pick its default under `tts.browser`, and a name the engine does not speak is refused when the site is read (`ttsBrowserOf`). The provider's are the site's `tts.provider.voices`.
+
+An article or a book names its own, for either voice:
+
+```yaml
+tts:
+  provider: { voice: marin, voices: [marin, cedar] } # any names the provider accepts
+  browser: { voice: F2, voices: [F2, M1] } # the engine's own
+```
+
+An item's list is the only one offered and allowed for it, whatever the site's holds; with none, the site's; with none there either, the engine's ten. The starting voice is the item's where it is on the list, else the site's default, else the list's first. An article's plain `tts.voice` and `tts.voices` are the provider's, as before.
+
+The player offers the list for the voice that is playing, when it holds more than one, in the settings panel opened from the button above volume (`AudioPlayerCard.vue`, `VoicePicker.vue`; in a book, in the reader's settings): the provider's while the provider plays (not for a reader it does not serve, not once it has failed), the engine's while the engine plays on a browser that can run it. Each choice is remembered in the browser, apart (`pk-tts-voice`, `pk-tts-browser-voice`). A recording is named by its voice as well as its words (`hashInput` with the voice), so every voice is kept apart in the browser and the bucket, and the default voice keeps the names recordings had before. Choosing another voice while listening keeps the place: the old voice's waiting parts leave the queue (`dropRecording`), the part under the playhead is made in the new voice first, as for a seek, and playback goes on from there. A book's ready-made recording plays only where its file's name is the chosen voice's. The `models` bucket mirrors all ten voices' files as the fallback to Hugging Face (`modules/tts/build/setup.mts`).
+
+The operating system's voice is never used. A browser that cannot run the kit's engine (`ttsSupported()`: a desktop with a fine pointer, 900px or wider) and has no recording to play shows no player. A provider's refusal (out of credits, rate-limited) goes to the function's log only; the reader is never shown it.
+
+### Site engines
+
+A site can add in-browser engines of its own beside the kit's (`supertonic`), and name which one reads by default and for each article or book:
+
+```js
+tts: {
+  engines: {
+    cloner: {
+      module: './src/tts/cloner.ts',   // the site's module; its default export makes the engine
+      label: 'Cloner',
+      credit: 'Example Labs',         // shown after each voice's name as "by Example Labs", small and faint
+      clones: true,                   // its voices are made from audio clips (each entry's sample)
+      files: ['onnxruntime-web/dist/ort.min.mjs'],   // package files it loads at run time, served at /_tts/cloner/<file name>
+      models: {                       // its model files: the origin, then the site's copy
+        base: 'https://example.com/models/cloner/v1/',
+        files: ['model.onnx', 'tokenizer.json'],
+      },
+    },
+  },
+  browser: { engine: 'cloner' },      // the site's default; unset, the kit's own
+},
+```
+
+```yaml
+# an article's or a book's frontmatter
+tts:
+  browser:
+    engine: cloner
+    voice: anna
+    voices:
+      - {
+          id: anna,
+          label: Anna,
+          gender: female,
+          country: GB-ENG,
+          sample: 'https://example.com/anna.wav',
+        }
+      - { id: sam, label: Sam, gender: male, country: US, sample: 'https://example.com/sam.wav' }
+```
+
+The module's default export is an `EngineFactory` (`modules/tts/lib/engines.ts`): given `{ key, files, models }` (the URL its files are served under; its model files and their sources, in order) it returns a `SpeechEngine` with `supported()` (may this browser run it), an optional `prefetch()` (its files into the browser's cache, nothing built), `load(onProgress)`, its `sampleRate`, `voice(entry, clip)` (for a cloning engine, `clip` is the sample's mono samples at the engine's rate) and `speak(text, voice, { onPcm, progress, signal })`, which hands back PCM in pieces and stops when `signal` aborts. The kit encodes the PCM to MP3 in a worker (`lib/mp3.worker.ts`) and records, caches, joins and shares it like the kit voice's parts (`lib/site-engines.ts`, `lib/audiobook.ts`). Its recordings are named by the engine, the voice and the words, and a cloned voice by its clip's content hash as well, so a changed clip makes new recordings and no two engines' recordings mix. The site's modules are gathered into `#site/tts-engines` (`vite/index.mts`); `files` are served by the dev server and copied into the build.
+
+**Warm-up and model files.** The content build writes the engines the content uses (`.velite/tts-engines.json`, `enginesUsed`: every book's, and each read-aloud article's own or else the site's). On the first page that is not a landing page the warm-up (`warmSpeech`, `lib/support.ts`) fetches the kit's weights where the content uses the kit's engine or the copilot or bots module is on, then calls each used site engine's `prefetch()` in turn while the browser has room (`prefetchEngine`, `lib/site-engines.ts`). An engine that lists `models` is handed `ctx.models.sources`: the origin's `base` first, then the site's copy in the public `models` bucket at `engines/<key>/<a hash of the base>/` (`modelSources`, `modelsFolder`); it tries them in order, so the site's bandwidth is spent only when the origin is down, and keeps what it fetched under the origin's address. The deploy's `tts-engine-models` step copies each listed file into that folder, insert-only, so a deploy after the first copies nothing (`modules/tts/build/engine-models.mts`, `mirrorEngineModels`); the dev server does the same to the local stack, never to a remote one. Voice clips are copied the same way: every clip the site can be read in (the site's voice list, each engine's own voices and the voices its content names, listed by the content build as `clips` in `.velite/tts-engines.json`; `voiceClips`, `clipsOf`) goes to `clips/<a hash of its address>` in the same bucket (`clipPath`, `mirrorVoiceClips`), and the browser fetches a clip from its own address first and the copy only when that fails (`clipSources`, `clipOf` in `lib/site-engines.ts`). The copy is the same bytes, so a cloned voice's recordings keep their names.
+
+A voice in any list is a name or an entry: `id`, and optionally `label`, `credit`, `sample` (an http(s) URL to a clip), `gender` (`female`, `male`, `neutral`) and `country` (a two-letter code, or a part of one such as `GB-SCT`). Gender and country show as a mark and a flag before the name (flags from `country-flag-icons`); an item's entries are merged over the site's of the same id. A malformed entry, an unknown engine or a voice the engine does not speak is refused when the site or its content is read (`voiceFaults`, `itemSpeechFaults`).
+
+An item that names its engine is read by it whenever this browser can run it, signed in or not; the provider is used only where it cannot. Where the engine is not supported, fails to load or has no voice to offer, the kit's own engine reads the item with its own voices, with nothing shown to the reader (`browserChoiceFor`). The voice list lives in the player's settings panel, so a fallback changes nothing the reader sees.
+
+### The provider
+
+A site may name one OpenAI-compatible speech provider in `platformkit.config.js`:
+
+```js
+tts: {
+  provider: {
+    enabled: true,
+    endpoint: 'https://api.openai.com/v1',   // the default
+    apiKeyEnv: 'OPENAI_API_KEY',            // the secret's name, never the secret; the default
+    model: 'gpt-4o-mini-tts',               // the default
+    defaultVoice: 'alloy',                  // must be one of voices
+    voices: ['alloy', 'nova', 'shimmer'],
+    authenticatedOnly: true,                // only signed-in readers cause provider usage
+  },
+  browser: {                                // the in-browser engine; unset, all ten voices, starting in M5
+    voices: ['F2', 'M1', 'M5'],
+    defaultVoice: 'M5',
+  },
+},
+```
+
+`ttsOf` (`build/site.mts`) checks it when the site is read and gives the browser the model and voices only; `ttsServerOf` gives the function the address and the key's name as well, assembled into `functions/_shared/tts-config.ts`. The key itself is a function secret. A provider that does not speak OpenAI's request can be reached through an adapter in the site's functions folder, `tts.provider.adapter: '_shared/my-speech.ts'`, whose default export is a `SpeechAdapter` (`functions/tts-speak/openai.ts`): given the text, voice, model, endpoint and key, it returns the audio's bytes and type, which the function stores as given. `build/tts-provider.test.mts` and `modules/tts/tests/tts-speak.test.mts` pin both, against a stub provider.
+
+### Only the site's own words
+
+`tts-speak` records nothing but what the site published. The content build (`build/velite.mts`, before the gate takes members-only text out) writes `.velite/tts-allowed.json` through `build/tts-allowed.mts`: for every item with read-aloud on, the keys of its parts, in order — hashes of the words, never the words, so a members-only article's text does not reach the public bucket. A deploy sends each list to `audio/allowed/<kind>/<slug>.json` after the heatmaps' page copies, and the dev server does the same to the local stack whenever the content is built again; a remote stack is never written to from a dev server. Each list replaces the one before. The function refuses (403), before calling the provider, a part not on its item's list and an item with no list, and refuses a voice the item does not offer (400): its own provider voices, which its list carries where it names them, else the site's. Every part is made once per voice and then served from the bucket, so what the provider can be made to spend is the site's own text times its voices. Browsers cannot write the lists: the bucket's insert policy admits only `books/` and `articles/` recordings.

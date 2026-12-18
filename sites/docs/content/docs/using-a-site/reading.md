@@ -16,7 +16,7 @@ sources:
     packages/kit/theme/src/components/content/ContentHub.vue,
     packages/kit/theme/src/lib/content-hub.ts,
   ]
-reviewed: 2026-12-14
+reviewed: 2026-12-17
 ---
 
 For anyone helping a reader, or writing the words a reader sees — this is what the reading side of a site does.

@@ -36,17 +36,18 @@ Every shared record is a markdown file with a frontmatter block; the admin edits
 
 ## Articles — `content/articles/**/*.md`
 
-| Field         | Type                                              | Notes                                                                                                                         |
-| ------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `title`       | string                                            | required                                                                                                                      |
-| `description` | string                                            | search and share                                                                                                              |
-| `date`        | date                                              | ordering, newest first                                                                                                        |
-| `author`      | string                                            |                                                                                                                               |
-| `image`       | url or `/static` path                             | the hero; with one, the header floats over it                                                                                 |
-| `share`       | path                                              | the share image, when not the generated card                                                                                  |
-| `media`       | one track or a playlist                           | `{ type, src, poster?, title?, length?, canAccess?, previewSeconds?, audioOnly?, waveform?, captions?, visualizer?, matte? }` |
-| `canAccess`   | list of guest · authenticated · paid · subscribed | the access level                                                                                                              |
-| `tags`        | string[]                                          |                                                                                                                               |
+| Field         | Type                                                                                                    | Notes                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | string                                                                                                  | required                                                                                                                      |
+| `description` | string                                                                                                  | search and share                                                                                                              |
+| `date`        | date                                                                                                    | ordering, newest first                                                                                                        |
+| `author`      | string                                                                                                  |                                                                                                                               |
+| `image`       | url or `/static` path                                                                                   | the hero; with one, the header floats over it                                                                                 |
+| `share`       | path                                                                                                    | the share image, when not the generated card                                                                                  |
+| `media`       | one track or a playlist                                                                                 | `{ type, src, poster?, title?, length?, canAccess?, previewSeconds?, audioOnly?, waveform?, captions?, visualizer?, matte? }` |
+| `tts`         | read the article aloud ([spoken books](/content/docs/building-a-site/spoken-books#articles-read-aloud)) | `true`, or `{ voice?, voices? }` naming the site provider's voices it offers and the first                                    |
+| `canAccess`   | list of guest · authenticated · paid · subscribed                                                       | the access level                                                                                                              |
+| `tags`        | string[]                                                                                                |                                                                                                                               |
 
 For YouTube or Vimeo tracks, `audioOnly: true` presents the provider-backed track in the audio player. Audio uses a seek bar by default; `waveform: true` opts a single native-audio track into its real waveform. Playlists always use seek bars for a consistent control layout.
 

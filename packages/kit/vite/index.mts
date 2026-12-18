@@ -30,9 +30,10 @@ import fs from 'node:fs'
 import { templateTransform, pageLinksImport } from './page-links.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 import { gatesOf } from '../src/lib/member-panels.js'
 import { allModuleDirs } from '../build/modules/folders.mjs'
-import { loadSite, publicSite, communityOf, courseKindsOf, avatarsOf, captionRenderersOf, INSTRUMENT, RECOMMENDATIONS, PERMISSIONS, DESK, deskSourcesOf, navOf, ctaOf } from '../build/site.mjs'
+import { loadSite, publicSite, communityOf, courseKindsOf, avatarsOf, captionRenderersOf, INSTRUMENT, RECOMMENDATIONS, PERMISSIONS, DESK, deskSourcesOf, navOf, ctaOf, ttsEngineModulesOf } from '../build/site.mjs'
 import { loadTheme, resolveOverrides } from '../build/theme.mjs'
 export { loadSite, publicSite, loadTheme, resolveOverrides }
 import vue from '@vitejs/plugin-vue'
@@ -95,7 +96,7 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
   const overrides = resolveOverrides(c, theme)
   const overrideFiles = new Set(Object.values(overrides))
   /* a virtual id must not hold a '#': the browser would read it as a fragment */
-  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/landing-schemas', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/instrument', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/media-renderers', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens', 'site/share-records'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
+  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/landing-schemas', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/instrument', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/media-renderers', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens', 'site/share-records', 'site/tts-engines'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
   const abs = (p: string) => path.resolve(c.root, p)
   const J = JSON.stringify
   /* where the generated modules are written (see writeFiles below), and how one imports a site's file from there:
@@ -150,7 +151,7 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
       })
       return lines.join('\n') + '\n/* the page table: each page with its component, fetched when it is first shown unless it is eager */\nconst COMPONENTS = [' + comps.join(', ') + ']\nexport const PAGES = PAGE_TESTS.map((p, i) => ({ ...p, component: COMPONENTS[i] }))\n'
     }
-    if (id === V['#site']) return `export default ${JSON.stringify(publicSite(c))}\n/* the community's registered places, each page fetched when it is first opened */\nexport const places = [${communityOf(c).places.map((x) => `{ ...${J({ ...x, component: undefined })}, load: () => import(${J(from(x.component))}) }`).join(', ')}]\n/* the cards on the community's Home (openspec: community-home), each fetched when Home first draws it */\nexport const homeCards = [${communityOf(c).homeCards.map((x) => `{ ...${J({ ...x, component: undefined })}, load: () => import(${J(from(x.component))}) }`).join(', ')}]\nexport const modules = ${JSON.stringify(c.modules)}\nexport const moduleKeys = ${JSON.stringify(keys)}\nexport const api = ${JSON.stringify(publicSite(c).api)}\n`
+    if (id === V['#site']) return `export default ${JSON.stringify(publicSite(c))}\nexport const tts = ${JSON.stringify(publicSite(c).tts)}\n/* the community's registered places, each page fetched when it is first opened */\nexport const places = [${communityOf(c).places.map((x) => `{ ...${J({ ...x, component: undefined })}, load: () => import(${J(from(x.component))}) }`).join(', ')}]\n/* the cards on the community's Home (openspec: community-home), each fetched when Home first draws it */\nexport const homeCards = [${communityOf(c).homeCards.map((x) => `{ ...${J({ ...x, component: undefined })}, load: () => import(${J(from(x.component))}) }`).join(', ')}]\nexport const modules = ${JSON.stringify(c.modules)}\nexport const moduleKeys = ${JSON.stringify(keys)}\nexport const api = ${JSON.stringify(publicSite(c).api)}\n`
     if (id === V['#site/media-renderers']) {
       const renderers = captionRenderersOf(c, c.root)
       return `import { defineAsyncComponent } from 'vue'\nexport const CAPTION_RENDERERS = {\n` +
@@ -250,6 +251,13 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
       const kinds = c.modules.courses === false ? [] : Object.entries(courseKindsOf(c))
       return kinds.map(([, k], i) => ((k as any).progress ? `import * as P${i} from ${J(from((k as any).progress))}\n` : '')).join('')
         + `export const kinds = { ${kinds.map(([n, k], i) => `${J(n)}: { label: ${J((k as any).label)}, icon: ${J((k as any).icon)}, load: () => import(${J(from((k as any).component))}), progress: ${(k as any).progress ? `P${i}.default || null` : 'null'} }`).join(', ')} }\n`
+    }
+    /* the site's own in-browser speech engines (tts.engines; modules/tts/lib/engines.ts): each module fetched when a reader
+       first hears it, none with the tts module off */
+    if (id === V['#site/tts-engines']) {
+      const mods = c.modules.tts === false ? {} : ttsEngineModulesOf(c)
+      const models = Object.fromEntries(Object.entries(mods).filter(([, m]) => m.models).map(([k, m]) => [k, m.models]))
+      return `export const engines = { ${Object.entries(mods).map(([k, m]) => `${J(k)}: () => import(${J(from(m.module))})`).join(', ')} }\nexport const models = ${J(models)}\n`
     }
     if (id === V['#site/instrument']) return contract(c.modules.instrument && c.instrument && c.instrument.module, INSTRUMENT)
     if (id === V['#site/recommendations']) return contract(c.modules.recommendations && c.recommendations && c.recommendations.module, RECOMMENDATIONS)
@@ -533,6 +541,56 @@ function velite(c: any): Plugin {
  * A family the kit does not serve stops the build naming it. Quietly falling back would leave
  * somebody staring at a page that did not change.
  */
+/*
+ * A SITE ENGINE'S FILES, FROM THE SITE'S OWN ORIGIN (tts.engines.<key>.files; modules/tts/lib/engines.ts). An engine
+ * whose library loads files by address at run time (a runtime's .mjs and .wasm, say) lists them, each a file in an
+ * installed package; they are served flat at /_tts/<key>/<file name> — by the dev server, and copied there in the build —
+ * and the engine is told that folder. No public CDN is asked for what the site can serve itself.
+ */
+export const ENGINE_FILES = '/_tts/'
+/* the voice picker's country flags (theme VoicePicker.vue): one small module per country, each fetched only when a voice
+   that names that country is shown (country-flag-icons, MIT) */
+const FLAGS_DIR = path.join(path.dirname(createRequire(import.meta.url).resolve('country-flag-icons/package.json')), 'string', '3x2')
+function engineFiles(c: any): Plugin {
+  let outDir = 'dist'
+  /* a package's file, found up the node_modules folders from the site (a package's exports map may not list it) */
+  const fileOf = (spec: string) => {
+    for (let d = path.resolve(c.root); ; d = path.dirname(d)) {
+      const at = path.join(d, 'node_modules', spec)
+      if (fs.existsSync(at)) return at
+      if (path.dirname(d) === d) return null
+    }
+  }
+  const table = () => {
+    const out = new Map<string, string>()
+    if (!c.modules || c.modules.tts === false) return out
+    for (const [key, m] of Object.entries(ttsEngineModulesOf(c))) for (const spec of (m as any).files) {
+      const at = fileOf(spec)
+      if (!at) throw new Error(`tts.engines.${key}.files: ${spec} is not installed`)
+      out.set(ENGINE_FILES + key + '/' + path.basename(spec), at)
+    }
+    return out
+  }
+  const TYPES: Record<string, string> = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.onnx': 'application/octet-stream', '.bin': 'application/octet-stream' }
+  return {
+    name: 'platformkit-tts-engine-files',
+    configResolved(config: any) { outDir = path.resolve(config.root, config.build.outDir) },
+    configureServer(server: any) {
+      const files = table()
+      server.middlewares.use((req: any, res: any, next: any) => {
+        const at = req.url && files.get(req.url.split('?')[0])
+        if (!at) return next()
+        res.setHeader('content-type', TYPES[path.extname(at)] || 'application/octet-stream')
+        res.setHeader('cache-control', 'public, max-age=3600')
+        fs.createReadStream(at).pipe(res)
+      })
+    },
+    writeBundle() {
+      for (const [url, at] of table()) { const to = path.join(outDir, url); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(at, to) }
+    },
+  }
+}
+
 function fonts(root: string|undefined): Plugin {
   let head = ''
   /* the faces served from the site's own origin, preloaded, so the type never swaps on load (build/font-host.mjs) */
@@ -570,6 +628,92 @@ function fonts(root: string|undefined): Plugin {
         const withHead = head ? html.replace('</head>', head + '</head>') : html
         return host ? host.transform(withHead, families) : withHead
       },
+    },
+  }
+}
+
+/*
+ * HEATMAPS ON THE DEV SERVER (openspec: heatmap-build-mode-scope). A built site's pages carry a version (prerender.mts)
+ * that every click is labelled with, so the admin can draw the clicks on the page they were made on. The dev server
+ * builds nothing ahead, so it does it one page at a time (build/heatmap-snapshots.mts, devHeatmaps): saving any file
+ * marks every page out of date, and /page-versions.json?path=<page> renders that page when it is next asked for,
+ * answers its version and keeps its copy in the local stack's bucket. On for a site that reports events, as in a build.
+ * A remote stack is never written to from a dev server.
+ */
+function heatmapsDev(c: any): Plugin {
+  return {
+    name: 'platformkit-heatmaps-dev', apply: 'serve' as const,
+    async configureServer(server: any) {
+      if (!((c.analytics && c.analytics.sources) || []).length) return
+      const { devHeatmaps, VERSIONS_FILE } = await import('../build/heatmap-snapshots.mjs')
+      const { supabaseUrl, serviceKey, isLocalSupabaseUrl } = await import('../build/supabase-env.mjs')
+      const url = supabaseUrl()
+      const local = !!url && isLocalSupabaseUrl(url)
+      const hm = devHeatmaps({ server, url: local ? url : '', key: local ? serviceKey() : '', log: (m: string) => server.config.logger.warn('[heatmaps] ' + m) })
+      for (const e of ['change', 'add', 'unlink']) server.watcher.on(e, () => hm.stale())
+      server.middlewares.use(async (req: any, res: any, next: any) => {
+        if (!req.url || !req.url.startsWith('/' + VERSIONS_FILE)) return next()
+        const page = new URL(req.url, 'http://x').searchParams.get('path') || ''
+        const hit = page.startsWith('/') ? await hm.versionFor(page, 'http://' + (req.headers.host || 'localhost')) : null
+        res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store')
+        res.end(JSON.stringify(hit ? { [page.replace(/\/+$/, '') || '/']: hit } : {}))
+      })
+    },
+  }
+}
+
+/*
+ * READ-ALOUD'S ALLOW-LIST ON THE DEV SERVER (openspec: article-tts). The speech function records only the parts the
+ * content build listed (build/tts-allowed.mts); the content build writes the list each time it runs, and this sends it
+ * to the local stack's bucket then, so an edited article can be read aloud as soon as it is saved. A remote stack is
+ * never written to from a dev server. On for a site with a speech provider.
+ */
+function ttsAllowedDev(c: any): Plugin {
+  return {
+    name: 'platformkit-tts-allowed-dev', apply: 'serve' as const,
+    async configureServer(server: any) {
+      if (!(c.tts && c.tts.provider)) return
+      const { uploadAllowLists, ALLOWED_FILE } = await import('../build/tts-allowed.mjs')
+      const { supabaseUrl, serviceKey, isLocalSupabaseUrl } = await import('../build/supabase-env.mjs')
+      const url = supabaseUrl()
+      if (!url || !isLocalSupabaseUrl(url)) return
+      const file = path.resolve(c.root, ALLOWED_FILE)
+      const log = (m: string) => server.config.logger.info('[read-aloud] ' + m.replace(/^› /, ''))
+      let timer: any = null
+      const send = () => { clearTimeout(timer); timer = setTimeout(() => { void uploadAllowLists({ url, key: serviceKey(), root: c.root, log }).catch(() => {}) }, 300) }
+      server.watcher.add(file)
+      for (const e of ['change', 'add']) server.watcher.on(e, (f: string) => { if (path.resolve(f) === file) send() })
+      send()
+    },
+  }
+}
+
+/*
+ * A SITE ENGINE'S MODEL FILES ON THE DEV SERVER (openspec: article-tts). The deploy copies each engine's model files
+ * and the voice clips into the site's models bucket (modules/tts/build/engine-models.mts); the dev server does the
+ * same to the local stack once it is up, in the background, so the browser's fallback can be tried locally. A remote stack is never
+ * written to from a dev server; a file already there is left alone.
+ */
+function ttsEngineModelsDev(c: any): Plugin {
+  return {
+    name: 'platformkit-tts-engine-models-dev', apply: 'serve' as const,
+    async configureServer(server: any) {
+      if (c.modules.tts === false) return
+      const { mirrorEngineModels, enginesWithModels, mirrorVoiceClips, clipsOf } = await import('../modules/tts/build/index.mjs')
+      const engines = enginesWithModels(c)
+      const root = c.root || server.config.root || process.cwd()
+      if (!Object.keys(engines).length && !clipsOf(root, c).length) return
+      const { supabaseUrl, serviceKey, isLocalSupabaseUrl } = await import('../build/supabase-env.mjs')
+      const url = supabaseUrl()
+      if (!url || !isLocalSupabaseUrl(url)) return
+      const log = (m: string) => server.config.logger.info('[read-aloud] ' + m.replace(/^› read-aloud: /, ''))
+      /* the clips read when it runs: the content build has written its list by then */
+      setTimeout(() => {
+        void (async () => {
+          await mirrorEngineModels({ url, key: serviceKey(), engines, log })
+          await mirrorVoiceClips({ url, key: serviceKey(), clips: clipsOf(root, c), log })
+        })().catch(() => {})
+      }, 5000)
     },
   }
 }
@@ -758,7 +902,7 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
         define: { __PK_CONTENT_VERSION__: JSON.stringify(builtContent(c.root).version || ''), __PK_CONTENT_COLLECTIONS__: JSON.stringify(builtContent(c.root).collections || {}) },
         /* the print compiler's Deno specifier (modules/print/build/typeset/wasm-compiler.js), which the browser's half shares: here it is the
            package itself, pinned to the same version */
-        resolve: { alias: { '#content': path.resolve(c.root, '.velite'), '#site/content': path.resolve(c.root, 'content'), '@': theme.src, 'npm:@myriaddreamin/typst-ts-web-compiler@0.7.0': '@myriaddreamin/typst-ts-web-compiler' } },
+        resolve: { alias: { '#content': path.resolve(c.root, '.velite'), '#site/content': path.resolve(c.root, 'content'), '@': theme.src, 'npm:@myriaddreamin/typst-ts-web-compiler@0.7.0': '@myriaddreamin/typst-ts-web-compiler', '#flags': FLAGS_DIR } },
         /* Tailwind over the theme's sources and the site's, utilities only (the kit's tailwind.config.js); a site needs no postcss config */
         css: { postcss: { plugins: [tailwindcss(tailwindConfig(c, theme)), autoprefixer()] } },
         server: { host: '0.0.0.0', proxy: networkProxy(c, env && env.mode) },   /* the port is the CLI's (dev.mjs holds one strictly) */
@@ -766,6 +910,7 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
       }),
     },
     fonts(c.root),
+    engineFiles(c),
     buildId(),
     site(c, theme, keys, pages, moduleMap),
     ...(withContent ? [velite(c)] : []),
@@ -784,6 +929,9 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
       backend: () => String(process.env.VITE_SUPABASE_URL || loadEnv('development', c.root, '').VITE_SUPABASE_URL || ''),
     }),
     appStylesheets(),
+    heatmapsDev(c),
+    ttsAllowedDev(c),
+    ttsEngineModelsDev(c),
     wasm(),
     /* the .schema and .expr blocks are white-space:pre; the player (Video.js) is custom elements, named
        one by one as its docs ask, since a prefix rule would hide a misspelled Vue component */

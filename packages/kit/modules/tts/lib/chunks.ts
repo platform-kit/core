@@ -80,6 +80,54 @@ export function talkPieces(text: string|null, { first = FIRST_WORDS, max = PACK 
 }
 
 /*
+ * A LONG TEXT, CUT INTO RECORDINGS THAT PLAY AS THEY ARE FINISHED.
+ *
+ * A chapter or an article made as one recording is heard only once all of it is made: minutes
+ * for a long chapter, tens of minutes for a long article. So the text is recorded in parts, each
+ * its own job and its own saved file, and the player starts the first part the moment it exists
+ * and moves on to each next part as it is finished. A part takes less time to make than it takes
+ * to hear, so after the first the making stays ahead of the listening.
+ *
+ * The opening part is short (the first sentences, up to `first` characters, at least one
+ * sentence) because it is the only one anybody waits for. The rest are whole paragraphs, cut only
+ * between paragraphs where a pause is natural: the second packed up to half of `max`, so it is
+ * made while the short opening plays, and every later one up to `max`. A paragraph longer than
+ * `max` is cut between its sentences, so no part is long to make (the speech provider is asked for
+ * one part per request) or long to wait for when the reader seeks into it.
+ */
+export const PART_FIRST = 400
+export const PART_MAX = 2400
+export function recordingParts(text: string | null, { first = PART_FIRST, max = PART_MAX } = {}) {
+  const paragraphs = String(text || '').trim().split(/\n\s*\n+/).map((p) => p.trim()).filter(Boolean)
+  if (!paragraphs.length) return []
+  const sentences = paragraphs[0].split(SENTENCE).map((s) => s.trim()).filter(Boolean)
+  let head = '', k = 0
+  while (k < sentences.length && (!head || head.length + sentences[k].length + 1 <= first)) { head += (head ? ' ' : '') + sentences[k]; k++ }
+  const out = [head]
+  const rest = (k < sentences.length ? [sentences.slice(k).join(' ')] : []).concat(paragraphs.slice(1)).flatMap((p) => within(p, max))
+  let cur = ''
+  for (const p of rest) {
+    const limit = out.length === 1 ? Math.round(max / 2) : max
+    if (cur && cur.length + p.length + 2 > limit) { out.push(cur); cur = p }
+    else cur += (cur ? '\n\n' : '') + p
+  }
+  if (cur) out.push(cur)
+  return out
+}
+/* a paragraph as runs of whole sentences of at most `max` characters (a single longer sentence stays whole) */
+function within(paragraph: string, max: number) {
+  if (paragraph.length <= max) return [paragraph]
+  const runs: string[] = []
+  let run = ''
+  for (const s of paragraph.split(SENTENCE).map((x) => x.trim()).filter(Boolean)) {
+    if (run && run.length + s.length + 1 > max) { runs.push(run); run = s }
+    else run += (run ? ' ' : '') + s
+  }
+  if (run) runs.push(run)
+  return runs
+}
+
+/*
  * HOW MANY STEPS EACH PIECE GETS. The solver's step count is very nearly linear in time —
  * measured: one sentence took 329ms at two steps, 576ms at four, 1077ms at eight — so the opening
  * piece can be made cheaply and everything after it at full quality, because only the first is

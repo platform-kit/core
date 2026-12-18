@@ -6,13 +6,14 @@
  * a time into an MP3 (src/lib/tts/mp3.js), reporting as it goes.
  *
  *   in:  { type: 'load' }
- *        { type: 'speak', id, text, live?, engine: { steps, opening, speed, gap, first } }
+ *        { type: 'speak', id, text, live?, stream?, engine: { steps, opening, speed, gap, first } }
  *        { type: 'cancel', id }
  *   out: { type: 'download', file, done, total }   bytes, per file
  *        { type: 'loading' }                        sessions being built
  *        { type: 'ready', provider }                'webgpu' | 'wasm'
  *        { type: 'progress', id, piece, pieces }
  *        { type: 'piece', id, i, pcm, rate }        live only — audio, as it is made
+ *        { type: 'bytes', id, bytes }               stream only — the part's MP3 so far, as it is made
  *        { type: 'done', id, blob, seconds, format }
  *        { type: 'error', id?, message }
  *
@@ -22,6 +23,11 @@
  * silence for a four-sentence answer. With `live`, each piece is posted the moment it exists and
  * the page plays it while the next is still being made; the mp3 is still assembled and still
  * arrives as `done`, so nothing that caches recordings changes.
+ *
+ * STREAM IS A CHAPTER HEARD WHILE IT IS MADE. A chapter's part keeps its own pace and cutting (nothing
+ * about the recording changes), and each piece's MP3 bytes are posted as they are written, so the
+ * player can start the part from its first sentence (lib/live.ts); the bytes, with the last ones
+ * posted before `done`, are the file byte for byte.
  *
  * The engine holds about a gigabyte; the page terminates the worker when the
  * reader leaves the book.
@@ -57,7 +63,7 @@ async function styleFor(name: string) {
   return styles[want] || styles[OWN_DEFAULT]
 }
 let cancelId: any = null
-const post = (m: { type: string; file?: any; done?: number; total?: unknown; provider?: any; id?: any; piece?: any; pieces?: any; i?: any; pcm?: Float32Array<any>; rate?: any; message?: string; blob?: Blob; seconds?: number; format?: { codec: string; bitrate: number; sampleRate: any; channels: number } }, transfer?: any) => self.postMessage(m, transfer || [])
+const post = (m: { type: string; bytes?: Uint8Array; file?: any; done?: number; total?: unknown; provider?: any; id?: any; piece?: any; pieces?: any; i?: any; pcm?: Float32Array<any>; rate?: any; message?: string; blob?: Blob; seconds?: number; format?: { codec: string; bitrate: number; sampleRate: any; channels: number } }, transfer?: any) => self.postMessage(m, transfer || [])
 
 async function build() {
   const E = await import('./engine.js')
@@ -107,7 +113,7 @@ async function build() {
 
 function load() { if (!loading) loading = build().catch((e) => { loading = null; throw e }); return loading }
 
-async function speak({ id, text, live, engine: settings }: any) {
+async function speak({ id, text, live, stream, engine: settings }: any) {
   await load()
   /* a chapter's defaults, or a conversation's — they differ in pace and in what the opening
      piece is worth spending, and TALK says why */
@@ -136,9 +142,13 @@ async function speak({ id, text, live, engine: settings }: any) {
       pcm.set(wav, pcm.length - wav.length)
       post({ type: 'piece', id, i, pcm, rate: engine.sampleRate }, [pcm.buffer])
     }
+    if (stream) { const bytes = writer.take(); if (bytes.length) post({ type: 'bytes', id, bytes }, [bytes.buffer]) }
   }, cancelled, live ? { cut: (t: string|null) => talkPieces(t, { first }), stepsAt: (i: number) => stepsFor(i, { steps, opening }) } : {})
+  /* a stop applies once: the part can be asked for again later (a seek stops a part and queues it again) */
+  if (cancelId === id) cancelId = null
   if (r.cancelled) { post({ type: 'error', id, message: 'cancelled' }); return }
   const blob = writer.finish()
+  if (stream) { const bytes = writer.take(); if (bytes.length) post({ type: 'bytes', id, bytes }, [bytes.buffer]) }
   post({ type: 'done', id, blob, seconds: Math.round(samples / engine.sampleRate), pieces: n, format: { codec: 'mp3', bitrate: KBPS * 1000, sampleRate: engine.sampleRate, channels: 1 } })
 }
 

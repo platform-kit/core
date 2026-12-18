@@ -31,7 +31,8 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
   ('deploy', 'deploy', false, 4096, array['application/json']),   -- maintenance.json: the deploy's backend step, read by every function's serve() (openspec: maintenance-mode); the service key alone reads or writes it
   ('content-assets', 'content-assets', true, 52428800, null),   -- cloud mode's uploads and covers, by their path under content/, public
   ('media-duration-cache', 'media-duration-cache', false, 1048576, array['application/json']),   -- provider metadata cache, readable and writable by Edge Functions only
-  ('media-caption-cache', 'media-caption-cache', false, 2097152, array['application/json'])   -- provider caption cue cache, readable and writable by Edge Functions only
+  ('media-caption-cache', 'media-caption-cache', false, 2097152, array['application/json']),   -- provider caption cue cache, readable and writable by Edge Functions only
+  ('heatmaps', 'heatmaps', false, 10485760, array['text/html', 'text/css', 'font/woff2', 'font/woff', 'font/ttf', 'font/otf', 'image/svg+xml', 'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'application/octet-stream'])   -- each page version's copy and the styling files it used (build/heatmap-snapshots.mts), insert-only; read by whoever may see the figures
 on conflict (id) do update
   set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 

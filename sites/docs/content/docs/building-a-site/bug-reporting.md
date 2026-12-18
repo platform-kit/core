@@ -10,7 +10,7 @@ sources:
     packages/kit/supabase/functions/bug-report,
     packages/kit/build/declarations.mts,
   ]
-reviewed: 2026-12-14
+reviewed: 2026-12-17
 ---
 
 ## What a site gets

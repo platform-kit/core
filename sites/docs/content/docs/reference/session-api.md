@@ -2,7 +2,7 @@
 title: The session API reference
 description: useSession() and defineSessionField() — who is signed in, what is known of them, how it is cached and refreshed, and the auth.session settings.
 order: 85.95
-reviewed: 2026-12-09
+reviewed: 2026-12-17
 sources:
   [
     packages/kit/src/lib/session.ts,
