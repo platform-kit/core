@@ -18,5 +18,5 @@ import type { ModuleDeclaration } from '../../build/modules/manifest.mjs'
 export default {
   key: 'tts', what: 'the spoken books', needs: 'a recording is kept in a bucket',
   static: false, git: true, cloud: true,
-  owns: { steps: ['tts'] },
+  owns: { steps: ['tts'], env: ['OPENAI_API_KEY'] },
 } satisfies ModuleDeclaration

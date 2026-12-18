@@ -9,6 +9,8 @@
 
 ## 2. Heatmaps
 
+Heatmaps are specified and verified in the heatmap-build-mode-scope change (page versions, page copies, elements matched in the copy); 2.1–2.3 below are carried there.
+
 - [ ] 2.1 Add `admin_heatmaps(days, path_prefix)` to `30-analytics.sql`: aggregates `$autocapture` events per page path — distinct clicked elements with normalised coordinates (0–1 viewport grid, bucketed by viewport width) and counts; `may_see_figures()` gate, grants to `authenticated`/`service_role` with the two-line REVOKE; verify with `declarations.test.mts` and by applying to the local stack.
 - [ ] 2.2 Add the Heatmaps section to `AnalyticsAdmin.vue` (+ `analytics.css`, strings in `content/ui/analytics.md`): a page selector, a canvas wireframe of the recorded viewport with click density as radial gradients, and the top-clicked elements with their selectors; verify live with real autocapture data at desktop and mobile widths.
 - [ ] 2.3 Verify the heatmap renders from a real browsing session: click around a page as a guest, confirm the events land and the Heatmaps section draws the clicks where they were made.

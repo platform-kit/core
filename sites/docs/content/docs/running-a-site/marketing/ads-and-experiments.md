@@ -16,7 +16,7 @@ sources:
     packages/kit/build/prerender.mts,
     packages/kit/theme/src/entry-server.ts,
   ]
-reviewed: 2026-12-05
+reviewed: 2026-12-17
 ---
 
 ## Ads

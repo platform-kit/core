@@ -18,6 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isMain } from '../../../build/is-main.mjs'
+import { OWN_VOICES } from '../lib/voices.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const MODELS = path.join(HERE, 'models', 'supertonic-3')
@@ -60,7 +61,9 @@ export async function mirror() {
   const have = new Set<string>()
   for (const dir of ['onnx', 'voice_styles']) for (const n of await listAll(st, prefix + '/' + dir)) have.add(dir + '/' + n)
   let up = 0, skipped = 0
-  for (const f of BROWSER_FILES) {
+  /* the browser's files, and every voice it can be asked to speak in (the reader chooses among them; lib/voices.ts) */
+  const files = [...new Set([...BROWSER_FILES, ...OWN_VOICES.map((v) => 'voice_styles/' + v + '.json')])]
+  for (const f of files) {
     if (have.has(f)) continue
     const local = path.join(MODELS, f)
     if (!fs.existsSync(local)) throw new Error(f + ' is not fetched yet: run node build/tts/setup.mjs first')
@@ -69,7 +72,7 @@ export async function mirror() {
     if (error) { skipped++; console.log(`[tts] ${f}: not mirrored — ${error.message}`); continue }
     up++
   }
-  console.log(`[tts] models bucket at ${supabaseUrl()}: ${up} uploaded, ${BROWSER_FILES.length - up - skipped} already there${skipped ? ', ' + skipped + ' refused' : ''}`)
+  console.log(`[tts] models bucket at ${supabaseUrl()}: ${up} uploaded, ${files.length - up - skipped} already there${skipped ? ', ' + skipped + ' refused' : ''}`)
 }
 
 if (isMain(import.meta.url)) {

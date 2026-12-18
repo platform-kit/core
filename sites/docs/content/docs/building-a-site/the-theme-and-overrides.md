@@ -22,7 +22,7 @@ sources:
     packages/kit/theme/src/entry-server.ts,
     packages/kit/src/lib/hydration.ts,
   ]
-reviewed: 2026-12-14
+reviewed: 2026-12-17
 ---
 
 ## Components render on the server first

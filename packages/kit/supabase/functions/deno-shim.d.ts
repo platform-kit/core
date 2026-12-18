@@ -78,6 +78,9 @@ declare module '*/strings.json'
 declare module '@pk/core/agents/loop.js'
 declare module '@pk/core/agents/model.js'
 declare module '@pk/core/analytics.json'
+/* the speech function's settings, assembled from the site's tts.provider (build/site.mts ttsServerOf) */
+declare module '@pk/core/tts-config.ts' { const config: { provider: { enabled: true, model: string, defaultVoice: string, voices: string[], authenticatedOnly: boolean, endpoint: string, apiKeyEnv: string } | null }; export default config }
+declare module '@pk/core/tts-adapter.ts' { const adapter: ((req: { text: string, voice: string, model: string, endpoint: string, apiKey: string, fetch: typeof fetch }) => Promise<{ bytes: Uint8Array, type: string }>) | null; export default adapter }
 declare module '@pk/core/bots.json'
 declare module '@pk/core/commands.json'
 declare module '@pk/core/emails/strings.json'

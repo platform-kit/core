@@ -26,3 +26,9 @@ declare module '#site/media-renderers' {
   export const CAPTION_RENDERERS: Record<string, Component>
   export const CAPTION_RENDERER_KEYS: string[]
 }
+declare module '#site/tts-engines' {
+  /* the site's own in-browser speech engines, by key, each module fetched when first heard (modules/tts/lib/engines.ts) */
+  export const engines: Record<string, () => Promise<{ default?: unknown, createEngine?: unknown }>>
+  /* each engine's model files (tts.engines.<key>.models): the origin's address, the names, the folder of the site's copy */
+  export const models: Record<string, { base: string, files: string[], folder: string }>
+}

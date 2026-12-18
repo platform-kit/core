@@ -32,6 +32,9 @@ const STATE_TTL = 60 * 60 * 1000
 const read = (k: string) => { try { return JSON.parse(storeGet(k) || 'null') || {} } catch (e) { return {} } }
 const write = (k: string, v: any) => { try { storeSet(k, JSON.stringify(v)) } catch (e) { /* full */ } }
 
+/* the variant this visitor holds in a test, or '' — what a heatmap click carries (lib/posthog-capture.ts) */
+export const assignedVariant = (id: string): string => String((read(ASSIGN_KEY)[id] || {}).variant || '')
+
 /* the running tests the content declares (lib/content-query.ts) */
 export const experiments = (): any[] => entries('experiments')
 

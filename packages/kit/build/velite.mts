@@ -60,6 +60,16 @@ const toc = () => s.custom((i) => i === undefined || typeof i === 'string').tran
 /* who may open a document: a subset of the class ladder guest < authenticated <
    paid < subscribed. Absent/empty means everyone. The rule lives in the markdown. */
 const ACCESS = s.array(s.enum(['guest', 'authenticated', 'paid', 'subscribed'])).optional()
+/* READ ALOUD, FOR ONE ITEM (openspec: article-tts; the same shape as models/core/collections.mts): for the provider's
+   voice and the in-browser voice, the voice it starts in and the only voices it offers, and — in-browser — the engine
+   that reads it. A voice is a name or an entry (modules/tts/lib/voices.ts). An article's plain voice and voices are the
+   provider's. Each item is checked against the site's engines in prepare, below */
+const TTS_VOICE = s.union([s.string(), s.object({
+  id: s.string(), label: s.string().optional(), credit: s.string().optional(), sample: s.string().url().optional(),
+  gender: s.enum(['female', 'male', 'neutral']).optional(), country: s.string().regex(/^[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?$/).optional(),
+})])
+const TTS_LIST = s.object({ voice: s.string().optional(), voices: s.array(TTS_VOICE).optional() })
+const TTS_VOICES = s.object({ voice: s.string().optional(), voices: s.array(TTS_VOICE).optional(), provider: TTS_LIST.optional(), browser: TTS_LIST.extend({ engine: s.string().optional() }).optional() })
 
 /* a cover by address, sized to the object the components render (a wiki page's, a doc's — as a book's) */
 const withCover = (then: any) => async (data: any) => {
@@ -159,6 +169,7 @@ export async function kitConfig(): Promise<any> {
              comments: members
              comments: { allow: members, space: the-practice, channel: the-books } */
         comments: s.any().optional(),
+        tts: s.union([s.boolean(), TTS_VOICES]).optional(),
         body: markdown(),                  /* rendered HTML */
         excerpt: s.excerpt({ length: 200 }),
         metadata: s.metadata(),                /* { readingTime, wordCount } */
@@ -1395,6 +1406,8 @@ export async function kitConfig(): Promise<any> {
         topics: s.array(s.string()).default([]),
         /* coarse browse themes — slugs from app/ui/concepts.md — the dropdown filters by */
         concepts: s.array(s.string()).default([]),
+        /* read aloud: the book's own in-browser engine and voices, and its provider voices (TTS_VOICES above) */
+        tts: TTS_VOICES.optional(),
         /* WHETHER PEOPLE MAY SAY SOMETHING UNDER IT, and where the conversation lives. Off unless
            the file says otherwise, because a site that has not thought about moderation should not
            wake up to a comment section. Written as a word (off · everyone · members · hosts), or as
@@ -1515,6 +1528,27 @@ export async function kitConfig(): Promise<any> {
        chapter keeps its title and teaser, a gated page its hero and excerpt, a locked chapter's companion its
        title. A reader with access fetches the rest from reader-content, which reads the source (content-json,
        or the rows), never this. Print, the spoken books and enrichment read the source too. */
+    /* the speech function's allow-list, from the whole text before the gate takes any of it (build/tts-allowed.mts) */
+    {
+      const { allowListsOf, writeAllowLists } = await import('./tts-allowed.mjs')
+      await writeAllowLists(process.cwd(), await allowListsOf(collections))
+    }
+    /* an item's in-browser voice: the engine one the site registered, every voice one that engine can speak (a clip only
+       for an engine that clones; modules/tts/lib/engines.ts). Refused here, naming the item and the voice */
+    {
+      const { itemSpeechFaults, enginesUsed, voiceClips, ENGINES_USED_FILE } = await import('../modules/tts/build/index.mjs')
+      const { ttsEnginesOf } = await import('./site.mjs')
+      const engines = ttsEnginesOf(c)
+      const faults = ['articles', 'books'].flatMap((k) => (collections[k] || []).flatMap((e: any) => (e && e.tts ? itemSpeechFaults(e.tts, engines, `${k}/${e.slug || e.id}`) : [])))
+      if (faults.length) throw new Error(faults.join('\n'))
+      /* the engines the content uses, for the browser's warm-up (#content/tts-engines.json, lib/support.ts), and the voice
+         clips the site can be read in, for the copy in the site's storage (modules/tts/build/engine-models.mts); written
+         only when it changes, so saving an article does not reload the dev server's pages */
+      const { writeFileSync, mkdirSync } = await import('node:fs')
+      const usedFile = resolve(process.cwd(), '.velite', ENGINES_USED_FILE)
+      const used = JSON.stringify({ used: enginesUsed(collections, c?.tts?.browser?.engine, engines), clips: voiceClips(c?.tts, collections) })
+      if (!existsSync(usedFile) || readFileSync(usedFile, 'utf8') !== used) { mkdirSync(dirname(usedFile), { recursive: true }); writeFileSync(usedFile, used) }
+    }
     const bySlug = new Map((collections.books || []).map((b: any) => [b.slug || b.id, b]))
     if (Array.isArray(collections.companions)) collections.companions = collections.companions.map((c: any) => publicCompanion(c, bySlug.get(c.book)))
     if (Array.isArray(collections.books)) collections.books = collections.books.map(publicBook)

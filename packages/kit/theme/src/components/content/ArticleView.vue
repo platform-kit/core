@@ -8,6 +8,7 @@ import MarkdownDoc from '../MarkdownDoc.vue'
 import MediaBlock from './MediaBlock.vue'
 import Gate from '../Gate.vue'
 import ArticleCta from '../ArticleCta.vue'
+import ArticleTTS from './ArticleTTS.vue'
 import { can, entrySubject } from 'platformkit/lib/auth.js'
 import SiteClose from '../SiteClose.vue'
 import CommentThread from './CommentThread.vue'
@@ -88,6 +89,9 @@ const runtime = computed(() => { const s = badge.value ? totalSeconds(a.value &&
       <div v-if="a.data.media && allowed" class="art-media" :class="{ 'art-media-audio': badge === 'Audio' }">
         <MediaBlock :media="a.data.media" />
       </div>
+      <div v-if="a.data.tts && allowed" class="art-tts">
+        <ArticleTTS :slug="a.id" :body="preview ? a.html : body.html.value" :settings="a.data.tts" />
+      </div>
       <div class="art-col">
         <div v-if="allowed && body.waiting.value" class="art-prose art-wait" role="status">
           <p class="art-wait-line">{{ body.state.value === 'error' ? GW['page-error'] : GW['page-loading'] }}</p>
@@ -126,7 +130,7 @@ const runtime = computed(() => { const s = badge.value ? totalSeconds(a.value &&
   overflow: hidden;
   border-bottom: 1px solid var(--hair);
   background: linear-gradient(160deg, var(--accentbg), transparent 70%);
-  padding: 72px 0 54px;
+  padding: 72px 0 72px;
 }
 /* immersive: the cover runs to the very top of the viewport, behind the floating
    header; the copy clears the header and the foot is roomy so the media below can
@@ -313,12 +317,12 @@ const runtime = computed(() => { const s = badge.value ? totalSeconds(a.value &&
   position: relative;
   z-index: 2;
   max-width: 912px;
-  margin: -66px auto 54px;
+  margin: -48px auto 36px;
   padding: 0 24px;
 }
 /* with no cover there is no dark foot to float over: the player sits under the meta line instead of lifting into it */
 .art-hero:not(.has-img) + .art-body .art-media {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 /* one recording under a cover sits exactly on the cover's edge, half on the picture and half on the page
    (translated by half its own height, so it stays centred whatever its size) */
@@ -342,6 +346,16 @@ const runtime = computed(() => { const s = badge.value ? totalSeconds(a.value &&
   box-shadow:
     0 0 0 1px #ffffff1f,
     0 20px 44px -24px #00000082;
+}
+.art-tts {
+  position: relative;
+  z-index: 2;
+  max-width: 912px;
+  margin: -48px auto 36px;
+  padding: 0 24px;
+}
+.art-hero:not(.has-img) + .art-body .art-tts {
+  margin-top: 24px;
 }
 .art-prose {
   margin-top: 0;
@@ -407,6 +421,11 @@ const runtime = computed(() => { const s = badge.value ? totalSeconds(a.value &&
   .art-date-long { display: none }
   .art-date-short { display: inline }
   .art-media {
+    margin-top: -44px;
+    margin-bottom: 40px;
+    padding: 0 20px;
+  }
+  .art-tts {
     margin-top: -44px;
     margin-bottom: 40px;
     padding: 0 20px;

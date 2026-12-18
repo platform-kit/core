@@ -24,6 +24,7 @@ import { addressOf, appSeeds, keepAddress, ensureEveryAddress, pageFile, linksIn
 import { loadSite } from './site.mjs'
 import { pageAddress } from '../src/lib/address.js'
 import { isMain } from './is-main.mjs'
+import { collector, snapshotDir } from './heatmap-snapshots.mjs'
 
 const DIST = path.resolve(process.env.PRERENDER_DIST || 'dist')   /* the hydration test writes elsewhere (build/hydration.test.mts) */
 const S = Array.isArray(SITE) ? SITE[0] : SITE
@@ -129,6 +130,10 @@ async function main() {
     if (browser) { const bad = await renderShareImages({ browser, origin, dist: DIST }); if (bad.length && strict) { await browser.close(); await server.close(); process.exit(1) } }
   }
 
+  /* heatmaps are part of analytics: a site that reports events keeps a copy of each page version (heatmap-snapshots.mts) */
+  const siteConf: any = await loadSite()
+  const copies = ((siteConf.analytics && siteConf.analytics.sources) || []).length ? collector(DIST) : null
+  if (copies) await fs.rm(snapshotDir(DIST), { recursive: true, force: true })   /* this build's copies alone */
   const renderer = await serverRenderer()
   /* the files each module was built into: a page links the styles of what it draws (prerender-app.mts, stylesOf) */
   let modulesMap: Record<string, string[]> = {}
@@ -163,7 +168,10 @@ async function main() {
       for (const m of other.modules || []) drawn.add(m)
       out.data = mergeData(out.data, other.data)   /* whichever variant the visitor gets, its data is in the page */
     }
-    baked.push(await write(r, pageFile(shell, r, { ...out, styles: stylesOf(modulesMap, drawn, shell) }, test ? { test, variants } : undefined)))
+    const ab = test ? { test, variants } : undefined
+    const doc = pageFile(shell, r, { ...out, styles: stylesOf(modulesMap, drawn, shell) }, ab)
+    baked.push(await write(r, doc))
+    if (copies) await copies.add(r, doc, out, ab)
     /* what the page shows, beside it: the app fetches it before it draws this page after another (lib/content-query.ts) */
     if (out.data) { const d = path.join(DIST, renderer.dataFileOf(r)); await fs.mkdir(path.dirname(d), { recursive: true }); await fs.writeFile(d, out.data.replace(/\\u003c/g, "<")) }
     return 'page'
@@ -204,6 +212,7 @@ async function main() {
     }
     log(`${apps} of the app's own pages written (${((Date.now() - t1) / 1000).toFixed(1)}s)`)
   } finally { await renderer.close() }
+  if (copies) { const c = await copies.finish(); log(`heatmaps: ${c.pages} page copies, ${c.assets} styling files kept for upload`) }
 
   /* every picture a baked page names is a file: drawn from its card, else the default (build/share-images.mjs) */
   if (browser) { await completeShareImages({ browser, origin, dist: DIST, files: baked, base: BASE }); await browser.close(); await server.close() }

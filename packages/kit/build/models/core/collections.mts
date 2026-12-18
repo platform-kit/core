@@ -66,6 +66,24 @@ const ACCESS = z.array(z.enum(['guest', 'authenticated', 'paid', 'subscribed']))
  * Off is the default, everywhere, because a site that has not thought about moderation should not
  * wake up to a comment section.
  */
+/* read-aloud voices for one item (openspec: article-tts): for the provider's voice and the in-browser voice, the voice
+   it starts in and the only voices it offers; unset, the site's. An article's plain voice and voices are the
+   provider's, as they were before the in-browser voice could be chosen. A voice is a name or an entry (modules/tts/
+   lib/voices.ts): its id, and optionally its label, a credit, a clip to clone it from, a gender and a country. The
+   in-browser part may name the engine that reads the item (tts.engines, or the kit's own); the build refuses a voice
+   that engine cannot speak (velite.mts). */
+const VOICE = z.union([z.string(), z.object({
+  id: z.string(), label: z.string().optional(), credit: z.string().optional(), sample: z.string().url().optional(),
+  gender: z.enum(['female', 'male', 'neutral']).optional(), country: z.string().regex(/^[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?$/).optional(),
+})])
+const VOICE_LIST = z.object({ voice: z.string().optional(), voices: z.array(VOICE).optional() })
+const TTS_VOICES = z.object({
+  voice: z.string().optional(),
+  voices: z.array(VOICE).optional(),
+  provider: VOICE_LIST.optional(),
+  browser: VOICE_LIST.extend({ engine: z.string().optional() }).optional(),
+})
+
 const COMMENTS = z.any().meta({
   label: 'Comments', widget: 'group', kind: 'group',   /* the kind is what carries `fields` to the client (admin-schemas.mjs); widget alone drops them */
   help: 'off unless you say otherwise; a book is commented on a chapter at a time',
@@ -172,6 +190,7 @@ export const COLLECTIONS: any = {
       categories: z.array(z.string()).meta({ label: 'Categories' }).optional(),
       topics: z.array(z.string()).meta({ label: 'Topics', grid: true, widget: 'multiselect', options: 'topics', help: 'the recommendation categories this book serves' }).optional(),
       concepts: z.array(z.string()).meta({ label: 'Concepts', widget: 'multiselect', options: 'concepts', help: 'the coarse browse themes' }).optional(),
+      tts: TTS_VOICES.meta({ label: 'Read aloud', help: 'the voices the book is read in: for each voice, the one it starts in and the only ones offered; blank uses the site\'s' }).optional(),
     }),
   },
 
@@ -212,6 +231,7 @@ export const COLLECTIONS: any = {
       share: z.string().meta({ label: 'Share image', widget: 'image', help: 'what a link to this piece shows on social networks and in chats; blank uses the card the build draws from the title over the cover' }).optional(),
       tags: z.array(z.string()).meta({ label: 'Tags', grid: true, widget: 'tags', options: 'tags', help: 'what this is about — chosen from the site\'s list under Tags' }).optional(),
       media: z.any().meta({ label: 'Media', widget: 'media', help: 'one track plays inline; two or more become a playlist' }).optional(),
+      tts: z.union([z.boolean(), TTS_VOICES]).meta({ label: 'Read aloud', help: 'enable read-aloud; optionally, for each voice, the one it starts in and the only ones offered (blank uses the site\'s)' }).optional(),
       canAccess: ACCESS,
       comments: COMMENTS,
     }),

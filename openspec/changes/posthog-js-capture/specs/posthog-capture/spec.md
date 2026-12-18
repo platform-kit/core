@@ -39,21 +39,6 @@ An unhandled error on a page SHALL be captured by posthog-js as an `$exception` 
 - **WHEN** posthog-js is blocked, or session recording is off or empty
 - **THEN** the report is still written, without a replay, and the admin's Bugs tab says no replay was captured
 
-### Requirement: The admin shows heatmaps of interaction
-
-The analytics dashboard SHALL render where people click on a page, from the autocapture data the site already collects — no screenshots, no third party.
-
-#### Scenario: heatmaps of a page
-
-- **WHEN** an administrator or analyst opens the Heatmaps section and picks a page path
-- **THEN** the page's clicks in the selected window are drawn as a density overlay on a wireframe of the recorded viewport, bucketed by viewport width
-- **AND** the most-clicked elements are listed with their selectors and counts
-
-#### Scenario: no clicks yet
-
-- **WHEN** the chosen page has no autocapture events in the window
-- **THEN** the section says so plainly and draws nothing
-
 ### Requirement: Edge functions report their requests
 
 Every edge function's request SHALL be recorded as an event through the same analytics door the browser uses, and its unhandled errors as bug reports — enforced by the test that already forces the shared import.

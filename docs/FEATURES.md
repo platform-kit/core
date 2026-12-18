@@ -567,13 +567,14 @@ A feature listed here is available to a site, not switched on everywhere. A site
 
 ### Analytics
 
-- A dashboard with tabs: overview, acquisition, audience, content, commerce, usage, events, bugs, experiments and explore; ranges of 7, 30, 90 or 365 days, and an "on the site now" count.
+- A dashboard with tabs: overview, acquisition, audience, content, commerce, usage, events, bugs, heatmaps, experiments and explore; ranges of 7, 30, 90 or 365 days, and an "on the site now" count.
 - Headline numbers (visitors, views, sessions, views per visit, bounce rate, session length and goals) compared with the previous period. Goals include sign-ups, purchases, memberships, form leads, applications and bookings.
 - Acquisition: direct, search, social, email, AI and referral channels, with referrers, campaigns, entry pages and exit pages.
 - Audience: new and returning visitors, devices, browsers, systems, time zones, languages, countries, an hour-by-weekday grid, and an 8-week retention grid.
 - Commerce: free and paid members, joins and lapses, monthly recurring revenue, and the content and channels that brought members in.
 - Events and goals, including the site's own, with counts, people, trends and top values.
 - Bug reports: every unhandled page error is captured with a rolling session replay and reported to the site's own database, the same error from many readers counted once; the dashboard lists them by frequency with the stack, the route, the build identity, the reader's click trail and a playable visual replay, and each is triaged open, muted or resolved. A reader is never interrupted — the report modal is opt-in.
+- Heatmaps: where people click on each page, drawn as a colour layer on a saved copy of the page as it was when the clicks were made, at the spot inside each element that was clicked; a scroll map of how far down people read; by device (desktop, tablet, phone) and by A/B variant. Each version of a page is kept, so last month's clicks stay on last month's page.
 - Content analytics: engaged minutes, how far pieces are read, what readers read next, what each piece led to (last-touch conversions), rising, fading and evergreen pieces, "reading now", breakdowns by author and topic, and CSV export.
 - Click a row to filter the whole dashboard; filtered views survive a reload and can be shared as a link.
 - Show any chart as bars or a line.
@@ -631,6 +632,8 @@ A feature listed here is available to a site, not switched on everywhere. A site
 
 - Play recorded chapter audio where it exists, with a waveform to drag through and 1×, 1.25× and 1.5× speeds.
 - Summaries and introductions are read aloud too.
+- Articles can be read aloud: by the site's speech provider where one is set, otherwise in the reader's browser; a reader never sees a provider error.
+- A long chapter or article plays from its first part while the rest is still being made.
 - Generate missing chapters in the reader's browser, in order from the current chapter, showing download and progress; a chapter made by one signed-in reader is shared with the next.
 - Recordings can be prepared ahead of time; the site can turn in-browser generation off.
 - Books stay readable without audio.

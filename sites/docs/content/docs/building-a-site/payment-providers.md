@@ -75,7 +75,7 @@ sources:
     packages/kit/supabase/functions/push-catalog,
     packages/kit/supabase/functions/stripe-webhook,
   ]
-reviewed: 2026-12-14
+reviewed: 2026-12-17
 ---
 
 PlatformKit keeps one payment provider active per site. Stripe is the built-in provider and the

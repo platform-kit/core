@@ -16,6 +16,8 @@
  */
 import { EventType, type eventWithTime } from 'rrweb'
 import { sources as siteSources } from '#site/analytics'
+import { assignedVariant } from 'platformkit/lib/experiments.js'
+import { actionableOf, placeOf } from 'platformkit/lib/heatmap-keys.js'
 
 declare const __PK_KIT_VERSION__: string | undefined
 declare const __PK_SITE_VERSION__: string | undefined
@@ -40,6 +42,12 @@ const sourceKeyOf = () => {
     const s = (siteSources || []).find((x: any) => x.key)
     return s?.key || ''
   } catch { return '' }
+}
+
+declare global {
+  interface Window {
+    posthog?: any
+  }
 }
 
 /* ---- posthog-js, loaded after first paint ---- */
@@ -140,17 +148,26 @@ export function reportBug(message: unknown, extra: Record<string, unknown> = {})
 
 export function startBugCapture() {
   void loadPostHog()
+  loadPageVersions()
+  watchClicks()
+  watchScroll()
   phRun((p: any) => {
     try {
       const key = sourceKeyOf()
       if (!key) return
+      const functionsBase = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '') + '/functions/v1'
       p.init(key, {
-        api_host: location.origin,
+        api_host: functionsBase + '/ingest',
         autocapture: true,
         capture_pageview: true,
         capture_pageleave: true,
         persistence: 'localStorage+cookie',
         debug: false,
+        /* heatmaps: each click names the page version it happened on and the visitor's variant there */
+        before_send: (event: any) => {
+          if (event && event.event === '$autocapture') Object.assign(event.properties || (event.properties = {}), heatmapLabel(), clickSpot())
+          return event
+        },
       })
       p.startSessionRecording()
     } catch { /* recording off or blocked */ }
@@ -177,6 +194,100 @@ export function startBugCapture() {
   ;(window as any).reportPlatformKitBug = (message: string, details?: Record<string, unknown>) => {
     reportBug(message, { ...(details || {}), name: 'ManualReport', stack: trim(details?.stack, 12000) })
   }
+}
+
+/* ---- heatmaps: the page version and variant a click carries (build/heatmap-snapshots.mts writes the map) ---- */
+let pageVersions: Record<string, { v: string; t?: string }> | null = null
+const loadPageVersions = () => {
+  if (pageVersions) return
+  pageVersions = {}
+  if (import.meta.env.DEV) { devPageVersions(); return }
+  fetch('/page-versions.json').then((r) => (r.ok ? r.json() : {})).then((m) => { pageVersions = m || {} }).catch(() => { /* no copies: clicks carry no version */ })
+}
+/* the dev server renders a page's version when it is asked for (build/heatmap-snapshots.mts, devHeatmaps): each page
+   the reader is on is asked for once, and again after a saved file has changed what the server would render */
+function devPageVersions() {
+  let asked = ''
+  const ask = () => {
+    const p = location.pathname
+    if (p === asked) return
+    asked = p
+    fetch('/page-versions.json?path=' + encodeURIComponent(p)).then((r) => (r.ok ? r.json() : {})).then((m) => { Object.assign(pageVersions || (pageVersions = {}), m || {}) }).catch(() => { /* none: clicks carry no version */ })
+  }
+  ask()
+  setInterval(ask, 1000)
+  if (import.meta.hot) import.meta.hot.on('vite:afterUpdate', () => { pageVersions = {}; asked = ''; ask() })
+}
+const heatmapLabel = (path = location.pathname): Record<string, string> => {
+  const p = path.replace(/\/+$/, '') || '/'
+  const hit = pageVersions && (pageVersions[p] || pageVersions[p + '/'])
+  if (!hit) return {}
+  return hit.t ? { page_version: hit.v, page_variant: assignedVariant(hit.t) } : { page_version: hit.v }
+}
+
+/* WHERE IN ITS ELEMENT a click landed, as a share of the element's width and height (spot_x, spot_y: 0 at the left
+   or top, 1 at the right or bottom). The heatmap draws it at that share of the element wherever the element is laid
+   out, so it holds at any width. The element is the one the click is about (actionableOf, the rule the heatmap
+   matches by); a click from the keyboard has no point and gets none. */
+let lastClick: { target: Element; x: number; y: number; pointer: boolean } | null = null
+let clicksWatched = false
+function watchClicks() {
+  if (clicksWatched) return   /* startBugCapture may be called more than once (main.ts, app.ts): one watcher */
+  clicksWatched = true
+  addEventListener('click', (e: MouseEvent) => {
+    if (e.target instanceof Element) lastClick = { target: e.target, x: e.clientX, y: e.clientY, pointer: e.detail > 0 }
+  }, { capture: true, passive: true })
+}
+const clickSpot = (): Record<string, number> => {
+  const c = lastClick
+  lastClick = null
+  if (!c || !c.pointer) return {}
+  const r = actionableOf(c.target).getBoundingClientRect()
+  if (!r.width || !r.height) return {}
+  const share = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000
+  return { spot_x: share((c.x - r.left) / r.width), spot_y: share((c.y - r.top) / r.height) }
+}
+
+/* HOW FAR DOWN each page view got, for the heatmap's scroll map: the deepest block of the page that came into view,
+   named by its place under the app's root (lib/heatmap-keys.ts), and how much of it (part, 0–1). A place, not a
+   pixel depth, so the map is drawn on the page as laid out at any width. Sent once per page view, as a page_scroll
+   event, when the reader moves to another page or leaves. Its listeners are added before posthog-js starts, so on
+   leaving they run first and the event is queued before posthog-js sends what it holds. */
+const BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figure,img,video,iframe,table,form,section,article,header,footer,aside'
+let scrollWatched = false
+function watchScroll() {
+  if (scrollWatched) return   /* one watcher, however often startBugCapture is called: one event per page view */
+  scrollWatched = true
+  let path = location.pathname, deepest = -1, place = '', part = 0, blocks: Element[] = [], listed = 0, sent = false
+  const list = () => {
+    const root = document.getElementById('app')
+    blocks = root ? Array.from(root.querySelectorAll(BLOCKS)) : []
+    listed = Date.now()
+  }
+  const measure = () => {
+    if (Date.now() - listed > 2000) list()
+    const bottom = innerHeight
+    /* the last block (in page order) whose top is above the bottom of the window */
+    let lo = 0, hi = blocks.length - 1, at = -1
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (blocks[mid].getBoundingClientRect().top < bottom) { at = mid; lo = mid + 1 } else hi = mid - 1 }
+    if (at < 0) return
+    const r = blocks[at].getBoundingClientRect()
+    const seen = r.height ? Math.min(1, Math.max(0, (bottom - r.top) / r.height)) : 1
+    if (at > deepest || (at === deepest && seen > part)) { deepest = at; part = seen; place = placeOf(blocks[at]) }
+  }
+  /* once per page view: when the window is hidden (the last moment a phone gives), else when the reader moves on */
+  const send = () => {
+    if (sent || !place) return
+    sent = true
+    const props = { block: place, part: Math.round(part * 100) / 100, ...heatmapLabel(path) }
+    phRun((p: any) => p.capture('page_scroll', props, { transport: 'sendBeacon' }))
+  }
+  const next = () => { send(); path = location.pathname; deepest = -1; place = ''; part = 0; listed = 0; sent = false }
+  let queued = false
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; measure() }) } }, { passive: true })
+  setInterval(() => { if (location.pathname !== path) next(); else measure() }, 1000)
+  addEventListener('pagehide', send)
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { measure(); send() } })
 }
 
 /* ---- modal (opt-in via ?bug=1) ---- */

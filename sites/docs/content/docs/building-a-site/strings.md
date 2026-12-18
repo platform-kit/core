@@ -11,7 +11,7 @@ sources:
     packages/kit/vite/strings-split.mts,
     packages/kit/build/strings-admin.mts,
   ]
-reviewed: 2026-12-14
+reviewed: 2026-12-17
 ---
 
 Use the UI strings files for text shown in the app: headings, labels, prompts, button text, empty states, placeholders, and visible accessibility labels. Do not hardcode reader-facing copy in Vue or JavaScript components.
