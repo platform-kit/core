@@ -3,7 +3,7 @@
  * the warm-up of the voice's weights as a reader moves about the site, how text is cut for the voice, and the reader's
  * audiobook player — fetched only when asked for, since it carries the engine.
  */
-export { ttsSupported, warmSpeech } from './lib/support.js'
+export { ttsSupported, warmSpeech, warmFirst } from './lib/support.js'
 export { chunkText } from './lib/chunk.js'
 export { talkPieces, stepsFor, openingCut, TALK, FIRST_WORDS, PACK, recordingParts } from './lib/chunks.js'
 export { OWN_VOICES, OWN_DEFAULT, OWN_ENTRIES, voiceListFor, itemVoices, voiceEntry, voiceEntries } from './lib/voices.js'

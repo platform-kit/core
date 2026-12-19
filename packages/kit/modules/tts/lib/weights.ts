@@ -43,8 +43,8 @@ async function readAll(res: Response, file: string|number, onProgress: any) {
   return out
 }
 
-/* one file, as bytes: from the cache, else fetched (Hugging Face, then the bucket) and cached */
-export async function fetchWeight(file: string, onProgress?: any) {
+/* one file, as bytes: from the cache, else fetched (Hugging Face, then the bucket) and cached whole; stopped by `signal` */
+export async function fetchWeight(file: string, onProgress?: any, signal?: AbortSignal) {
   const cache = await cacheOpen()
   if (cache) {
     const hit = await cache.match(KEY(file))
@@ -54,12 +54,12 @@ export async function fetchWeight(file: string, onProgress?: any) {
   for (const url of [hfUrl(file), bucketUrl(file)]) {
     if (!/^https?:\/\//.test(url)) continue
     try {
-      const res = await fetch(url, { redirect: 'follow' })
+      const res = await fetch(url, { redirect: 'follow', signal })
       if (!res.ok || res.type === 'opaque') throw new Error(url + ' → ' + res.status)
       const buf = await readAll(res, file, onProgress)
       if (cache) await cache.put(KEY(file), new Response(buf, { headers: { 'content-type': file.endsWith('.json') ? 'application/json' : 'application/octet-stream', 'x-source': url.includes('huggingface') ? 'hf' : 'bucket' } }))
       return buf
-    } catch (e) { last = e }
+    } catch (e) { if (signal?.aborted) throw e; last = e }
   }
   throw last || new Error('no source for ' + file)
 }
@@ -73,20 +73,19 @@ export async function weightsCached() {
 }
 
 /* the pre-warm: fill the cache, smallest files first so an interrupted tab keeps
-   something; never when the browser says it has no room. One run per page. */
-let warming: any = null
-export function prefetchWeights(onProgress?: any) {
-  if (!warming) warming = (async () => {
-    if (await weightsCached()) return true
-    try {
-      if (navigator.storage && navigator.storage.estimate) {
-        const { quota = 0, usage = 0 } = await navigator.storage.estimate()
-        if (quota && quota - usage < 600e6) return false
-      }
-    } catch { /* no estimate: try anyway */ }
-    const order = BROWSER_FILES.slice().sort((a, b) => (SIZES[a] || 0) - (SIZES[b] || 0))
-    for (const f of order) await fetchWeight(f, onProgress)
-    return true
-  })().catch(() => { warming = null; return false })
-  return warming
+   something; never when the browser says it has no room. lib/warming.ts runs it, one at a time. */
+export async function prefetchWeights(onProgress?: (p: { done: number, total: number }) => void, signal?: AbortSignal) {
+  if (await weightsCached()) return
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const { quota = 0, usage = 0 } = await navigator.storage.estimate()
+      if (quota && quota - usage < 600e6) return
+    }
+  } catch { /* no estimate: try anyway */ }
+  const order = BROWSER_FILES.slice().sort((a, b) => (SIZES[a] || 0) - (SIZES[b] || 0))
+  let before = 0
+  for (const f of order) {
+    const buf = await fetchWeight(f, (_: string, got: number) => onProgress?.({ done: before + got, total: Math.max(TOTAL_BYTES, before + got) }), signal)
+    before += buf.byteLength
+  }
 }

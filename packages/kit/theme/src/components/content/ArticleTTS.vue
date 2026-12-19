@@ -28,7 +28,7 @@ import { supabase } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
 import site from '#site'
 const siteTts: any = (site as any)?.tts || null
-import { ttsSupported, loadAudiobook, loadJoin, OWN_ENGINE, browserChoiceFor, voiceListFor, itemVoices, recordingParts, timelineOf, fileName, partKey, providerPath, type VoiceEntry } from 'platformkit/modules/tts/index.js'
+import { ttsSupported, warmFirst, loadAudiobook, loadJoin, OWN_ENGINE, browserChoiceFor, voiceListFor, itemVoices, recordingParts, timelineOf, fileName, partKey, providerPath, type VoiceEntry } from 'platformkit/modules/tts/index.js'
 import BookAudio from './BookAudio.vue'
 
 type VoiceList = { voice?: string, voices?: (string | VoiceEntry)[] }
@@ -253,15 +253,17 @@ const progress = computed(() => {
   if (t.status === 'generating') {
     /* before anything plays: the opening part's pieces; once playing: which part of how many */
     if (p.queue.length) return { text: fill(A['generate-speaking'], { i: p.part, n: p.parts }), frac }
-    return t.pieces ? { text: fill(A['generate-speaking'], { i: t.piece, n: t.pieces }), frac: t.piece / t.pieces } : { text: A['generate-starting'] || '', frac: 0 }
+    return t.pieces ? { text: fill(A['generate-speaking'], { i: t.piece, n: t.pieces }), frac: t.piece / t.pieces } : loadingLine(s) || { text: A['generate-starting'] || '', frac: 0 }
   }
-  if (t.status === 'queued') {
-    if (s.phase === 'downloading') return { text: fill(G.downloading, { done: mb(s.download.done), total: mb(s.download.total) }), frac: s.download.total ? s.download.done / s.download.total : 0 }
-    if (s.phase === 'loading') return { text: G.loading || '', frac: 0 }
-    return { text: '', frac: 0 }
-  }
+  if (t.status === 'queued') return loadingLine(s) || { text: '', frac: 0 }
   return null
 })
+/* the voice itself still coming down: how far, in megabytes where the engine counts bytes */
+function loadingLine(s: any) {
+  const { done, total } = s.download
+  if (s.phase === 'downloading') return { text: mb(total) ? fill(G.downloading, { done: mb(done), total: mb(total) }) : G.loading || '', frac: total ? done / total : 0 }
+  return s.phase === 'loading' ? { text: G.loading || '', frac: 0 } : null
+}
 
 /* the player shows when there is something to play or a way to make it */
 const shown = computed(() => started.value || useProvider.value || canSpeak)
@@ -299,6 +301,8 @@ async function switchRecording() {
   await m.probeRecording(props.slug, fresh, FOLDER)
   if (canSpeak && played.value?.more && ownVoice.value === next && !useProvider.value) m.startRecording(props.slug, fresh, '', FOLDER)
 }
+/* this page is read in this engine: its files come down before any other's */
+watch(() => browserChoice.value.engine, (key) => { if (canSpeak) warmFirst(key) }, { immediate: true })
 /* the article's engine could not run here: the kit's own takes over, in its remembered or starting voice */
 watch(() => browserChoice.value.engine, (now, was) => {
   if (now === was) return

@@ -31,6 +31,7 @@ import { playbackOf, jobsOf, frontOf, fromPart, interrupts, type Recording } fro
 import { OWN_ENGINE } from './engines.js'
 import { voiceEntry, type VoiceEntry } from './voices.js'
 import { speakPart, engineFor, voiceTag, disposeEngines, hasEngine } from './site-engines.js'
+import { warmer } from './warming.js'
 import { LiveHub, liveSupported, playLive } from './live.js'
 
 const BUCKET = 'audio'
@@ -124,6 +125,7 @@ export const live = {
 
 /* ---- the worker and the queue ---- */
 let worker: any = null
+let workerMay: Promise<void> = Promise.resolve()   /* the worker's messages wait, in order, while the warm-up finishes its files */
 const queue = reactive<any>([])   /* [{ hash, text, title }] not yet sent; reactive so "n ahead" follows it */
 let current: any = null      /* the job being made, by either engine */
 let currentStop: AbortController | null = null   /* a site engine's job's stop */
@@ -138,19 +140,21 @@ function boot() {
     const m = e.data || {}
     if (m.type === 'download') { status.phase = 'downloading'; status.download = { done: m.done, total: m.total } }
     else if (m.type === 'loading') status.phase = 'loading'
-    else if (m.type === 'ready') { status.phase = 'ready'; status.provider = m.provider }
+    else if (m.type === 'ready') { status.phase = 'ready'; status.provider = m.provider; warmer.loaded(OWN_ENGINE) }
     else if (m.type === 'progress') { const t = tracks[m.id]; if (t) { t.status = 'generating'; t.piece = m.piece; t.pieces = m.pieces } }
     else if (m.type === 'bytes') hub.push(m.id, m.bytes)
     else if (m.type === 'done') { hub.end(m.id); await finished(m.id, m.blob, m.seconds, m.format) }
     else if (m.type === 'error') {
       if (m.id) { hub.drop(m.id); const t = tracks[m.id]; if (t && t.status !== 'done') { t.status = m.message === 'cancelled' ? 'queued' : 'failed'; t.error = m.message } if (current === m.id) { current = null; pump() } }
-      else { status.phase = 'failed'; status.error = m.message; if (current && engineOfHash(current) === OWN_ENGINE) hub.drop(current); for (const j of queue) if (tracks[j.hash] && engineOfHash(j.hash) === OWN_ENGINE) tracks[j.hash].status = 'failed'; queue.splice(0, queue.length, ...queue.filter((j: any) => engineOfHash(j.hash) !== OWN_ENGINE)) }
+      else { warmer.loaded(OWN_ENGINE, false); status.phase = 'failed'; status.error = m.message; if (current && engineOfHash(current) === OWN_ENGINE) hub.drop(current); for (const j of queue) if (tracks[j.hash] && engineOfHash(j.hash) === OWN_ENGINE) tracks[j.hash].status = 'failed'; queue.splice(0, queue.length, ...queue.filter((j: any) => engineOfHash(j.hash) !== OWN_ENGINE)) }
     }
   }
-  worker.onerror = (e: { message: any }) => { status.phase = 'failed'; status.error = String(e.message || e); if (current && engineOfHash(current) === OWN_ENGINE) hub.drop(current) }
-  worker.postMessage({ type: 'load' })
+  worker.onerror = (e: { message: any }) => { warmer.loaded(OWN_ENGINE, false); status.phase = 'failed'; status.error = String(e.message || e); if (current && engineOfHash(current) === OWN_ENGINE) hub.drop(current) }
+  workerMay = warmer.read(OWN_ENGINE, (p) => { if (worker) { status.phase = 'downloading'; status.download = p } })
+  tell({ type: 'load' })
   return worker
 }
+function tell(m: any) { const to = worker; void workerMay.then(() => to.postMessage(m)) }
 
 async function pump() {
   if (current || !queue.length) return
@@ -168,7 +172,8 @@ async function pump() {
   const stream = streaming()
   if (stream) hub.open(job.hash)
   if (key === OWN_ENGINE) {
-    boot().postMessage({ type: 'speak', id: job.hash, text: job.text, stream, engine: { voice: ownVoiceOf(job.hash) } })
+    boot()
+    tell({ type: 'speak', id: job.hash, text: job.text, stream, engine: { voice: ownVoiceOf(job.hash) } })
     return
   }
   void speakSite(job, key, stream)
@@ -209,7 +214,7 @@ function warmSite(key: string) {
 /* the part the engine is on, stopped */
 function stopCurrent() {
   if (!current) return
-  if (engineOfHash(current) === OWN_ENGINE) { if (worker) worker.postMessage({ type: 'cancel', id: current }) }
+  if (engineOfHash(current) === OWN_ENGINE) { if (worker) tell({ type: 'cancel', id: current }) }
   else if (currentStop) currentStop.abort()
 }
 /* a part made, by either engine: cached here, played, shared, and the next one begun */
@@ -258,7 +263,7 @@ export function stop() {
   queue.splice(0)
   hub.dropAll()
   if (currentStop) currentStop.abort()
-  if (worker) { if (current) worker.postMessage({ type: 'cancel', id: current }); worker.terminate(); worker = null }
+  if (worker) { if (current) worker.postMessage({ type: 'cancel', id: current }); worker.terminate(); worker = null; warmer.loaded(OWN_ENGINE, false) }
   void disposeEngines()
   if (current && tracks[current] && tracks[current].status !== 'done') tracks[current].status = 'queued'
   current = null

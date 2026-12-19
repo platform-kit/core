@@ -15,8 +15,10 @@
 import { moduleOn } from 'platformkit/lib/modules.js'
 import { ROUTES, isPageRoute } from 'platformkit/lib/router.js'
 
-import { modules } from '#site'
-import { OWN_ENGINE } from './engines.js'
+import site from '#site'
+import { OWN_ENGINE, browserChoiceFor } from './engines.js'
+import { warmOrder } from './warmer.js'
+import { warmer } from './warming.js'
 /* the engines the content uses (modules/tts/lib/engines.ts enginesUsed); absent before the content is built, when the
    kit's own engine alone is warmed, as before there were others */
 const USED = import.meta.glob<{ used?: string[] }>('#content/tts-engines.json', { import: 'default' })
@@ -55,27 +57,17 @@ export function prewarmAllowed(path: any) {
 /* Start the files downloading into the browser's cache, once, when the page
    has settled — the same shape as warmEmbedder in src/lib/content.js. Only the
    cache fills: no worker and no sessions until a chapter asks. One engine after
-   another, the kit's own first, so two large downloads never compete. */
+   another, so two large downloads never compete: the voice the page is read in
+   (warmFirst), the site's, the others its content uses, and last the kit's where
+   only a conversation speaks with it (lib/warmer.ts). */
 let warmed = false
-const ROOM = 600e6
-async function roomLeft() {
-  try {
-    if (navigator.storage && navigator.storage.estimate) {
-      const { quota = 0, usage = 0 } = await navigator.storage.estimate()
-      if (quota && quota - usage < ROOM) return false
-    }
-  } catch { /* no estimate: try anyway */ }
-  return true
-}
 async function warmEngines() {
   const load = Object.values(USED)[0]
   const used: string[] = load ? ((await load().catch(() => null))?.used || []) : [OWN_ENGINE]
-  if (used.includes(OWN_ENGINE) || moduleOn('copilot') || moduleOn('bots')) await import('./weights.js').then((m) => m.prefetchWeights()).catch(() => {})
-  for (const key of used) {
-    if (key === OWN_ENGINE || !(await roomLeft())) continue
-    await import('./site-engines.js').then((m) => m.prefetchEngine(key)).catch(() => {})
-  }
+  warmer.begin(warmOrder(used, browserChoiceFor((site as any)?.tts, null).engine, OWN_ENGINE, moduleOn('copilot') || moduleOn('bots')))
 }
+/* the page showing is read in this engine: its files come before any other's, whether the warm-up has begun or not */
+export function warmFirst(engine: string) { if (ttsSupported()) warmer.want(engine) }
 export function warmSpeech(path: any) {
   if (warmed || !prewarmAllowed(path) || !ttsSupported()) return
   warmed = true

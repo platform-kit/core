@@ -130,13 +130,25 @@ Where the browser can play audio as it arrives (Media Source Extensions for MP3)
 
 ### Requirement: Site engines warm up
 
-The warm-up on the first page that is not the landing page SHALL fetch into the browser's cache the model files of the engines the site's content uses: every book's engine, and the engine of each article read aloud (its own, or else the site's). The content build SHALL write that list. The kit's own engine's files SHALL be fetched where the content uses it, or where the copilot or bots module is on (their voices use it); a site engine SHALL be fetched through its optional `prefetch()`, one engine after another, while the browser has room. An engine with no `prefetch` SHALL be fetched when a reader first needs it. Nothing SHALL be built in the warm-up: no worker and no model session.
+The warm-up on the first page that is not the landing page SHALL fetch into the browser's cache the model files of the engines the site's content uses: every book's engine, and the engine of each article read aloud (its own, or else the site's). The content build SHALL write that list. The kit's own engine's files SHALL be fetched where the content uses it, or where the copilot or bots module is on (their voices use it); a site engine SHALL be fetched through its optional `prefetch()`. One engine SHALL be fetched at a time, while the browser has room: the engine the page is read in first, then the site's, then the others the content uses, and last the kit's where only a conversation speaks with it. When a reader starts a recording, another engine's download SHALL stop until the engine being read is ready, and a download of that engine's own files already under way SHALL be waited for, not started a second time; the player SHALL show the voice arriving. An engine with no `prefetch` SHALL be fetched when a reader first needs it. Nothing SHALL be built in the warm-up: no worker and no model session.
 
 #### Scenario: a site engine's files before the reader asks
 
 - **WHEN** a reader with an empty cache opens a page that is not the landing page, on a site whose content uses a site engine that has `prefetch`
 - **THEN** that engine's model files are in the browser's cache before any read-aloud is pressed, and no worker is started
 - **Verified by:** `packages/kit/modules/tts/tests/engines.test.mts` (the engines used) and browser inspection (all of the engine's files cached, byte for byte)
+
+#### Scenario: the voice the page is read in comes first
+
+- **WHEN** a reader opens an article read by a site engine while another engine's files are downloading
+- **THEN** that download stops, the article's engine's files are fetched, and the stopped download is taken up again after
+- **Verified by:** `packages/kit/modules/tts/tests/warmer.test.mts` and browser inspection of a production build
+
+#### Scenario: play pressed while the voice is downloading
+
+- **WHEN** a reader presses play before the voice's files have arrived
+- **THEN** each file is fetched once, no other engine's files are fetched until the voice is ready, and the player shows the voice loading
+- **Verified by:** `packages/kit/modules/tts/tests/warmer.test.mts` and browser inspection of a production build
 
 ### Requirement: Engine model files and voice clips in the site's bucket
 

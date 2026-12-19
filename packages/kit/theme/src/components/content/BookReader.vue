@@ -15,7 +15,7 @@ import { masteryOf, chapterResult, masteryRev } from 'platformkit/lib/mastery.js
 /* the words a chapter is read with, and the name its recording has — shared with
    build/tts.mjs, so a recording made here has the name the script would give it */
 import { INTRO_KEY, bookChapters, chapterSpeech } from 'platformkit/lib/speech.js'
-import { ttsSupported, loadAudiobook, OWN_DEFAULT, OWN_ENGINE, browserChoiceFor, itemVoices } from 'platformkit/modules/tts/index.js'
+import { ttsSupported, warmFirst, loadAudiobook, OWN_DEFAULT, OWN_ENGINE, browserChoiceFor, itemVoices } from 'platformkit/modules/tts/index.js'
 import site from '#site'
 import { siteFooterOff } from 'platformkit/lib/chrome.js'
 /* the chapter quiz rides the instrument's runner; it loads only when opened */
@@ -374,8 +374,10 @@ function continueChapter() {
   if (!speech.value || !currentRec.value || !localPlay.value || !localPlay.value.more) return
   speech.value.startRecording(props.slug, currentRec.value, chapters.value[ch.value]?.title || '')
 }
+/* this book is read in this engine, once its record is in: its files come down before any other's */
+watch(() => (fm.value?.title ? bookVoices.value.engine : ''), (key) => { if (key && canSpeak) warmFirst(key) }, { immediate: true })
 /* reading a chapter with no recording: the engine is built now, so Generate waits only for the first short part */
-watch(canGenerate, (yes) => { if (yes && speech.value) speech.value.warm() }, { immediate: true })
+watch(canGenerate, (yes) => { if (yes && speech.value) speech.value.warm(bookVoices.value.engine) }, { immediate: true })
 watch(currentRec, (r) => { if (r && speech.value) { speech.value.prioritiseRecording(r); if (!audio.value) speech.value.probeRecording(props.slug, r).catch(() => {}) } })
 onBeforeUnmount(() => { if (speech.value) speech.value.stop() })
 /* the reader is the whole screen while a book is open for reading: no site footer under it (the title page keeps it) */

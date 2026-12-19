@@ -41,8 +41,10 @@ export interface SpeechEngine {
   supported?(): boolean
   /* fetch and build what it needs, reporting bytes as they arrive; called once, before anything is spoken */
   load(onProgress?: (p: { done: number, total: number }) => void): Promise<void>
-  /* fetch what load() will need into the browser's cache, building nothing: the warm-up, while the reader browses */
-  prefetch?(onProgress?: (p: { done: number, total: number }) => void): Promise<void>
+  /* fetch what load() will need into the browser's cache, building nothing: the warm-up, while the reader browses.
+     Report bytes, as load() does: a reader who presses play meanwhile is shown them. `signal` aborts when another voice
+     is needed first: pass it to fetch, and keep only whole files */
+  prefetch?(onProgress?: (p: { done: number, total: number }) => void, signal?: AbortSignal): Promise<void>
   /* the rate of the samples speak() hands over (known once loaded) */
   readonly sampleRate: number
   /* make a voice ready: one of its own by id, or a clone from the clip's samples (mono, at clip.rate). Called once per

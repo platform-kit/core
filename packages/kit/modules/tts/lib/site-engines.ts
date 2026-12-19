@@ -9,6 +9,8 @@
 import * as SITE from '#site/tts-engines'
 import { modelSources, clipSources, type SpeechEngine, type EngineFactory, type EngineContext } from './engines.js'
 import type { VoiceEntry } from './voices.js'
+import type { Progress } from './warmer.js'
+import { warmer } from './warming.js'
 
 const FILES = '/_tts/'
 const LOADERS = SITE.engines
@@ -85,20 +87,26 @@ async function makeEngine(key: string) {
   if (engine.supported && !engine.supported()) throw new Error(`the ${key} engine cannot run in this browser`)
   return engine
 }
-/* the warm-up (lib/support.ts): the engine's files into the browser's cache, nothing built. An engine with no
+/* the warm-up (lib/warming.ts): the engine's files into the browser's cache, nothing built. An engine with no
    prefetch is left alone: its load() fetches when a reader first needs it */
-export async function prefetchEngine(key: string) {
+export async function prefetchEngine(key: string, onProgress?: (p: Progress) => void, signal?: AbortSignal) {
   if (!LOADERS[key]) return
   const engine = await makeEngine(key)
-  try { if (engine.prefetch) await engine.prefetch() } finally { engine.dispose?.() }
+  try { if (engine.prefetch && !signal?.aborted) await engine.prefetch(onProgress, signal) } finally { engine.dispose?.() }
 }
 
-/* the engine, loaded and built; throws where it cannot run here (the caller gives way to the kit's own) */
-export function engineFor(key: string, onProgress?: (p: { done: number, total: number }) => void): Promise<Host> {
+/* the engine, loaded and built, its warm-up waited for where it is under way; throws where it cannot run here (the
+   caller gives way to the kit's own) */
+export function engineFor(key: string, onProgress?: (p: Progress) => void): Promise<Host> {
   if (!hosts[key]) hosts[key] = (async () => {
-    const engine = await makeEngine(key)
-    await engine.load(onProgress)
-    return { engine, voices: {} }
+    let ok = false
+    try {
+      const engine = await makeEngine(key)
+      await warmer.read(key, onProgress)
+      await engine.load(onProgress)
+      ok = true
+      return { engine, voices: {} }
+    } finally { warmer.loaded(key, ok) }
   })()
   hosts[key].catch(() => { delete hosts[key] })
   return hosts[key]

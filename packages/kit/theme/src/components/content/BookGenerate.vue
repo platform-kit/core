@@ -24,10 +24,12 @@ const line = computed(() => {
   const t = props.track, s = props.status
   if (t && t.status === 'failed') return { text: G.failed, failed: true }
   if (s.phase === 'failed') return { text: G.failed, failed: true }
-  if (t && t.status === 'generating') return { text: t.pieces ? fill(G.speaking, { i: t.piece, n: t.pieces }) : G.starting, busy: true, frac: t.pieces ? t.piece / t.pieces : 0 }
-  if (t && t.status === 'queued') {
-    if (s.phase === 'downloading') return { text: fill(G.downloading, { done: mb(s.download.done), total: mb(s.download.total) }), busy: true, frac: s.download.total ? s.download.done / s.download.total : 0 }
+  if (t && t.status === 'generating' && t.pieces) return { text: fill(G.speaking, { i: t.piece, n: t.pieces }), busy: true, frac: t.piece / t.pieces }
+  if (t && (t.status === 'generating' || t.status === 'queued')) {
+    /* the voice itself still coming down: how far, in megabytes where the engine counts bytes */
+    if (s.phase === 'downloading') return { text: mb(s.download.total) ? fill(G.downloading, { done: mb(s.download.done), total: mb(s.download.total) }) : G.loading, busy: true, frac: s.download.total ? s.download.done / s.download.total : 0 }
     if (s.phase === 'loading') return { text: G.loading, busy: true }
+    if (t.status === 'generating') return { text: G.starting, busy: true, frac: 0 }
     return { text: fill(G.queued, { n: props.ahead }), busy: true }
   }
   return null
