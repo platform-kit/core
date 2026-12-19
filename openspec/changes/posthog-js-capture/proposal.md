@@ -1,5 +1,7 @@
 # Proposal
 
+> Revised 2026-12-19. The replay on a bug report is the kit's own recording, not posthog-js's, which cannot hand back its recent events (see the design). Where the text below gives session recording to posthog-js, the specification stands instead.
+
 ## Why
 
 The kit ships its own bug-reporting capture (rrweb buffer, error hooks, a send chain) beside its PostHog-compatible analytics — but posthog-js, already a devDependency, ships session recording, autocapture (the click/mouse data heatmaps are made of), and `$exception` capture, and the kit's `/api/events` door already speaks PostHog's wire format. Two parallel implementations of the same three things is maintenance with no payoff: the drop-in (`sdk/posthog.ts`) stubs `startSessionRecording`, `sessionRecordingStarted` and exception autocapture as no-ops, so a site that loads real posthog-js against our backend gets recording and heatmaps data for free, and the kit's own capture duplicates what it then does anyway. Meanwhile the edge functions already report their unhandled errors through `_shared/lib.ts`'s error reporter into `bug_reports` — that half is done and stays.

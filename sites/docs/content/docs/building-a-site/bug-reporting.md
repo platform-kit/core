@@ -5,17 +5,20 @@ order: 56.85
 sources:
   [
     packages/kit/theme/src/lib/posthog-capture.ts,
+    packages/kit/theme/src/lib/bug-replay.ts,
     packages/kit/theme/src/components/AnalyticsAdmin.vue,
     packages/kit/supabase/schemas/30-analytics.sql,
     packages/kit/supabase/functions/bug-report,
     packages/kit/build/declarations.mts,
   ]
-reviewed: 2026-12-17
+reviewed: 2026-12-19
 ---
 
 ## What a site gets
 
-A reader's page throws, and the site learns it. `startBugCapture()`, called from the theme's `main.ts` and `app.ts`, starts rrweb's recorder on load with a rolling buffer of the last ~300 events (bounded memory, no timer, trimmed on push) and hooks `window.onerror`, `unhandledrejection` and Vite's `vite:errorOverlay` event. An error is fingerprinted — message, route and the top three stack lines hashed — and sent with the buffer's snapshot attached as `payload.replay.events`, along the send chain: the `record_bug_report` RPC first, the `bug-report` edge function second, a plain `keepalive` fetch last, so a report leaves even while the page unloads. All three carry the identical payload shape.
+A reader's page throws, and the site learns it. `startBugCapture()` (`theme/src/lib/posthog-capture.ts`), called from the theme's `main.ts` and `app.ts` and started once whichever runs first, hooks `window.onerror` and `unhandledrejection`. An error is fingerprinted — message, route and the top three stack lines hashed — and sent along the send chain: the `record_bug_report` RPC first, the `bug-report` edge function second, a plain `keepalive` fetch last, so a report leaves even while the page unloads. All three carry the identical payload shape. The same error also goes to the analytics as a small `$exception` event, through posthog-js, on a site with an analytics source.
+
+The replay is the kit's own (`theme/src/lib/bug-replay.ts`), not posthog-js's, which only sends recordings away and cannot hand back the last moments. rrweb starts once the page is idle, on a site with a backend. It keeps the last one or two stretches of up to 500 steps, each opening with a whole picture of the page, so a long visit can still be played. What a reader types is masked. The recording stays in the page's memory and leaves it only as a report's `payload.replay.events`, once for each different error on a page: a repeat counts a hit and leaves the stored replay as it is. The picture carries the page's styles, so a report can be a megabyte.
 
 The same error from many readers collapses to one row: `bug_reports` upserts on the fingerprint and increments `hits`, so the admin triages by the bug, not by the occurrence. Every report carries the build identity the Vite plugin stamps (`__PK_KIT_VERSION__`, `__PK_SITE_VERSION__`, `__PK_COMMIT_SHA__`, `__PK_BUILD__`), so a bug read on Tuesday says which build made it.
 

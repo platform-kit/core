@@ -108,6 +108,7 @@ const KIT_TESTS = [
   ['analytics.test.mts'],
   ['serve-everywhere.test.mts'],
   ['serve-reports.test.mts'],   /* serve() reports every function's request once with the status answered, never the analytics function's own (openspec: posthog-js-capture), and answers 403 for a second step owed, 503 for a caller it could not check */
+  ['bug-capture.test.mts'],   /* a bug report carries a playable replay, an error counts once, and no analytics source means no posthog-js (openspec: posthog-js-capture) */
   ['caller-check.test.mts'],   /* no answer about who is calling is never "signed out" or "no second step needed" (openspec: two-factor-auth) */
   ['maintenance.test.mts'],   /* the pause while the backend changes (openspec: maintenance-mode): serve() answers 503 deploying, the service key and non-retrying webhook senders go through, a stale or unreadable file pauses nothing, the deploy writes and clears the file */
   on('sessions') && ['payout-arrangements-db.test.mts'],   /* each person paid by hand or automatically, on their own hold or the site's (openspec: payouts-per-person) */   /* every function starts through serve(), so the caller check two-step sign-in rests on cannot be stepped round (openspec: two-factor-auth) */

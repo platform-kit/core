@@ -1,0 +1,46 @@
+# Tasks
+
+Each is settled with the maintainer before the next. Verified by reading the change against the code, and by `openspec validate <change> --strict`.
+
+## 1. Out of date: done or moved
+
+- [x] 1.1 `posthog-js-capture`: the capture, heatmaps and request events are built. Bug replays had stopped, errors were counted twice, and a site with no analytics source loaded posthog-js; all three fixed. Verified by `bug-capture.test.mts` and `serve-reports.test.mts`.
+- [ ] 1.2 `article-tts`: three of its four open tasks look built; the provider's whole path with a funded account is left.
+- [ ] 1.3 `isolated-test-stacks`: the job is in the workflow; a green run of it is left.
+- [ ] 1.4 `typescript-throughout`: every open task moved to `framework-finish`.
+- [ ] 1.5 `specify-every-module`: the specifications are written, the missing tests moved to `framework-finish`; only filing is left.
+
+## 2. Waiting on a decision
+
+- [ ] 2.1 `prism-provider-adapter`: it removes a provider that payment plans were later built on. Keep it, change it or withdraw it.
+- [ ] 2.2 `public-history-carries-no-site`: which history to publish.
+
+## 3. Built, with a last check left
+
+- [ ] 3.1 `payment-plans`
+- [ ] 3.2 `payment-provider-abstraction`
+- [ ] 3.3 `offer-once-per-person`
+- [ ] 3.4 `social-promotion`
+- [ ] 3.5 `heatmap-build-mode-scope`
+- [ ] 3.6 `print-interior-in-the-browser`
+- [ ] 3.7 `book-summaries-without-text`
+- [ ] 3.8 `serve-with-nginx`
+- [ ] 3.9 `prerender-never-blank`
+
+## 4. Real work left: the list made true, the work stays where it is
+
+- [ ] 4.1 `verify-payment-journeys`
+- [ ] 4.2 `reader-block-in-emails`
+- [ ] 4.3 `milestone-coaching-funnels`
+- [ ] 4.4 `framework-finish`
+- [ ] 4.5 `modules-as-packages`
+- [ ] 4.6 `applications-and-intro-calls`
+- [ ] 4.7 `static-rendering`
+- [ ] 4.8 `pages-load-only-what-they-show`
+- [ ] 4.9 `kept-tables-lose-their-triggers`
+
+## 5. File the finished changes
+
+- [ ] 5.1 The finished changes (56, and each settled above as it closes), oldest first, each read against the code as it is filed. Verified by `openspec validate --specs --strict` after each group, and a count of their requirements in the main specifications.
+- [ ] 5.2 `spec-upkeep.test.mts` names a finished change that is not filed. Verified by the test over a fixture with one finished and one in progress, then over this repository.
+- [ ] 5.3 The contributor guide says how a change is settled and filed. Verified by the docs check.

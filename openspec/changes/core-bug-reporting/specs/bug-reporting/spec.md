@@ -22,7 +22,7 @@ An unhandled error in a reader's browser — `error` and `unhandledrejection` �
 
 ### Requirement: A report carries a replay of what the reader saw
 
-Every report SHALL carry a rolling visual recording of the session — the last few hundred rrweb events, kept in memory and never sent anywhere but with a report — and a report with no meaningful recording yet (nothing drawn, nothing moved) SHALL carry none rather than an empty one. The recording SHALL include the DOM snapshot and the reader's interactions up to the moment of the report, so an admin can watch the session that broke.
+A report SHALL carry a visual recording of the session up to the error, kept in the page's memory and sent nowhere but with a report. It SHALL begin with a whole picture of the page and include the reader's interactions after it, with what they type masked, so an admin can watch the session that broke. A repeat of an error the page has already sent a recording for SHALL leave the stored one in place. A report with nothing recorded yet SHALL carry none rather than an empty one.
 
 #### Scenario: the replay is attached
 
@@ -50,11 +50,11 @@ The reader-facing bug modal SHALL be opt-in only: a page address carrying `?bug=
 
 ### Requirement: The admin reads and works the bugs
 
-The dashboard's Analytics area SHALL have a **Bugs** tab beside its others: the reports of the last N days ranked by hits and recency, each opening its message, stack, route, source, build identity, first and last seen, hit count and status; a status (new, acknowledged, fixed) the admin can set on a report; and the replay player for a report that carries one. The reads SHALL refuse anyone not an administrator, exactly as the dashboard's other reads do.
+The dashboard's Analytics area SHALL have a **Bugs** tab beside its others: the reports of the last N days ranked by hits and recency, each opening its message, stack, route, source, build identity, first and last seen, hit count and status; a status (open, muted, resolved) the admin can set on a report; and the replay player for a report that carries one. The reads SHALL refuse anyone not an administrator, exactly as the dashboard's other reads do.
 
 #### Scenario: the admin works a bug
 
-- **WHEN** an administrator opens the Bugs tab and sets a report's status to fixed
+- **WHEN** an administrator opens the Bugs tab and sets a report's status to resolved
 - **THEN** the report shows the new status on every later read, and a non-administrator calling the same read is refused
 
 #### Scenario: a report is replayed

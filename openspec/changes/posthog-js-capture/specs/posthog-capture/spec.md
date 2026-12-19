@@ -4,40 +4,59 @@
 
 ### Requirement: The theme captures through posthog-js
 
-The theme's own pages SHALL load posthog-js against the site's own analytics door, and session recording, autocapture and exception capture SHALL come from posthog-js rather than a parallel kit implementation.
+The theme's own pages SHALL capture page views, clicks and exception events with posthog-js, sent to the site's own analytics door. They SHALL NOT use posthog-js's session recording.
 
 #### Scenario: posthog-js on a page
 
-- **WHEN** a reader opens a page of a site with analytics on
-- **THEN** posthog-js is loaded (after first paint, never blocking it) with `api_host` pointing at the site's own origin and the site's registered browser source key
-- **AND** `$pageview` is captured on load and `$pageleave` on unload, as the kit's analytics already did
+- **WHEN** a reader opens a page of a site with an analytics source
+- **THEN** posthog-js is loaded without holding up the first paint, with the site's own analytics door and browser source key, and the page view is recorded
+- **AND** posthog-js records no session
 
-#### Scenario: autocapture sends interaction data
+Verified by: `bug-capture.test.mts`, and the page views and clicks stored by the local stack
 
-- **WHEN** the reader clicks, or moves the pointer over, the page
-- **THEN** `$autocapture` events arrive at the site's `/api/events` door carrying the element's selector, the viewport coordinates and the viewport size
-- **AND** the door's existing rate limits apply unchanged
+#### Scenario: a site with no analytics source
 
-#### Scenario: a site with analytics off
+- **WHEN** a site registers no analytics source
+- **THEN** no posthog-js is loaded, and errors are still reported
 
-- **WHEN** a site's configuration switches analytics off
-- **THEN** no posthog-js is loaded and no capture runs; the page behaves exactly as before this change
+Verified by: `bug-capture.test.mts`
 
 ### Requirement: Errors are captured once and stored durably
 
-An unhandled error on a page SHALL be captured by posthog-js as an `$exception` event and written to the `bug_reports` table with the session's replay attached — one capture, two records, both first-party.
+An unhandled error on a page SHALL write one bug report, with a replay of what led to it, and one exception event, however many of the page's entry files start the capture. The exception event SHALL NOT carry the replay.
 
 #### Scenario: an unhandled error
 
 - **WHEN** a page throws an unhandled error
-- **THEN** an `$exception` event is captured through the site's analytics door
-- **AND** a `bug_reports` row is written (or its hits incremented) through the existing send chain, with the replay events from posthog-js's session-recording buffer attached to the payload
+- **THEN** one bug report is written, or its hits go up by one, and one exception event is sent
 - **AND** the reader's page continues; nothing is shown unless the modal is opted into
 
-#### Scenario: recording unavailable
+Verified by: `bug-capture.test.mts`
 
-- **WHEN** posthog-js is blocked, or session recording is off or empty
-- **THEN** the report is still written, without a replay, and the admin's Bugs tab says no replay was captured
+### Requirement: The replay is the kit's own recording
+
+The kit SHALL record the page itself for a bug report's replay. The recording SHALL stay in the page's memory and leave it only with a report. It SHALL be bounded, and SHALL always begin with a whole picture of the page, so it can be played however long the visit was. What a reader types SHALL be masked. A page SHALL send a replay once for each different error. A site with no backend SHALL record nothing.
+
+#### Scenario: an error late in a long visit
+
+- **WHEN** an error happens after a long visit
+- **THEN** its report carries a bounded replay that begins with a whole picture of the page
+
+Verified by: `bug-capture.test.mts`
+
+#### Scenario: the same error again
+
+- **WHEN** the same error happens again on the same page
+- **THEN** its report counts a hit, and the stored replay stays
+
+Verified by: `bug-capture.test.mts`
+
+#### Scenario: nothing recorded
+
+- **WHEN** an error happens before the recording has begun, or the recorder is blocked
+- **THEN** the report is still written, without a replay, and the admin's Bugs tab says none was captured
+
+Verified by: `bug-capture.test.mts`
 
 ### Requirement: Edge functions report their requests
 

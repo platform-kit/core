@@ -7,8 +7,8 @@ The kit's analytics door (`/api/events`, the `ingest` function) already accepts 
 ## Goals / Non-Goals
 
 **Goals:**
-- One capture system on the theme's pages: posthog-js, recording sessions, autocapturing interactions, and capturing exceptions, all through the site's own door.
-- The admin gains heatmaps from autocapture data and keeps replay from session recordings — both drawn from what posthog-js already sends.
+- posthog-js for page views, clicks and exception events on the theme's pages, through the site's own door.
+- The admin gains heatmaps from autocapture data and keeps the replay on a bug report.
 - Edge functions report requests and errors through the same analytics door, enforced by the existing shared-import test.
 
 **Non-Goals:**
@@ -23,7 +23,9 @@ The kit's analytics door (`/api/events`, the `ingest` function) already accepts 
 
 **`$exception` and `bug_reports` from one capture.** `bug-report.ts` keeps its public surface (`startBugCapture()`, `reportBug()`, `window.reportPlatformKitBug`) but its internals change: unhandled errors call posthog-js's `captureException` (which posts `$exception` through the door) *and* the existing send chain to `record_bug_report` — the durable row the admin reads, with the replay attached from posthog-js's buffered recording. The RPC row remains the source of truth for the Bugs tab; the `$exception` event puts the error in the same events table the dashboard's Events tab already reads. Alternative considered: reading bugs from `$exception` events alone — rejected: the admin's triage (status, hits, fingerprint) is relational and already built.
 
-**Replay from posthog-js's buffer.** posthog-js's session recording keeps its own rrweb buffer; at report time `bug-report.ts` asks the active recording for its recent events (posthog-js exposes `sessionRecording` on the client) and attaches them to the RPC payload as `payload.replay.events` — the same shape the admin's player consumes. Where posthog-js is blocked or recording is off, the report ships without replay, as today. Alternative considered: shipping full recordings to PostHog's cloud and linking — rejected: first-party only.
+**The replay is the kit's own recording (revised 2026-12-19).** The first design asked posthog-js's session recording for its recent events. It cannot work: posthog-js has no method that hands them back, it only uploads, and it records only when the door says so, which ours does not. No report carried a replay from the day the kit's own recorder was removed. `bug-replay.ts` records with rrweb, in memory. It asks rrweb for a fresh whole picture every 500 steps and drops the stretch before the last one whole: trimming step by step, as the recorder before it did, loses the picture a replay is played from. Alternative considered: turning posthog-js's recording on and storing every session — rejected: it would keep every visit to show the few that failed.
+
+**One start.** `main.ts` and `app.ts` both start the capture. Guarding only the click and scroll watchers left every error reported twice.
 
 **Heatmaps from `$autocapture`.** posthog-js's autocapture sends `$autocapture` events with `$event_type` (click, mousemove samples), `$el` (tag, class list, text, attributes), `$viewport` (width, height, scroll), and `$el_x/$el_y`/`$viewport_x/$viewport_y` coordinates. The `ingest` door already stores arbitrary properties. A new RPC `admin_heatmaps(days, path_prefix)` aggregates per page path: the distinct elements clicked with their coordinates, normalised to a 0–1 viewport grid, and the counts. The admin's Heatmaps section draws a canvas: the page's outline (a wireframe from the recorded viewport size) with click density as radial gradients at each point, and a list of the top-clicked elements with their selectors. Alternative considered: screenshot-based heatmaps (PostHog Cloud's approach) — rejected: no headless browser in the kit, and the wireframe-plus-points rendering answers "where do people click" without one.
 
@@ -36,7 +38,7 @@ The kit's analytics door (`/api/events`, the `ingest` function) already accepts 
 - [posthog-js in the bundle adds weight to every page] → it is dynamically imported after first paint (the capture is not render-blocking), and a site that switches analytics off loads none of it.
 - [Autocapture increases event volume] → the door's existing limits apply (600 rows a minute per browser, batch caps), and autocapture's own sampling (mousemove throttling) is posthog-js's, already tuned.
 - [Heatmap coordinates drift across viewport sizes] → events are normalised to the 0–1 grid per viewport width bucket; the admin renders per bucket with the widest bucket default.
-- [The recording buffer is posthog-js's, not ours] → the report path degrades to no-replay when the buffer is unavailable; the Bugs tab already says so plainly.
+- [A replay carries the page's styles, so a report can be a megabyte] → one replay for each different error on a page, and none in the analytics event.
 - [Edge request events add a write per request] → fire-and-forget with the door's own rate limits; a function that fails to post its event never fails the request.
 
 ## Migration Plan

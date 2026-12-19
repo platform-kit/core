@@ -3,18 +3,21 @@
  *
  * posthog-js is already a dependency (it is the kit's PostHog-compatible analytics door's
  * official client). The theme loads it after first paint — never blocking the page — pointed at
- * the site's own origin as `api_host`, with the site's registered browser source key. Session
- * recording, autocapture and exception capture then come from posthog-js itself, through the
- * same `/api/events` door the drop-in script and every other PostHog SDK use.
+ * the site's own origin as `api_host`, with the site's registered browser source key. Autocapture,
+ * page views and exception events then come from posthog-js itself, through the same `/api/events`
+ * door the drop-in script and every other PostHog SDK use. A site with no source loads none of it.
  *
- * `startBugCapture()` starts posthog-js and hooks the page's unhandled errors and rejections.
+ * The replay on a bug report is not posthog-js's: it only sends recordings away as it makes them,
+ * and has no way to hand back the last moments (lib/bug-replay.ts keeps those).
+ *
+ * `startBugCapture()` starts both and hooks the page's unhandled errors and rejections.
  * `reportBug()` is the manual door (`window.reportPlatformKitBug`). Both write through
  * posthog-js's `captureException` (an `$exception` event through the door) and through the
  * existing `record_bug_report` RPC chain — one capture, two records, both first-party.
  *
- * Where posthog-js is blocked or recording is off, reports still send without replay.
+ * Where posthog-js or the recorder is blocked, reports still send, without what it would have added.
  */
-import { EventType, type eventWithTime } from 'rrweb'
+import { startReplay, takeReplay } from './bug-replay.js'
 import { sources as siteSources } from '#site/analytics'
 import { assignedVariant } from 'platformkit/lib/experiments.js'
 import { actionableOf, placeOf } from 'platformkit/lib/heatmap-keys.js'
@@ -53,6 +56,7 @@ declare global {
 /* ---- posthog-js, loaded after first paint ---- */
 let ph: any = null
 let phReady = false
+let phOff = false   /* no analytics source: nothing is loaded, so nothing waits for it */
 let phPending: Array<(ph: any) => void> = []
 
 const loadPostHog = async () => {
@@ -69,28 +73,13 @@ const loadPostHog = async () => {
 }
 
 const phRun = (fn: (ph: any) => void) => {
+  if (phOff) return
   if (phReady) { try { fn(ph) } catch { /* none */ } }
   else phPending.push(fn)
 }
 
-/* ---- rolling replay buffer from posthog-js's session recording ---- */
-const MAX_EVENTS = 300
-let replayEvents: eventWithTime[] = []
-
-const snapshotReplay = () => {
-  /* posthog-js keeps its own recording buffer; ask it for the recent events */
-  let events: eventWithTime[] = []
-  try {
-    const sr = ph?.sessionRecording
-    if (sr && typeof sr.getEvents === 'function') events = sr.getEvents() || []
-  } catch { /* none */ }
-  const meaningful = events.filter((e) => e.type !== EventType.Meta)
-  if (!meaningful.length) return null
-  return { events: events.slice(-MAX_EVENTS) }
-}
-
 /* ---- send chain: RPC first, edge function fallback, direct fetch last ---- */
-import { getSupabase } from 'platformkit/lib/supabase-env.js'
+import { configured, getSupabase } from 'platformkit/lib/supabase-env.js'
 
 async function send(payload: any) {
   try {
@@ -124,37 +113,49 @@ const modalWanted = () => {
 export function reportBug(message: unknown, extra: Record<string, unknown> = {}) {
   const msg = trim(message, 2000)
   if (!msg) return
+  const fingerprint = hash([msg, location.pathname, trim(extra?.['name'], 120), trim(extra?.['stack'], 1000).split('\n').slice(0, 3).join('\n')])
+  const replay = takeReplay(fingerprint)
   const payload = {
     name: trim(extra?.['name'], 200),
     href: location.href,
     ...extra,
     ...buildMeta(),
-    replay: snapshotReplay(),
+    ...(replay ? { replay } : {}),
   }
   void send({
     source: 'browser',
-    fingerprint: hash([msg, location.pathname, trim(extra?.['name'], 120), trim(extra?.['stack'], 1000).split('\n').slice(0, 3).join('\n')]),
+    fingerprint,
     route: location.pathname,
     message: msg,
     stack: trim(extra?.['stack'], 12000),
     payload,
   })
-  /* posthog-js's own exception capture: an $exception event through the door */
+  /* posthog-js's own exception capture: an $exception event through the door, without the replay (the door refuses a row that size) */
   phRun((p: any) => {
-    try { p.captureException(new Error(msg), { ...extra, ...buildMeta(), replay: snapshotReplay() }) } catch { /* never breaks the page */ }
+    try { p.captureException(new Error(msg), { ...extra, ...buildMeta() }) } catch { /* never breaks the page */ }
   })
   if (modalWanted()) showModal(msg, trim(extra?.['stack'], 12000), payload)
 }
 
+/* main.ts and app.ts both start it, whichever a page runs first: once, or every error is reported twice */
+let capturing = false
 export function startBugCapture() {
+  if (capturing) return
+  capturing = true
+  if (configured) startReplay()   /* with no backend a report has nowhere to go */
+  const key = sourceKeyOf()
+  if (key) startPostHog(key)
+  else phOff = true
+  watchErrors()
+}
+
+function startPostHog(key: string) {
   void loadPostHog()
   loadPageVersions()
   watchClicks()
   watchScroll()
   phRun((p: any) => {
     try {
-      const key = sourceKeyOf()
-      if (!key) return
       const functionsBase = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '') + '/functions/v1'
       p.init(key, {
         api_host: functionsBase + '/ingest',
@@ -163,15 +164,18 @@ export function startBugCapture() {
         capture_pageleave: true,
         persistence: 'localStorage+cookie',
         debug: false,
+        disable_session_recording: true,
         /* heatmaps: each click names the page version it happened on and the visitor's variant there */
         before_send: (event: any) => {
           if (event && event.event === '$autocapture') Object.assign(event.properties || (event.properties = {}), heatmapLabel(), clickSpot())
           return event
         },
       })
-      p.startSessionRecording()
-    } catch { /* recording off or blocked */ }
+    } catch { /* blocked */ }
   })
+}
+
+function watchErrors() {
   const onErr = (message: string, payload: Record<string, unknown>) => {
     const fallbackStack = [
       trim(payload.stack, 12000),
@@ -230,10 +234,7 @@ const heatmapLabel = (path = location.pathname): Record<string, string> => {
    out, so it holds at any width. The element is the one the click is about (actionableOf, the rule the heatmap
    matches by); a click from the keyboard has no point and gets none. */
 let lastClick: { target: Element; x: number; y: number; pointer: boolean } | null = null
-let clicksWatched = false
 function watchClicks() {
-  if (clicksWatched) return   /* startBugCapture may be called more than once (main.ts, app.ts): one watcher */
-  clicksWatched = true
   addEventListener('click', (e: MouseEvent) => {
     if (e.target instanceof Element) lastClick = { target: e.target, x: e.clientX, y: e.clientY, pointer: e.detail > 0 }
   }, { capture: true, passive: true })
@@ -254,10 +255,7 @@ const clickSpot = (): Record<string, number> => {
    event, when the reader moves to another page or leaves. Its listeners are added before posthog-js starts, so on
    leaving they run first and the event is queued before posthog-js sends what it holds. */
 const BLOCKS = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figure,img,video,iframe,table,form,section,article,header,footer,aside'
-let scrollWatched = false
 function watchScroll() {
-  if (scrollWatched) return   /* one watcher, however often startBugCapture is called: one event per page view */
-  scrollWatched = true
   let path = location.pathname, deepest = -1, place = '', part = 0, blocks: Element[] = [], listed = 0, sent = false
   const list = () => {
     const root = document.getElementById('app')

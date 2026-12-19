@@ -12,8 +12,9 @@ sources:
     packages/kit/src/lib/arrival.ts,
     packages/kit/build/analytics-sdk.test.mts,
     packages/kit/supabase/functions/_shared/posthog-wire.ts,
+    packages/kit/theme/src/lib/posthog-capture.ts,
   ]
-reviewed: 2026-11-29
+reviewed: 2026-12-19
 ---
 
 ## One door for events
@@ -21,6 +22,8 @@ reviewed: 2026-11-29
 Every event lands in the `ingest` function: the site's own through `<domain>/v1/ingest`, on the one rule a site needs for its functions, and any other site's, or a PostHog SDK's, through `<domain>/api/events`, PostHog's shape, a rule the host carries only where the site serves outside tools (`deployment.apis: true`). It checks an event's name is a well-formed one (letters, digits, `_ $ : .` and spaces, 64 characters), the batch's size (50 rows, 8 KB of properties a row), a source's key and origin, and takes the signed-in user from the caller's session — never from the body — so on a PlatformKit site a signed-in account is identified by its session alone and nothing calls `identify`. It stamps, on a session's first event, the **country** the host's geo header reports: `cf-ipcountry` (Cloudflare), `x-vercel-ip-country`, `cloudfront-viewer-country`, or `x-country` set by any front you run. Locally there is none and the dashboard says _unknown_. No IP address is kept with an event. The one exception is the site's own browser reporting a yes to advertising tags: a batch may carry a `consent` block (`{ anon, answer, region, how, fbp?, fbc? }`, sent with an empty batch). The door then keeps the answer with a signed-in account and, on a yes only, Meta's browser ids, the address and the user agent, apart from the events and for seven days at most (see [Advertising consent](/content/docs/running-a-site/settings/advertising-consent)). Six hundred rows a minute per browser, and the site's `limit-analytics` batches an hour per visitor (1200 when the policy says nothing), counted under a hash of the address the platform's proxy wrote — never the address itself, never the caller's own `x-forwarded-for` (`_shared/doors.ts`) — else `429`. A compressed body is opened to a megabyte at most.
 
 The site's own `lib/analytics.js` posts through the same door, on the shared core (`src/sdk/core.js`): the queue and its batches, the session (30 idle minutes), the super properties, the identified person, the standard `$`-properties, and the **anonymous id** — a fingerprint, FingerprintJS's open-source `visitorId` (MIT), computed once per page load and cached, so a guest who clears storage, opens a private window or comes back next month is the same visitor; a random id kept in storage where none can be computed. Under ePrivacy a fingerprint is tracking like a cookie: say so where you say the rest. An **opted-out** browser sends no fingerprint — its events still come, under a random id kept in its storage, so the numbers stay whole and the person stays unrecognised (this is the one place the script departs from PostHog, where opting out silences it).
+
+The theme's pages also load posthog-js itself (`theme/src/lib/posthog-capture.ts`), after the first paint and only where the site registers an analytics source. It sends clicks, page views and errors through the same function, which is what the [heatmaps](/content/docs/building-a-site/heatmaps) are drawn from. It records no session: the replay on a bug report is the kit's own ([bug reporting](/content/docs/building-a-site/bug-reporting)).
 
 A batch the site's own analytics sends while a deploy changes the backend waits it out: the core takes an optional `fetch`, and `lib/analytics.ts` hands it the one that sends a `deploying` answer again for up to 3 minutes, without a toast. The drop-in script on another site has none and sends as before.
 
