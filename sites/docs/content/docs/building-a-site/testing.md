@@ -11,6 +11,8 @@ sources:
     packages/kit/build/prerender-member-guard.test.mts,
     packages/kit/build/e2e.mts,
     packages/kit/build/e2e-container.mts,
+    packages/kit/build/rehearse.mts,
+    packages/kit/build/rehearse.test.mts,
     packages/kit/build/e2e-slots.test.mts,
     packages/kit/docker/e2e.Dockerfile,
     packages/kit/build/test-stack.mts,
@@ -224,6 +226,23 @@ Inside it, before any stack, the run asks for what every site needs: Docker answ
 Each site's run writes `node_modules/.cache/platformkit/e2e/<site>.log` (copied out of the container when it ends), with the functions and the app in their own logs beside it. CI runs the same command, in the same container, over the demo and `sites/club` — a members' club with a backend and few modules, so two stacks are built side by side and a module that is off is exercised — and then the runner's own test (`build/e2e-runner.test.mts`): a stand-in dev database left untouched, two sites isolated, the tests and the functions running from the image's files with nothing of the checkout mounted but its settings and no Docker but the container's own, a schema change seen, a kept stack replaced, a live key refused, a withheld service failing, an interrupted run torn down. It uses `--run` with `build/fixtures/e2e-probe.mts` in place of the suite.
 
 The run doubles the browser checks' wait (`BROWSER_WAIT_MS`, 120 s unless set): two sites' suites share the machine, and a page's first visit compiles it cold. A browser check fills a sign-in form one field at a time, waiting for the page to take each value before the next: filled back to back under load, the form submits half-empty.
+
+## `platformkit rehearse`
+
+A host does things a workspace never does: it installs the site on its own, compiles the kit and runs the result from `node_modules`, and has only the settings somebody gave it. A fault in any of those passes every test here and shows first on the host. `platformkit rehearse`, run in a site's folder, does the same on your machine, in the end-to-end run's container and against a stack built for the site:
+
+1. The site's own files are copied outside the workspace, with no settings file and nothing built, and its packages are installed from the registry.
+2. The kit is compiled and installed from source, by its own command run from under `node_modules`, as `npx` runs it.
+3. The deploy's settings check runs. A setting a build step asks for must be one the deploy's own rules ask for or the site's `.env.example` names; any other is reported, since no host was told to set it.
+4. The functions are assembled, their data is made, and each one's upload is measured against the limit.
+5. The whole build runs, with its content read from the stack's rows where the site keeps it there.
+6. The steps after the build run against the stack.
+
+The first failure stops it and is named. Nothing of production is read, and an address that is not the run's own stack is refused. `--keep` leaves the containers up for a look.
+
+**What only a host shows:** the hosted project's auth settings (that step runs dry), offers sent to a payment provider (no key is given), the schema planned against a database with a history, the upload of the functions and the heatmaps' page copies, and the host itself.
+
+Run it before finishing a change to the build, the packages or the deploy.
 
 ### A test never reaches your dev stack
 

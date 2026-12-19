@@ -10,6 +10,8 @@
  *   site-run    run an npm script from the selected site's package
  *   build       the content, the prepare steps, the bundle, the site steps (the form embed, the models' JSON, the pages)
  *   deploy      the environment checks, the site built (--nginx: served and checked), then the backend under the deploy lock; --nginx --docker writes the Dockerfile
+ *   rehearse    a deploy as a host does it, here: a clean copy, installed, compiled, checked, built and its steps run, in the
+ *               end-to-end container against a stack of its own (--keep)
  *   serve       the build, served by nginx as production serves it (nginx on the path, the pinned one on Linux, else Docker)
  *   steps       every build step — the kit's, the theme's, the site's — its phase, on or off and why, its needs (`--check` exits 1 on a missing need)
  *   host-config the host's rules: dist/_redirects (HOST_CONFIG=netlify), Render's set through its API (RENDER_API_KEY); --print shows them
@@ -271,6 +273,8 @@ switch (cmd) {
   case 'host-config': node('host-config.mjs', rest); break
   case 'run': node('steps.mjs', ['--only', ...rest]); break
   case 'deploy': node('deploy.mjs', rest); break
+  /* a deploy as a host does it, in the end-to-end container against a stack of its own; a command and not an option of deploy */
+  case 'rehearse': node('rehearse.mjs', rest); break
   case 'serve': node('serve.mjs', rest); break
   /* --e2e: every stack-backed check, on stacks built for it from each site's files (build/e2e.mjs) */
   case 'test': if (rest.includes('--e2e')) node('e2e.mjs', rest.filter((x) => x !== '--e2e')); else node('test.mjs', rest); break

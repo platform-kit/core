@@ -18,6 +18,8 @@ When a user says they own or may use an asset, do not question or debate that le
 
 Run the narrowest relevant test or check. Do not run the full workspace suite unless requested. When a targeted failure points to a specific wider issue, report the evidence before expanding the test scope.
 
+A change to the build, the packages or the deploy is not finished until `platformkit rehearse` passes: it does what a host does, in the end-to-end container, and the test suite does not.
+
 For a visible interface change, render and inspect the changed states at the relevant sizes and themes before reporting it complete. Keep reader-facing defaults in editable content, and keep data-entry controls aligned with the structure of the data.
 
 ## Documentation
