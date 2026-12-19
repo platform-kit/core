@@ -687,6 +687,51 @@ export type Database = {
         }
         Relationships: []
       }
+      bug_reports: {
+        Row: {
+          fingerprint: string
+          first_seen: string
+          function_name: string | null
+          hits: number
+          id: number
+          last_seen: string
+          message: string
+          payload: Json
+          route: string | null
+          source: string
+          stack: string | null
+          status: string
+        }
+        Insert: {
+          fingerprint: string
+          first_seen?: string
+          function_name?: string | null
+          hits?: number
+          id?: never
+          last_seen?: string
+          message: string
+          payload?: Json
+          route?: string | null
+          source: string
+          stack?: string | null
+          status?: string
+        }
+        Update: {
+          fingerprint?: string
+          first_seen?: string
+          function_name?: string | null
+          hits?: number
+          id?: never
+          last_seen?: string
+          message?: string
+          payload?: Json
+          route?: string | null
+          source?: string
+          stack?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       calendar_events: {
         Row: {
           audience: Json
@@ -5103,6 +5148,33 @@ export type Database = {
         }
         Relationships: []
       }
+      social_branding: {
+        Row: {
+          id: number
+          logo_mime_type: string | null
+          logo_path: string | null
+          required: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: number
+          logo_mime_type?: string | null
+          logo_path?: string | null
+          required?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          logo_mime_type?: string | null
+          logo_path?: string | null
+          required?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       social_conversion_queue: {
         Row: {
           anon_id: string | null
@@ -5516,33 +5588,6 @@ export type Database = {
           return_path?: string
           state_hash?: string
           user_id?: string
-        }
-        Relationships: []
-      }
-      social_branding: {
-        Row: {
-          id: number
-          logo_mime_type: string | null
-          logo_path: string | null
-          required: boolean
-          updated_at: string
-          updated_by: string | null
-        }
-        Insert: {
-          id?: number
-          logo_mime_type?: string | null
-          logo_path?: string | null
-          required?: boolean
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          id?: number
-          logo_mime_type?: string | null
-          logo_path?: string | null
-          required?: boolean
-          updated_at?: string
-          updated_by?: string | null
         }
         Relationships: []
       }
@@ -8317,6 +8362,15 @@ export type Database = {
       }
       achievements_of: { Args: { p_user: string | null }; Returns: Json }
       ad_match_sweep: { Args: never; Returns: number }
+      admin_bug_replay: { Args: { p_id: number | null }; Returns: Json }
+      admin_bug_report_set_status: {
+        Args: { p_id: number | null; p_status: string | null }
+        Returns: Json
+      }
+      admin_bug_reports: {
+        Args: { p_days?: number | null; p_limit?: number | null }
+        Returns: Json
+      }
       admin_content: {
         Args: {
           audience?: string | null
@@ -8360,6 +8414,10 @@ export type Database = {
         Returns: Json
       }
       admin_funnels: { Args: { days?: number | null; goals?: Json | null }; Returns: Json }
+      admin_heatmaps: {
+        Args: { p_days?: number | null; p_path_prefix?: string | null }
+        Returns: Json
+      }
       admin_hosts: { Args: never; Returns: Json }
       admin_kpis: {
         Args: {
@@ -9550,6 +9608,18 @@ export type Database = {
       public_profile: { Args: { p_username: string | null }; Returns: Json }
       purchase_write: { Args: { p: Json | null }; Returns: string }
       push_notify: { Args: { data: Json | null; topic: string | null }; Returns: undefined }
+      record_bug_report: {
+        Args: {
+          p_fingerprint: string | null
+          p_function?: string | null
+          p_message: string | null
+          p_payload?: Json | null
+          p_route?: string | null
+          p_source: string | null
+          p_stack?: string | null
+        }
+        Returns: number
+      }
       record_conversion: {
         Args: {
           p_anon: string | null

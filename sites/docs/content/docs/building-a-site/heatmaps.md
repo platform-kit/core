@@ -5,6 +5,7 @@ order: 56.86
 sources:
   [
     packages/kit/build/heatmap-snapshots.mts,
+    packages/kit/build/heatmap-built.e2e.mts,
     packages/kit/src/lib/heatmap-keys.ts,
     packages/kit/build/prerender.mts,
     packages/kit/vite/index.mts,

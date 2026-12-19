@@ -30,7 +30,7 @@ Silence is the default: errors are captured and reported, nothing is shown. A de
 
 ## The admin Bugs tab
 
-The analytics dashboard's **Bugs** section reads `admin_bug_reports(days, limit)` — the same `may_see_figures()` gate as every other admin read — ranked by hits and last seen. Each row opens a detail pane: the stack, the route, the build identity, the **playback trail** (the reader's clicks and the HTTP failures rrweb's ledger saw), and the **visual replay** — the rrweb player, dynamically imported on click, rendering the recorded session in a sandboxed iframe. Status is set per bug: `open`, `muted`, `resolved`, through `admin_bug_report_set_status(id, status)` with the same gate.
+The analytics dashboard's **Bugs** section reads `admin_bug_reports(days, limit)` — the same `may_see_figures()` gate as every other admin read — ranked by hits and last seen. The list says which reports have a replay and never carries one, so it stays small however many there are; `admin_bug_replay(id)` hands over the one an admin asks for. Each row opens a detail pane: the stack, the route, the build identity, the **playback trail** (the reader's clicks and the HTTP failures rrweb's ledger saw), and the **visual replay** — fetched when **Load replay** is clicked and played by the rrweb player in a sandboxed iframe. Status is set per bug: `open`, `muted`, `resolved`, through `admin_bug_report_set_status(id, status)` with the same gate.
 
 ## The table and who may write
 

@@ -1312,6 +1312,8 @@ REVOKE ALL ON FUNCTION "public"."record_bug_report"("text", "text", "text", "tex
 REVOKE ALL ON FUNCTION "public"."record_bug_report"("text", "text", "text", "text", "text", "text", "jsonb") FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."record_bug_report"("text", "text", "text", "text", "text", "text", "jsonb") TO "anon", "authenticated", "service_role";
 
+-- the list never carries the replays, which are up to a megabyte each: it says which reports have one, and
+-- admin_bug_replay hands over the one asked for
 CREATE OR REPLACE FUNCTION "public"."admin_bug_reports"("p_days" integer DEFAULT 30, "p_limit" integer DEFAULT 50) RETURNS "jsonb"
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -1326,21 +1328,36 @@ CREATE OR REPLACE FUNCTION "public"."admin_bug_reports"("p_days" integer DEFAULT
         'route', b.route,
         'message', b.message,
         'stack', b.stack,
-        'payload', b.payload,
+        'payload', b.payload - 'replay',
+        'replay', b.replay,
         'hits', b.hits,
         'first_seen', b.first_seen,
         'last_seen', b.last_seen,
         'status', b.status
       ) order by b.hits desc, b.last_seen desc)
-      from public.bug_reports b
-      where b.last_seen >= now() - make_interval(days => greatest(coalesce(p_days, 30), 1))
-      limit greatest(coalesce(p_limit, 50), 1)
+      from (
+        select r.*, case when jsonb_typeof(r.payload->'replay'->'events') = 'array' then jsonb_array_length(r.payload->'replay'->'events') > 1 else false end as replay
+        from public.bug_reports r
+        where r.last_seen >= now() - make_interval(days => greatest(coalesce(p_days, 30), 1))
+        order by r.hits desc, r.last_seen desc
+        limit greatest(coalesce(p_limit, 50), 1)
+      ) b
     ), '[]'::jsonb)
   else null end
 $$;
 REVOKE ALL ON FUNCTION "public"."admin_bug_reports"(integer, integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."admin_bug_reports"(integer, integer) FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."admin_bug_reports"(integer, integer) TO "authenticated", "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."admin_bug_replay"("p_id" bigint) RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select case when public.may_see_figures() then (select b.payload->'replay'->'events' from public.bug_reports b where b.id = p_id) else null end
+$$;
+REVOKE ALL ON FUNCTION "public"."admin_bug_replay"(bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."admin_bug_replay"(bigint) FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."admin_bug_replay"(bigint) TO "authenticated", "service_role";
 
 CREATE OR REPLACE FUNCTION "public"."admin_bug_report_set_status"("p_id" bigint, "p_status" "text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER

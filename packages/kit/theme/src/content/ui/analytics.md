@@ -301,6 +301,7 @@ no-trail: No playback trail was captured for this report.
 replay: Visual replay
 no-replay: No visual replay was captured for this report.
 load-replay: Load replay
+replay-fault: Could not load the replay.
 none: No bug reports in this range.
 fault: Could not load bug reports.
 source-edge: Server/edge

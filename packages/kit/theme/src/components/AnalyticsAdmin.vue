@@ -368,16 +368,18 @@ const bugMeta = (r: any) => ({
   commitSha: r?.payload?.commitSha || '—',
 })
 const bugTrail = (r: any) => Array.isArray(r?.payload?.playbackTrail) ? r.payload.playbackTrail.slice(-12) : []
-const bugReplay = (r: any) => {
-  const events = r?.payload?.replay?.events
-  return Array.isArray(events) && events.length > 1 ? events : null
-}
 const replayIdOf = (r: any) => `bug-replay-${String(r?.id || '')}`
+/* a replay is fetched when it is asked for: the list says only whether a report has one (admin_bug_reports) */
+const replayBusy = ref('')
+const replayFault = ref('')
 async function mountReplay(r: any) {
-  const events = bugReplay(r)
-  if (!events) return
   const id = String(r.id)
-  if (replayPlayers.has(id)) return
+  if (replayPlayers.has(id) || replayBusy.value) return
+  replayFault.value = ''
+  replayBusy.value = id
+  let events: any = null
+  try { events = (await (supabase as any).rpc('admin_bug_replay', { p_id: Number(id) }))?.data } catch { /* said below */ } finally { replayBusy.value = '' }
+  if (!Array.isArray(events) || events.length < 2) { replayFault.value = id; return }
   const target = document.getElementById(replayIdOf(r))
   if (!target) return
   target.innerHTML = ''
@@ -1176,9 +1178,10 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
                             </li>
                           </ol>
                           <h3 class="an-sub">{{ BG.replay || 'Visual replay' }}</h3>
-                          <p v-if="!bugReplay(r)" class="an-none">{{ BG['no-replay'] || 'No visual replay was captured for this report.' }}</p>
+                          <p v-if="!r.replay" class="an-none">{{ BG['no-replay'] || 'No visual replay was captured for this report.' }}</p>
                           <div v-else>
-                            <button type="button" class="an-ghost" @click.stop="mountReplay(r)">{{ BG['load-replay'] || 'Load replay' }}</button>
+                            <button type="button" class="an-ghost" :disabled="replayBusy === String(r.id)" @click.stop="mountReplay(r)">{{ BG['load-replay'] || 'Load replay' }}</button>
+                            <p v-if="replayFault === String(r.id)" class="an-none">{{ BG['replay-fault'] || 'Could not load the replay.' }}</p>
                             <div :id="replayIdOf(r)" class="an-replay"></div>
                           </div>
                         </div>
