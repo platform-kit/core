@@ -10,12 +10,12 @@ import { inject } from 'vue'
 import { get as stored, set as store } from 'platformkit/lib/store.js'
 import { companionFor, chapterCompanion, insightFor, summaryTime, useCompanion, holdCompanion } from 'platformkit/lib/companions.js'
 import { fullEntry, useFullEntry, entryOf } from 'platformkit/lib/full-entries.js'
-import { readerBook } from 'platformkit/lib/gated.js'
+import { readerBook, forgetGated } from 'platformkit/lib/gated.js'
 import { masteryOf, chapterResult, masteryRev } from 'platformkit/lib/mastery.js'
 /* the words a chapter is read with, and the name its recording has — shared with
    build/tts.mjs, so a recording made here has the name the script would give it */
 import { INTRO_KEY, bookChapters, chapterSpeech } from 'platformkit/lib/speech.js'
-import { ttsSupported, warmFirst, loadAudiobook, OWN_DEFAULT, OWN_ENGINE, browserChoiceFor, itemVoices } from 'platformkit/modules/tts/index.js'
+import { ttsSupported, warmFirst, nameRecordings, loadAudiobook, OWN_DEFAULT, OWN_ENGINE, browserChoiceFor, itemVoices } from 'platformkit/modules/tts/index.js'
 import site from '#site'
 import { siteFooterOff } from 'platformkit/lib/chrome.js'
 /* the chapter quiz rides the instrument's runner; it loads only when opened */
@@ -280,20 +280,23 @@ function jobFor(i: any, summary: any) {
   return { index: i, key: c.key || c.title, kind, title: c.title, text: chapterSpeech(c, kind === 'summary' ? cc.summaryMd : undefined) }
 }
 const hashKey = (j: any) => j.key + '|' + j.kind
+/* the chapters' recordings named, and what is already made of them found. Only of chapters whose text is here: past the
+   free ones the published book holds a preview, so they are named when their text arrives (the watch by fetchGated),
+   and a locked one never is. A naming begun later stands over one still running */
+let naming = 0
+const textHere = (i: number) => !isLocked(i) && !waitingFor(i)
 async function prepareSpeech() {
   if (!canSpeak || preview) return
+  const turn = ++naming
   const m = speech.value || (speech.value = await loadAudiobook())
+  if (turn !== naming) return
   if (!ownVoice.value || !bookVoices.value.voices.includes(ownVoice.value)) ownVoice.value = rememberedVoice()
   const voice = ownVoice.value, engine = bookVoices.value.engine
-  const map: any = {}, all = []
-  for (let i = 0; i < chapters.value.length; i++) for (const summary of [false, true]) {
-    const j = jobFor(i, summary)
-    if (!j || !j.text || map[hashKey(j)]) continue
-    map[hashKey(j)] = await m.recordingOf(j.text, voiceEntryOf(voice), engine); all.push(...m.hashesOf(map[hashKey(j)]))
-  }
-  if (voice !== ownVoice.value || engine !== bookVoices.value.engine) return
+  const jobs = chapters.value.flatMap((_: any, i: number) => [jobFor(i, false), jobFor(i, true)])
+  const map = await nameRecordings(jobs, hashKey, textHere, (j: any) => m.recordingOf(j.text, voiceEntryOf(voice), engine), () => turn === naming)
+  if (!map || voice !== ownVoice.value || engine !== bookVoices.value.engine) return
   speechRec.value = map
-  await m.hydrate(all)
+  await m.hydrate(Object.values(map).flatMap((r) => m.hashesOf(r)))
   /* then the bucket, for every page without a recording from the store: one
      another reader spoke is played, not made; nothing waits on these */
   for (const [k, r] of Object.entries(map)) if (!recorded(k)) m.probeRecording(props.slug, r).catch(() => {})
@@ -341,7 +344,8 @@ watch(() => bookVoices.value.engine, (now, was) => { if (now !== was && speech.v
 function needPart(index: number) {
   if (speech.value && currentRec.value) speech.value.needPart(props.slug, currentRec.value, index, 'books', canSpeak)
 }
-const playable = computed<any>(() => audio.value || localAudio.value)
+/* never on a locked chapter: its page is the gate, not the text */
+const playable = computed<any>(() => (gate.value ? null : audio.value || localAudio.value))
 /* the reader settings' listening sections show where the book can be heard: a ready-made recording, or a browser that
    can make one. The speed is the reader's, kept in this browser, and applied at once to what is playing */
 const canListen = computed(() => canSpeak || !!(fm.value && fm.value.audio && Object.keys(fm.value.audio).length))
@@ -436,13 +440,24 @@ const gate = ref<any>(null)   /* null, or { required, teaser } while the current
 const gatedState = ref('')   /* '' | 'loading' | 'error' | 'done' */
 const waitingFor = (i: any) => typeof fm.value.gatedFrom === 'number' && !isLocked(i) && !(chapters.value[i] && chapters.value[i].intro)
   && i - introOffset.value >= fm.value.gatedFrom && gatedState.value !== 'done'
+/* the reader's book with every chapter they may open. The server cuts the book to who it takes the reader for, and where
+   it could not check them it answers as for a guest: previews, with nothing else to say so. A book shorter than this
+   reader is allowed is asked for once more, then is a failure with its retry, never shown or read aloud as the text */
+async function wholeBook() {
+  for (let i = 0; i < 2; i++) {
+    const r = await readerBook(props.slug)
+    if (r.readable == null || r.readable >= Math.min(firstLocked.value - introOffset.value, r.chapters)) return r
+    forgetGated()
+  }
+  throw new Error('the book came cut shorter than this reader may read')
+}
 async function fetchGated() {
   if (preview || typeof fm.value.gatedFrom !== 'number') return
   if (!(firstLocked.value - introOffset.value > fm.value.gatedFrom)) return
   if (gatedState.value === 'loading' || gatedState.value === 'done') return
   gatedState.value = 'loading'
   try {
-    const r = await readerBook(props.slug)
+    const r = await wholeBook()
     const intro = chapters.value[0] && chapters.value[0].intro ? chapters.value[0] : null
     const next = bookChapters(r.raw)
     if (intro) next.unshift(intro)
@@ -456,6 +471,8 @@ async function fetchGated() {
 }
 function retryGated() { gatedState.value = ''; fetchGated() }
 watch(firstLocked, () => fetchGated())
+/* the chapters' text arrived, or what this reader may open changed: their recordings are named from the text now here */
+watch([gatedState, firstLocked], () => { if (speech.value && gatedState.value !== 'loading') prepareSpeech().catch(() => {}) })
 /* somebody else signed in, or nobody: the book as published again, then whatever this reader may have */
 watch(isSignedIn, () => { if (gatedState.value) { gatedState.value = ''; load() } })
 

@@ -306,6 +306,22 @@ A site MAY replace the provider's request with its own adapter, a module in its 
 - **THEN** the adapter makes the audio and the part is stored with the adapter's type
 - **Verified by:** `packages/kit/modules/tts/tests/tts-speak.test.mts`
 
+### Requirement: A chapter is read whole
+
+The e-book reader SHALL name a chapter's recording only from the chapter's whole text. A published book holds a preview of each chapter past its free ones; such a chapter SHALL be named when its text arrives for a reader who may open it, and SHALL NOT be recorded, found or played from its preview. A locked chapter SHALL show no player. A book that arrives cut shorter than the reader may open SHALL be asked for once more and then shown as a failure with its retry, never as the chapters' text.
+
+#### Scenario: a reader with access opens a gated chapter
+
+- **WHEN** a reader who may open the whole book opens a chapter past its free ones
+- **THEN** the recording is of the whole chapter
+- **Verified by:** `packages/kit/modules/tts/tests/parts.test.mts` (the naming) and browser inspection, 300 openings of one chapter
+
+#### Scenario: a locked chapter
+
+- **WHEN** a reader opens a chapter they may not read
+- **THEN** there is no player and nothing is recorded from the preview
+- **Verified by:** browser inspection, signed out
+
 ### Requirement: The e-book reader's listening settings
 
 In the e-book reader the voice list and the playback speed SHALL be part of the reader's settings, after the type settings, shown only where the book can be heard (a ready-made recording, or a browser that can make one); the voice list only where there is more than one voice. The book's player SHALL then show no voice list or speed button of its own. The chosen speed SHALL apply at once to what is playing and be remembered in the browser. The site's footer SHALL be hidden while a book is being read, and shown again on its title page.

@@ -52,6 +52,20 @@ export function playbackOf(rec: Recording | null, tracks: Record<string, Track |
   return { queue, list, more, failed, part: Math.min(at + 1, rec.parts.length), parts: rec.parts.length, track }
 }
 
+/* A book's recordings, each named by its words: only of the chapters whose whole text is here. A published book holds a
+   preview of each chapter past its free ones, and a recording named from one would be the preview read aloud, then
+   silence. `held` says whether a chapter's text is here for this reader. null when a later naming has begun meanwhile
+   (`latest`): that one holds newer text, and its names stand. */
+export async function nameRecordings<J extends { index: number, text: string }, R>(jobs: (J | null)[], keyOf: (j: J) => string, held: (index: number) => boolean, name: (j: J) => Promise<R>, latest: () => boolean): Promise<Record<string, R> | null> {
+  const named: Record<string, R> = {}
+  for (const j of jobs) {
+    if (!j || !j.text || !held(j.index) || named[keyOf(j)]) continue
+    named[keyOf(j)] = await name(j)
+    if (!latest()) return null
+  }
+  return latest() ? named : null
+}
+
 /* a queue with one part of a recording moved to the front, and the parts after it behind it, in order, then the parts
    before it: the reader sought to a part not yet made, so that is what is made next, then on from there, then the
    start is filled in */

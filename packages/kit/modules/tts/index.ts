@@ -11,7 +11,7 @@ export type { VoiceEntry, VoiceGender } from './lib/voices.js'
 /* the in-browser engines: which reads an item, and what a site's engine module implements (lib/engines.ts) */
 export { OWN_ENGINE, browserChoiceFor } from './lib/engines.js'
 export type { SpeechEngine, EngineFactory, EngineContext, EngineInfo, BrowserChoice } from './lib/engines.js'
-export { timelineOf } from './lib/parts.js'
+export { timelineOf, nameRecordings } from './lib/parts.js'
 /* the provider's recordings' names, the same the speech function and the build give them */
 export { fileName, partKey, providerPath } from './functions/tts-speak/names.js'
 export const loadAudiobook = () => import('./lib/audiobook.js')

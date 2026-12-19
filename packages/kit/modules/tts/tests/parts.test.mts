@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { recordingParts, PART_FIRST, PART_MAX } from '../lib/chunks.ts'
-import { playbackOf, jobsOf, frontOf, fromPart, paceOf, interrupts, type Recording, type Track } from '../lib/parts.ts'
+import { playbackOf, jobsOf, frontOf, fromPart, paceOf, interrupts, type Recording, type Track, nameRecordings } from '../lib/parts.ts'
 
 const sentence = (n: number) => `Sentence number ${n} says something plain about the subject at hand.`
 const paragraph = (from: number, count: number) => Array.from({ length: count }, (_, i) => sentence(from + i)).join(' ')
@@ -164,4 +164,21 @@ test('after a seek the sought part is made first, then the parts after it, then 
   const five: Recording = { whole: 'w', parts: ['a', 'b', 'c', 'd', 'e'].map((h) => ({ hash: h, text: h })) }
   const queue = ['a', 'b', 'c', 'd', 'e', 'other'].map((hash) => ({ hash }))
   assert.deepEqual(fromPart(queue, five, 2).map((q) => q.hash), ['c', 'd', 'e', 'a', 'b', 'other'])
+})
+
+/* ---- a book's chapters named (nameRecordings): whole texts only, the latest naming standing ---- */
+const book = [{ index: 0, key: 'one', text: 'One. All of it.' }, { index: 1, key: 'two', text: 'Two. A prev' }, null, { index: 2, key: 'three', text: '' }]
+const keyOf = (j: { key: string }) => j.key
+const nameIt = async (j: { text: string }) => 'named:' + j.text
+
+test('a chapter whose text is not here yet is not named from its preview', async () => {
+  assert.deepEqual(await nameRecordings(book, keyOf, (i) => i === 0, nameIt, () => true), { one: 'named:One. All of it.' })
+  const arrived = book.map((j) => (j && j.key === 'two' ? { ...j, text: 'Two. The whole of it.' } : j))
+  assert.equal((await nameRecordings(arrived, keyOf, () => true, nameIt, () => true))!.two, 'named:Two. The whole of it.')
+})
+
+test('a naming overtaken by a later one gives way, so the preview\'s names never replace the text\'s', async () => {
+  let latest = true
+  const slow = nameRecordings(book, keyOf, () => true, async (j) => { latest = false; return nameIt(j) }, () => latest)
+  assert.equal(await slow, null)
 })
