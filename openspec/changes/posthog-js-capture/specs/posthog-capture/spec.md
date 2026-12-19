@@ -41,13 +41,18 @@ An unhandled error on a page SHALL be captured by posthog-js as an `$exception` 
 
 ### Requirement: Edge functions report their requests
 
-Every edge function's request SHALL be recorded as an event through the same analytics door the browser uses, and its unhandled errors as bug reports — enforced by the test that already forces the shared import.
+Every edge function's request, except the analytics function's own, SHALL be recorded as an event through the same analytics door the browser uses, and its unhandled errors as bug reports — enforced by the test that already forces the shared import.
 
 #### Scenario: a request is recorded
 
-- **WHEN** any edge function serves a request
+- **WHEN** any edge function other than the analytics function serves a request
 - **THEN** a `$function_request` event is posted (fire-and-forget) with the function's name, the method, the status and the duration
 - **AND** a failure to post the event never fails the request it describes
+
+#### Scenario: the analytics function's own requests
+
+- **WHEN** the analytics function serves a request, at any of its addresses, answered or failed
+- **THEN** no `$function_request` event is posted for it, so one event never causes another
 
 #### Scenario: a function that bypasses the wrapper
 

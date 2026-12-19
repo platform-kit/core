@@ -107,6 +107,7 @@ const KIT_TESTS = [
   /* (print-jobs, print-cloud, print-jobs-db, edition-id and print-parity are the print module's own, in its folder) */
   ['analytics.test.mts'],
   ['serve-everywhere.test.mts'],
+  ['serve-reports.test.mts'],   /* serve() reports every function's request once, and never the analytics function's own (openspec: posthog-js-capture) */
   ['maintenance.test.mts'],   /* the pause while the backend changes (openspec: maintenance-mode): serve() answers 503 deploying, the service key and non-retrying webhook senders go through, a stale or unreadable file pauses nothing, the deploy writes and clears the file */
   on('sessions') && ['payout-arrangements-db.test.mts'],   /* each person paid by hand or automatically, on their own hold or the site's (openspec: payouts-per-person) */   /* every function starts through serve(), so the caller check two-step sign-in rests on cannot be stepped round (openspec: two-factor-auth) */
   ['tracking-consent-rules.test.mts'],   /* who is asked before an advertising tag loads: the region from a header or a time zone, GPC an opt-out, the one answer (openspec: tracking-consent) */

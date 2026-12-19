@@ -19,6 +19,7 @@ Heatmaps are specified and verified in the heatmap-build-mode-scope change (page
 
 - [ ] 3.1 Record a `$function_request` event (function, method, status, duration) per request in `_shared/serve.ts`'s wrapper, fire-and-forget through the `ingest` door; verify a local function call produces the event and a failed post never fails the request.
 - [ ] 3.2 Extend `serve-everywhere.test.mts` to assert the event wiring beside the existing shared-import rule; verify the test passes and refuses a function that bypasses `serve()`.
+- [x] 3.3 Never report the analytics function's own requests: it runs in the same wrapper, so each event it received posted another, without end. `serve-reports.test.mts` fails without the rule.
 
 ## 4. Verification and docs
 

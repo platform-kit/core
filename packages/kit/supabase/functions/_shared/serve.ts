@@ -21,6 +21,7 @@ export const setErrorReporter = (reporter: ErrorReporter | null) => { reportUnha
 /* every function request is recorded as a $function_request event through the same analytics door
    the browser uses — fire-and-forget, never masks the original response or failure */
 async function reportFunctionRequest(req: Request, fn: string, status: number, durationMs: number) {
+  if (fn === 'ingest') return   /* it runs in this wrapper too: reporting its own requests would never end */
   try {
     const url = Deno.env.get('SUPABASE_URL') ?? ''
     const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
