@@ -86,6 +86,31 @@ Verified by: `two-factor.test.mts`
 
 Verified by: rendered screenshots
 
+### Requirement: A caller who could not be checked is neither signed in nor signed out
+
+Every server function that asks who is calling SHALL tell three outcomes apart: signed in, not signed in, and not known because the sign-in service or the database gave no answer. The question SHALL be asked once more before it counts as not known. A request whose caller is not known SHALL be answered `503` with code `sign_in_unchecked` and `Retry-After`. It SHALL NOT be served as a guest's, and the second step SHALL NOT be taken as not needed. A reading that failed SHALL NOT be remembered.
+
+#### Scenario: the sign-in service is down
+
+- **WHEN** a signed-in person calls a server function while the sign-in service does not answer
+- **THEN** the function answers `503 sign_in_unchecked`, and the same request succeeds once the service is back
+
+Verified by: `caller-check.test.mts` and `serve-reports.test.mts`
+
+#### Scenario: a token the service refuses
+
+- **WHEN** a request carries a token the sign-in service refuses
+- **THEN** it is treated as nobody signed in, without asking again
+
+Verified by: `caller-check.test.mts`
+
+#### Scenario: the two-step policy cannot be read
+
+- **WHEN** the policy, or what the person owes, cannot be read
+- **THEN** the request is answered `503`, and the next request reads it again
+
+Verified by: `caller-check.test.mts`
+
 ### Requirement: A lost phone is recoverable by a person, not a password
 
 An administrator SHALL be able to reset a person's two-step sign-in from the person's page in People, after confirming. The reset SHALL remove every app they set up and be recorded with who did it and when. Nobody SHALL be able to reset their own from there. A person who is required to use it SHALL set it up again at their next required page.

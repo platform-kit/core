@@ -84,6 +84,7 @@ Hiding a page is not protection, so every requirement is also enforced where dat
 
 - **Someone who has turned it on, or whom a requirement covers everywhere**: until they enter the code, the database answers every request with `403 two_factor_required`. A check runs before every request the database API serves (`two_factor_pre_request`, which the module points the API at in its data file). Every server function refuses them the same way. The one exception is the read the code screen needs to know where they stand.
 - **A function a requirement names**: it refuses them with `403 two_factor_required`.
+- **When the policy, or what someone owes, cannot be read**: a server function answers `503 sign_in_unchecked` rather than letting them through, and reads it again on the next request.
 - **A requirement covering any address under `/admin`**: it also holds their staff powers until the code.
   - The database's staff checks (`has_role`, `is_staff`) answer no for them.
   - The server functions see them as having no role.

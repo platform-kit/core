@@ -15,6 +15,7 @@ import type { Database } from './database.types.ts'
 import { createSitePaymentProvider } from './payment-provider-registry.ts'
 import type { PaymentProviderAdapter } from './payment-provider.d.ts'
 import { requestContext, setErrorReporter, TwoFactorRequired } from './serve.ts'
+import { authAnswer, mustRead, policyReader } from './caller.ts'
 import { aalOf, requirementsOf, functionRequired, coversAdmin } from './two-factor.ts'
 /* every function starts through serve() (openspec: two-factor-auth) */
 export { serve } from './serve.ts'
@@ -97,7 +98,6 @@ export const json = (body: unknown, status = 200) =>
 export const preflight = (req: Request) =>
   req.method === 'OPTIONS' ? new Response('ok', { headers: cors }) : null
 
-/* the signed-in caller, or null */
 /* is the bearer the project's service key? Never by comparing strings: the key the deploy holds and
    the one the runtime injects may be the same secret in two forms (the legacy JWT, the newer
    sb_secret_… key), so the bearer is tried against the admin API — only the service role may list
@@ -112,13 +112,16 @@ export async function isServiceBearer(req: Request) {
     return !error
   } catch { return false }
 }
+/* the person a token is, or null when the auth service refuses it; no answer ends the request as 503 (caller.ts) */
+export const userOfToken = async (token: string) => (await authAnswer(() => admin.auth.getUser(token)))?.user ?? null
+
+/* the signed-in caller, or null */
 export async function getUser(req: Request) {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
   if (!token) return null
-  const { data, error } = await admin.auth.getUser(token)
-  if (error || !data.user) return null
-  await twoFactorCheck(data.user.id, token)
-  return data.user
+  const user = await userOfToken(token)
+  if (user) await twoFactorCheck(user.id, token)
+  return user
 }
 
 /*
@@ -130,20 +133,14 @@ export async function getUser(req: Request) {
  *   - a function a requirement covering them names refuses them the same way;
  *   - a requirement covering them that reaches the admin holds their staff roles for this request, so rolesOf answers
  *     none and they act as a reader — the answer the database's staff checks give them too (two_factor_staff_ok).
+ * When the policy or what they owe cannot be read, nobody is let through on a guess: the request ends as 503.
  */
-let policyRead = 0, moduleOn = false
-async function twoFactorOn() {
-  if (Date.now() - policyRead < 30000) return moduleOn
-  const { data } = await admin.from('app_settings').select('key').eq('key', 'two_factor_policy').maybeSingle()
-  moduleOn = !!data
-  policyRead = Date.now()
-  return moduleOn
-}
+const twoFactorOn = policyReader(() => admin.from('app_settings').select('key').eq('key', 'two_factor_policy').maybeSingle())
 async function twoFactorCheck(userId: string, token: string) {
   if (aalOf(token) === 'aal2') return
   const ctx = requestContext()
   if (!ctx || !(await twoFactorOn())) return
-  const { data } = await admin.rpc('two_factor_caller', { p_user: userId })
+  const data = await mustRead(() => admin.rpc('two_factor_caller', { p_user: userId }), 'the second step')
   const caller = (data ?? {}) as { owed?: boolean; requirements?: unknown }
   if (caller.owed) throw new TwoFactorRequired()
   const reqs = requirementsOf(caller.requirements)

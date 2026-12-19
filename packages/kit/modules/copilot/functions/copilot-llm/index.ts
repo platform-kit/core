@@ -24,7 +24,7 @@
  * another product) reach the same bot with no further work.
  */
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { cors, json } from '@pk/core/lib.ts'
+import { cors, getUser, json } from '@pk/core/lib.ts'
 import { open as openGrant, sign as signGrant, grantExpiry } from '@pk/copilot/grant.ts'
 import { speechTelemetryRecord } from '@pk/copilot/speech-proxy.ts'
 import { livekit } from '@pk/core/video/livekit.ts'
@@ -97,9 +97,7 @@ serve(async (req: { method: string; url: string|URL; headers: { get: (arg0: stri
    * sees the session at all.
    */
   if (new URL(req.url).pathname.endsWith('/start')) {
-    const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim()
-    const { data: who } = await admin.auth.getUser(jwt)
-    const me = who?.user
+    const me = await getUser(req as unknown as Request)
     if (!me) return json({ error: { message: 'sign in to speak', type: 'invalid_request_error' } }, 401)
     const asked = await req.json().catch(() => ({}))
     const slug = String(asked.bot || '').trim()

@@ -21,7 +21,7 @@ globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
   return new Response('{}')
 }) as typeof fetch
 
-const { serve } = await import('../supabase/functions/_shared/serve.ts')
+const { serve, TwoFactorRequired, CallerUnknown } = await import('../supabase/functions/_shared/serve.ts') as any
 const call = async (path: string, handler: () => Response | Promise<Response> = () => new Response('ok')) => {
   posted.length = 0
   serve(handler)
@@ -48,4 +48,26 @@ test('the analytics function\'s own requests are never reported, at any of its a
   }
   await assert.rejects(call('/ingest', () => { throw new Error('broken') }))
   assert.equal(posted.length, 0)
+})
+
+test('the event says the status that was answered', async () => {
+  await call('/reader-content', () => new Response('', { status: 404 }))
+  assert.equal(posted[0].props.status, 404)
+})
+
+test('a request refused for want of the second step is answered 403 two_factor_required', async () => {
+  const r = await call('/reader-content', () => { throw new TwoFactorRequired() })
+  assert.equal(r.status, 403)
+  assert.equal((await r.json()).code, 'two_factor_required')
+  assert.ok(r.headers.get('access-control-allow-origin'), 'a browser may read it')
+  assert.equal(posted[0].props.status, 403)
+})
+
+test('a caller who could not be checked is answered 503, to be asked again', async () => {
+  const r = await call('/reader-content', () => { throw new CallerUnknown() })
+  assert.equal(r.status, 503)
+  assert.equal((await r.json()).code, 'sign_in_unchecked')
+  assert.ok(Number(r.headers.get('retry-after')) > 0)
+  assert.ok(r.headers.get('access-control-allow-origin'), 'a browser may read it')
+  assert.equal(posted[0].props.status, 503)
 })

@@ -3,7 +3,8 @@
  * request's own context — which function this is, and what the caller check found about the person calling — so the
  * two places that decide what a caller may do (getUser in lib.ts, rolesOf in roles.ts) read the same answer for the
  * same request, and a function cannot forget to ask. A request refused for want of two-step sign-in leaves here as
- * one answer, 403 `two_factor_required`, whichever function it reached.
+ * one answer, 403 `two_factor_required`, whichever function it reached; one whose caller could not be checked, as 503
+ * `sign_in_unchecked` with Retry-After.
  *
  * Small on purpose: three functions import nothing else of the shared code, and this must not bring a client with it.
  * `build/serve-everywhere.test.mts` refuses a function that calls Deno.serve itself.
@@ -59,8 +60,19 @@ export type RequestContext = {
 const store = new AsyncLocalStorage<RequestContext>()
 export const requestContext = (): RequestContext | undefined => store.getStore()
 
-export class TwoFactorRequired extends Error {
-  constructor() { super('Two-step sign-in is required for this.') }
+/* what the caller check ends a request with; serve() answers it, so a function that catches its own errors lets it through */
+export class CallerRefusal extends Error {
+  status: number
+  code: string
+  retryAfter?: number
+  constructor(message: string, status: number, code: string, retryAfter?: number) { super(message); this.status = status; this.code = code; this.retryAfter = retryAfter }
+}
+export class TwoFactorRequired extends CallerRefusal {
+  constructor() { super('Two-step sign-in is required for this.', 403, 'two_factor_required') }
+}
+/* who is calling could not be read (caller.ts): neither signed in nor signed out, so ask again */
+export class CallerUnknown extends CallerRefusal {
+  constructor() { super('The sign-in could not be checked. Try again.', 503, 'sign_in_unchecked', 2) }
 }
 
 /* the function a request reached: /functions/v1/<name>/… through the platform's gateway, /<name>/… inside the runtime */
@@ -81,10 +93,16 @@ export function serve(handler: (req: any, info?: any) => Response | Promise<Resp
     const started = Date.now()
     const paused = await pauseAnswer(req, opts.webhook)
     if (paused) { await reportFunctionRequest(req, functionName(req), 503, Date.now() - started); return paused }
-    let status = 200
-    try { return await handler(req, info) }
-    catch (e) {
-      status = e instanceof TwoFactorRequired ? 403 : 500
+    let status = 500
+    try {
+      const answer = await handler(req, info)
+      status = answer.status
+      return answer
+    } catch (e) {
+      if (e instanceof CallerRefusal) {
+        status = e.status
+        return new Response(JSON.stringify({ error: e.message, code: e.code }), { status, headers: { ...CORS, 'Content-Type': 'application/json', ...(e.retryAfter ? { 'Retry-After': String(e.retryAfter) } : {}) } })
+      }
       try { await reportUnhandled?.({ req, fn: functionName(req), error: e }) } catch { /* bug capture never masks the original failure */ }
       throw e
     }

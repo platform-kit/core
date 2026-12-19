@@ -25,6 +25,7 @@ import { classOf, allowedBy } from '../_shared/access.ts'
 import { readableChapters, sentText, splitChapters, publicRow, companionTextFor } from '../_shared/gate.ts'
 import { parseCompanionBody, serialiseCompanionBody } from '../_shared/pipe/src/lib/companion-body.js'
 import type { Database } from '../_shared/database.types.ts'
+import { CallerRefusal } from '../_shared/serve.ts'
 import { serve } from '../_shared/serve.ts'
 import { VERSION_COLUMNS, contentVersion, collectionVersions } from '../_shared/content-version.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
@@ -103,6 +104,7 @@ serve(async (req: Request) => {
     if (!allowedBy(fm.canAccess, cls)) return fail('not allowed', 403)
     return json({ body: rec.body || '' })
   } catch (e) {
+    if (e instanceof CallerRefusal) throw e   /* serve() answers it */
     console.error('reader-content', e)
     return fail('the text could not be read', 500)
   }

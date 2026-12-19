@@ -22,7 +22,8 @@
  * sign-in it redeems, reading the token table, and resolving whose handle is whose.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { admin } from '../lib.ts'
+import { admin, userOfToken } from '../lib.ts'
+import { authAnswer } from '../caller.ts'
 import type { Database } from '../database.types.ts'
 
 const URL_ = () => Deno.env.get('SUPABASE_URL') ?? ''
@@ -144,8 +145,9 @@ export async function sessionOf(token: string | null): Promise<Session | 'expire
     let access = row.gotrue_access as string | null
     if (!access || !row.gotrue_expires_at || new Date(row.gotrue_expires_at).getTime() < Date.now() + 60_000) {
       const gate = createClient<Database>(URL_(), ANON(), { auth: { persistSession: false, autoRefreshToken: false } })
-      const { data, error } = await gate.auth.refreshSession({ refresh_token: row.gotrue_refresh })
-      if (error || !data?.session) { await admin.from('network_sessions').delete().eq('id', row.id); return null }
+      /* only a refusal ends the session; no answer leaves the row for the next request */
+      const data = await authAnswer(() => gate.auth.refreshSession({ refresh_token: row.gotrue_refresh }), Infinity)
+      if (!data?.session) { await admin.from('network_sessions').delete().eq('id', row.id); return null }
       access = data.session.access_token
       await admin.from('network_sessions').update({
         gotrue_refresh: data.session.refresh_token, gotrue_access: access,
@@ -155,9 +157,9 @@ export async function sessionOf(token: string | null): Promise<Session | 'expire
     return { userId: row.user_id, db: asPerson(access!), sessionId: row.id, kind: 'app' }
   }
   /* not one of ours: the site's own session, or nothing */
-  const { data, error } = await admin.auth.getUser(token)
-  if (error || !data?.user) return null
-  return { userId: data.user.id, db: asPerson(token), sessionId: null, kind: 'site' }
+  const user = await userOfToken(token)
+  if (!user) return null
+  return { userId: user.id, db: asPerson(token), sessionId: null, kind: 'site' }
 }
 
 /* a refresh token traded for a new pair; the old pair is gone the moment the new one exists */

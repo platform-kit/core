@@ -527,6 +527,7 @@ serve(async (req: Request) => {
 
     return no(REFUSALS.unsupported(nsid))
   } catch (e) {
+    if (e instanceof CallerRefusal) throw e   /* serve() answers it */
     if (e && typeof e === 'object' && 'status' in e && 'body' in e) return no(e as any)
     console.error('atproto:', nsid, e)
     return no(REFUSALS.badRequest('Something went wrong answering that'))
@@ -614,6 +615,7 @@ async function ownRepo(repo: string, s: Session) {
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import type { Database } from '../_shared/database.types.ts'
 import type { Json } from '../_shared/database.types.ts'
+import { CallerRefusal } from '../_shared/serve.ts'
 import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 let GUEST: any = null
 function guestDb() {
