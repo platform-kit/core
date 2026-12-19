@@ -24,7 +24,7 @@ export function preloadFlags(options: { country?: string }[]) { for (const e of 
  *
  * Flags are country-flag-icons' (MIT), one small module per country, fetched only for a country a shown voice names.
  */
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import type { VoiceEntry } from 'platformkit/modules/tts/index.js'
 
@@ -66,17 +66,31 @@ const list = ref<HTMLUListElement | null>(null)
 const flagged = computed(() => props.options.some((e) => e.country))
 const gendered = computed(() => props.options.some((e) => e.gender))
 const current = computed(() => props.options.find((e) => e.id === props.modelValue) || props.options[0])
+/* a long list is five rows tall and scrolls, half of the next row showing that there is more; a short one shows whole */
+const ROWS = 5
+const long = computed(() => props.options.length > ROWS)
 const marked = computed(() => props.options.some((e) => e.gender || e.country))
 
 function show() {
   if (props.disabled) return
   active.value = Math.max(0, props.options.findIndex((e) => e.id === props.modelValue))
   open.value = true
-  nextTick(() => { list.value?.focus(); scrollActive() })
+  nextTick(() => { list.value?.focus({ preventScroll: true }); scrollActive(true) })
 }
 function close(focus = true) { open.value = false; if (focus) nextTick(() => button.value?.focus()) }
 function choose(i: number) { const e = props.options[i]; if (props.inline) active.value = i; else close(); if (e && e.id !== props.modelValue) emit('update:modelValue', e.id) }
-function scrollActive() { (list.value?.children[active.value] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' }) }
+/* only the list itself is moved, never the panel or the page it is in */
+function scrollActive(centre = false) {
+  const l = list.value, o = l?.children[active.value] as HTMLElement | undefined
+  if (!l || !o) return
+  const top = o.offsetTop, end = top + o.offsetHeight
+  if (centre) l.scrollTop = top - (l.clientHeight - o.offsetHeight) / 2
+  else if (top < l.scrollTop) l.scrollTop = top
+  else if (end > l.scrollTop + l.clientHeight) l.scrollTop = end - l.clientHeight
+}
+/* a panel opened, or handed another engine's voices: the chosen one is in view */
+onMounted(() => scrollActive(true))
+watch(() => props.options, () => { if (props.inline) { active.value = Math.max(0, props.options.findIndex((e) => e.id === props.modelValue)); nextTick(() => scrollActive(true)) } })
 let typed = '', typedAt = 0
 function onListKey(e: KeyboardEvent) {
   const n = props.options.length
@@ -105,7 +119,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside, true)
 </script>
 
 <template>
-  <span class="vp" :class="{ open, inline }">
+  <span class="vp" :class="{ open, inline, long }">
     <button v-if="!inline" ref="button" type="button" class="vp-button" :disabled="disabled" aria-haspopup="listbox" :aria-expanded="open" :aria-controls="uid"
             :aria-label="(label ? label + ': ' : '') + (current ? spoken(current) : '')" @click="open ? close() : show()" @keydown="onButtonKey">
       <template v-if="current">
@@ -151,12 +165,21 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside, true)
 .vp-flag :deep(svg) { width: 100%; height: 100%; display: block }
 .vp-g { flex: none; opacity: .7 }
 .vp-g.none { width: 11px; height: 11px }
-.vp-list { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); min-width: 100%; max-height: 280px; overflow-y: auto; margin: 0; padding: 4px; list-style: none;
+.vp-list { position: absolute; z-index: 30; right: 0; top: calc(100% + 6px); min-width: 100%; margin: 0; padding: 4px; list-style: none;
   background: var(--pg, var(--paper, Canvas)); color: var(--pgink, var(--ink, CanvasText)); border: 1px solid var(--pghair, var(--hair, color-mix(in srgb, currentColor 16%, transparent))); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18) }
 .vp.inline { display: block }
 .vp.inline .vp-list { position: static; box-shadow: none; border: 0; max-height: none; min-width: 0; background: none; color: inherit; padding: 1px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px }
 .vp.inline .vp-option { border: 1px solid color-mix(in srgb, currentColor 14%, transparent) }
 .vp.inline .vp-option[aria-selected="true"] { border-color: currentColor }
+/* more than five voices: five rows and half of the next, in one column (rows are the same height so the cut is always
+   mid-row); taller rows where a finger chooses */
+.vp.long { --row: 32px; --gap: 0px }
+.vp.long.inline { --gap: 4px }
+.vp.long .vp-list { position: relative; max-height: calc(5.5 * var(--row) + 5 * var(--gap) + 4px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin }
+.vp.long:not(.inline) .vp-list { position: absolute }
+.vp.long.inline .vp-list { grid-template-columns: 1fr; grid-auto-rows: var(--row) }
+.vp.long .vp-option { height: var(--row); box-sizing: border-box; padding-block: 0 }
+@media (pointer: coarse) { .vp.long { --row: 42px } }
 .vp-option { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap }
 .vp-option.active { background: color-mix(in srgb, currentColor 9%, transparent) }
 .vp-option[aria-selected="true"] .vp-name { font-weight: 600 }

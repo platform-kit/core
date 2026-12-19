@@ -276,7 +276,13 @@ A voice in any list SHALL be either a name or an entry: `id`, and optionally `la
 
 ### Requirement: The voice picker
 
-The article player SHALL offer its voice list in a settings panel opened from a settings button stacked above the volume button, styled as the volume and speed buttons, so the list that is offered, and any change to it when the player falls back, is seen only by a reader who opens it. The panel SHALL close on Escape, on a click outside it and on the button, returning focus to the button. Each voice SHALL show, where its entry gives them, a country flag and a gender mark before its name, and its credit after the name as small, faint text from the strings ("by {credit}"); a list with no flags or no gender marks SHALL leave no empty space for them. The list SHALL be a keyboard-operable listbox whose options name the voice, its gender, its country and its credit to assistive technology, readable in light and dark themes.
+The article player SHALL offer its voice list in a settings panel opened from a settings button stacked above the volume button, styled as the volume and speed buttons, so the list that is offered, and any change to it when the player falls back, is seen only by a reader who opens it. The panel SHALL close on Escape, on a click outside it and on the button, returning focus to the button. Each voice SHALL show, where its entry gives them, a country flag and a gender mark before its name, and its credit after the name as small, faint text from the strings ("by {credit}"); a list with no flags or no gender marks SHALL leave no empty space for them. The list SHALL be a keyboard-operable listbox whose options name the voice, its gender, its country and its credit to assistive technology, readable in light and dark themes. A list of more than five voices SHALL be one column, five rows tall with part of the next row showing, and SHALL scroll; it SHALL open with the chosen voice in view, and moving through it by keyboard SHALL keep the active voice in view without moving the page. A list of five or fewer SHALL show whole.
+
+#### Scenario: many voices
+
+- **WHEN** a reader opens the settings with ten voices on offer, the last of them chosen
+- **THEN** the list is five rows tall, scrolled to the chosen voice, and Home and End move to the first and last voice within it
+- **Verified by:** browser inspection of the article player and the e-book reader at 1440px and 390px, light and dark
 
 #### Scenario: the settings panel
 
