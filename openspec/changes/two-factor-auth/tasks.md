@@ -51,3 +51,5 @@
 - [x] 5.1 Run every scenario in this change's spec and report each as passed, failed or not verified, with the reason. Also run `declarations.test.mts`, `ownership.test.mts` (the staff checks), `db-types --check`, the type checks, function upload sizes and the existing stack tests for the admin, people and payouts.
 
 - [x] 5.2 A caller check with no answer ends the request as `503 sign_in_unchecked` (`_shared/caller.ts`, used by `getUser`, the atproto session and the assistant's start route), and `serve()` answers `403 two_factor_required` again. Verified by `caller-check.test.mts`, `serve-reports.test.mts` and `two-factor-db.test.mts`.
+
+- [x] 5.3 The Matrix session (`_shared/matrix/session.ts`) uses the same check: only a refusal ends it, no answer is `503 M_UNKNOWN` with `Retry-After`, and a sign-in with no answer is not a wrong password. Verified by `caller-check.test.mts`, `matrix-api.test.mts` and a run on the test stack with the sign-in service stopped.

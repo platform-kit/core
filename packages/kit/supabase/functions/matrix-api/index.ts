@@ -48,6 +48,7 @@ import {
 import { fromEvent, toEvent } from '../_shared/matrix/events.ts'
 import { READ_ONLY_STATE, roomState, spaceState } from '../_shared/matrix/state.ts'
 import { REFUSALS } from '../_shared/matrix/errors.ts'
+import { CallerUnknown } from '../_shared/serve.ts'
 import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const CORS = {
@@ -57,6 +58,13 @@ const CORS = {
 }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 const no = (r: { status: number; body: unknown }) => json(r.body, r.status)
+/* the caller check had no answer: serve() would say so in our own shape, and this surface speaks Matrix's */
+const unchecked = (e: unknown) => {
+  if (!(e instanceof CallerUnknown)) throw e
+  const answer = no(REFUSALS.unchecked(e.retryAfter ?? 2))
+  answer.headers.set('Retry-After', String(e.retryAfter ?? 2))
+  return answer
+}
 const HOST = () => appUrl().replace(/^https?:\/\//, '').replace(/\/+$/, '')
 /* the largest file this surface takes, said once: the config answers with it and the upload
    refuses past it, so a client is never told one number and held to another */
@@ -160,7 +168,8 @@ serve(async (req: Request) => {
     if (!email || !password) { await noteAttempt(ip); return no(REFUSALS.badLogin()) }
 
     const device = { id: String(b.device_id || crypto.randomUUID()).slice(0, 120), name: b.initial_device_display_name ? String(b.initial_device_display_name).slice(0, 200) : undefined }
-    const got = await login(email, password, device)
+    const got = await login(email, password, device).catch(unchecked)
+    if (got instanceof Response) return got
     if (!got) { await noteAttempt(ip); return no(REFUSALS.badLogin()) }
 
     return json({
@@ -204,7 +213,8 @@ serve(async (req: Request) => {
   const asKey = token.startsWith('pk_') || token.length < 60 ? await keyOf(token, ['matrix']) : null
   if (asKey === 'other-kind') return no(REFUSALS.keyNotMatrix())
 
-  const s = await sessionOf(token)
+  const s = await sessionOf(token).catch(unchecked)
+  if (s instanceof Response) return s
   if (!s) return no(REFUSALS.badToken())
 
   /*

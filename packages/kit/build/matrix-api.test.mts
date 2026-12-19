@@ -193,6 +193,8 @@ console.log('\nTHE MATRIX SURFACE — the translation\n')
     ok(`the refusal "${name}" carries a status`, r.status >= 400 && r.status < 600)
   }
   ok('a rate limit tells the client when to come back', made.find(([n]: any) => n === 'tooManyLogins')[1].body.retry_after_ms > 0)
+  const unchecked = errors.REFUSALS.unchecked?.(2)
+  ok('a sign-in that could not be checked is try again, never signed out', unchecked?.status === 503 && unchecked.body.errcode === 'M_UNKNOWN' && unchecked.body.retry_after_ms === 2000)
   ok('a refusal to register says where to sign up instead', /sign up/i.test(errors.REFUSALS.noRegister('https://example.test').body.error))
   ok('a foreign room names the host it cannot reach', /elsewhere\.example/.test(errors.REFUSALS.foreign('elsewhere.example').body.error))
 }

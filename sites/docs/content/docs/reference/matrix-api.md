@@ -93,6 +93,7 @@ Every refusal carries Matrix's `errcode` and an `error` sentence naming the reas
 | `M_UNKNOWN_TOKEN`  | not ours, signed out, or the account ended the session                                                                   |
 | `M_FORBIDDEN`      | wrong password; not in the room; read-only state; registration; encryption; a key of the wrong kind or without the grant |
 | `M_LIMIT_EXCEEDED` | past the sign-in cap, with `retry_after_ms`                                                                              |
+| `M_UNKNOWN`        | 503: who is asking could not be checked; the session is kept, so try again after `retry_after_ms`                        |
 | `M_NOT_FOUND`      | no room with that id here                                                                                                |
 | `M_TOO_LARGE`      | a file past the limit                                                                                                    |
 | `M_BAD_JSON`       | a body this endpoint cannot read                                                                                         |

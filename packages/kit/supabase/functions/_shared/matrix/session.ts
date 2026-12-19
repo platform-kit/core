@@ -31,6 +31,7 @@
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { admin } from '../lib.ts'
+import { authAnswer, mustRead } from '../caller.ts'
 import type { Database } from '../database.types.ts'
 
 const URL = () => Deno.env.get('SUPABASE_URL') ?? ''
@@ -64,23 +65,25 @@ export const noteAttempt = (ip: string) => (ip ? admin.from('matrix_login_attemp
 
 /*
  * SIGN IN. The password goes to GoTrue and nowhere else: we never see it again, never keep it,
- * and never compare it ourselves.
+ * and never compare it ourselves. Null is a refused password; no answer throws CallerUnknown, so
+ * an outage is never told to somebody as a wrong password.
  */
 export async function login(email: string, password: string, device: { id: string; name?: string }) {
   const gate = createClient<Database>(URL(), ANON(), { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data, error } = await gate.auth.signInWithPassword({ email, password })
-  if (error || !data?.session || !data?.user) return null
+  const data = await authAnswer(() => gate.auth.signInWithPassword({ email, password }), Infinity)
+  if (!data?.session || !data?.user) return null
+  const { session, user } = data
 
   const token = newToken()
-  const { error: kept } = await admin.from('matrix_sessions').insert({
-    user_id: data.user.id,
-    token_hash: await sha256(token),
+  const hash = await sha256(token)
+  await mustRead(() => admin.from('matrix_sessions').insert({
+    user_id: user.id,
+    token_hash: hash,
     device_id: device.id,
     device_name: device.name ?? null,
-    refresh_token: data.session.refresh_token,
-  })
-  if (kept) return null
-  return { token, user: data.user, device: device.id, access: data.session.access_token }
+    refresh_token: session.refresh_token,
+  }), 'the new session', Infinity)
+  return { token, user, device: device.id, access: session.access_token }
 }
 
 /*
@@ -90,35 +93,36 @@ export async function login(email: string, password: string, device: { id: strin
  * from the same client arriving together would otherwise both take the same refresh token to
  * GoTrue and the second would be refused — signing somebody out in the middle of using the app.
  *
- * A refusal here is never "something went wrong": GoTrue declining the refresh token means the
- * session is over — the password changed, the account was banned, they signed out everywhere —
- * so the row goes and the client is told to sign in again.
+ * Only GoTrue declining the refresh token means the session is over — the password changed, the
+ * account was banned, they signed out everywhere — so the row goes and the client is told to sign
+ * in again. No answer, from GoTrue or the database, throws CallerUnknown and leaves the row.
  */
 export type Session = { userId: string; device: string; db: SupabaseClient<Database> }
 
 export async function sessionOf(token: string | null): Promise<Session | null> {
   if (!token) return null
   const hash = await sha256(token)
-  const { data: rows, error } = await admin.rpc('matrix_session_claim', { p_hash: hash })
+  const rows = await mustRead(() => admin.rpc('matrix_session_claim', { p_hash: hash }), 'the session')
   const row = Array.isArray(rows) ? rows[0] : rows
-  if (error || !row) return null
+  if (!row) return null
 
   const gate = createClient<Database>(URL(), ANON(), { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data, error: refused } = await gate.auth.refreshSession({ refresh_token: row.refresh_token })
-  if (refused || !data?.session) {
+  const data = await authAnswer(() => gate.auth.refreshSession({ refresh_token: row.refresh_token }), Infinity)
+  if (!data?.session) {
     /* the account ended it. Ours goes too, so the next request says "sign in again" rather than
        trying the same dead token for ever. */
     await admin.from('matrix_sessions').delete().eq('id', row.id)
     return null
   }
-  /* the rotated token, kept while the row is still locked by this transaction */
-  await admin.from('matrix_sessions').update({ refresh_token: data.session.refresh_token, last_used_at: new Date().toISOString() }).eq('id', row.id)
+  /* the rotated token: losing it would end the session later, so it is written or the request ends */
+  const { refresh_token, access_token } = data.session
+  await mustRead(() => admin.from('matrix_sessions').update({ refresh_token, last_used_at: new Date().toISOString() }).eq('id', row.id), 'the new token', Infinity)
 
   /* THE CLIENT THAT IS THEM. Every read and write of community data goes through this one, so
      auth.uid() is the person and the guards they meet in a browser are the guards they meet here. */
   const db = createClient<Database>(URL(), ANON(), {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: `Bearer ${data.session.access_token}` } },
+    global: { headers: { Authorization: `Bearer ${access_token}` } },
   })
   return { userId: row.user_id, device: row.device_id, db }
 }

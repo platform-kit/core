@@ -53,6 +53,8 @@ So a Matrix access token is a token of **ours**, opaque to the client, backed by
 
 Keeping the auth server's own session means **revocation belongs to the account**. A password change, a ban or a sign-out-everywhere ends every Matrix client of that person without this surface being told anything.
 
+Only that refusal ends a client's session. When the auth server or the database gives **no answer**, the question is asked once more and then answered `503 M_UNKNOWN` with `Retry-After`. The session is kept, so the same token works again once the service is back. At sign-in, no answer is the same `503`, never a wrong password, and does not count towards the sign-in cap.
+
 What it costs is a refresh token at rest. It lives in `matrix_sessions`, which has **RLS on and no policies at all** — so nothing but the service role reaches it — and it is rotated under a row lock (`matrix_session_claim`, `for update`) so two requests arriving together cannot spend it twice. The service role is used for two things and no others: checking a password and reading that table.
 
 `/login` is capped per address per hour, over whatever the auth server already imposes, and the refusal says so in Matrix's own error shape.

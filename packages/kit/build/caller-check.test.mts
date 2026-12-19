@@ -82,3 +82,16 @@ test('every function asks who is calling through the shared check', () => {
   for (const m of fs.readdirSync(path.join(KIT, 'modules'))) walk(path.join(KIT, 'modules', m, 'functions'))
   assert.deepEqual(bad, [])
 })
+
+/* a sign-out is the one place an answer does not matter: the session goes either way */
+test('a kept session is refreshed, and a password tried, through the shared check', () => {
+  for (const f of ['matrix', 'atproto']) {
+    let fn = ''
+    const bad: string[] = []
+    for (const l of fs.readFileSync(path.join(KIT, `supabase/functions/_shared/${f}/session.ts`), 'utf8').split('\n')) {
+      fn = /^(?:export )?async function (\w+)/.exec(l)?.[1] ?? fn
+      if (/\.auth\.(refreshSession|signInWithPassword)\(/.test(l) && !/authAnswer\(/.test(l) && !['logout', 'deleteSession'].includes(fn)) bad.push(`${f}: ${fn}`)
+    }
+    assert.deepEqual(bad, [])
+  }
+})

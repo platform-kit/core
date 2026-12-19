@@ -42,6 +42,8 @@ export const REFUSALS = {
   expired: () => refusal(M.UNKNOWN_TOKEN, 'Your session has ended — the password may have been changed, or you signed out everywhere. Sign in again.', 401),
   badLogin: () => refusal(M.FORBIDDEN, 'That email and password do not match an account on this site.', 403),
   tooManyLogins: (seconds: number) => refusal(M.LIMIT_EXCEEDED, `Too many sign-in attempts from here. Try again in ${Math.ceil(seconds / 60)} minutes.`, 429, { retry_after_ms: seconds * 1000 }),
+  /* who is asking could not be checked: not a 401, which a client takes as signed out */
+  unchecked: (seconds: number) => refusal(M.UNKNOWN, 'The sign-in could not be checked just now. Nothing is wrong with your account or your password: try again in a moment.', 503, { retry_after_ms: seconds * 1000 }),
   noRegister: (where: any) => refusal(M.FORBIDDEN, `This server does not create accounts. Sign up at ${where}, then sign in here with the same email and password.`, 403),
   notInRoom: () => refusal(M.FORBIDDEN, 'You are not in that room, or it does not exist. Rooms here follow your membership of the space they belong to.', 403),
   noSuchRoom: () => refusal(M.NOT_FOUND, 'There is no room with that id on this server.', 404),

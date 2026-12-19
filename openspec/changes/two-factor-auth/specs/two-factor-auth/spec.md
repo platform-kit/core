@@ -111,6 +111,24 @@ Verified by: `caller-check.test.mts`
 
 Verified by: `caller-check.test.mts`
 
+### Requirement: A client's kept session outlives an outage
+
+A session the server keeps for an outside client SHALL be ended only when the sign-in service refuses it. When the sign-in service or the database gives no answer, the session SHALL be kept and the request answered `503` with `Retry-After`, in the client protocol's own error shape. A sign-in that got no answer SHALL NOT be reported as a wrong password, and SHALL NOT count towards the sign-in cap.
+
+#### Scenario: a Matrix client asks during an outage
+
+- **WHEN** a signed-in Matrix client makes a request while the sign-in service does not answer
+- **THEN** it is answered `503` with `errcode` `M_UNKNOWN`, and the same token works once the service is back
+
+Verified by: `caller-check.test.mts`, `matrix-api.test.mts`, and a run on the test stack with the sign-in service stopped
+
+#### Scenario: a Matrix sign-in during an outage
+
+- **WHEN** a person signs in from a Matrix client while the sign-in service does not answer
+- **THEN** they are told to try again, not that the password is wrong, and no attempt is counted
+
+Verified by: a run on the test stack with the sign-in service stopped
+
 ### Requirement: A lost phone is recoverable by a person, not a password
 
 An administrator SHALL be able to reset a person's two-step sign-in from the person's page in People, after confirming. The reset SHALL remove every app they set up and be recorded with who did it and when. Nobody SHALL be able to reset their own from there. A person who is required to use it SHALL set it up again at their next required page.
