@@ -189,6 +189,33 @@ try {
     await applyDrop(allowed, TARGET)
     ok('module drop: the tables are gone', await withDb(async (db: any) => (await db.query("select count(*)::int as n from pg_tables where schemaname = 'public' and tablename = any($1)", [drop.present])).rows[0].n === 0))
   }
+
+  /* ---- a kept table's triggers go with their functions, and come back with them (openspec: kept-tables-lose-their-triggers) ---- */
+  const TRIG = 'support'
+  if (modules.has(TRIG)) {
+    const off = closure(TRIG)
+    const triggers = () => withDb(async (db: any) => (await db.query(`select c.relname as tbl, t.tgname as trigger from pg_trigger t join pg_class c on c.oid = t.tgrelid
+      where not t.tgisinternal and c.relnamespace = 'public'::regnamespace and c.relname like 'support\\_%'`)).rows.map((r: any) => `${r.tbl}.${r.trigger}`).sort())
+    const tables = () => withDb(async (db: any) => (await db.query("select tablename from pg_tables where schemaname = 'public' and tablename like 'support\\_%'")).rows.map((r: any) => r.tablename).sort())
+    assemble([])
+    await applyTree()
+    const before = await triggers(), held = await tables()
+    ok(`${TRIG} on: its own tables carry triggers`, before.length > 0, held.join(', '))
+    assemble(off)
+    let p = await computePlan({ root: VARIANT, target: TARGET, shadowUrl: null, env: { ...process.env, PLATFORMKIT_ALLOW_DESTRUCTIVE: '' } })
+    ok(`${TRIG} off: the plan keeps its tables`, held.every((x: string) => p.kept.includes(x)), p.kept.join(', '))
+    let applied = true
+    try { await applyPlan(p, TARGET, () => {}) } catch (e: any) { applied = false; ok(`${TRIG} off: the plan applies with its triggers on kept tables`, false, e.message) }
+    if (applied) {
+      pass++
+      ok(`${TRIG} off: its tables are all there`, JSON.stringify(await tables()) === JSON.stringify(held))
+      ok(`${TRIG} off: no trigger is left calling a function that is gone`, (await triggers()).length === 0, (await triggers()).join(', '))
+      assemble([])
+      p = await computePlan({ root: VARIANT, target: TARGET, shadowUrl: null, env: { ...process.env, PLATFORMKIT_ALLOW_DESTRUCTIVE: '' } })
+      await applyPlan(p, TARGET, () => {})
+      ok(`${TRIG} back on: its triggers are back`, JSON.stringify(await triggers()) === JSON.stringify(before), (await triggers()).join(', '))
+    }
+  }
 } finally {
   sb(['stop', '--no-backup'])
 }
