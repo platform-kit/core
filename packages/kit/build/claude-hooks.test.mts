@@ -80,10 +80,109 @@ ok('one named test passes', !refused(scope('node packages/kit/build/claude-hooks
 ok('one test on a fresh stack passes', !refused(scope('platformkit test --e2e --run spaces.test.mts')))
 ok('a run the person asked for passes', !refused(scope('ALLOW_FULL_TEST_SUITE=1 npm test')))
 
-console.log('\nthe split between framework and site work\n')
-const alone = space()
-ok('with no site fetched, a write is not held', !refused(run('boundary.mjs', alone, 'Write', { file_path: path.join(alone, 'packages', 'x.ts'), content: 'x' })))
-ok('and a message asks for no split', run('boundary.mjs', alone, '', {}, ['prompt']).stdout.trim() === '')
+console.log('\nOpenSpec drives the work\n')
+{
+  const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30)
+  const g = (dir: string, ...a: string[]) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t.example', ...a], { encoding: 'utf8' })
+  const repo = (dir: string) => { fs.mkdirSync(dir, { recursive: true }); g(dir, 'init', '-q'); fs.writeFileSync(path.join(dir, 'README'), 'x\n'); g(dir, 'add', '-A'); g(dir, 'commit', '-qm', 'start') }
+  const put = (file: string, text: string) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text) }
+  const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-gate-'))
+  repo(ws); fs.writeFileSync(path.join(ws, '.gitignore'), 'sites/external/\n')
+  put(path.join(ws, 'packages/kit/theme/a.css'), 'h1{}\n'); put(path.join(ws, 'packages/kit/src/player.ts'), 'x\n')
+  put(path.join(ws, 'openspec/specs/media/spec.md'), '# media\n\n## Requirements\n\n### Requirement: The player shows time\nThe player in `packages/kit/src/player.ts` SHALL show the time played.\n')
+  g(ws, 'add', '-A'); g(ws, 'commit', '-qm', 'files')
+  const shop = path.join(ws, 'sites', 'external', 'shop'); repo(shop); put(path.join(shop, 'src/site.ts'), 'x\n'); g(shop, 'add', '-A'); g(shop, 'commit', '-qm', 'files')
+  const answers = path.join(ws, 'answers.json')
+  fs.writeFileSync(answers, JSON.stringify({
+    'make the heading bigger': { kind: 'edit', changes: [], builds: false, reason: 'one style' },
+    'add gift cards': { kind: 'change', changes: [], builds: false, reason: 'a new feature' },
+    'approved, build the gift cards': { kind: 'change', changes: ['framework:gift-cards'], builds: true, reason: 'builds it' },
+    'do the shared banner change': { kind: 'change', changes: ['framework:shared-banner'], builds: true, reason: 'builds it' },
+    'split approved': { kind: 'change', changes: ['framework:shared-banner'], builds: false, reason: 'part of it' },
+    'close the two open plans': { kind: 'change', changes: ['framework:plan-one', 'framework:plan-two'], builds: true, reason: 'finishes them' },
+    'make the player quieter': { kind: 'edit', changes: [], builds: false, reason: 'one setting' },
+    'BREAKS-TIME': { untrue: [{ spec: 'media', requirement: 'The player shows time', why: 'the time is gone' }] },
+    'KEEPS-TIME': { untrue: [] },
+  }))
+  let id = 0
+  const hook = (mode: string, body: Record<string, unknown>, session = 'gate') => spawnSync(process.execPath, [path.join(HOOKS, 'openspec.mjs'), mode], {
+    input: JSON.stringify({ session_id: `${session}-${process.pid}`, cwd: ws, ...body }), encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PROJECT_DIR: ws, OPENSPEC_GATE_TEST_ANSWERS: answers },
+  })
+  const say = (prompt: string, session?: string) => { pause(); const r = hook('prompt', { prompt }, session); pause(); return r }
+  const write = (file: string, session?: string) => hook('check', { tool_name: 'Write', tool_input: { file_path: path.join(ws, file), content: 'x' } }, session)
+  const bash = (command: string, session?: string) => hook('check', { tool_name: 'Bash', tool_input: { command } }, session)
+  const stop = (session?: string, active = false) => { const r = hook('stop', { stop_hook_active: active }, session); try { return JSON.parse(r.stdout.trim() || '{}') } catch { return {} } }
+  const reset = () => { g(ws, 'checkout', '-q', '--', '.'); g(ws, 'clean', '-qfd', '-e', 'openspec', '-e', 'answers.json', '-e', 'sites'); g(shop, 'checkout', '-q', '--', '.'); g(shop, 'clean', '-qfd') }
+
+  say('make the heading bigger', 's1')
+  { const r = write('packages/kit/theme/a.css', 's1'); ok('a small edit is written without a change', !refused(r), r.stderr) }
+  ok('a write outside the workspace is never held', !refused(hook('check', { tool_name: 'Write', tool_input: { file_path: path.join(os.tmpdir(), 'note.txt'), content: 'x' } }, 's1')))
+  ok('a schema file makes it a change', refused(write('supabase/schemas/10-gifts.sql', 's1')))
+  ok('so does a new page', refused(write('packages/kit/theme/src/pages/Gifts.vue', 's1')))
+  ok('so does a new module', refused(write('packages/kit/modules/gifts/index.ts', 's1')))
+  for (const f of ['b', 'c', 'd', 'e', 'f']) put(path.join(ws, `packages/kit/theme/${f}.css`), 'x\n')
+  ok('so do more than five files changed since the message', refused(write('packages/kit/theme/g.css', 's1')))
+  reset()
+
+  say('add gift cards', 's2')
+  const held = write('packages/kit/src/gifts.ts', 's2')
+  ok('a change waits for an approved proposal', refused(held) && /OpenSpec change first/.test(held.stderr), held.stderr)
+  ok('its own OpenSpec files are always written', !refused(write('openspec/changes/gift-cards/proposal.md', 's2')))
+  ok('and the openspec command is not held', !refused(bash(`cd ${ws} && npx openspec validate gift-cards`, 's2')))
+  put(path.join(ws, 'openspec/changes/gift-cards/proposal.md'), '# Gift cards\n\n## Why\nPeople give credit.\n')
+  put(path.join(ws, 'openspec/changes/gift-cards/tasks.md'), '- [ ] 1.1 the card\n- [ ] 1.2 the page\n')
+  const asked = say('approved, build the gift cards', 's2')
+  ok('the reply approving the proposal shown is the approval', /approved: framework:gift-cards/.test(asked.stdout), asked.stdout)
+  { const r = write('packages/kit/src/gifts.ts', 's2'); ok('and opens the code', !refused(r), r.stderr) }
+  put(path.join(ws, 'packages/kit/src/gifts.ts'), 'x\n')
+  ok('a turn that wrote code and left the task list is sent back', /every task list is as it was/.test(stop('s2').reason || ''))
+  ok('but only once, so it never loops', !stop('s2', true).decision)
+  put(path.join(ws, 'openspec/changes/gift-cards/tasks.md'), '- [x] 1.1 the card (gifts.ts)\n- [ ] 1.2 the page\n')
+  ok('a ticked list lets the turn end', !stop('s2').decision)
+  put(path.join(ws, 'openspec/changes/gift-cards/tasks.md'), '- [x] 1.1 the card (gifts.ts)\n- [x] 1.2 the page (Gifts.vue)\n')
+  ok('a change with every task ticked is sent back to be archived', /npx openspec archive gift-cards/.test(stop('s2').reason || ''))
+  ok('and a commit waits until it is', refused(bash(`cd ${ws} && git commit -m "gift cards"`, 's2')))
+  fs.rmSync(path.join(ws, 'openspec/changes/gift-cards'), { recursive: true })
+  ok('once archived, the commit goes', !refused(bash(`cd ${ws} && git commit -m "gift cards"`, 's2')))
+  reset()
+
+  put(path.join(ws, 'openspec/changes/shared-banner/proposal.md'), '# Banner\n\n## Why\nA banner for every page.\n\n## Split\n- Framework: the banner\n- Site: its words\n')
+  put(path.join(ws, 'openspec/changes/shared-banner/tasks.md'), '- [ ] 1.1 banner\n')
+  say('show me the banner plan', 's3')
+  pause(); fs.utimesSync(path.join(ws, 'openspec/changes/shared-banner/proposal.md'), new Date(), new Date())
+  const plain = say('approved', 's3')
+  ok('a proposal with a split is not approved by a plain yes', /approve the split itself/.test(plain.stdout), plain.stdout)
+  const both = say('split approved', 's3')
+  ok('it is approved when the split is named', /approved: framework:shared-banner/.test(both.stdout), both.stdout)
+  ok('and then opens the site side of its work', !refused(write('sites/external/shop/src/site.ts', 's3')))
+  fs.rmSync(path.join(ws, 'openspec/changes/shared-banner'), { recursive: true }); fs.rmSync(path.join(ws, '.git', 'openspec-approved.json'), { force: true })
+
+  put(path.join(ws, 'openspec/changes/shared-banner/proposal.md'), '# Banner\n\n## Why\nA banner for every page.\n')
+  put(path.join(ws, 'openspec/changes/shared-banner/tasks.md'), '- [ ] 1.1 banner\n')
+  say('do the shared banner change', 's4')
+  ok('asking for a one-sided change by name approves it, with no split to approve', !refused(write('packages/kit/src/banner.ts', 's4')))
+  ok('its approval opens no other repository', refused(write('sites/external/shop/src/site.ts', 's4')))
+  fs.rmSync(path.join(ws, 'openspec/changes/shared-banner'), { recursive: true })
+  reset()
+
+  put(path.join(ws, 'openspec/changes/plan-one/tasks.md'), '- [ ] 1.1 one\n'); put(path.join(ws, 'openspec/changes/plan-two/tasks.md'), '- [ ] 1.1 two\n')
+  say('close the two open plans', 's6')
+  ok('a message about several plans opens the work of each', !refused(write('packages/kit/src/one.ts', 's6')) && !refused(write('packages/kit/src/two.ts', 's6')))
+  ok('a search with grep -ln is not a write', !refused(bash(`cd ${ws} && grep -ln x packages`, 's2')))
+  fs.rmSync(path.join(ws, 'openspec/changes/plan-one'), { recursive: true }); fs.rmSync(path.join(ws, 'openspec/changes/plan-two'), { recursive: true })
+  reset()
+
+  say('make the player quieter', 's5')
+  put(path.join(ws, 'packages/kit/src/player.ts'), '// BREAKS-TIME\n')
+  const named = stop('s5')
+  ok('a small edit that makes a requirement untrue is named at the end of the turn', /openspec\/specs\/media\/spec\.md, "The player shows time"/.test(named.reason || ''), JSON.stringify(named))
+  ok('the same edit is not checked twice', !stop('s5').decision)
+  put(path.join(ws, 'packages/kit/src/player.ts'), '// KEEPS-TIME\n')
+  ok('an edit that leaves every requirement true ends the turn', !stop('s5').decision)
+  reset()
+  fs.rmSync(ws, { recursive: true, force: true })
+}
 
 console.log('\nthe hooks name no one\n')
 for (const f of fs.readdirSync(HOOKS).filter((x) => x.endsWith('.mjs'))) {

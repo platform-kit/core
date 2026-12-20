@@ -102,7 +102,7 @@ A word check only finds a site's name. It misses a site's book used as sample da
 
 Each refusal names the file and what to move. The review runs the `claude` CLI headless, with no tools or settings. Where the CLI is not installed it is skipped with a note. A person may skip it for one commit with `PLATFORMKIT_SKIP_BOUNDARY_REVIEW=1`.
 
-An assistant working in the workspace splits each request into its kit and site parts before writing anything, and the person approves that split. In a shell run by Claude Code (one where `CLAUDECODE` is set), **pre-commit** refuses a kit commit unless the approved split has kit work, which the assistant's hooks record in `.git/claude-platformkit`. For an assistant the review is never skipped.
+An assistant working in the workspace splits a request that touches both sides in its OpenSpec proposal, and the person approves the split with the proposal (see Claude Code hooks). For an assistant the review is never skipped.
 
 **pre-push** checks the commits being pushed, as Git names them to the hook, not the branch that happens to be checked out.
 

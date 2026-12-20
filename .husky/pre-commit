@@ -1,10 +1,3 @@
-# An assistant's kit commit needs the person's approval of the work's split into kit and site parts. The assistant's
-# own hooks record in .git/claude-platformkit whether the approved split has kit work; Claude Code sets CLAUDECODE
-# in every shell it runs. A person's own terminal is not affected.
-if [ -n "$CLAUDECODE" ] && [ "$(cat "$(git rev-parse --git-dir)/claude-platformkit" 2>/dev/null)" != "yes" ]; then
-  echo "pre-commit: refused — the assistant may commit to PlatformKit only after the person approved a split with kit work." >&2
-  exit 1
-fi
 npx lint-staged
 node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/docs-check.mjs --staged --no-message-rule
 
