@@ -53,4 +53,4 @@ Each is settled with the maintainer before the next. Verified by reading the cha
 - [x] 6.4 The print page offers a summaries-only book its summary edition alone. Verified on a built site.
 - [x] 6.5 An embedded form and the account page's header are taken over as they were drawn. Verified by `hydration.test.mts`: 99 pages.
 - [x] 6.6 Both headings use the heading font. Verified by `heading-face.test.mts`.
-- [ ] 6.7 The failing check in `e2e-runner.test.mts` was the register of tests: three were not registered to run, two functions had no test named, and two tests read as reaching a stack wrongly. Corrected; `test-coverage.test.mts` passes 10 of 10. Left: `e2e-runner.test.mts` run again.
+- [x] 6.7 The failing check in `e2e-runner.test.mts` was the register of tests: three were not registered to run, two functions had no test named, and two tests read as reaching a stack wrongly. Corrected; `test-coverage.test.mts` passes 10 of 10. `e2e-runner.test.mts` passes 27 of 27.
