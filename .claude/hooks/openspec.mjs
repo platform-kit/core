@@ -91,12 +91,16 @@ const snapshot = () => { const out = {}
     for (const entry of git(repo.dir, ['status', '--porcelain', '-z', '--untracked-files=all']).split('\0')) {
       const rel = entry.slice(3); if (!rel || entry[2] !== ' ') continue
       const abs = path.join(repo.dir, rel)
-      try { const st = fs.statSync(abs); files[rel] = `${st.mtimeMs}:${st.size}` } catch { files[rel] = 'gone' } }
+      const u = entry.startsWith('??') ? 'u:' : ''
+      try { const st = fs.statSync(abs); files[rel] = `${u}${st.mtimeMs}:${st.size}` } catch { files[rel] = 'gone' } }
     out[repo.id] = files; out[`${repo.id}#head`] = git(repo.dir, ["rev-parse", "HEAD"]).trim() }
   return out }
 const changedSince = (s) => { const now = snapshot(), out = {}
   for (const repo of REPOS) { const before = s.baseline?.[repo.id] || {}, files = new Set()
-    for (const [rel, sig] of Object.entries(now[repo.id] || {})) if (before[rel] !== sig) files.add(rel)
+    /* a file git does not track counts only when the assistant wrote it: a build or a running job that rewrites its
+       own output folder is not the assistant's change */
+    const wrote = new Set(s.wrote || [])
+    for (const [rel, sig] of Object.entries(now[repo.id] || {})) if (before[rel] !== sig && (!String(sig).startsWith('u:') || wrote.has(`${repo.id}:${rel}`))) files.add(rel)
     const head = s.baseline?.[`${repo.id}#head`]
     for (const rel of head ? git(repo.dir, ['log', `${head}..HEAD`, '--name-only', '--format=']).split('\n') : []) if (rel.trim()) files.add(rel.trim())
     const code = [...files].filter((f) => !isSpecPath(f))
@@ -309,6 +313,10 @@ const writes = targets.map((t) => ({ ...t, repo: repoOf(t.abs) })).filter((t) =>
 if (!writes.length) process.exit(0)
 
 const s = load() || { request: '', history: [], carried: [], at: new Date().toISOString(), baseline: snapshot(), kind: null, changes: [], waiting: [] }
+
+/* the files this request has written, so an untracked one is counted as the assistant's (changedSince) */
+s.wrote = [...new Set([...(s.wrote || []), ...writes.filter((w) => w.known).map((w) => `${w.repo.id}:${relIn(w.repo, w.abs)}`)])]
+save(s)
 
 /* THE BACKSTOP: what makes any request a change, whatever the model said */
 const backstop = (() => {

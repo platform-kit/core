@@ -121,8 +121,13 @@ console.log('\nOpenSpec drives the work\n')
   ok('a schema file makes it a change', refused(write('supabase/schemas/10-gifts.sql', 's1')))
   ok('so does a new page', refused(write('packages/kit/theme/src/pages/Gifts.vue', 's1')))
   ok('so does a new module', refused(write('packages/kit/modules/gifts/index.ts', 's1')))
-  for (const f of ['b', 'c', 'd', 'e', 'f']) put(path.join(ws, `packages/kit/theme/${f}.css`), 'x\n')
+  for (const f of ['b', 'c', 'd', 'e', 'f']) { write(`packages/kit/theme/${f}.css`, 's1'); put(path.join(ws, `packages/kit/theme/${f}.css`), 'x\n') }
   ok('so do more than five files changed since the message', refused(write('packages/kit/theme/g.css', 's1')))
+  reset()
+
+  say('make the heading bigger', 's7')
+  for (const f of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) put(path.join(ws, `build-output/${f}.css`), 'x\n')
+  ok('a folder git does not track, rewritten by a job, is not the assistant\'s change', !refused(write('packages/kit/theme/a.css', 's7')))
   reset()
 
   say('add gift cards', 's2')
