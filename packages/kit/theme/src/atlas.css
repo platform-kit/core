@@ -1963,89 +1963,6 @@ p.lplead {
   border-radius: 2px;
   flex: none;
 }
-.lptsvg {
-  width: 100%;
-  height: auto;
-  display: block;
-  overflow: visible;
-  touch-action: pan-y;
-}
-.lpgl {
-  stroke: var(--hair);
-  stroke-width: 1;
-}
-.lpal {
-  fill: var(--ink3);
-  font-family: var(--m);
-  font-size: 10.5px;
-}
-.lpln {
-  fill: none;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.lplnd {
-  stroke-width: 0;
-}
-.lpcross {
-  stroke: var(--ink3);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-.lptip {
-  position: absolute;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.14s;
-  z-index: 5;
-  background: var(--card2);
-  border: 1px solid var(--hair);
-  border-radius: 12px;
-  padding: 11px 13px;
-  box-shadow: var(--shhi);
-  font-size: 13.5px;
-  min-width: 150px;
-  backdrop-filter: blur(12px);
-}
-.lptip .lptw {
-  font-family: var(--m);
-  font-size: 10px;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: var(--ink3);
-  margin-bottom: 7px;
-}
-.lptip .lptr {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 4px;
-}
-.lptip .lptr span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink2);
-}
-.lptip .lptr i {
-  width: 9px;
-  height: 3px;
-  border-radius: 2px;
-  display: block;
-}
-.lptip .lptr b {
-  font-family: var(--m);
-  font-weight: 500;
-}
-.lpdlab {
-  font-family: var(--m);
-  font-size: 11px;
-  font-weight: 500;
-}
 
 /* ---------- areas ---------- */
 .lpareas {
@@ -2102,90 +2019,6 @@ p.lplead {
   margin-top: 3px;
   line-height: 1.42;
 }
-
-/* ---------- sticky routing ---------- */
-.lpsticky-wrap {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 60px;
-  align-items: start;
-  margin-top: 26px;
-}
-@media (max-width: 980px) {
-  .lpsticky-wrap {
-    grid-template-columns: 1fr;
-    gap: 26px;
-  }
-}
-.lpsticky-vis {
-  position: sticky;
-  top: 100px;
-  height: 420px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-@media (max-width: 980px) {
-  .lpsticky-vis {
-    position: relative;
-    top: 0;
-    height: 300px;
-    order: -1;
-  }
-}
-.lpvis {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transform: scale(0.94);
-  transition:
-    opacity 0.5s ease,
-    transform 0.5s cubic-bezier(0.2, 0.85, 0.25, 1);
-}
-.lpvis.lpon {
-  opacity: 1;
-  transform: none;
-}
-.lpbeats {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-.lpbeat {
-  padding: 34px 0;
-  border-bottom: 1px solid var(--hair);
-  opacity: 0.42;
-  transition: opacity 0.4s;
-}
-.lpbeat.lpon {
-  opacity: 1;
-}
-.lpbeat:last-child {
-  border-bottom: 0;
-}
-.lpbeat .lpk {
-  font-family: var(--m);
-  font-size: 11px;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--ink3);
-  margin-bottom: 9px;
-  display: block;
-}
-.lpbeat .lph {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.018em;
-  margin-bottom: 7px;
-}
-.lpbeat .lpd {
-  font-size: 16px;
-  color: var(--ink3);
-  line-height: 1.45;
-}
 .lpchipset {
   display: flex;
   gap: 8px;
@@ -2206,66 +2039,6 @@ p.lplead {
 .lpchip.lplow {
   border-color: var(--accent);
   color: var(--accent2);
-}
-
-/* wheel + glyph art */
-.lpart {
-  width: 100%;
-  max-width: 360px;
-  aspect-ratio: 1;
-  position: relative;
-}
-.lpart svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.lpwline {
-  stroke: var(--hair);
-  fill: none;
-  stroke-width: 1;
-}
-.lpwring {
-  stroke: var(--ink3);
-  fill: none;
-  stroke-width: 1;
-  opacity: 0.5;
-}
-.lpwacc {
-  stroke: var(--accent);
-  fill: none;
-  stroke-width: 1.4;
-}
-.lpwdot {
-  fill: var(--accent);
-}
-.lpwtxt {
-  fill: var(--ink3);
-  font-family: var(--m);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-}
-.lprot {
-  transform-origin: 50% 50%;
-  animation: spin 120s linear infinite;
-}
-.lprotr {
-  transform-origin: 50% 50%;
-  animation: spin 90s linear infinite reverse;
-}
-.lpwaves {
-  display: flex;
-  align-items: flex-end;
-  gap: 5px;
-  height: 130px;
-}
-.lpwaves i {
-  display: block;
-  width: 8px;
-  border-radius: 4px;
-  background: var(--accent);
-  opacity: 0.75;
-  animation: wv 1.5s ease-in-out infinite alternate;
 }
 .lpstackbk {
   display: flex;
@@ -2726,11 +2499,6 @@ p.lplead {
 .lprvwatch .lprv.lpin .lppeek.lpk {
   transform: rotateY(-7deg);
 }
-@keyframes wv {
-  to {
-    transform: scaleY(0.35);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .lprv {
     opacity: 1;
@@ -2753,10 +2521,7 @@ p.lplead {
     width: var(--w);
   }
   .lpblob,
-  .lprot,
-  .lprotr,
   .lpmqi,
-  .lpwaves i,
   .lplogo svg,
   .lpprog i,
   .lpopt,
@@ -2777,9 +2542,7 @@ p.lplead {
     width: var(--w);
   }
   .lpbtn,
-  .lpcard,
-  .lpvis,
-  .lpbeat {
+  .lpcard {
     transition: none;
   }
   html {

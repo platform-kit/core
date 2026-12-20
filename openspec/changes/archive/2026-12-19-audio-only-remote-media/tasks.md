@@ -17,6 +17,6 @@
 ## Verification (2026-12-06)
 
 - Media tests (14) and `npm run typecheck` pass.
-- Browser at 390 and 1440, light and dark: the playlist in `a-test-article` (a hosted mp3 and three `audioOnly` YouTube tracks) shows seek bars for every item and no video frame; a YouTube track plays (0:07 of 5:32) and is held at its 0:30 preview; standalone native audio keeps the seek bar by default.
+- Browser at 390 and 1440, light and dark: the playlist in a test article (a hosted mp3 and three `audioOnly` YouTube tracks) shows seek bars for every item and no video frame; a YouTube track plays (0:07 of 5:32) and is held at its 0:30 preview; standalone native audio keeps the seek bar by default.
 - Vimeo: a temporary local `audioOnly` Vimeo track drew the audio card with no visible frame, read its length (1:01), and took a rate change and a seek; playback itself could not be verified, because Vimeo's own player loads no media on this machine in headless or headed Chrome.
 - Not verified: the provider error and ended states in a browser (covered by the focused tests only).

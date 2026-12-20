@@ -179,7 +179,7 @@ onMounted(load)
 if (preview) watch(preview, load)
 
 /* one random mark of each colour present — re-rolled each time the cover shows,
-   so the passages on offer change on every visit. Shown spirit-to-earth. */
+   so the passages on offer change on every visit. Shown in TEASER_ORDER. */
 /* the first showing takes each colour's first mark, the same on the server and in the browser; every return to the cover rolls */
 function rollTeaser(first = false) {
   const byColor: any = {}

@@ -2,7 +2,7 @@
  * THE HOUSE MARKS (the e-book's, and a course lesson's): `==text==` becomes a suggestion, a wavy coloured underline,
  * deliberately not a background, so it reads as "this line is worth noticing" without pre-empting a reader's own
  * highlighting. An optional colour tag follows the close, `==text=={ocean}`, and says what the line speaks to:
- * ember spirit · sky mind · leaf practice and conduct · ocean feeling · sun a truth that holds at every level.
+ * ember meaning · sky mind · leaf practice and conduct · ocean feeling · sun a truth that holds at every level.
  * The default is sun. A mark carries no `bk-hl` class, so the reader's highlight menu never treats it as theirs.
  * The look is marks.css.
  */

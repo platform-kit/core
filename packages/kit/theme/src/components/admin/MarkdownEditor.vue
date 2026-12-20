@@ -94,7 +94,7 @@ async function onPickImage(e: any) {
    element code (see SystemHighlight.js / BookReader.vue). ---- */
 const HL_COLORS = [
   { k: 'sun', name: 'Higher truth', hex: '#E1A200' },
-  { k: 'ember', name: 'Spirit', hex: '#DD802F' },
+  { k: 'ember', name: 'Meaning', hex: '#DD802F' },
   { k: 'sky', name: 'Mind', hex: '#EFAE7A' },
   { k: 'leaf', name: 'Earth', hex: '#4CA646' },
   { k: 'ocean', name: 'Emotions', hex: '#1785A0' },

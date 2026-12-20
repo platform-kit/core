@@ -146,7 +146,7 @@ const ours = (rows: any) => Object.fromEntries(Object.entries(rows).filter(([k])
   ok('a reader with no site registration still gets a sentence to rank against',
     profileText({ baking: 3, gardening: 1 }) === 'Interested in baking, gardening.')
   ok(`a site own words are joined to the reader own, not chosen over them`,
-    profileText({ baking: 3 }, 'Working at steady practice.') === 'Working at steady practice. Interested in baking.')
+    profileText({ baking: 3 }, 'Working at pastry.') === 'Working at pastry. Interested in baking.')
   ok('nobody with no history gets an empty query rather than a made-up one', profileText({}) === '')
 }
 
