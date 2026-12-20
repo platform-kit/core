@@ -94,6 +94,8 @@ A site fetched into `sites/external/` is a separate project, and its name, addre
 
 To check by hand, run `node --import ./packages/kit/build/workspace-ts.mjs packages/kit/build/site-boundary.mjs` from the workspace root. It prints each file and line that names a site and exits with 1. With no site fetched, as in a clean clone or CI, there is nothing to refuse.
 
+To check the whole history, add `--history` (or `--history <rev>`). Every commit's message, paths and added lines are checked against the sites' names and against the titles, slugs, authors and names in each fetched site's compiled content (`.velite`, so build the site first). A word one of the kit's own sites also holds, or that the kit's files hold today, is left out: the tree check judges the tree, and an everyday phrase is not a leak.
+
 A word check only finds a site's name. It misses a site's book used as sample data, a spec that explains what one site needs, and a feature worded in purely technical terms that only one site wanted. So **pre-commit** also has a model review the staged change (`build/boundary-review.mts`). It reads what each fetched site is from `sites/external/` (its config, readme and the titles of its compiled content) and refuses three things:
 
 - a site's content anywhere in the kit, sample data and fixtures included;

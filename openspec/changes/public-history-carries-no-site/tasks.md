@@ -6,12 +6,12 @@
 
 ## 2. A whole-history check
 
-- [ ] 2.1 `site-boundary --history` checks every commit's message, paths and added lines against each fetched site's names and compiled-content identifiers, less those the generic sites share; a test covers a fixture repository with a leaking commit.
+- [x] 2.1 `site-boundary --history` checks every commit's message, paths and added lines against each fetched site's names and compiled-content identifiers, less those the generic sites share; a test covers a fixture repository with a leaking commit. — `contentTerms` and `checkHistory` in `build/site-boundary.mts`; it also leaves out what the kit's files hold today (the tree check's to judge), and counts as generic only the sites the kit tracks. `site-boundary.test.mts` covers a made-up repository whose one commit added a site's book title. Run on the history before this pass, it named 16 terms (book and offer titles, an author's name, a chapter title).
 
 ## 3. Rewrite and verify
 
 - [x] 3.1 Built in a scratch clone and put on the local `main`: the same commits, authors, dates and current files. A search of every message, path and file version for the site's name found none.
-- [ ] 3.2 The whole-history check reports nothing on that branch, and its tip tree equals the current tip's.
+- [x] 3.2 The whole-history check reports nothing on that branch, and its tip tree equals the current tip's. — A second pass was needed: the check found titles and names the first pass's word list missed. They were replaced in every commit (the tip first fixed by its own commits, so the tip tree stayed the same), and `--history` on the new local `main` reports nothing; 393 commits, the same authors, dates and subjects. Backup of the history before it: a mirror clone beside the workspace.
 
 ## 4. Publish
 

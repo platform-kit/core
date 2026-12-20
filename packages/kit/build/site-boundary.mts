@@ -12,6 +12,8 @@
  *   --message-file <f>   a commit's message (the commit-msg hook)
  *   --outgoing           every commit a push would send: messages, paths and added lines (the pre-push hook, which
  *                        passes on the refs Git gives it on stdin, so the commits checked are the ones being pushed)
+ *   --history [rev]      every commit reachable from rev (HEAD by default): messages, paths and added lines, against the
+ *                        sites' names and the titles, slugs, authors and names of their compiled content (contentTerms)
  *   (nothing)            every tracked file and path, as the working tree holds them (build/site-boundary.test.mts)
  *
  * A match prints where it is and exits 1.
@@ -124,6 +126,59 @@ export function checkOutgoing(root: string, terms = siteTerms(root), refs = ''):
   return hits
 }
 
+/* THE IDENTIFIERS A SITE'S COMPILED CONTENT GIVES, for the history: a site's book or offer that leaked into an old
+   commit leaves its title, not the site's name. Read from each fetched site's compiled content (.velite, so the site
+   must have been built), less what the generic sites hold too, and less what the kit's own tracked files hold today:
+   the tree is the tree check's and the boundary review's to judge, and an everyday phrase a site's content shares
+   with the kit is not a leak of it. Six letters or more. */
+const COMPILED_FIELDS = ['title', 'slug', 'author', 'name', 'heading', 'label', 'teacher']
+function compiledWords(site: string): Set<string> {
+  const out = new Set<string>(), dir = path.join(site, '.velite')
+  if (!fs.existsSync(dir)) return out
+  const walk = (x: unknown, depth = 0): void => {
+    if (depth > 3 || !x || typeof x !== 'object') return
+    if (Array.isArray(x)) { for (const y of x) walk(y, depth + 1); return }
+    for (const k of COMPILED_FIELDS) { const v = (x as Record<string, unknown>)[k]; if (typeof v === 'string') out.add(v.toLowerCase().trim()) }
+    for (const v of Object.values(x)) walk(v, depth + 1)
+  }
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) { try { walk(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) } catch { /* not JSON */ } }
+  return out
+}
+export function contentTerms(root: string): string[] {
+  const ext = path.join(root, 'sites', 'external')
+  if (!fs.existsSync(ext)) return []
+  const site = new Set<string>()
+  for (const e of fs.readdirSync(ext, { withFileTypes: true })) if (e.isDirectory() && !e.name.startsWith('.')) for (const w of compiledWords(path.join(ext, e.name))) site.add(w)
+  if (!site.size) return []
+  const generic = new Set<string>()
+  /* the generic sites are the ones the kit tracks; a folder it does not (a leftover copy of a site) is not one */
+  const tracked = new Set(git(root, ['ls-files', 'sites']).split('\n').map((f) => f.split('/')[1]).filter(Boolean))
+  for (const name of tracked) if (name !== 'external') for (const w of compiledWords(path.join(root, 'sites', name))) generic.add(w)
+  const tree: string[] = []
+  for (const file of git(root, ['ls-files']).split('\n').filter(Boolean)) {
+    const full = path.join(root, file)
+    try { const st = fs.lstatSync(full); if (st.isFile()) { const b = fs.readFileSync(full); if (!binary(b)) tree.push(b.toString('utf8').toLowerCase()) } } catch { /* gone */ }
+  }
+  const all = tree.join('\n')
+  return [...site].filter((w) => w.length >= 6 && /[a-z]/.test(w) && !generic.has(w) && !all.includes(w)).sort()
+}
+
+/* every commit reachable from rev: its message, the paths it touches and the lines it adds */
+export function checkHistory(root: string, terms: string[], rev = 'HEAD'): Hit[] {
+  if (!terms.length) return []
+  const hits: Hit[] = []
+  let at = '', file = '', message = false
+  const log = execFileSync('git', ['log', '-p', '--unified=0', '--no-color', '--format=%x00%h%n%B', rev], { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 31 - 1 })
+  for (const l of log.split('\n')) {
+    if (l.startsWith('\0')) { at = `commit ${l.slice(1)}`; message = true; continue }
+    if (l.startsWith('diff --git')) { message = false; continue }
+    if (message) hits.push(...find(l, terms, `${at} message`).map((h) => ({ ...h, where: `${at} message` })))
+    else if (l.startsWith('+++ b/')) { file = l.slice(6); hits.push(...find(file, terms, `${at} ${file} (its path)`)) }
+    else if (l.startsWith('+') && !l.startsWith('+++')) hits.push(...find(l, terms, `${at} ${file}`).map((h) => ({ ...h, where: `${at} ${file}` })))
+  }
+  return hits
+}
+
 export function report(hits: Hit[], what: string): string {
   const uniq = [...new Map(hits.map((h) => [h.where + h.term, h])).values()]
   return `\nsite-boundary: ${what} names a managed site (${[...new Set(uniq.map((h) => h.term))].join(', ')}).\n` +
@@ -139,6 +194,7 @@ if (process.argv[1] && bare(process.argv[1]) === bare(new URL(import.meta.url).p
   let hits: Hit[] = [], what = 'the repository'
   if (a.includes('--staged')) { hits = checkStaged(root, terms); what = 'this commit' }
   else if (a.includes('--message-file')) { hits = checkMessage(fs.readFileSync(a[a.indexOf('--message-file') + 1], 'utf8'), terms); what = 'this commit message' }
+  else if (a.includes('--history')) { const r = a[a.indexOf('--history') + 1]; hits = checkHistory(root, [...new Set([...terms, ...contentTerms(root)])], r && !r.startsWith('-') ? r : 'HEAD'); what = 'the history' }
   else if (a.includes('--outgoing')) { hits = checkOutgoing(root, terms, process.stdin.isTTY ? '' : fs.readFileSync(0, 'utf8')); what = 'this push' }
   else hits = checkTree(root, terms)
   if (hits.length) { process.stderr.write(report(hits, what)); process.exit(1) }
