@@ -17,13 +17,13 @@ Each is settled with the maintainer before the next. Verified by reading the cha
 
 ## 3. Built, with a last check left
 
-- [ ] 3.1 `payment-plans`
-- [ ] 3.2 `payment-provider-abstraction`
-- [ ] 3.3 `offer-once-per-person`
+- [ ] 3.1 `payment-plans`: every store, checkout, membership and payment-plan test passes on the test stack. Left: a term on a local Hyperswitch, and the billing view mid-commitment on Stripe test mode.
+- [ ] 3.2 `payment-provider-abstraction`: the incremental charge is built and proven against Stripe. Left: the usage page's own card verification, which needs a test publishable key.
+- [x] 3.3 `offer-once-per-person`: the admin's editor shows the switch on a one-off offer and not on a subscription. Filed.
 - [ ] 3.4 `social-promotion`
 - [x] 3.5 `heatmap-build-mode-scope`: both questions settled: heatmaps work wherever the content is kept, and a redrawn page keeps its scroll depth. Verified by `heatmap-built.e2e.mts` and `bug-capture.test.mts`; filed.
 - [ ] 3.6 `print-interior-in-the-browser`
-- [ ] 3.7 `book-summaries-without-text`
+- [ ] 3.7 `book-summaries-without-text`: `reader-content.test.mts` passes on the test stack. Left: the admin's print page offers such a book the editions the store refuses.
 - [ ] 3.8 `serve-with-nginx`
 - [ ] 3.9 `prerender-never-blank`
 

@@ -30,5 +30,5 @@
 
 ## 5. Verify
 
-- [ ] 5.1 Every scenario in the spec, on Stripe test mode and on the local Hyperswitch
-- [ ] 5.2 The existing store, checkout and membership tests unchanged and passing
+- [ ] 5.1 Every scenario in the spec, on Stripe test mode and on the local Hyperswitch *(2026-12-19: the six payment-plans tests passed on the test stack, the checkout, continuing and repricing ones against Stripe test mode. Left: a term bought and renewed on a local Hyperswitch, which needs its source checkout, `HYPERSWITCH_SOURCE_DIR`; and the billing view mid-commitment seen in a browser on Stripe test mode)*
+- [x] 5.2 The existing store, checkout and membership tests unchanged and passing *(2026-12-19 on the test stack, demo: checkout-params, checkout-tamper, local-store, member-panels and its db half, offer-once and its checkout half, orders-db, payment-provider-db, payment-providers, store, store-kinds, store-separation, storefront-api, all passed)*

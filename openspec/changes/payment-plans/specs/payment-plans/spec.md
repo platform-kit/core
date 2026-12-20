@@ -9,7 +9,7 @@ An offer sold for one price SHALL be able to list payment plans, each a number o
 - **WHEN** a course priced at 4500 lists a plan of three payments of 1600, and a buyer chooses the plan
 - **THEN** they are charged 1600 now and on each of the next two months, they hold the course from the first payment, and the charges stop after the third
 
-Verified by: `packages/kit/build/catalog.test.mts` and `packages/kit/build/payment-plans-db.test.mts`
+Verified by: `packages/kit/build/payment-plans.test.mts` and `packages/kit/build/payment-plans-db.test.mts`
 
 #### Scenario: an existing offer is untouched
 
@@ -27,7 +27,7 @@ A membership product SHALL be able to list any number of terms, each a whole num
 - **WHEN** a membership lists a 3-month term with both prices, a 6-month term with both, and a 12-month term with a full price only
 - **THEN** the catalogue offers five ways to buy it, each at the price written in the file, and the 12-month term has no monthly option
 
-Verified by: `packages/kit/build/catalog.test.mts`
+Verified by: `packages/kit/build/payment-plans.test.mts`
 
 #### Scenario: a minimum term that rolls on monthly
 
@@ -52,7 +52,7 @@ Before paying for a plan or term, the buyer SHALL see and accept the commitment:
 - **WHEN** a checkout request names a 6-month monthly term but carries a lower amount
 - **THEN** the buyer is charged the catalogue's monthly price for that term
 
-Verified by: `packages/kit/build/checkout-tamper.test.mts`
+Verified by: `packages/kit/build/payment-plans-checkout.test.mts`
 
 ### Requirement: A commitment can't be cancelled before its last payment
 

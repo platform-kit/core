@@ -172,3 +172,97 @@ Verified by: `build/usage.test.mts` and the reader-page browser probe
 - **THEN** the link opens `/billing#usage` while past conversations remain available in the assistant's history
 
 Verified by: the reader-page browser probe
+
+### Requirement: An offer may be limited to one purchase per person
+
+A product MAY be marked once per person. The server SHALL refuse a second purchase of such an
+offer by an account that already holds a paid or suspended purchase of it, on every path that takes
+money for it: a cart, the offer's own checkout and a paid session booking. A refunded purchase SHALL
+NOT count. Buying it SHALL require a signed-in account, including where a guest may otherwise pay
+for a session as they book it. A request for more than one of it at a time SHALL be refused. The
+limit SHALL be read from the catalogue on the server, never from the request. A subscription SHALL
+NOT be marked once per person, and the catalogue check SHALL refuse it, naming the file. An offer
+not marked SHALL be bought exactly as before.
+
+#### Scenario: the second purchase is refused
+
+- **WHEN** a signed-in account that has already paid for a once-per-person offer starts its checkout again
+- **THEN** the server refuses with the code `once`, and no checkout is opened
+
+Verified by: `build/offer-once-checkout.test.mts` on the test stack (`platformkit test --e2e --run offer-once-checkout`)
+
+#### Scenario: a refunded purchase does not use it up
+
+- **WHEN** the account's only purchase of the offer has been refunded
+- **THEN** the server does not refuse with `once`
+
+Verified by: `build/offer-once-checkout.test.mts`
+
+#### Scenario: a guest is asked to sign in
+
+- **WHEN** someone not signed in starts a checkout for a once-per-person offer, or books it as a paid session as a guest
+- **THEN** the server refuses with the code `signin`
+
+Verified by: `build/offer-once-checkout.test.mts`
+
+#### Scenario: one at a time
+
+- **WHEN** a cart asks for two of a once-per-person offer
+- **THEN** the server refuses with the code `once_quantity`
+
+Verified by: `build/offer-once-checkout.test.mts`
+
+#### Scenario: a subscription cannot be marked once
+
+- **WHEN** a product file marks a subscription once per person
+- **THEN** the catalogue check fails, naming the file and the field
+
+Verified by: `build/offer-once.test.mts`
+
+#### Scenario: an unmarked offer is unchanged
+
+- **WHEN** a product does not declare once per person
+- **THEN** its compiled catalogue record is the same as before the change
+
+Verified by: `build/offer-once.test.mts`
+
+#### Scenario: the checkout page says it has been used
+
+- **WHEN** a signed-in reader who has bought a once-per-person offer opens its checkout page
+- **THEN** the page shows the used state's heading and link in place of the ways to pay
+
+Verified by: screenshots of the checkout page in the light and dark themes at 1280 and 390, read before reporting
+
+### Requirement: A pricing card reads its offer
+
+A Pricing rung that names an offer by `sku` SHALL take every word and price it does not write itself from that offer's file: the name from `title`, the line from `subtitle`, the lines from `features`, the button from `cta`, and the price from the offer's terms or else its `price` and `period`. A word the rung writes SHALL win over the offer's. A rung with `use: <name>` SHALL be the storefront's `rungs.<name>`, with the rung's own fields over it. The card SHALL derive no line from any other field of the offer; the kit SHALL ship no words for it.
+
+#### Scenario: a page lists an offer by its sku alone
+
+- **WHEN** a rung is `{ sku: member-monthly }` and the offer file has a title, subtitle, features and cta
+- **THEN** the card shows that title, subtitle, those lines in order and that button, with the offer's prices
+- Verified by: `pricing-rungs.test.mts`
+
+#### Scenario: an offer's words change in one place
+
+- **WHEN** an offer's `features` are edited
+- **THEN** every page whose rung names that sku shows the new lines with no page edited
+- Verified by: `pricing-rungs.test.mts`
+
+#### Scenario: a page writes its own words
+
+- **WHEN** a rung names a sku and writes its own `tagline`
+- **THEN** the card shows the rung's tagline and the offer's other words
+- Verified by: `pricing-rungs.test.mts`
+
+#### Scenario: a shared offer-less rung
+
+- **WHEN** a rung is `{ use: free }` and the storefront holds `rungs.free`
+- **THEN** the card is that plan; a missing name shows no card rather than an empty one
+- Verified by: `pricing-rungs.test.mts`
+
+#### Scenario: nothing is generated
+
+- **WHEN** an offer has `chat-hours` and no feature mentioning it
+- **THEN** the card shows no reply-time line
+- Verified by: `pricing-rungs.test.mts`
