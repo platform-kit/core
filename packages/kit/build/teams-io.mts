@@ -10,7 +10,7 @@
  * invited. The fill grammar is the one a space's membership already uses, read from spaces-io.mjs
  * rather than restated here, because two grammars for "who is this for" is one too many.
  */
-import { asStore } from './store/index.mjs'
+import { folderOf } from './store/index.mjs'
 import matter from 'gray-matter'
 import { slugOk } from './spaces-io.mjs'
 
@@ -45,7 +45,7 @@ export function serialiseTeam(t: { name: any; published: any; thumb: any; positi
 }
 
 export async function readTeams(store: any) {
-  const st = asStore(store)
+  const st = await folderOf(store, TEAMS_DIR)
   /* the store's own listing, as the spaces read theirs: a name, not a path */
   const names = (await st.list(TEAMS_DIR, { ext: 'md' })).filter((n: string|string[]) => !n.includes('/'))
   const out = []

@@ -25,6 +25,23 @@ import { gitStore } from './git.mjs'
 export { gitStore }
 /* a store, or a root that means the checkout — every file-touching function of the build takes either */
 export const asStore = (x: any) => (x && typeof x === 'object' && typeof x.read === 'function' ? x : gitStore(x || process.cwd()))
+/* a folder read whole: the store, its `read` and `list` under `dir` answered from one query where the store can give it
+   (the rows), so a declaration of many files is one request and not one a file. The checkout is read as it is */
+export async function folderOf(store: any, dir: string) {
+  const st = asStore(store)
+  if (typeof st.readAll !== 'function') return st
+  const all: Map<string, string | null> = await st.readAll(dir)
+  const clean = (p: any) => String(p || '').replace(/\\/g, '/').replace(/^\.?\//, '').replace(/\/$/, '')
+  const under = (p: string) => p === clean(dir) || p.startsWith(clean(dir) + '/')
+  return {
+    ...st,
+    async read(rel: any) { const p = clean(rel); return under(p) ? all.get(p) ?? null : st.read(rel) },
+    async list(at: any, { ext = 'md', deep = false } = {}) {
+      const p = clean(at); if (!under(p)) return st.list(at, { ext, deep })
+      return [...all.keys()].filter((k) => k.startsWith(p + '/')).map((k) => k.slice(p.length + 1)).filter((k) => (deep || !k.includes('/')) && (!ext || k.endsWith('.' + ext))).map((k) => (ext ? k.slice(0, -(ext.length + 1)) : k)).sort()
+    },
+  }
+}
 export const MODE = () => (process.env.CONTENT_STORE === 'cloud' ? 'cloud' : 'git')
 export async function storeFor(root = process.cwd(), opts = {}) {
   if (MODE() !== 'cloud') return gitStore(root)

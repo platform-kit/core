@@ -24,7 +24,7 @@ Verified by: the demo's workbook rendered at 1280 and 390 px, light and dark, an
 
 ### Requirement: A reader shares a workbook with a coach
 
-A reader's workbook answers SHALL be private to them by default. A reader SHALL be able to share a course's workbook with a particular coach, and to withdraw it. A coach SHALL be able to read the workbooks shared with them, and SHALL NOT be able to read any others. Each share SHALL be a record of its own, with the reader, the coach, the course, and when it was granted and withdrawn.
+A reader's workbook answers SHALL be private to them by default. A coach here is anyone the site has given the platform's `coach` or `provider` role. A reader SHALL be able to share a course's workbook with a particular coach, and to withdraw it. A coach SHALL be able to read the workbooks shared with them, and SHALL NOT be able to read any others. Each share SHALL be a record of its own, with the reader, the coach, the course, and when it was granted and withdrawn.
 
 #### Scenario: sharing and withdrawing
 

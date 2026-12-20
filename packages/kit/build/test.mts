@@ -58,6 +58,9 @@ const KIT_TESTS = [
   ['avatar.test.mts'],  /* one person, one face: every read that hands out a drawn face hands out the parts it was drawn with, and nothing draws the reader's own face out of their display name */
   ['proposal-trace.test.mts'],  /* what a proposal promises reaches a requirement: the Stripe bullet that named five things against deltas requiring one is how four features were never built, with every check green */
   ['docs-review-date.test.mts'],
+  ['prerender-app.test.mts'],   /* what a page file is made of: the shell, the page drawn, its styles, its data, every address answered */
+  ['share-images.test.mts'],   /* a card photographed once it is drawn, whatever its page waits for elsewhere; a run of failures ends the step */
+  ['store-folder.test.mts'],   /* content in rows: a folder is one request, and a store that does not answer is named */
   ['prerender-member-guard.test.mts'],  /* every page is baked whole as a guest gets it; a member's browser waits for their own */
   ['page-delivery.test.mts'],   /* each page carries only its own data: content through queries, never in code, the page data a render writes and the browser starts from, faces off the page's path */
   ['page-wait.test.mts'],   /* a page never waits on a reader's own data: the grace window under a slow backend, a fast answer drawn once, a seen answer drawn at once, a prefetched one not asked again */

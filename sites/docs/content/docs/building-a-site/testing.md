@@ -12,6 +12,7 @@ sources:
     packages/kit/build/e2e.mts,
     packages/kit/build/e2e-container.mts,
     packages/kit/build/rehearse.mts,
+    packages/kit/build/rehearse-slow.mts,
     packages/kit/build/rehearse.test.mts,
     packages/kit/build/e2e-slots.test.mts,
     packages/kit/docker/e2e.Dockerfile,
@@ -239,6 +240,8 @@ A host does things a workspace never does: it installs the site on its own, comp
 6. The steps after the build run against the stack.
 
 The first failure stops it and is named. Nothing of production is read, and an address that is not the run's own stack is refused. `--keep` leaves the containers up for a look.
+
+`platformkit rehearse --slow` does the same on a failing connection: while the functions' data and the site are built, each read of the content rows takes three seconds and a call to a function is never answered. The build has to finish all the same, so a step that would wait on the backend for ever shows here and not on the host.
 
 **What only a host shows:** the hosted project's auth settings (that step runs dry), offers sent to a payment provider (no key is given), the schema planned against a database with a history, the upload of the functions and the heatmaps' page copies, and the host itself.
 

@@ -38,7 +38,7 @@
  * an act, and an act is a row the admin writes by hand (`source: 'hand'`), which the projection
  * never touches.
  */
-import { asStore } from './store/index.mjs'
+import { asStore, folderOf } from './store/index.mjs'
 import matter from 'gray-matter'
 
 export const SPACES_DIR = 'content/spaces'
@@ -423,7 +423,7 @@ export async function readChannel(store: any, space: any, name: any) {
 }
 /* the whole declaration, spaces in slug order, each with its channels in `order` then name */
 export async function readSpaces(store: any) {
-  const st = asStore(store)
+  const st = await folderOf(store, SPACES_DIR)
   const out = []
   for (const name of await spaceNames(st)) {
     const s = await readSpace(st, name)

@@ -447,7 +447,7 @@ if (CRON_SITE.deployment.backend) {
  * added to a copy of the tree, are refused by name.
  */
 {
-  const { ownership, CORE, KIT_SUPABASE, kitBackend } = await import('./modules/backend.mjs')
+  const { ownership, CORE, KIT_SUPABASE, kitBackend, glueOwners } = await import('./modules/backend.mjs')
   const MODS = await moduleSet(await loadSite())
   const TMP = (await import('node:os')).tmpdir()
   t('every schema file, glue, rows file and function is owned', () => {
@@ -480,10 +480,13 @@ if (CRON_SITE.deployment.backend) {
     const sources = kitBackend().sources.schema
     const fileText = (f: string) => nodeFs.readFileSync(sources[f] || nodePath.join(KIT_SUPABASE, 'schemas', f), 'utf8')
     const coreText = CORE.schema.map(fileText).join('\n')
+    /* and the glue it shares with core alone, which is there whenever the module is */
+    const glue = Object.entries(kitBackend().sources.glue)
+    const glueText = (key: string) => glue.filter(([f]) => (glueOwners(f) || []).every((o) => o === 'core' || o === key)).map(([, at]) => nodeFs.readFileSync(at, 'utf8')).join('\n')
     const wrong = []
     for (const m of MODS.values()) for (const j of m.owns.cron) {
       const fn = /public\.([a-z_][a-z0-9_]*)\s*\(/i.exec(j.command)?.[1]
-      const text = coreText + (m.owns.schema || []).map(fileText).join('\n')
+      const text = coreText + (m.owns.schema || []).map(fileText).join('\n') + glueText(m.key)
       if (fn && !new RegExp(`FUNCTION "?public"?\\."?${fn}"?\\(`).test(text)) wrong.push(`${m.key}: ${j.name} → ${fn}`)
     }
     assert.deepEqual(wrong, [])

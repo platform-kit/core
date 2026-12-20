@@ -111,7 +111,7 @@ async function main() {
 
   /* THE SHARE PICTURES, the one step that needs a browser: each card is a page photographed. Without one the pages are
      still written; only the pictures wait (PRERENDER=strict makes that fail). */
-  let browser: any = null, server: any = null, origin = ''
+  let browser: any = null, server: any = null, origin = '', gaveUp = false
   const wantPictures = process.env.SHARE_IMAGES !== '0'
   if (!wantPictures) log('share images skipped (SHARE_IMAGES=0)')
   else {
@@ -127,7 +127,7 @@ async function main() {
       if (browser) await browser.close().catch(() => {})
       browser = null
     }
-    if (browser) { const bad = await renderShareImages({ browser, origin, dist: DIST }); if (bad.length && strict) { await browser.close(); await server.close(); process.exit(1) } }
+    if (browser) { const r = await renderShareImages({ browser, origin, dist: DIST }); gaveUp = r.gaveUp; if (r.failures.length && strict) { await browser.close(); await server.close(); process.exit(1) } }
   }
 
   /* heatmaps are part of analytics: a site that reports events keeps a copy of each page version (heatmap-snapshots.mts) */
@@ -215,7 +215,7 @@ async function main() {
   if (copies) { const c = await copies.finish(); log(`heatmaps: ${c.pages} page copies, ${c.assets} styling files kept for upload`) }
 
   /* every picture a baked page names is a file: drawn from its card, else the default (build/share-images.mjs) */
-  if (browser) { await completeShareImages({ browser, origin, dist: DIST, files: baked, base: BASE }); await browser.close(); await server.close() }
+  if (browser) { await completeShareImages({ browser, origin, dist: DIST, files: baked, base: BASE, gaveUp }); await browser.close(); await server.close() }
   await settle()
   if (failures.length) {
     /* loud: each is served as the bare shell (no page head, no baked content) until the next build bakes it */

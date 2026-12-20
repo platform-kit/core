@@ -21,8 +21,21 @@ import type { Database } from '../../supabase/functions/_shared/database.types.j
 
 const TABLE = 'content', DRAFTS = 'content_drafts', BUCKET = 'content-assets'
 const norm = (rel: any) => String(rel || '').replace(/\\/g, '/').replace(/^\.?\//, '')
+/* how long one request for rows may take: a backend that never answers stops the build with its name, instead of holding
+   it. An asset's bytes are not held to it: a large file may take longer */
+export const ROWS_LIMIT = 60_000
+export const withLimit = (go: typeof fetch = fetch, limit = ROWS_LIMIT): typeof fetch => async (input: any, init: any = {}) => {
+  const at = String(input && input.url ? input.url : input)
+  if (!at.includes('/rest/v1/')) return go(input, init)
+  const clock = AbortSignal.timeout(limit)
+  try { return await go(input, { ...init, signal: init.signal ? AbortSignal.any([init.signal, clock]) : clock }) }
+  catch (e) {
+    if (clock.aborted) throw new Error(`the content store at ${new URL(at).host} did not answer within ${limit / 1000} seconds`)
+    throw e
+  }
+}
 export function rowsStore({ url, key, client, by = '', onEvent = null }: any = {}) {
-  const sb = client || createClient<Database>(url || process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL, key || process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+  const sb = client || createClient<Database>(url || process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL, key || process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: withLimit() } })
   const now = () => new Date().toISOString()
   const emit = async (e: any) => { if (!onEvent) return; try { await onEvent(e) } catch (err: any) { console.warn('content event', String(err && err.message || err)) } }
   /* a row with its draft folded in (draft_text …, draft_deleted), as the rest of the store reads it */
@@ -46,6 +59,14 @@ export function rowsStore({ url, key, client, by = '', onEvent = null }: any = {
       const base = norm(dir).replace(/\/$/, '') + '/'
       const { data, error } = await sb.from(TABLE).select('path, text, content_drafts(text)').like('path', base + '%').is('deleted_at', null); if (error) throw error
       return (data || []).map((r: any) => { const d = Array.isArray(r.content_drafts) ? r.content_drafts[0] : r.content_drafts; return { file: r.path, texts: [d && d.text, r.text].filter((t) => t != null) } })
+    },
+    /* every file under a directory as `read` answers it, in one query: path → text (store/index.mts folderOf) */
+    async readAll(dir: any) {
+      const base = norm(dir).replace(/\/$/, '') + '/'
+      const { data, error } = await sb.from(TABLE).select('path, text, content_drafts(text, deleted)').like('path', base + '%').is('deleted_at', null); if (error) throw error
+      const out = new Map<string, string | null>()
+      for (const r of (data || []) as any[]) { const d = Array.isArray(r.content_drafts) ? r.content_drafts[0] : r.content_drafts; if (!(d && d.deleted)) out.set(r.path, (d && d.text) ?? r.text) }
+      return out
     },
     /* meta: what the pipe knows of the file — parsed data and body, the collection and slug, whether it is published.
        A save is a draft; `live: true` writes the live version outright (the export's seeding, pending or not as it says) */

@@ -3,7 +3,10 @@
  * the site on its own, compiles the kit's TypeScript and runs the JavaScript from node_modules, and knows only the settings
  * somebody gave it. A fault in any of those passes every test and shows first on the host. This does the same here:
  *
- *   platformkit rehearse [--keep]
+ *   platformkit rehearse [--keep] [--slow]
+ *
+ * --slow: the functions' data and the build reach the backend over a connection that is failing: every read of the rows
+ * takes SLOW_READ, and a call to a function is never answered. A build has to finish all the same.
  *
  * inside the end-to-end run's container, against a stack the run built for the site (build/e2e.mjs, which runs this file
  * in place of the suite):
@@ -25,7 +28,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isMain } from './is-main.mjs'
 
@@ -60,6 +63,25 @@ export function unknownSettings(steps: { title: string; env: string[] }[], examp
   return steps.flatMap((s) => s.env.filter((k) => !known.has(k)).map((k) => `${k} — ${s.title} asks for it, and neither the deploy's own settings nor the site's .env.example names it`))
 }
 
+/* the backend as a bad connection leaves it: a proxy before it, in a process of its own (the stages below hold this one).
+   Answers the proxy's address and how to end it */
+export const SLOW_READ = 3000
+export async function slowBackend(api: string, delay = SLOW_READ): Promise<{ url: string, stop: () => void }> {
+  const code = `
+    import http from 'node:http'
+    const to = new URL(${JSON.stringify(api)})
+    http.createServer((q, s) => {
+      if (q.url.startsWith('/functions/v1/')) { q.resume(); return }   /* taken, and never answered */
+      setTimeout(() => {
+        const r = http.request({ host: to.hostname, port: to.port || 80, method: q.method, path: q.url, headers: { ...q.headers, host: to.host } }, (a) => { s.writeHead(a.statusCode, a.headers); a.pipe(s) })
+        r.on('error', () => s.destroy()); q.pipe(r)
+      }, q.url.startsWith('/rest/v1/') ? ${delay} : 0)
+    }).listen(0, '127.0.0.1', function () { console.log(this.address().port) })`
+  const p = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: ['ignore', 'pipe', 'inherit'] })
+  const port = await new Promise<string>((ok, no) => { p.stdout.once('data', (d) => ok(String(d).trim())); p.once('exit', () => no(new Error('the slow backend did not start'))) })
+  return { url: 'http://127.0.0.1:' + port, stop: () => { p.kill() } }
+}
+
 /* ---- the run ---- */
 /* on the output and not the error stream: the end-to-end run prints the one, and keeps the other in its log */
 const die = (m: string): never => { console.log(`\n✖ rehearsal: ${m}\n`); process.exit(1) }
@@ -72,11 +94,13 @@ async function launch(args: string[]) {
   const site = sites(root).find((s: any) => s.fetched !== false && fs.realpathSync(s.directory) === here)
   if (!site) die(`${here} is not a site of this workspace (platformkit sites lists them)`)
   const e2e = fileURLToPath(import.meta.url).replace(/rehearse(\.m[jt]s)$/, 'e2e$1')
-  const r = spawnSync(process.execPath, [e2e, '--only', (site as any).name, '--run', fileURLToPath(import.meta.url), ...args.filter((a) => a === '--keep')], { stdio: 'inherit', env: process.env })
+  /* the container is told only which script to run, so --slow is a script of its own */
+  const script = args.includes('--slow') ? fileURLToPath(import.meta.url).replace(/rehearse(\.m[jt]s)$/, 'rehearse-slow$1') : fileURLToPath(import.meta.url)
+  const r = spawnSync(process.execPath, [e2e, '--only', (site as any).name, '--run', script, ...args.filter((a) => a === '--keep')], { stdio: 'inherit', env: process.env })
   process.exit(r.status ?? 1)
 }
 
-async function rehearse() {
+export async function rehearse({ slow = false } = {}) {
   const given = process.env
   const { notTheTestStack } = await import('./test-guard.mjs')
   const api = String(given.PLATFORMKIT_TEST_API_URL || ''), db = String(given.PLATFORMKIT_TEST_DB_URL || '')
@@ -140,6 +164,9 @@ async function rehearse() {
     SUPABASE_DB_URL: db, VITE_APP_URL: 'https://rehearsal.example.test', CONTENT_STORE: read.store,
   }
 
+  const bad = slow ? await slowBackend(api) : null
+  if (bad) { settings.VITE_SUPABASE_URL = bad.url; console.log(`› the backend is slow: ${SLOW_READ / 1000}s a read, and no function answers`) }
+
   stage('the functions')
   run('assembling the functions', process.execPath, [kit('assemble.mjs')])
   run('the functions\' data', process.execPath, [kit('functions-data.mjs')])
@@ -152,6 +179,8 @@ async function rehearse() {
   stage('the build')
   run('the build', process.execPath, [path.join(site, 'node_modules', 'platformkit', 'bin', 'platformkit.mjs'), 'build'])
   if (!fs.existsSync(path.join(site, 'dist', 'index.html'))) die('the build left no dist/index.html')
+
+  if (bad) { bad.stop(); settings.VITE_SUPABASE_URL = api }
 
   stage('the steps after the build')
   for (const s of read.steps.filter((x: any) => x.key === 'auth-config')) run(s.title, process.execPath, [kit('auth-config.mjs'), '--dry'], { quiet: true })

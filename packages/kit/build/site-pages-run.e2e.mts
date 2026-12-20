@@ -16,6 +16,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { transformSync } from 'esbuild'
 import { chromium } from 'playwright'
+import { context as browserContext } from './browser.mjs'
 
 const site = process.cwd()
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -53,7 +54,7 @@ async function pagesRun(label: string) {
   const bad: string[] = []
   try {
     for (const p of pages.map((x) => x.replace(/\/$/, '') || '/')) {
-      const ctx = await browser.newContext(); const page = await ctx.newPage(); const msgs: string[] = []
+      const ctx = await browserContext(browser); const page = await ctx.newPage(); const msgs: string[] = []
       page.on('console', (m) => { if (/hydrat|mismatch|\[strings\]/i.test(m.text())) msgs.push(m.text().slice(0, 200)) })
       page.on('pageerror', (e) => msgs.push('page error: ' + String(e.message).slice(0, 200)))
       await page.goto(origin + p, { waitUntil: 'load' }).catch((e) => msgs.push('could not open: ' + e.message))

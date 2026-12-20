@@ -168,6 +168,8 @@ export function script(name: any, args = [], env = process.env, root = process.c
   if (r.status !== 0) throw new Error(`${name} exited ${r.status}`)
   return true
 }
+/* how long since, as a log says it: 4.2s, 3m 05s */
+export const took = (at: number, now = Date.now()) => { const s = (now - at) / 1000; return s < 59.95 ? s.toFixed(1) + 's' : `${Math.floor(Math.round(s) / 60)}m ${String(Math.round(s) % 60).padStart(2, '0')}s` }
 export async function runPhase(phase: string, { site, env = process.env, changed = null, only = null, dev = false, shape = null, localProjectionOnly = false, log = console.log }: any = {}) {
   const c = site || await loadSite()
   const steps = await loadSteps(c)
@@ -179,8 +181,10 @@ export async function runPhase(phase: string, { site, env = process.env, changed
     /* a change list (the dev watcher): only a step whose inputs matched a changed file runs; one with no inputs waits for a full run */
     if (changed && !(s.inputs.length && changed.some((f: any) => picomatch(s.inputs, { dot: true })(f)))) continue
     log(`› ${s.title}`)
+    const at = Date.now()
     try { await s.run({ site: c, env, changed, dev, log, script: (n: any, a: any) => script(n, a, env, c.root) }) }
     catch (e: any) { throw new Error(`step ${s.key} (${s.title}) failed: ${e && e.message ? e.message : e}`, { cause: e }) }
+    if (!dev && Date.now() - at >= 1000) log(`  ${s.title}: ${took(at)}`)   /* a step under a second is not worth a line */
     ran.push(s.key)
   }
   return ran

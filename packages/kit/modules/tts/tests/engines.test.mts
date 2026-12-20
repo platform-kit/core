@@ -167,6 +167,21 @@ test('a file the bucket refuses is reported and the rest go on; no stack or key 
   assert.deepEqual(await mirrorEngineModels({ url: '', key: 'k', engines: server, fetch: fake }), { uploaded: 0, present: 0, refused: 0 })
 })
 
+test('a transfer that stalls is cut off and reported, and the rest go on', async () => {
+  const { server } = enginesOf({ cloner: { ...CLONER, models: MODELS } })
+  const stalled = (signal: AbortSignal) => new Promise<never>((_, no) => signal.addEventListener('abort', () => no(signal.reason)))
+  const fake = (async (url: string, init: any = {}) => {
+    const method = init.method || 'GET'
+    if (method === 'HEAD') return new Response(null, { status: 400 })
+    if (method === 'GET' && url.endsWith('main.onnx')) return { ok: true, status: 200, arrayBuffer: () => stalled(init.signal) } as any   /* begun, and never finished */
+    return method === 'GET' ? new Response(new Uint8Array([1])) : new Response('{}')
+  }) as typeof fetch
+  const logs: string[] = [], hold = setTimeout(() => {}, 5000)   /* the limit's own timer does not keep the process */
+  assert.deepEqual(await mirrorEngineModels({ url: 'https://stack.example.test', key: 'k', engines: server, fetch: fake, log: (m) => logs.push(m), limit: 50 }), { uploaded: 1, present: 0, refused: 1 })
+  clearTimeout(hold)
+  assert.ok(logs.some((l) => /main\.onnx did not arrive in time/.test(l)))
+})
+
 const CLIP_URL = 'https://clips.example.test/voices/anna.wav'
 test('a voice clip\'s copy is named by its address, keeps its extension, and is the fallback to the clip\'s own address', () => {
   assert.match(clipPath(CLIP_URL), /^clips\/[0-9a-f]{16}\.wav$/)

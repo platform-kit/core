@@ -14,6 +14,8 @@
  * The voice clips the site can be read in are copied the same way (mirrorVoiceClips), to clips/<a hash of the clip's
  * address> (lib/engines.ts clipPath): the clip's own address first in the browser, this copy when it fails.
  *
+ * Each request has a time limit (LIMIT), so a transfer that stalls is reported and left for the next deploy.
+ *
  *   mirrorEngineModels({ url, key, engines, fetch?, log? })   → { uploaded, present, refused }
  *   mirrorVoiceClips({ url, key, clips, fetch?, log? })       → { uploaded, present, refused }
  *   clipsOf(root, site)                                         the clips: the content build's list, and the config's
@@ -24,13 +26,18 @@ import { enginesOf, clipPath, voiceClips, ENGINES_USED_FILE, type EngineServer }
 
 const typeOf = (f: string) => (f.endsWith('.json') ? 'application/json' : 'application/octet-stream')
 type Go = typeof fetch
+/* how long one request may take, its body included: long enough for a model of a few hundred megabytes */
+export const LIMIT = 180_000
+const limited = (go: Go, limit: number): Go => (at: any, init: any = {}) => go(at, { ...init, signal: AbortSignal.timeout(limit) })
 /* one file into the bucket, unless it is there: 'uploaded', 'present' or the reason it was not copied */
 async function copyOnce(go: Go, site: string, key: string, at: string, from: string, type: string): Promise<'uploaded' | 'present' | string> {
   const head = await go(`${site}/storage/v1/object/public/models/${at}`, { method: 'HEAD', cache: 'no-store' }).catch(() => null)
   if (head && head.ok) return 'present'
   const src = await go(from, { redirect: 'follow' }).catch(() => null)
   if (!src || !src.ok) return `the origin answered ${src ? src.status : 'nothing'}; not copied`
-  const bytes = new Uint8Array(await src.arrayBuffer())
+  const body = await src.arrayBuffer().catch(() => null)   /* cut off, or still arriving at the limit */
+  if (!body) return 'did not arrive in time; not copied, the next deploy tries again'
+  const bytes = new Uint8Array(body)
   const put = await go(`${site}/storage/v1/object/models/${at}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, apikey: key, 'content-type': type, 'cache-control': 'max-age=31536000', 'x-upsert': 'false' },
@@ -43,9 +50,9 @@ async function copyOnce(go: Go, site: string, key: string, at: string, from: str
   return `(${(bytes.length / 1048576).toFixed(1)} MB) not copied — ${put ? put.status + ' ' + why.slice(0, 160) : 'no answer'}`
 }
 
-export async function mirrorEngineModels(o: { url: string, key: string, engines: Record<string, EngineServer>, fetch?: typeof fetch, log?: (m: string) => void }) {
+export async function mirrorEngineModels(o: { url: string, key: string, engines: Record<string, EngineServer>, fetch?: typeof fetch, log?: (m: string) => void, limit?: number }) {
   const log = o.log ?? console.log
-  const go = o.fetch ?? fetch
+  const go = limited(o.fetch ?? fetch, o.limit ?? LIMIT)
   const site = String(o.url || '').replace(/\/+$/, '')
   let uploaded = 0, present = 0, refused = 0
   if (!site || !o.key) return { uploaded, present, refused }
@@ -67,9 +74,9 @@ export async function mirrorEngineModels(o: { url: string, key: string, engines:
 export const enginesWithModels = (site: any) => Object.fromEntries(Object.entries(enginesOf(site?.tts?.engines).server).filter(([, e]) => e.models))
 
 /* the voice clips into the bucket, each once (lib/engines.ts clipPath) */
-export async function mirrorVoiceClips(o: { url: string, key: string, clips: string[], fetch?: typeof fetch, log?: (m: string) => void }) {
+export async function mirrorVoiceClips(o: { url: string, key: string, clips: string[], fetch?: typeof fetch, log?: (m: string) => void, limit?: number }) {
   const log = o.log ?? console.log
-  const go = o.fetch ?? fetch
+  const go = limited(o.fetch ?? fetch, o.limit ?? LIMIT)
   const site = String(o.url || '').replace(/\/+$/, '')
   let uploaded = 0, present = 0, refused = 0
   if (!site || !o.key) return { uploaded, present, refused }

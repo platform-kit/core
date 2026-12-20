@@ -93,6 +93,8 @@ const NOT_A_STACK: any = {
   'schema.test.mts': 'a throwaway database of its own, run by the end-to-end run (E2E_ALSO)',
   'db-types.test.mts': 'a throwaway database of its own, run by the end-to-end run (E2E_ALSO)',
   'modules-off-db.test.mts': 'a throwaway database of its own, run by the end-to-end run (E2E_ALSO)',
+  'rehearse.test.mts': 'a stand-in backend of its own, behind the rehearsal\'s slow connection',
+  'share-images.test.mts': 'a stand-in site and a backend that never answers, both its own',
   'e2e-runner.test.mts': 'runs the runner itself, which builds the stacks (CI\'s e2e job)',
 }
 /* the mark test.mjs finds stack tests by (STACK_SOURCE): the helper, or the storage helpers that read the run's SUPABASE_URL */

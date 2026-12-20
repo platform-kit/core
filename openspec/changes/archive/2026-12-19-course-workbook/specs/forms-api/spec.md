@@ -4,10 +4,10 @@
 
 A form SHALL be able to ask for an ordered list: any number of single-line text rows, which the respondent can add, remove and reorder by dragging or with the keyboard. A required ordered list SHALL need at least one non-empty row. The answer SHALL be stored as the rows in the respondent's order, with empty rows dropped, and shown in that order wherever the response is shown.
 
-#### Scenario: ranking what is going well
+#### Scenario: ranking a list
 
-- **WHEN** a respondent answers "What parts of your life are going well? Highest first" with my work, my love life, my friendships, my health, then drags my health to the top
-- **THEN** the stored answer is my health, my work, my love life, my friendships, in that order, and it reopens in that order
+- **WHEN** a respondent answers "Which tools do you use most? Most used first" with hammer, saw, drill, level, then drags level to the top
+- **THEN** the stored answer is level, hammer, saw, drill, in that order, and it reopens in that order
 
 Verified by: `build/forms.test.mts` (parse and compose), `modules/courses/tests/course-workbook-db.test.mts` (stored order, through the `form` function) and the input driven in a browser at 1280 and 390 px
 
@@ -28,8 +28,8 @@ An ordered list SHALL be able to offer preset answers (`options`) and answers th
 
 #### Scenario: picking from common answers
 
-- **WHEN** a list offers work, money and relationships with `min = 1` and `max = 5`, and the respondent taps money, adds "my sister" and drags it to the top
-- **THEN** the answer is my sister, money; a sixth row can't be added; and an empty list is refused
+- **WHEN** a list offers hammer, saw and drill with `min = 1` and `max = 5`, and the respondent taps saw, adds "chisel" and drags it to the top
+- **THEN** the answer is chisel, saw; a sixth row can't be added; and an empty list is refused
 
 Verified by: `build/forms.test.mts` and the input driven in a browser
 
@@ -37,10 +37,10 @@ Verified by: `build/forms.test.mts` and the input driven in a browser
 
 A workbook form SHALL be able to name earlier answers by reference (`#! uses = <name>: <form>.<field>`, or `[0]` for a list's top row), and use them in its questions and choices. It SHALL be able to be about each row of an earlier list in turn (`#! about = <name>: <form>.<field>`). Then the respondent has one response per row. The form asks about the top row first, and offers each further row as a choice. A reference from a form about a row SHALL read the answers given about the same row. When an answer a form refers to hasn't been given, the form SHALL ask for it first, in place, and keep it as the earlier form's answer.
 
-#### Scenario: a follow-up on the situation chosen first
+#### Scenario: a follow-up on the row put first
 
-- **WHEN** a reader whose most-wanted change is money opens a later form that is about each of those situations
-- **THEN** its questions name money; once it is finished, it offers to do the same for their second situation; and each situation's answers are kept apart
+- **WHEN** a reader who listed the hammer first opens a later form that is about each tool in the list
+- **THEN** its questions name the hammer; once it is finished, it offers to do the same for the second tool; and each tool's answers are kept apart
 
 Verified by: `modules/courses/tests/course-workbook-db.test.mts` and the course in a browser
 

@@ -6,7 +6,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { hostEnv, isSiteFile, namesIn, unknownSettings } from './rehearse.mts'
+import { createServer } from 'node:http'
+import { hostEnv, isSiteFile, namesIn, slowBackend, unknownSettings } from './rehearse.mts'
 
 test('the copy is the site\'s own files: nothing built, installed or assembled, and no settings', () => {
   for (const f of ['package.json', 'content/pages/home.md', '.env.example', 'supabase/config.toml', 'src/dist-notes.ts']) assert.equal(isSiteFile(f), true, f)
@@ -25,6 +26,21 @@ test('a step asking for a setting no host was told to have is named', () => {
 test('a process gets the rehearsal\'s settings and nothing this machine holds', () => {
   const env = hostEnv({ PATH: '/bin', HOME: '/root', SUPABASE_URL: 'http://x', STRIPE_SECRET_KEY: 'k', NODE_OPTIONS: '--import x' }, { VITE_SUPABASE_URL: 'http://stack' })
   assert.deepEqual(env, { PATH: '/bin', HOME: '/root', CI: '1', VITE_SUPABASE_URL: 'http://stack' })
+})
+
+test('a failing connection: a read of the rows is slow, a function never answers, the rest passes through', async () => {
+  const real = createServer((q, s) => { s.setHeader('x-from', 'real'); s.end(q.method + ' ' + q.url) })
+  await new Promise<void>((ok) => { real.listen(0, '127.0.0.1', ok) })
+  const slow = await slowBackend('http://127.0.0.1:' + (real.address() as any).port, 300)
+  try {
+    const at = Date.now()
+    const rows = await fetch(slow.url + '/rest/v1/content?a=1')
+    assert.equal(await rows.text(), 'GET /rest/v1/content?a=1')
+    assert.equal(rows.headers.get('x-from'), 'real')
+    assert.ok(Date.now() - at >= 290)
+    assert.equal(await (await fetch(slow.url + '/storage/v1/object/x')).text(), 'GET /storage/v1/object/x')
+    await assert.rejects(fetch(slow.url + '/functions/v1/x', { signal: AbortSignal.timeout(400) }), /timeout/i)
+  } finally { slow.stop(); real.closeAllConnections(); real.close() }
 })
 
 test('it refuses any stack but the run\'s own', () => {

@@ -99,6 +99,13 @@ try {
 } catch (error: any) {
   die(error.message)
 }
+/* what this install resolved: two deploys of one commit can hold different versions where nothing pins them */
+{
+  const versions = ['@supabase/supabase-js', 'vite', 'vue', 'playwright'].flatMap((name) => {
+    try { return [`${name} ${JSON.parse(readFileSync(`node_modules/${name}/package.json`, 'utf8')).version}`] } catch { return [] }
+  })
+  console.log(`installed: ${[`Node ${process.versions.node}`, ...versions].join(', ')}`)
+}
 
 /* THE SHAPE, BEFORE ANYTHING ELSE. The site's own declaration decides what this deploy is (three
    fields in platformkit.config.js, resolved against the environment by deploymentShape); everything
@@ -158,7 +165,15 @@ if (PLAN.targetGuards && !env.SUPABASE_ACCESS_TOKEN) {
   if (!r.ok) die('the production environment is incomplete (above); nothing was run')
 }
 
-const run = (cmd: string, extra: Record<string, string> = {}) => { console.log(`› ${cmd}`); execSync(cmd, { stdio: 'inherit', env: { ...process.env, ...env, ...extra } }) }
+/* each command says how long it took, so a slow one is named in the host's log */
+const { took } = await import('./steps.mjs')
+const STARTED = Date.now()
+const run = (cmd: string, extra: Record<string, string> = {}) => {
+  console.log(`› ${cmd}`)
+  const at = Date.now()
+  execSync(cmd, { stdio: 'inherit', env: { ...process.env, ...env, ...extra } })
+  console.log(`  took ${took(at)}`)
+}
 const ARGS = process.argv.slice(2)
 const NGINX = ARGS.includes('--nginx')
 
@@ -323,4 +338,4 @@ try {
   die(e.message || String(e))
 }
 
-console.log('\n✔ deploy complete.\n')
+console.log(`\n✔ deploy complete in ${took(STARTED)}.\n`)

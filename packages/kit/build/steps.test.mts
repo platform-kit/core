@@ -40,7 +40,7 @@ t('every phase of the kit orders, and the order respects every after', () => {
     for (const s of o) for (const a of s.after) assert.ok(o.findIndex((x: any) => x.key === a) < o.indexOf(s), `${s.key} after ${a}`)
   }
   assert.deepEqual(order(all, 'site').map((s: any) => s.key), ['rewrites', 'form-embed', 'support-sdk', 'comments-sdk', 'analytics-sdk', 'models-json', 'prerender', 'service-worker', 'host-config', 'served-rules'])
-  assert.deepEqual(order(all, 'after').map((s: any) => s.key), ['auth-config', 'push-catalog', 'webhooks-push', 'spaces-push', 'teams-push', 'courses-push', 'events-push', 'comments-push', 'achievements-push', 'bots-push', 'search-push', 'funnels-run', 'tts', 'tts-engine-models'])
+  assert.deepEqual(order(all, 'after').map((s: any) => s.key), ['auth-config', 'push-catalog', 'webhooks-push', 'spaces-push', 'teams-push', 'courses-push', 'two-factor-push', 'events-push', 'comments-push', 'achievements-push', 'bots-push', 'search-push', 'funnels-run', 'tts', 'tts-engine-models'])
 })
 t('the declaration order is kept between unrelated steps; an edge moves a step only as far as it must', () => {
   const list = [{ key: 'a', phase: 'site' }, { key: 'b', phase: 'site', after: ['c'] }, { key: 'c', phase: 'site' }, { key: 'd', phase: 'site' }].map(norm)
