@@ -178,6 +178,7 @@ export function checkDeploy(env: any, s: any, modules: any = {}, stepNeeds: Arra
   }
   const mod = (m: string) => modules[m] !== false   /* a module off in platformkit.config.js asks for nothing of its own */
   const need = (k: string, why: string) => { if (!has(env, k)) missing.push({ key: k, why }) }
+  const ask = (k: string, why: string) => { notes.push(`${k} is not set: ${why}`) }   /* asked for, and the deploy goes on without it */
 
   /* A site's provider declarations are its server-side billing authority. Validate them again at
      deploy time and require secrets only for providers the bounded fallback policy can reach. */
@@ -254,6 +255,12 @@ export function checkDeploy(env: any, s: any, modules: any = {}, stepNeeds: Arra
       if (s.network && s.network.federate) need('NETWORK_PLC_ROTATION_KEY', "the key that controls the portable identity made for each member who joins the wider network (network.federate is on) — node ../../packages/kit/build/network-keys.mjs prints one; keep it secret and never rotate it away")
     }
     if (anyAsking(manifests, modules, 'VAPID_PRIVATE_KEY')) for (const [k, why] of [['VAPID_PRIVATE_KEY', "web push to the staff — the admin's Notifications page and the desk's alerts (node build/vapid.mjs prints a pair)"], ['VITE_VAPID_PUBLIC_KEY', "the pair's public half, for the browser"], ['VAPID_SUBJECT', 'a mailto: for the push services']]) need(k, why)
+  }
+  /* read-aloud's speech provider: without its key the tts-speak function refuses and the reader's own browser speaks, so
+     it is asked for and never refused */
+  if (backend && mod('tts') && site && site.tts && site.tts.provider && site.tts.provider.enabled) {
+    const key = site.tts.provider.apiKeyEnv || 'OPENAI_API_KEY'
+    if (!has(env, key)) ask(key, "the speech provider's key (tts.provider) — unset, read-aloud offers only the voices that run in the reader's browser")
   }
   /* the site's own address is not a backend setting: the sitemap and every absolute link need it
      whether or not there is a database behind the page */
@@ -908,6 +915,13 @@ if (isMain(import.meta.url)) {
     t('the direct (IPv6-only) connection is wrong', wrongs(checkDeploy({ ...base, SUPABASE_DB_URL: 'postgresql://postgres:x@db.abcdefghijkl.supabase.co:5432/postgres' }, none)).some((w: string) => /session pooler/i.test(w)))
     t('the session pooler is right', !wrongs(checkDeploy({ ...base, SUPABASE_DB_URL: 'postgresql://postgres.abcdefghijkl:x@aws-0-us-east-1.pooler.supabase.com:5432/postgres' }, none)).some((w: string) => /SUPABASE_DB_URL/.test(w)))
     t('a site with push on is asked for the pair', keys(checkDeploy({ ...base, VAPID_PRIVATE_KEY: '' }, none)).includes('VAPID_PRIVATE_KEY'))
+    {
+      const spoken = (provider: any, env: any = {}, modules: any = {}) => checkDeploy({ ...base, ...env }, none, modules, [], null, [], undefined, { tts: { provider } })
+      const askedFor = (r: any, k: string) => r.ok && r.notes.some((x: string) => x.startsWith(k + ' is not set'))
+      t('a speech provider with no key is a note, never a refusal', askedFor(spoken({ enabled: true }), 'OPENAI_API_KEY'))
+      t('a provider naming its own key is asked for that one', askedFor(spoken({ enabled: true, apiKeyEnv: 'SPEECH_KEY' }), 'SPEECH_KEY'))
+      t('the key set, the provider off or read-aloud off: nothing is asked', ![spoken({ enabled: true }, { OPENAI_API_KEY: 'k' }), spoken({ enabled: false }), spoken({ enabled: true }, {}, { tts: false })].some((r) => askedFor(r, 'OPENAI_API_KEY')))
+    }
     t('a path on the app url is wrong', checkDeploy({ ...base, VITE_APP_URL: 'https://example.com/' }, none).wrong.length === 1)
     t('support email is a note, never a refusal', checkDeploy(base, none).notes.some((x) => /SUPPORT_EMAIL/.test(x)))
     /* a module off asks for nothing of its own */

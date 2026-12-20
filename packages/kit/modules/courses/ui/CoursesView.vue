@@ -35,7 +35,7 @@ import CourseLibrary from './CourseLibrary.vue'
 import CourseOverview from './CourseOverview.vue'
 import CoursePlayer from './CoursePlayer.vue'
 import CourseWorkbook from './CourseWorkbook.vue'
-import { words, rpc, leadOf, courseState, loadCourse, keepCourse, forgetCourses, libraryQueries } from './course-ui.js'
+import { words, rpc, leadOf, courseState, loadCourse, lessonForNobody, keepCourse, forgetCourses, libraryQueries } from './course-ui.js'
 import { pageQuery, briefly } from 'platformkit/lib/page-data.js'
 import './courses.css'
 
@@ -74,14 +74,21 @@ async function load() {
   if (!slug.value || view.value === 'workbook') return
   loading.value = true
   try {
+    const outline = loadCourse(slug.value)
     const [s, l] = await Promise.all([
-      loadCourse(slug.value),
-      view.value === 'lesson' ? rpc('course_lesson', { p_course: slug.value, p_lesson: lessonKey.value }) : null,
+      outline,
+      view.value !== 'lesson' ? null
+        : typeof window === 'undefined' ? outline.then((o) => lessonForNobody(o, lessonKey.value))
+        : rpc('course_lesson', { p_course: slug.value, p_lesson: lessonKey.value }),
     ])
     lesson.value = l
     /* standing in for the library, the overview names the course's own address as the page */
     setHead({ title: l && l.title ? `${l.title} — ${s && s.title}` : s ? s.title : K.value.missing, description: s ? leadOf(s.about) : '', image: s ? SHARE.of('courses', slug.value) : '', path: view.value === 'list' ? props.base + '/' + slug.value : null })
-  } catch (e) { console.warn('courses:', (e as any).message || e) }
+  } catch (e) {
+    console.warn('courses:', (e as any).message || e)
+    /* a written page keeps its placeholder: the backend failing is not the course missing */
+    if (typeof window === 'undefined') throw e
+  }
   loading.value = false
 }
 let who: any

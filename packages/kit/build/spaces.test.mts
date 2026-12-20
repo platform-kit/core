@@ -481,6 +481,21 @@ ok('a row that says nothing about it is a no', mayMentionChannel({}) === false &
      so keyOf answers null for every sku — including ones the site really does sell. Unguarded, the
      compile refused a saved space with a message saying the opposite of the truth, and the whole
      build stopped. `sells` was passed into buildFill for this and was never read. */
+  /* THE BUILD OVER ROWS HAS A DISK: the content is in the database, and the catalog the build has just made and the list
+     it writes are files like any other. Unwritten, the deploy found no list and projected no space. */
+  {
+    const files = gitStore(root)
+    const rows = { ...files, kind: 'rows', root }
+    put('content/spaces/guild.md', '---\nname: The Guild\ngrants:\n  - { capability: voice, to: "bought:guild-pass" }\n---\n')
+    const list = pathm.join(root, 'supabase/functions/_shared/spaces.json')
+    await quiet(() => compileSpaces({ store: rows }))
+    ok('a publish over rows writes no file', !tmp.existsSync(list))
+    out = await quiet(() => compileSpaces({ store: rows, disk: true }))
+    const wrote = tmp.existsSync(list) ? JSON.parse(tmp.readFileSync(list, 'utf8')) : []
+    ok('a build over rows writes the list the deploy projects', wrote.length === 1 && wrote[0].slug === 'guild', out.said)
+    ok('and its grant on a purchase carries the offer\'s key', wrote[0]?.grants?.[0]?.product_key === 'aa11bb22', JSON.stringify(wrote[0]?.grants))
+  }
+
   const noCat = async () => quiet(() => compileSpaces({ store: gitStore(root), write: false, catalog: {} }))
 
   put('content/spaces/guild.md', '---\nname: The Guild\nfill: { bought: working-hours }\n---\n')

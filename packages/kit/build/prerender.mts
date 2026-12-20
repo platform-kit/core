@@ -176,14 +176,19 @@ async function main() {
     if (out.data) { const d = path.join(DIST, renderer.dataFileOf(r)); await fs.mkdir(path.dirname(d), { recursive: true }); await fs.writeFile(d, out.data.replace(/\\u003c/g, "<")) }
     return 'page'
   }
+  /* the pages that took long, named: a page waits on the backend only for what it asks it (lib/page-data.ts, SERVER_WAIT) */
+  const slow: Array<[string, number]> = []
+  const timed = async (r: string, overwrite: boolean) => { const at = Date.now(); try { return await bake(r, overwrite) } finally { const ms = Date.now() - at; if (ms > 1000) slow.push([r, ms]) } }
+  const saySlow = () => { if (!slow.length) return; log(`${slow.length} page(s) took over a second: ` + slow.sort((a, b) => b[1] - a[1]).slice(0, 5).map(([r, ms]) => `${r} ${(ms / 1000).toFixed(1)}s`).join(', ')); slow.length = 0 }
   const t0 = Date.now()
   let n = 0
   try {
     for (const r of routes) {
-      try { if ((await bake(r, true)) === 'page') n++ }
+      try { if ((await timed(r, true)) === 'page') n++ }
       catch (e: any) { failures.push(r + ': ' + String(e.message || e).split('\n')[0]); await keepAddress(DIST, r, shell).catch(() => {}) }
     }
     log(`${n} of ${routes.length} routes written (${((Date.now() - t0) / 1000).toFixed(1)}s)`)
+    saySlow()
     /* each query that takes no argument (a shelf, an index) answered once, beside the pages: a page that does not carry
        the answer fetches it rather than the collections it is made from (lib/content-query.ts) */
     const answers = await renderer.answers()
@@ -207,10 +212,11 @@ async function main() {
       const r = [...found].find((a) => !done.has(a))
       if (!r) break
       done.add(r)
-      try { if ((await bake(r, false)) !== 'kept') apps++ }
+      try { if ((await timed(r, false)) !== 'kept') apps++ }
       catch (e: any) { failures.push(r + ': ' + String(e.message || e).split('\n')[0]); await keepAddress(DIST, r, shell).catch(() => {}) }
     }
     log(`${apps} of the app's own pages written (${((Date.now() - t1) / 1000).toFixed(1)}s)`)
+    saySlow()
   } finally { await renderer.close() }
   if (copies) { const c = await copies.finish(); log(`heatmaps: ${c.pages} page copies, ${c.assets} styling files kept for upload`) }
 

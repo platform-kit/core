@@ -121,7 +121,7 @@ Verified by: NOT VERIFIED — no code written yet
 
 ### Requirement: The deploy exports the rows and builds from them
 
-In cloud mode the deploy SHALL run the export after the plan and before anything reads `content/`, and `npm run build` SHALL run it first: every row's **live** version written to `content/<path>` as its exact text — a pending row winning over the repository's file, a repository file newer than a row that is not pending winning over the row's live version and written back to it, files with no row inserted as rows, rows with no live version and no file left alone (a draft not yet published), rows with a live version, no file and not pending removed, a pending removal removing the file — and the assets pulled beside them; drafts SHALL be untouched by the export and survive it.
+In cloud mode the deploy SHALL run the export after the plan and before anything reads `content/`, and `npm run build` SHALL run it first unless the deploy running it has just done so: every row's **live** version written to `content/<path>` as its exact text — a pending row winning over the repository's file, a repository file newer than a row that is not pending winning over the row's live version and written back to it, files with no row inserted as rows, rows with no live version and no file left alone (a draft not yet published), rows with a live version, no file and not pending removed, a pending removal removing the file — and the assets pulled beside them; drafts SHALL be untouched by the export and survive it.
 
 #### Scenario: a developer's commit and an editor's pending edit
 
@@ -280,3 +280,12 @@ Verified by: `build/store-folder.test.mts`
 - **THEN** it fails after sixty seconds, naming the store's address
 
 Verified by: `build/store-folder.test.mts`
+
+### Requirement: A build over rows writes what the deploy projects
+With content kept in rows, the build SHALL write the compiled list of declared spaces, checking spaces and teams against the catalog it has made, so the deploy brings the database to the declaration. A publish, which has no disk, SHALL write no file.
+
+#### Scenario: a space is declared
+- **WHEN** a site whose content is kept in rows declares a space and is deployed
+- **THEN** the deploy projects that space, and a grant on a purchase carries the offer's key
+
+Verified by: `build/spaces.test.mts`

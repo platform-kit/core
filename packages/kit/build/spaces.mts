@@ -147,8 +147,11 @@ export function buildFill(raw: any, { bad, where, keyOf, tierOk, sessionOk, sell
   return built.length > 1 ? built : built[0] || {}
 }
 
-export async function compileSpaces({ check = false, store, write = true, catalog = null, forms: formNames = null, modules = null }: any = {}) {
+export async function compileSpaces({ check = false, store, write = true, catalog = null, forms: formNames = null, modules = null, disk = null }: any = {}) {
   const st = store || await storeFor(ROOT)
+  /* is there a disk here: a build has one wherever the content is kept, and says so (below, the script's own path); a
+     publish over rows has none. Nobody saying, a store of files means one. */
+  const onDisk = disk == null ? st.kind !== 'rows' : !!disk
   /* the store says where the site is: a test feeds a store over a fixture, and neither the catalog it
      reads nor the files it writes may be this checkout's */
   const root = (st && st.root) || ROOT
@@ -160,7 +163,7 @@ export async function compileSpaces({ check = false, store, write = true, catalo
    * nothing to contradict, exactly as before, when the read threw and was caught.
    */
   let cat = catalog, names = formNames, mods = modules
-  if ((cat == null || names == null || mods == null) && st.kind !== 'rows') {
+  if ((cat == null || names == null || mods == null) && onDisk) {
     const fsSide = await import('./spaces-disk.mjs')
     if (cat == null) cat = fsSide.catalogFrom(root)
     if (names == null) names = fsSide.formsFrom(root)
@@ -323,13 +326,13 @@ export async function compileSpaces({ check = false, store, write = true, catalo
   const text = JSON.stringify(out, null, 2) + '\n'
   /* the compile's own output, on the machine path alone: in a function a publish projects straight
      into the database and there is no file for anybody to read */
-  if (write && st.kind !== 'rows') (await import('./spaces-disk.mjs')).writeSpaces(root, [OUT, SITE_OUT], text)
+  if (write && onDisk) (await import('./spaces-disk.mjs')).writeSpaces(root, [OUT, SITE_OUT], text)
   if (check) for (const s of out) console.log(`  ${s.slug}${s.published ? '' : ' (unpublished)'} — ${s.kind}, ${s.channels.length} channel(s), ${s.roles.length} role(s), ${s.grants.length} grant(s)`)
   if (write) console.log(`spaces: ${out.length} declared → ${OUT}`)
   return out
 }
 
 if (isMain(import.meta.url)) {
-  const r = await compileSpaces({ check: process.argv.includes('--check') })
+  const r = await compileSpaces({ check: process.argv.includes('--check'), disk: true })
   if (!r) process.exit(1)
 }

@@ -257,7 +257,8 @@ switch (cmd) {
     assertAdminCmsShape(config, shape)
     if (!process.env.CONTENT_STORE) process.env.CONTENT_STORE = contentStoreMode(shape)
     npx(['playwright', 'install', 'chromium'])
-    if (process.env.CONTENT_STORE === 'cloud') node('content-export.mjs')
+    /* 'done': the deploy exported the rows itself, moments ago, and the files are the ones it read */
+    if (process.env.CONTENT_STORE === 'cloud' && process.env.PLATFORMKIT_EXPORT !== 'done') node('content-export.mjs')
     velite(); node('steps.mjs', ['--run', 'prepare'])
     /* and vite's own copy of the plugin must not do it again (see the plugin's buildStart) */
     process.env.PLATFORMKIT_CONTENT_DONE = '1'

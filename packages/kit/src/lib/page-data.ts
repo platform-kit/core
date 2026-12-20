@@ -10,6 +10,7 @@
  *   startFromPage(client)      the browser's client filled from the page file, before the app takes the page over (app.ts)
  *   usePageQuery(options)      useQuery, awaited by the server render
  *   pageQuery(options)         a reader's own query, awaited at most GRACE_MS in the browser
+ *   askOnce(key, ask)          a question of the backend, asked once while the build writes pages and shared by them all
  *   firstLoad(load)            a screen's own load, awaited at most GRACE_MS; returns whether it is still pending
  */
 import { getCurrentInstance, onServerPrefetch, unref, ref, type Ref } from 'vue'
@@ -65,9 +66,45 @@ export function prefetchReader(options: Parameters<typeof useQuery>[0]): void {
   browserClient.prefetchQuery({ staleTime: READER_FRESH_MS, ...(options as any) }).catch(() => {})
 }
 
-/* a promise a page's setup waits on: whole on the server, at most GRACE_MS in the browser */
+/*
+ * THE BACKEND, WHILE THE BUILD WRITES PAGES. The pages are written one after another, for nobody signed in, so a
+ * question several of them ask has one answer: askOnce asks it once and every page shares it. And the wait has an end.
+ * A question not answered within SERVER_WAIT.ms leaves its page written with the placeholder the part already has, and
+ * the browser asks when the page is opened; after SERVER_WAIT.misses in a row the build stops asking and says so. An
+ * answer already in is still drawn. In the browser askOnce asks every time.
+ */
+export const SERVER_WAIT = { ms: 20_000, misses: 3 }
+const onServer = () => typeof window === 'undefined'
+const answers = new Map<string, Promise<any>>()
+let missed = 0, gaveUp = false
+
+async function serverWait(p: Promise<unknown>) {
+  let timer: any
+  const how = await Promise.race([
+    p.then(() => 'in', () => 'failed'),
+    new Promise<string>((r) => { timer = setTimeout(() => r('late'), gaveUp ? 0 : SERVER_WAIT.ms) }),
+  ])
+  clearTimeout(timer)
+  if (how === 'in') { missed = 0; return }
+  if (gaveUp || ++missed < SERVER_WAIT.misses) return
+  gaveUp = true
+  console.warn(`the backend left ${missed} pages in a row without an answer (${SERVER_WAIT.ms / 1000}s each at most): the rest are written without asking, and the browser asks when one is opened`)
+}
+
+export function askOnce<T>(key: string, ask: () => Promise<T>): Promise<T> {
+  if (!onServer()) return ask()
+  const had = answers.get(key)
+  if (had) return had
+  if (gaveUp) return new Promise<T>(() => {})
+  const a = ask()
+  answers.set(key, a)
+  a.catch(() => { answers.delete(key) })   /* a failure is not an answer: the next page asks again */
+  return a
+}
+
+/* a promise a page's setup waits on: at most SERVER_WAIT on the server, at most GRACE_MS in the browser */
 export async function briefly(p: Promise<unknown>) {
-  if (typeof window === 'undefined') { await p.catch(() => {}); return }
+  if (onServer()) { await serverWait(p); return }
   await Promise.race([p.catch(() => {}), grace()])
 }
 /* a reader's answer seen in this visit is drawn at once on a return, and asked again behind the page after this long */
@@ -80,9 +117,10 @@ const READER_FRESH_MS = 30_000
  * placeholder while q.isPending. A query that is off answers at once.
  */
 export async function pageQuery(options: Parameters<typeof useQuery>[0]) {
+  if (onServer() && gaveUp) options = { ...(options as any), enabled: false }
   const q = useQuery({ staleTime: READER_FRESH_MS, ...(options as any) })
   if (unref((options as any).enabled) === false) return q
-  if (typeof window === 'undefined') { await q.suspense().catch(() => {}); return q }
+  if (onServer()) { await serverWait(q.suspense()); return q }
   if (q.data.value !== undefined) return q
   await Promise.race([q.suspense().catch(() => {}), grace()])
   return q

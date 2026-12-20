@@ -433,7 +433,9 @@ if (CRON_SITE.deployment.backend) {
   /* and the other direction: a module declaring a variable the deploy never asks for is a
      declaration nothing honours, which is how a manifest starts drifting from the deploy */
   t('every variable a module declares is one the deploy can demand', () => {
-    const idle = declaredEnv().filter((k) => !demanded.has(k)).sort()
+    /* one the deploy asks for and goes on without (ask, a note) is honoured too */
+    const asked = new Set([...src.matchAll(/apiKeyEnv \|\| '([A-Z][A-Z_0-9]*)'/g)].map((m) => m[1]))
+    const idle = declaredEnv().filter((k) => !demanded.has(k) && !asked.has(k)).sort()
     assert.deepEqual(idle, [], `${idle.join(', ')} is declared by a module and the deploy never asks for it — either the deploy lost the check, or the declaration is stale`)
   })
 }

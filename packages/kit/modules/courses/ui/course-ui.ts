@@ -8,6 +8,7 @@
 import { computed, reactive, defineAsyncComponent, watch } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { supabase } from 'platformkit/lib/supabase.js'
+import { askOnce } from 'platformkit/lib/page-data.js'
 import { kinds as SITE_KINDS } from '#site/courses'
 import { ARTICLES_BASE } from 'platformkit/lib/articles-path.js'
 
@@ -134,9 +135,16 @@ export const rpc = async (fn: any, args?: any) => {
 const states: any = reactive<any>({})
 export const courseState = (slug: any) => states[slug] || null
 export async function loadCourse(slug: any) {
-  const s = await rpc('course_state', { p_course: slug })
+  /* asked once for all of a course's written pages: its overview and every lesson show the same outline */
+  const s = await askOnce('course_state:' + slug, () => rpc('course_state', { p_course: slug }))
   states[slug] = s
   return s
+}
+/* A LESSON AS ITS WRITTEN PAGE HAS IT. Nobody is signed in while pages are written, and no lesson is open to nobody:
+   course_lesson would answer with the reason and the title the outline already carries, so it is not asked. */
+export const lessonForNobody = (s: any, key: any) => {
+  const l = ((s && s.lessons) || []).find((x: any) => x.key === key)
+  return l ? { open: false, why: l.why, opens_at: l.opens_at, title: l.title } : { error: 'no-lesson' }
 }
 export const keepCourse = (slug: any, s: any) => { if (s && s.slug) states[slug] = s }
 export const forgetCourses = () => { for (const k of Object.keys(states)) delete states[k] }
@@ -146,6 +154,10 @@ export const forgetCourses = () => { for (const k of Object.keys(states)) delete
    shared with them as a coach (nothing for anyone else, or where there are no forms). Keyed by the reader, so signing
    in or out asks again. */
 export const libraryQueries = (reader: { value: string | null }) => ({
-  list: { queryKey: ['courses_list', reader], queryFn: async () => { try { return (await rpc('courses_list')) || [] } catch (e) { console.warn('courses:', (e as any).message || e); return [] } } },
+  list: { queryKey: ['courses_list', reader], queryFn: async () => {
+    try { return (await askOnce('courses_list', () => rpc('courses_list'))) || [] }
+    /* a written page never says there are no courses because the backend failed: it keeps its placeholder */
+    catch (e) { console.warn('courses:', (e as any).message || e); if (typeof window === 'undefined') throw e; return [] }
+  } },
   shared: { queryKey: ['course_workbooks_shared', reader], queryFn: async () => (reader.value ? (await rpc('course_workbooks_shared').catch(() => [])) || [] : []) },
 })

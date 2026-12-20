@@ -2,7 +2,7 @@
 
 ## 1. Decide the approach
 
-- [ ] 1.1 The maintainer chooses fresh history, paths removed, or history left (design, Options).
+- [x] 1.1 The maintainer chose to keep the history and rewrite every mention in it (messages, paths and file contents).
 
 ## 2. A whole-history check
 
@@ -10,7 +10,7 @@
 
 ## 3. Rewrite and verify
 
-- [ ] 3.1 Build the chosen history in a scratch clone and fetch it in as a branch.
+- [x] 3.1 Built in a scratch clone and put on the local `main`: the same commits, authors, dates and current files. A search of every message, path and file version for the site's name found none.
 - [ ] 3.2 The whole-history check reports nothing on that branch, and its tip tree equals the current tip's.
 
 ## 4. Publish

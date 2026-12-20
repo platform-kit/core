@@ -224,7 +224,8 @@ const nginxKit = NGINX ? await import('./nginx.mjs') : null
 let NGINX_BIN: any = null
 const parts: any = {
   /* the site: supabase/ assembled from the kit's sources (local files only), then the build — the content read and
-     never written back (PLATFORMKIT_EXPORT=files: build/content-export.mts), the prepare steps, the bundle, the site steps */
+     never written back (content-export.mts --files-only, once: the build is told PLATFORMKIT_EXPORT=done), the prepare steps,
+     the bundle, the site steps */
   site: async () => {
     if (PLAN.assemble) run(`node ${KIT('assemble.mjs')}`)
     /* with a backend, the content first (read, never written back), so the steps below read what the build will */
@@ -244,7 +245,8 @@ const parts: any = {
       const big = over('supabase/functions')
       if (big.length) die(`${big.length} Edge Function(s) upload more than ${mb(BUDGET)}, which Supabase's server-side bundling refuses:\n${big.map((u) => `  ${u.name}: ${mb(u.bytes)} — largest ${u.largest.map(([f, n]) => `${f} ${mb(n)}`).join(', ')}`).join('\n')}\n  Narrow what it imports (the CLI uploads every file an import or export line names, comments included); nothing was deployed`)
     }
-    run('npm run build', PLAN.contentExport ? { PLATFORMKIT_EXPORT: 'files' } : {})
+    /* the rows are already out as files (above): the build reads those and does not export them again */
+    run('npm run build', PLAN.contentExport ? { PLATFORMKIT_EXPORT: 'done' } : {})
   },
 }
 if (NGINX && nginxKit) {
@@ -305,7 +307,9 @@ if (PLAN.order.includes('backend')) parts.backend = async () => {
   const { uploadAllowLists } = await import('./tts-allowed.mjs')
   await uploadAllowLists({ url, key: env.SUPABASE_SERVICE_ROLE_KEY || '', root: process.cwd() })
   },
-  async () => { if (PLAN.functionsDeploy) run('npx supabase functions deploy') },
+  /* several at a time: one after another, sixty functions take four minutes. The CLI uploads in parallel only with
+     --use-api (bundled on Supabase's servers, which is what a host with no Docker does anyway: the sizes are checked above) */
+  async () => { if (PLAN.functionsDeploy) run('npx supabase functions deploy --use-api --jobs 6') },
   async () => {
   /* server-only function secrets, via a temp env-file so values never appear in a process listing */
   const secrets = PLAN.secrets ? [...secretKeys].filter((k) => env[k]).map((k) => `${k}=${env[k]}`).join('\n') : ''

@@ -107,7 +107,7 @@ const q = libraryQueries(reader)
 const [listQ, sharedQ] = await Promise.all([pageQuery(q.list as any), pageQuery(q.shared as any)])
 const list = computed<any[]>(() => (listQ.data.value as any[]) || [])
 const shared = computed<any[]>(() => (sharedQ.data.value as any[]) || [])
-const loading = computed(() => listQ.isFetching.value && !listQ.data.value)
+const loading = computed(() => !listQ.data.value)   /* no answer yet; a failure answers with an empty list */
 watch([list, shared], () => emit('one', list.value.length === 1 && !shared.value.length ? list.value[0].slug : null), { immediate: true })
 setHead({ title: L.value.title })
 

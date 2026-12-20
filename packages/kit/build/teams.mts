@@ -41,13 +41,14 @@ function typesByTeam(root: string) {
   return by
 }
 
-export async function compileTeams({ check = false, store, write = true }: any = {}) {
+export async function compileTeams({ check = false, store, write = true, disk = null }: any = {}) {
   const st = store || await storeFor(ROOT)
   const root = (st && st.root) || ROOT
   /* the catalog is DATA now (see build/spaces.mjs catalogOf): the machine reads it off the disk,
      and a publish over rows has no file to read and nothing to contradict */
   let catalog = null
-  if (st.kind !== 'rows') catalog = (await import('./spaces-disk.mjs')).catalogFrom(root)
+  /* a build over rows has a disk too, and says so (spaces.mts, onDisk) */
+  if (disk == null ? st.kind !== 'rows' : disk) catalog = (await import('./spaces-disk.mjs')).catalogFrom(root)
   const cat = catalogOf(root, catalog)
   const keyOf = cat.keyOf
   const tierOk = (tier: any) => !cat.sells || cat.tiers.has(tier)
@@ -93,6 +94,6 @@ export async function compileTeams({ check = false, store, write = true }: any =
 }
 
 if (isMain(import.meta.url)) {
-  const out = await compileTeams({ check: process.argv.includes('--check') })
+  const out = await compileTeams({ check: process.argv.includes('--check'), disk: true })
   console.log(`${OUT} ← ${out.length} team(s); ${SITE_OUT}`)
 }
