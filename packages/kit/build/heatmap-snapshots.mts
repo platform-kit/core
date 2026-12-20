@@ -194,21 +194,24 @@ export function devHeatmaps(o: { server: DevServer; url: string; key: string; fe
     const variants: Record<string, string> = {}
     if (test) for (const v of test.variants) if (v.key !== test.shown) variants[v.key] = (await mod.render(page, { variants: { [test.id]: v.key } })).html
     const v = pageVersion(out.html, variants)
-    if (o.url && o.key) {
-      const raw = await fs.readFile(path.join(o.server.config.root, 'index.html'), 'utf8')
-      const shell = await o.server.transformIndexHtml(page, raw)
-      const css = await (styles ||= devStyles(o.server, shell))
-      const cssFile = '/__dev/' + sha(css) + '.css'
-      for (const u of [...new Set(urlsIn(css, cssFile))]) {
-        try { const r = await (o.fetch ?? fetch)(origin + u); if (r.ok) await send('assets' + u, new Uint8Array(await r.arrayBuffer())) } catch { /* a font that will not load: the copy falls back */ }
-      }
-      await send('assets' + cssFile, css)
-      const { pageFile } = await import('./prerender-app.mjs')
-      const ab = test ? { test, variants } : undefined
-      const doc = pageFile(shell, page, { ...out, styles: `<link rel="stylesheet" href="${cssFile}">` }, ab as any)
-      await send(`pages/${v}/${sha(cssFile)}.html`, snapshotOf(doc, { path: page, shown: test && test.shown }))
-    }
+    /* the version is answered now and its copy kept after: gathering the app's styles takes seconds, and a click made
+       meanwhile would carry no version */
+    if (o.url && o.key) void keep(page, origin, v, out, test, variants).catch((e) => log('heatmaps: no copy of ' + page + ' was kept: ' + String(e && e.message || e).split('\n')[0]))
     return test ? { v, t: test.id } : { v }
+  }
+  async function keep(page: string, origin: string, v: string, out: Rendered, test: NonNullable<Rendered['tests']>[number] | undefined, variants: Record<string, string>) {
+    const raw = await fs.readFile(path.join(o.server.config.root, 'index.html'), 'utf8')
+    const shell = await o.server.transformIndexHtml(page, raw)
+    const css = await (styles ||= devStyles(o.server, shell))
+    const cssFile = '/__dev/' + sha(css) + '.css'
+    for (const u of [...new Set(urlsIn(css, cssFile))]) {
+      try { const r = await (o.fetch ?? fetch)(origin + u); if (r.ok) await send('assets' + u, new Uint8Array(await r.arrayBuffer())) } catch { /* a font that will not load: the copy falls back */ }
+    }
+    await send('assets' + cssFile, css)
+    const { pageFile } = await import('./prerender-app.mjs')
+    const ab = test ? { test, variants } : undefined
+    const doc = pageFile(shell, page, { ...out, styles: `<link rel="stylesheet" href="${cssFile}">` }, ab as any)
+    await send(`pages/${v}/${sha(cssFile)}.html`, snapshotOf(doc, { path: page, shown: test && test.shown }))
   }
   return {
     stale() { known.clear(); styles = null },

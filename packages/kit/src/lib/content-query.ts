@@ -26,6 +26,7 @@
 import { computed, shallowRef, unref, type MaybeRef } from 'vue'
 import { hydrate, type QueryClient } from '@tanstack/vue-query'
 import { usePageQuery } from './page-data.js'
+import { ROUTES } from './router.js'
 
 export type Collections = Record<string, any>
 export interface ContentQuery<A extends unknown[] = any[], R = any> {
@@ -200,6 +201,8 @@ export const useClient = (c: QueryClient) => { client = c; c.setQueryDefaults(['
 const fetched = new Set<string>()
 export async function loadPageData(route: string) {
   /* after a live edit the page's built answers are out of date: its queries ask the edited collections instead */
+  /* the admin is drawn in the browser alone: no build writes its pages, so there are no answers to ask for */
+  if (route === ROUTES.admin || route.startsWith(ROUTES.admin + '/')) return
   if (!client || revision.value || fetched.has(route) || typeof fetch === 'undefined') return
   fetched.add(route)
   try {

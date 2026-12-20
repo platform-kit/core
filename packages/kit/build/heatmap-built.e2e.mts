@@ -209,10 +209,15 @@ try {
     await home.waitForTimeout(1200); await home.goto('about:blank'); await home.waitForTimeout(1000); await visit.close()
     const found = await until(async () => ((await client.rpc('admin_heatmaps', { p_days: 1, p_path_prefix: '%' })).data || []).filter((g: any) => g.path === '/' && g.version === own.v && g.total > 0), (g: any[]) => g.length > 0)
     check('a click there is stored with that version', found.length > 0)
+    /* a newer click that carries no version: it has no page to be drawn on, so the tab must not open on it */
+    const service = createClient(stack.api, stack.service, { auth: { persistSession: false } }) as any
+    const { error: unkept } = await service.from('events').insert({ type: '$autocapture', path: '/', session_id: crypto.randomUUID(), anon_id: crypto.randomUUID(), occurred_at: new Date().toISOString(), props: { $elements_chain: 'a:text="x"' } })
+    if (unkept) throw new Error(unkept.message)
     const { ctx, page, tab } = await adminPage()
     await tab('Heatmaps')
     await page.locator('.an-hm-iframe').waitFor()
-    await page.locator('.an-hm-bar select').nth(1).selectOption(own.v)
+    const listed = await page.locator('.an-hm-bar select').nth(1).evaluate((s: any) => ({ open: s.value, names: [...s.options].map((o: any) => o.text) }))
+    check('the tab opens on the newest version it can draw, with the clicks that carry none listed last', listed.open === own.v && listed.names.at(-1) === 'No page version', JSON.stringify(listed))
     const drawn = await until<any>(() => page.locator('.an-hm-iframe').evaluate((f: any) => {
       const d = f.contentDocument, heat = d ? [...d.querySelectorAll('[data-pk-heat] img')] as any[] : []
       return { page: !!d?.querySelector('#app'), heat: heat.length > 0 && heat.every((i) => i.complete && i.naturalWidth > 0), top: document.querySelector('.an-hm-list li')?.textContent || '' }

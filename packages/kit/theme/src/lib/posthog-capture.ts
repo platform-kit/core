@@ -171,8 +171,14 @@ function startPostHog(key: string) {
         disable_conversations: true,
         /* heatmaps: each click names the page version it happened on and the visitor's variant there */
         before_send: (event: any) => {
-          if (event && event.event === '$autocapture') Object.assign(event.properties || (event.properties = {}), heatmapLabel(), clickSpot())
-          return event
+          if (!event || event.event !== '$autocapture') return event
+          const props = event.properties || (event.properties = {})
+          if (props.page_held) { delete props.page_held; return event }
+          Object.assign(props, heatmapLabel(), clickSpot())
+          const coming = !props.page_version && versionsComing()
+          if (!coming) return event
+          holdClick(p, event, coming)
+          return null
         },
       })
     } catch { /* blocked */ }
@@ -206,11 +212,28 @@ function watchErrors() {
 
 /* ---- heatmaps: the page version and variant a click carries (build/heatmap-snapshots.mts writes the map) ---- */
 let pageVersions: Record<string, { v: string; t?: string }> | null = null
+/* the answer being waited for, when one is: a click made meanwhile waits for it (holdClick) */
+let asking: Promise<void> | null = null
+const waitFor = (answer: Promise<void>) => { const mine: Promise<void> = answer.then(() => { if (asking === mine) asking = null }); asking = mine }
+let versionsComing = (): Promise<void> | null => asking
+/* A CLICK MADE BEFORE THE PAGE'S VERSION IS KNOWN is sent once it is, as of when it was made and for the page it was made
+   on; a reader who leaves first sends it without one */
+const held = new Set<() => void>()
+function holdClick(p: any, event: any, coming: Promise<void>) {
+  const path = location.pathname
+  const go = () => {
+    if (!held.delete(go)) return
+    p.capture(event.event, { ...event.properties, ...heatmapLabel(path), page_held: true }, { timestamp: event.timestamp, transport: 'sendBeacon' })
+  }
+  held.add(go)
+  coming.then(go)
+}
 const loadPageVersions = () => {
   if (pageVersions) return
   pageVersions = {}
+  addEventListener('pagehide', () => { for (const go of [...held]) go() })
   if (import.meta.env.DEV) { devPageVersions(); return }
-  fetch('/page-versions.json').then((r) => (r.ok ? r.json() : {})).then((m) => { pageVersions = m || {} }).catch(() => { /* no copies: clicks carry no version */ })
+  waitFor(fetch('/page-versions.json').then((r) => (r.ok ? r.json() : {})).then((m) => { pageVersions = m || {} }).catch(() => { /* no copies: clicks carry no version */ }))
 }
 /* the dev server renders a page's version when it is asked for (build/heatmap-snapshots.mts, devHeatmaps): each page
    the reader is on is asked for once, and again after a saved file has changed what the server would render */
@@ -220,9 +243,10 @@ function devPageVersions() {
     const p = location.pathname
     if (p === asked) return
     asked = p
-    fetch('/page-versions.json?path=' + encodeURIComponent(p)).then((r) => (r.ok ? r.json() : {})).then((m) => { Object.assign(pageVersions || (pageVersions = {}), m || {}) }).catch(() => { /* none: clicks carry no version */ })
+    waitFor(fetch('/page-versions.json?path=' + encodeURIComponent(p)).then((r) => (r.ok ? r.json() : {})).then((m) => { Object.assign(pageVersions || (pageVersions = {}), m || {}) }).catch(() => { /* none: clicks carry no version */ }))
   }
   ask()
+  versionsComing = () => { ask(); return asking }
   setInterval(ask, 1000)
   if (import.meta.hot) import.meta.hot.on('vite:afterUpdate', () => { pageVersions = {}; asked = ''; ask() })
 }

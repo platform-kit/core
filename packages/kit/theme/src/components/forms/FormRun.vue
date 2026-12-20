@@ -219,7 +219,9 @@ const showProgress = computed(() => settings.value['page-progress'] !== 'hide' &
 const decorative = computed(() => settings.value['page-progress'] === 'decorative')
 function back() { if (runner.value && runner.value.back()) sync() }
 function next() { if (state.active && state.active.submit) state.active.submit() }
-function sync() { if (!runner.value) return; index.value = runner.value.index(); current.value = shown.value[index.value] || null; if (tf && current.value) tf.screen(current.value.fields && current.value.fields[0] ? current.value.fields[0].name : 'slide-' + index.value) }
+let told: any = null   /* the screen the embedding page was last told of, so none is told twice */
+function tellScreen(ref: any) { if (tf && ref !== told) { told = ref; tf.screen(ref) } }
+function sync() { if (!runner.value) return; index.value = runner.value.index(); current.value = shown.value[index.value] || null; if (tf && current.value) tellScreen(current.value.fields && current.value.fields[0] ? current.value.fields[0].name : 'slide-' + index.value) }
 
 /* what this person has answered already: a return picks up on the next slide; a `once` form already finished shows its end */
 const ready = ref(false)
@@ -271,6 +273,8 @@ onMounted(() => {
     const root = document.querySelector('.frun')
     if (root && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => tf.height(Math.max(root.scrollHeight, document.documentElement.scrollHeight))); ro.observe(root); ro.observe(document.documentElement) }
     tf.height(document.documentElement.scrollHeight)
+    /* a form that had all it needed before it was drawn is on its first screen already, and nothing after this says so */
+    setTimeout(sync, 0)
   }
 })
 onBeforeUnmount(() => { if (ro) ro.disconnect() })

@@ -36,7 +36,7 @@ The bucket is read only by those who may see the figures (the storage policy in 
 
 ## On the dev server
 
-The dev server does the same one page at a time (`devHeatmaps`, wired in by the `heatmapsDev` plugin in `vite/index.mts`). Saving a file only marks pages out of date; a page is rendered again, with the dev server's own server renderer, when it is next visited. Its version is answered at `/page-versions.json?path=<page>`, and the browser asks again when the route changes or after a hot update.
+The dev server does the same one page at a time (`devHeatmaps`, wired in by the `heatmapsDev` plugin in `vite/index.mts`). Saving a file only marks pages out of date; a page is rendered again, with the dev server's own server renderer, when it is next visited. Its version is answered at `/page-versions.json?path=<page>` as soon as the page is rendered, its copy kept just after, and the browser asks again when the route changes or after a hot update. A click made before the answer has arrived waits for it, and is sent with the version of the page it was made on.
 
 A version not seen before has its copy put in the **local** stack's bucket, with the styles the dev server is serving gathered into one file. A dev server pointed at a remote stack still answers versions and uploads nothing: it writes nowhere but the machine it runs on.
 

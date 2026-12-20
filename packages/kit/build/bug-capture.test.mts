@@ -13,7 +13,7 @@ import { build } from 'esbuild'
 
 const CAPTURE = fileURLToPath(new URL('../theme/src/lib/posthog-capture.ts', import.meta.url))
 const STAND_INS: Record<string, string> = {
-  'posthog-js': 'globalThis.__t.loaded = true; export default { init: (k, o) => { globalThis.__t.init = o }, capture: (e, p) => { globalThis.__t.captured.push({ e, ...p }) }, captureException: (e, p) => { globalThis.__t.exceptions.push(p) }, startSessionRecording() {} }',
+  'posthog-js': 'globalThis.__t.loaded = true; export default { init: (k, o) => { globalThis.__t.init = o }, capture: (e, p, o) => { const t = globalThis.__t; const sent = e === "page_scroll" ? { event: e, properties: p } : t.init.before_send({ event: e, properties: { ...p }, timestamp: o && o.timestamp }); if (sent) t.captured.push({ e, at: sent.timestamp, ...sent.properties }) }, captureException: (e, p) => { globalThis.__t.exceptions.push(p) }, startSessionRecording() {} }',
   rrweb: 'export const EventType = { Meta: 4 }; export const record = (o) => { globalThis.__t.record = o; return () => {} }',
   '#site/analytics': 'export const sources = globalThis.__t.sources',
   'platformkit/lib/supabase-env.js': 'export const configured = globalThis.__t.backend; export const getSupabase = async () => ({ rpc: async (n, a) => { globalThis.__t.reports.push(a); return {} } })',
@@ -30,7 +30,7 @@ const bundled = await build({
 })
 const settle = () => new Promise((r) => setTimeout(r, 20))
 
-async function page(sources: unknown[], backend = true, app: any = null) {
+async function page(sources: unknown[], backend = true, app: any = null, answer: () => Promise<any> = async () => ({})) {
   const heard: Record<string, Array<(e: any) => void>> = {}
   const t: any = { sources, backend, reports: [], exceptions: [], captured: [], ticks: [], loaded: false, record: null, init: null }
   const w: any = {
@@ -39,7 +39,7 @@ async function page(sources: unknown[], backend = true, app: any = null) {
     document: { readyState: 'complete', visibilityState: 'visible', getElementById: () => app },
     requestIdleCallback: (f: () => void) => setTimeout(f, 0), requestAnimationFrame: (f: () => void) => setTimeout(f, 0),
     addEventListener: (n: string, f: (e: any) => void) => { (heard[n] ??= []).push(f) },
-    fetch: async () => ({ ok: true, json: async () => ({}) }),
+    fetch: async () => ({ ok: true, json: answer }),
   }
   w.window = w
   vm.runInNewContext(bundled.outputFiles[0].text + '\nglobalThis.capture = capture', w)
@@ -48,7 +48,7 @@ async function page(sources: unknown[], backend = true, app: any = null) {
   await settle()
   const fail = async (message = 'broke') => { for (const f of heard.error || []) f({ message, error: Object.assign(new Error(message), { stack: 'at a' }) }); await settle() }
   const tell = (name: string) => { for (const f of heard[name] || []) f({}) }
-  return { t, fail, tell }
+  return { t, fail, tell, w }
 }
 const META = 4, FULL = 2, STEP = 3
 /* rrweb's order: a page's size, its whole picture, then the steps after it; a checkout starts that again */
@@ -80,6 +80,32 @@ test('how far down a visit got is kept when the page is redrawn under the reader
   assert.equal(sent.length, 1, 'the visit is sent')
   assert.equal(sent[0].block, 'second', 'the deepest block that came into view')
   assert.equal(sent[0].part, 1)
+})
+
+test('a click made before the page version is known waits for it, as of when and where it was made', async () => {
+  let arrive = (_: any) => {}
+  const { t, w } = await page(SOURCE, true, null, () => new Promise((r) => { arrive = r }))
+  const click = (at: string) => { const sent = t.init.before_send({ event: '$autocapture', properties: { $elements_chain: 'a' }, timestamp: at }); if (sent) t.captured.push({ e: 'now', ...sent.properties }) }
+  click('09:00')
+  assert.equal(t.captured.length, 0, 'not sent yet')
+  w.location.pathname = '/b'
+  arrive({ '/a': { v: 'one' }, '/b': { v: 'two' } })
+  await settle()
+  assert.equal(t.captured.length, 1, 'sent once')
+  assert.equal(t.captured[0].page_version, 'one', 'the page it was made on, not the one gone to since')
+  assert.equal(t.captured[0].at, '09:00')
+  assert.equal(t.captured[0].$elements_chain, 'a')
+  assert.ok(!('page_held' in t.captured[0]), 'the mark it was held under is not stored')
+  click('09:01')
+  assert.equal(t.captured[1].page_version, 'two', 'a later click goes at once')
+})
+
+test('a reader who leaves before the version arrives still has the click sent', async () => {
+  const { t, tell } = await page(SOURCE, true, null, () => new Promise(() => {}))
+  t.init.before_send({ event: '$autocapture', properties: {}, timestamp: '09:00' })
+  tell('pagehide')
+  await settle()
+  assert.equal(t.captured.filter((c: any) => c.e === '$autocapture').length, 1)
 })
 
 test('an error is reported once, though both entry files start the capture', async () => {

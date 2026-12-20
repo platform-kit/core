@@ -412,7 +412,8 @@ const hmPaths = computed(() => {
 const hmVersions = computed(() => {
   const by: Record<string, { version: string; last_at: string }> = {}
   for (const g of heatmaps.value) if (g.path === hmPath.value) { const v = by[g.version]; if (!v || g.last_at > v.last_at) by[g.version] = { version: g.version, last_at: g.last_at } }
-  return Object.values(by).sort((a, b) => (a.last_at < b.last_at ? 1 : -1))
+  /* newest first; the clicks that carry no version have no page to be drawn on, so they come last */
+  return Object.values(by).sort((a, b) => (!a.version !== !b.version ? (a.version ? -1 : 1) : a.last_at < b.last_at ? 1 : -1))
 })
 /* what one group counts in the mode shown: its clicks, or its page views */
 const hmCount = (g: any) => (hmMode.value === 'scroll' ? g.views || 0 : g.total || 0)
@@ -442,7 +443,14 @@ const hmClicks = computed(() => {
 const hmReach = computed(() => hmGroups.value.filter(hmShown).flatMap((g) => g.scroll || []) as Array<{ block: string; part: number; n: number }>)
 const hmTotal = computed(() => hmGroups.value.filter(hmShown).reduce((s, g) => s + hmCount(g), 0))
 const hmWhen = (at: string) => { try { return new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) } catch { return at } }
-watch(hmPath, () => { const next = hmVersions.value[0]?.version || ''; if (hmVersion.value === next) void drawHeatmap(); else hmVersion.value = next })
+/* a page opens on its newest version that has a copy to draw on, whatever newer clicks have none */
+const hmCopies = async (v: string) => (await (supabase as any).storage.from('heatmaps').list('pages/' + v, { sortBy: { column: 'created_at', order: 'desc' }, limit: 1 })).data || []
+watch(hmPath, async (page) => {
+  let next = hmVersions.value[0]?.version || ''
+  for (const { version } of supabase ? hmVersions.value : []) if (version && (await hmCopies(version)).length) { next = version; break }
+  if (hmPath.value !== page) return
+  if (hmVersion.value === next) void drawHeatmap(); else hmVersion.value = next
+})
 watch(hmVersion, () => void drawHeatmap())
 /* the same copy drawn again: another variant, device or map needs a fresh frame, never a new download */
 watch([hmVariant, hmDevice, hmMode], () => { if (hmDoc.value) hmDraw.value++ })
@@ -467,8 +475,7 @@ async function drawHeatmap() {
   if (!v) { hmNoCopy.value = hmVersions.value.length > 0; hmDoc.value = ''; return }
   const bucket = (supabase as any).storage.from('heatmaps')
   /* the newest copy of this version: a styling change keeps the version and adds a copy beside it */
-  const { data: list } = await bucket.list('pages/' + v, { sortBy: { column: 'created_at', order: 'desc' }, limit: 1 })
-  const name = list && list[0] && list[0].name
+  const name = (await hmCopies(v))[0]?.name
   const got = name ? await bucket.download(`pages/${v}/${name}`) : null
   if (!got || !got.data) { hmNoCopy.value = true; hmDoc.value = ''; return }
   let doc = await got.data.text()
@@ -1203,7 +1210,7 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
           <template v-else>
             <div class="an-hm-bar">
               <label class="an-source"><select v-model="hmPath" :aria-label="HM.title || 'Heatmaps'"><option v-for="p in hmPaths" :key="p" :value="p">{{ p }}</option></select></label>
-              <label class="an-source"><span>{{ HM.version }}</span><select v-model="hmVersion"><option v-for="v in hmVersions" :key="v.version" :value="v.version">{{ hmWhen(v.last_at) }}</option></select></label>
+              <label class="an-source"><span>{{ HM.version }}</span><select v-model="hmVersion"><option v-for="v in hmVersions" :key="v.version" :value="v.version">{{ v.version ? hmWhen(v.last_at) : (HM.unversioned || 'No page version') }}</option></select></label>
               <div class="an-seg" role="tablist" :aria-label="HM.map || 'Map'">
                 <button type="button" role="tab" :aria-selected="hmMode === 'clicks'" :class="{ on: hmMode === 'clicks' }" @click="hmMode = 'clicks'">{{ HM.clicks || 'Clicks' }}</button>
                 <button type="button" role="tab" :aria-selected="hmMode === 'scroll'" :class="{ on: hmMode === 'scroll' }" @click="hmMode = 'scroll'">{{ HM.scroll || 'Scroll' }}</button>

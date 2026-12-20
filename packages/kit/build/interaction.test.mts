@@ -149,6 +149,25 @@ const signIn = async (page: any, clear: any, email: string, password = 'password
   await clear()
 }
 
+/* A DEV SERVER JUST STARTED RELOADS THE PAGE as it finds what each page imports, and an act on a page about to be
+   reloaded fails for that alone. So the pages the acts open are visited first, until a visit brings no reload. */
+{
+  const ctx = await browserContext(browser, { viewport: { width: 1280, height: 900 } }), page = await ctx.newPage()
+  for (const path of ['/library', '/store', '/admin']) {
+    for (let i = 0; i < 5; i++) {
+      let loads = 0
+      const count = () => { loads++ }
+      page.on('load', count)
+      await page.goto(BASE + path, { waitUntil: 'load' }).catch(() => {})
+      await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {})
+      await page.waitForTimeout(1500)
+      page.off('load', count)
+      if (loads === 1) break
+    }
+  }
+  await ctx.close()
+}
+
 /* ─── the palette: the one that was dead ─── */
 
 await act('the palette answers a typed word', async ({ page, clear }: any) => {
@@ -159,9 +178,9 @@ await act('the palette answers a typed word', async ({ page, clear }: any) => {
   if (!(await box.isVisible().catch(() => false))) { await page.keyboard.press('Control+k'); await page.waitForTimeout(600); box = page.locator('.ck input').first() }
   if (!(await box.isVisible().catch(() => false))) throw new Error('the palette did not open on ⌘K')
   await box.fill('imagination')
-  await page.waitForTimeout(1600)
-  const hits = await page.locator('.ck-hit').count()
-  if (hits === 0) throw new Error('a word in the library matched nothing')
+  /* the library's index is fetched at the first word, however long this machine takes over it */
+  const hit = await page.locator('.ck-hit').first().waitFor({ state: 'visible', timeout: WAIT }).then(() => true, () => false)
+  if (!hit) throw new Error('a word in the library matched nothing')
 })
 
 await act('and a word in no book matches nothing, without breaking', async ({ page, clear }: any) => {
@@ -507,8 +526,8 @@ else await act('social keeps its group after Users and its screen opens', async 
   await item.waitFor({ state: 'attached', timeout: WAIT * 2 }).catch(() => { throw new Error('the rail carries no social item') })
   /* a group of its own, straight after Users': the rail's group headings in order, and the one over Social. It steps out of
      the rail for the moment its access is asked again, which a page that has just opened does twice */
-  await page.locator('.ad-navsec').filter({ hasText: /^\s*social\s*$/i }).first().waitFor({ state: 'visible', timeout: WAIT * 2 }).catch(() => {})
-  const groups: string[] = await page.locator('.ad-navsec').evaluateAll((els: any[]) => els.map((x) => x.innerText.trim()))
+  const read = () => [...document.querySelectorAll('.ad-navsec')].map((x: any) => x.innerText.trim())
+  const groups: string[] = await page.waitForFunction(() => { const g = [...document.querySelectorAll('.ad-navsec')].map((x: any) => x.innerText.trim()); return g.some((t) => /^social$/i.test(t)) && g }, null, { timeout: WAIT * 2 }).then((h: any) => h.jsonValue(), () => page.evaluate(read))
   const at = groups.findIndex((g) => /^social$/i.test(g))
   if (at < 1 || !/^users$/i.test(groups[at - 1])) throw new Error('the rail reads ' + groups.join(' | '))
   const fold = item.locator('xpath=ancestor::div[contains(@class, "ad-navgroup")]/preceding-sibling::button[1]')

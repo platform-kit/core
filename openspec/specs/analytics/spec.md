@@ -266,6 +266,11 @@ Every autocaptured click SHALL carry the version of the page it was made on (`pa
 - **WHEN** a visitor clicks a link on a prerendered page
 - **THEN** the click's event carries that page's version from `page-versions.json`
 
+#### Scenario: a click before the version is known
+
+- **WHEN** a visitor clicks before the page's version has been answered
+- **THEN** the click is sent once it has, with that version and the time of the click, or without one if the visitor leaves first
+
 #### Scenario: a click on the dev server after an edit
 
 - **WHEN** a developer saves a page's source and then clicks on that page in the browser
@@ -287,7 +292,7 @@ Each version of each page SHALL be kept as a copy of its markup, without scripts
 
 ### Requirement: The heatmap is drawn on the copy, by element
 
-The Heatmaps tab SHALL show, for a chosen page and version, the copy of that version with the clicks drawn on it. It SHALL open on the home page when the home page has clicks or views, else on the busiest page. A click SHALL be placed by the element it was made on, never by its screen coordinates: first by the element's place in the page (its path from the app's root, each step a tag and its position among its same-tag siblings, which the click's element chain records), confirmed by the element's key (tag, text and page region, or its accessible name when it has no text); where the copy holds no element at that place, or the key does not confirm it, by the key alone. Each click SHALL record where inside its element it landed, as shares of the element's width and height, and SHALL be drawn at that share of the element as laid out in the copy; a click with no such spot (from the keyboard) is drawn at the element's middle. The clicks SHALL be drawn as a colour density layer (heatmap.js) inside the copy's frame, with each element's count, and drawn again whenever the copy is laid out again. Clicks whose element is not found, or not shown at the width viewed, SHALL be counted as not shown, and the most-clicked elements SHALL be listed under the copy. The copy SHALL be view-only (no link is followed, no control reacts, the page still scrolls) and SHALL show the page a guest is served.
+The Heatmaps tab SHALL show, for a chosen page and version, the copy of that version with the clicks drawn on it. It SHALL open on the home page when the home page has clicks or views, else on the busiest page, and on that page's newest version that has a copy to draw on. A click SHALL be placed by the element it was made on, never by its screen coordinates: first by the element's place in the page (its path from the app's root, each step a tag and its position among its same-tag siblings, which the click's element chain records), confirmed by the element's key (tag, text and page region, or its accessible name when it has no text); where the copy holds no element at that place, or the key does not confirm it, by the key alone. Each click SHALL record where inside its element it landed, as shares of the element's width and height, and SHALL be drawn at that share of the element as laid out in the copy; a click with no such spot (from the keyboard) is drawn at the element's middle. The clicks SHALL be drawn as a colour density layer (heatmap.js) inside the copy's frame, with each element's count, and drawn again whenever the copy is laid out again. Clicks whose element is not found, or not shown at the width viewed, SHALL be counted as not shown, and the most-clicked elements SHALL be listed under the copy. The copy SHALL be view-only (no link is followed, no control reacts, the page still scrolls) and SHALL show the page a guest is served.
 
 #### Scenario: identical elements
 
@@ -345,6 +350,11 @@ Each page view SHALL record the deepest block of the page that came into view, b
 ### Requirement: Clicks without a page version are counted
 
 Clicks that carry no page version (made before versions were recorded, or on a page that had none) SHALL be listed with their page and count. When such a page has other versions, the tab SHALL say that this version has no saved copy and offer the others; nothing is drawn for it.
+
+#### Scenario: the newest clicks carry no version
+
+- **WHEN** a page's newest clicks carry no version and it has older ones that do
+- **THEN** the tab opens on the newest version with a copy, and the unversioned clicks are listed last, named as having no version
 
 #### Scenario: a page with only unversioned clicks
 
