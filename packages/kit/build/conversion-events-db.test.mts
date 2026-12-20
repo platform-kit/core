@@ -84,25 +84,29 @@ try {
     const { parseForm, fieldContract } = await import('../src/lib/forms/parse.js')
     const stamp = Date.now().toString(36)
     const LEAD = 'probe-lead-' + stamp, PLAIN = 'probe-plain-' + stamp
-    const probe = (lead: boolean) => { const m = parseForm((lead ? '#! lead = true\n' : '') + 'name* = TextInput(| question = Your name)\n'); if (m.errors.length) throw new Error('probe form: ' + JSON.stringify(m.errors)); return { title: 'Probe', fields: fieldContract(m), kit: m.kit, settings: { page: m.settings.page }, api: {} } }
+    const source = (lead: boolean) => (lead ? '#! lead = true\n' : '') + 'name* = TextInput(| question = Your name)\n'
+    const probe = (lead: boolean) => { const m = parseForm(source(lead)); if (m.errors.length) throw new Error('probe form: ' + JSON.stringify(m.errors)); return { title: 'Probe', fields: fieldContract(m), kit: m.kit, settings: { page: m.settings.page }, api: {} } }
     ok('a quiz or a workbook cannot be a lead form', parseForm('#! lead = true\n#! workbook = true\nx = TextInput(| question = Q)\n').errors.some((e: any) => /lead form/.test(e.message)))
     const { data: compiled } = await db.from('compiled').select('data').eq('path', 'forms').maybeSingle()
     formsBefore = compiled?.data ?? {}
     must(await db.from('compiled').upsert({ path: 'forms', data: { ...formsBefore, [LEAD]: probe(true), [PLAIN]: probe(false) } }, { onConflict: 'path' }), 'compiled')
-    await new Promise((r) => setTimeout(r, 6000))   /* the function re-reads the compiled rows within five seconds */
+    probeForms = [LEAD, PLAIN]
+    /* and where a site's content is rows, the function reads each form's own row */
+    must(await db.from('content').insert([[LEAD, true], [PLAIN, false]].map(([slug, lead]) => ({ path: `content/forms/${slug}.md`, text: source(lead as boolean), pending: false, published_at: new Date().toISOString() }))), 'content')
     const anon = randomUUID()
     const send = async (slug: string) => {
       const fd = new FormData(); fd.set('_form', slug); fd.set('_slide', '0'); fd.set('_end', 'true'); fd.set('name', 'A reader')
       const r = await fetch(`${S.functions}/form`, { method: 'POST', headers: { 'x-form-anon': anon, apikey: S.anon }, body: fd, signal: AbortSignal.timeout(60000) })
       return (await r.json().catch(() => ({}))) as any
     }
-    const lead = await send(LEAD)
+    /* the function re-reads its forms within a few seconds: asked again until it has this one */
+    let lead = await send(LEAD)
+    for (let i = 0; i < 12 && lead.code === 'form'; i++) { await new Promise((r) => setTimeout(r, 1000)); lead = await send(LEAD) }
     records.push(['form_lead', String(lead.response_id)])
     const le = await eventsOf('form_lead', String(lead.response_id))
     ok('a lead form, sent, writes one lead with the form and the guest\'s browser id', lead.completed === true && le.length === 1 && le[0].props?.form === LEAD && le[0].anon_id === anon, { lead, le })
     const plain = await send(PLAIN)
     ok('a form that is not a lead writes none', plain.completed === true && (await db.from('events').select('id').eq('type', 'form_lead').eq('props->>form', PLAIN)).data?.length === 0, plain)
-    probeForms = [LEAD, PLAIN]
     must(await db.from('form_responses').update({ completed_at: new Date().toISOString() }).eq('id', lead.response_id), 'finish again')
     ok('finishing it again writes no second lead', (await eventsOf('form_lead', String(lead.response_id))).length === 1)
   }
@@ -131,7 +135,7 @@ try {
   await db.from('purchases').delete().eq('sku', 'conversion-test')
   await db.from('purchases').delete().in('id', records.filter(([t]) => t === 'purchased').map(([, r]) => r))
   await db.from('admissions').delete().in('id', records.filter(([t]) => t === 'applied').map(([, r]) => r))
-  if (probeForms.length) { await db.from('form_responses').delete().in('form', probeForms); await db.from('compiled').upsert({ path: 'forms', data: formsBefore ?? {} }, { onConflict: 'path' }) }
+  if (probeForms.length) { await db.from('form_responses').delete().in('form', probeForms); await db.from('content').delete().in('path', probeForms.map((slug) => `content/forms/${slug}.md`)); await db.from('compiled').upsert({ path: 'forms', data: formsBefore ?? {} }, { onConflict: 'path' }) }
   await db.from('bookings').delete().in('uid', records.filter(([t]) => t === 'booked').map(([, r]) => r))
   if (userId) { await db.from('events').delete().eq('type', 'signed_up').eq('props->>record', userId); await db.auth.admin.deleteUser(userId) }
 }
