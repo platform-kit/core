@@ -108,9 +108,8 @@ packages/kit/.compiled.json
 .claude/design-briefs/
 .claude/design-references/
 
-# A managed site's own Claude setup (agents, hooks, settings, briefs) lives in that site's repository;
-# here those paths are links to it and never part of the kit.
-.claude/settings.json
-.claude/hooks
+# The workspace ships .claude/hooks and .claude/settings.json. A person's or a site's own Claude setup is added in
+# .claude/settings.local.json and stays out of the kit, with the agents and notes it uses.
+.claude/settings.local.json
 .claude/agents
 .claude/copy

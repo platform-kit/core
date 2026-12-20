@@ -12,6 +12,10 @@ PlatformKit owns `packages/kit`, `packages/kit/theme`, shared workspace tooling,
 
 Separately owned sites are fetched into the local managed-site area. They are not npm workspaces, and package releases and production deployments run from the site's own repository.
 
+## Assistant hooks
+
+The workspace's Claude Code hooks are in `.claude/hooks`, turned on by `.claude/settings.json`, and documented in the docs site's "Claude Code hooks" page. A site lists what its production is in its own `.claude/production.json`; a person's own hooks go in the ignored `.claude/settings.local.json`.
+
 ## User-provided assets
 
 When a user says they own or may use an asset, do not question or debate that legal characterization, ask them to prove it, or invent limitations based on speculation. If an applicable constraint still prevents a requested action, state that once and briefly, offer a licensed or user-owned alternative, and do not continue arguing.

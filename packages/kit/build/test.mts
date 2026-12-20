@@ -265,6 +265,7 @@ const KIT_TESTS = [
   ['bootstrap-env.test.mts'],
   ['workspace-root.test.mts'],
   ['site-boundary.test.mts'],
+  ['claude-hooks.test.mts'],   /* the workspace's Claude Code hooks: what each refuses, and that none names anyone */
   ['cron-registration.test.mts'],   /* every scheduled job declared by a module, registered once, unscheduled when its module goes off */
   ['assets.test.mts'],   /* where a picture is kept and how its address is written, the media library's rule */
   ['rewrites.test.mts'],   /* the nginx instance in Docker against the local stack: every rewrite reaches its function, every other path the app; skipped when Docker or the stack is down */
