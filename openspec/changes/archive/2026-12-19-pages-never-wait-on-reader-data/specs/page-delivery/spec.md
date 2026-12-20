@@ -47,3 +47,9 @@ The app SHALL fetch the data file and code of every page an in-app link opens be
 #### Scenario: a signed-in reader has a link in view
 - **WHEN** a link to a page that declares reader queries comes into view for a signed-in reader (or the pointer rests on it first)
 - **THEN** those queries start, and pressing the link draws their answers without waiting for them again
+
+#### Scenario: a link the pointer rests on
+- **WHEN** the pointer rests on an in-app link whose page has not been fetched
+- **THEN** its data file and code are fetched before the press
+
+Verified by: a browser's request log after a hover

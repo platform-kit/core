@@ -324,16 +324,12 @@ const runtime = computed(() => { const s = badge.value ? totalSeconds(a.value &&
 .art-hero:not(.has-img) + .art-body .art-media {
   margin-top: 24px;
 }
-/* one recording under a cover sits exactly on the cover's edge, half on the picture and half on the page
-   (translated by half its own height, so it stays centred whatever its size) */
-/* the cover keeps room under its words for the half of the player that rises into it */
-@media (max-width: 700px) {
-  .art-hero.has-img.art-hero-audio { padding-bottom: 120px }
-}
+/* one recording under a cover rises further onto it, by a set distance: less than the room the cover keeps under its
+   words, so a tall player (a visualizer) never reaches them. A margin and not a translate, which would leave the space
+   the player rose from empty below it */
+.art-hero.has-img.art-hero-audio { --art-rise: 96px; padding-bottom: calc(var(--art-rise) + 40px) }
 .art-hero.has-img + .art-body .art-media-audio {
-  margin-top: 0;
-  margin-bottom: 8px;
-  translate: 0 -50%;
+  margin-top: -96px;
 }
 .art-media :deep(.vp-skin) {
   box-shadow:

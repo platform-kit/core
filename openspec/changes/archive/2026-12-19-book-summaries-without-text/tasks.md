@@ -10,4 +10,4 @@
 - [x] `gate.test.mts`, `gated-content.test.mts` (a withheld book's marker in no published file or the content index, its summary published, the warning given), `print-offers.test.mts`
 - [x] The demo's *The Long View*: a book of titles and a companion, read at 1280 px light and 390 px dark, and its spoken book planned (`tts.mjs --dry`: the introduction and three summaries)
 - [x] Publishing basics, reading, books, print editions, spoken books, frontmatter, the content pipeline, the content API, FEATURES.md
-- [ ] `reader-content.test.mts` against a local stack (skipped here: no stack for it), and the admin's print table shown with the book (`PrintAdmin.vue` is mid-change in another session)
+- [x] Both done 2026-12-19: `reader-content.test.mts` passes on the test stack, and the print page offers such a book its summary edition alone. `reader-content.test.mts` against a local stack (skipped here: no stack for it), and the admin's print table shown with the book (`PrintAdmin.vue` is mid-change in another session)

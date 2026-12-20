@@ -296,6 +296,15 @@ serve(async (req: Request) => {
     const { data: made } = await admin.from('print_jobs').insert({ book: slug, contents, request, requested_by: user ? user.id : null }).select('*').maybeSingle()
     row = made ?? (await admin.from('print_jobs').select('*').eq('book', slug).eq('contents', contents).in('state', ['queued', 'waiting', 'running']).maybeSingle()).data
     if (!row) return json({ error: 'print: the job could not be opened', book: slug, contents }, 500)
+    /* a set asked for while a draft of it is open and nobody is on it yet makes that job the set: a draft buys nothing
+       and publishes nothing, so finishing it as one would not be what was asked */
+    if (!made && !draft && (row.request ?? {}).draft) {
+      const { data: raised } = await admin.from('print_jobs').update({ request: { ...row.request, draft: false }, updated_at: new Date().toISOString() })
+        .eq('id', row.id).in('state', ['queued', 'waiting']).select('*').maybeSingle()
+      /* a worker has it: the draft is let finish, and the set is asked for again after it */
+      if (!raised) return json({ job: row.id, state: row.state, running: true, note: 'a draft of this book is being made; ask again' }, 202)
+      row = raised as Record<string, any>
+    }
     if (row.state === 'waiting') return json({ job: row.id, state: 'waiting', waiting: 'interior', book: slug, contents, edition: (row.done ?? {}).edition ?? null }, 202)
   }
   /*

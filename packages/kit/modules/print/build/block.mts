@@ -34,7 +34,7 @@ export async function readBlock(store: any, slug: string) {
   const raw = await asStore(store).read('content/books/' + slug + '.md')
   if (raw == null) throw Object.assign(new Error('no such book: ' + slug), { code: 404 })
   const d = matter(raw).data
-  return { title: d.title || slug, author: d.author || '', print: d.print && typeof d.print === 'object' ? d.print : null, published: d.published !== false }
+  return { title: d.title || slug, author: d.author || '', print: d.print && typeof d.print === 'object' ? d.print : null, published: d.published !== false, fullText: d.fullText !== false }
 }
 
 /* the checks: [{ path, message }] */

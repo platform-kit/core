@@ -72,6 +72,13 @@ administrator's browser, saying which step it is on, and ask again.
 
 Verified by: the demo in cloud mode, by hand, with a screenshot of each state
 
+#### Scenario: a set asked for while the preview is being made
+
+- **WHEN** an administrator opens a book and presses Set the editions while the page is still drawing its preview
+- **THEN** the page waits for the preview, then sets the editions, and shows no error
+
+Verified by: the Print editions page driven on a built site
+
 #### Scenario: the crop with no sharp
 
 - **WHEN** a paperback's picture is cropped in a function

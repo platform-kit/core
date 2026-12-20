@@ -107,6 +107,7 @@ const KIT_TESTS = [
   /* (print-jobs, print-cloud, print-jobs-db, edition-id and print-parity are the print module's own, in its folder) */
   ['analytics.test.mts'],
   ['serve-everywhere.test.mts'],
+  ['spec-upkeep.test.mts'],   /* a change whose every task is done and which is not filed is named (openspec: specification-upkeep) */
   ['serve-reports.test.mts'],   /* serve() reports every function's request once with the status answered, never the analytics function's own (openspec: posthog-js-capture), and answers 403 for a second step owed, 503 for a caller it could not check */
   ['bug-capture.test.mts'],   /* a bug report carries a playable replay, an error counts once, and no analytics source means no posthog-js (openspec: posthog-js-capture) */
   ['caller-check.test.mts'],   /* no answer about who is calling is never "signed out" or "no second step needed" (openspec: two-factor-auth) */
@@ -297,6 +298,8 @@ const KIT_TESTS = [
   ['images.test.mts'],   /* the image sources as a class: a source with no key is absent, the key stays server-side, and what is chosen lands in the library — plus Unsplash's licence conditions as code */
   ['variants.test.mts'],   /* options in, variants out — and a two-way proof over every book in print that its own cart lines, skus and refusals come out unchanged */
   ['store-kinds.test.mts'],   /* the seam a kind of thing reaches the store through: two slots and an opaque record, driven by a fixture kind for something the kit does not sell */
+  ['offer-once.test.mts'], ['offer-once-checkout.test.mts'],   /* an offer bought once per person: the rule, and the checkout that refuses a second */
+  on('memberships') && ['payment-plans-checkout.test.mts'],   /* a payment plan bought through the checkout */
   ['store-separation.test.mts'],   /* and the store names no kind of thing — both ways, so deleting print's vocabulary fails too */
   ['destructive.test.mts'],
   ['schema.test.mts'],   /* the declaration's loop on a database of its own; skipped when Docker is down or SCHEMA_TEST=0 */

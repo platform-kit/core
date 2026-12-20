@@ -23,3 +23,5 @@ A page's content and the footer under it SHALL fade in together as one thing, an
 
 - **WHEN** a guest opens a prerendered page and the app mounts over it
 - **THEN** the page stays visible without fading out and in again, and the next page the guest opens fades in as usual
+
+Verified by: `hydration.test.mts`

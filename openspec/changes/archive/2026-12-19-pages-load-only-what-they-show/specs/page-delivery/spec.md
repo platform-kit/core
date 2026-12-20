@@ -63,7 +63,7 @@ Verified by: Playwright request log
 
 ### Requirement: A published edit shows without a rebuild
 
-Where PlatformKit runs a server, publishing SHALL regenerate the affected pages and their payloads. On a static host, the build SHALL carry the version of the content it was made from. Once the page has loaded, the browser SHALL ask for the current version and, only when it differs, fetch the published content and hold it. The page on screen SHALL never change; the next page drawn SHALL show the edit. The check SHALL never delay the first paint or the take-over, and when it fails the page SHALL stay as built.
+The build SHALL carry the version of the content it was made from. Once the page has loaded, the browser SHALL ask for the current version and, only when it differs, fetch the published content and hold it. The page on screen SHALL never change; the next page drawn SHALL show the edit. The check SHALL never delay the first paint or the take-over, and when it fails the page SHALL stay as built.
 
 #### Scenario: an edit published on a static host
 

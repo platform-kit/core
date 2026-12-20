@@ -23,7 +23,7 @@
 - [x] 3.5 Search builds its own index file, fetched on first search (already so).
 
 - [x] 3.8 Prefetch: the data file and code of every in-app link in view at idle, and on hover or focus (`theme/src/lib/prefetch.ts`); pages and data files revalidated, hashed files kept a year (`build/hosts.mts`).
-- [ ] 3.9 An address the build did not write reaches the app on every host. Tried and reverted (2026-12-08): one rule `/*` → `/shell.html`; on Render a folder's index.html is served only at `/x/`, and a rewrite to `/shell.html` answered an empty 200, so every page but the home went blank.
+- [x] 3.9 Done by `slash-addresses`: every host's list ends with that one rule, and every page is addressed with its slash. An address the build did not write reaches the app on every host. Tried and reverted (2026-12-08): one rule `/*` → `/shell.html`; on Render a folder's index.html is served only at `/x/`, and a rewrite to `/shell.html` answered an empty 200, so every page but the home went blank.
 - [x] 3.10 The last screens that filled in after they were shown (FormRun, UsagePanel, CommentsEmbedPage) read what they show before they are shown (`firstLoad`); the form embed has a Suspense of its own.
 
 ## 4. Nothing loaded up front
@@ -35,7 +35,7 @@
 - [x] 5.1 `reader-content` answers the content's version; the build writes the version it was made from, and the bundle carries it.
 - [x] 5.2 The browser fetches the rows only when the version differs, holds them, and puts them in place before the next page is drawn; the page on screen never changes.
 - [x] 5.3 The version answer carries a digest per collection, and a changed site fetches only the collections that changed, not every row.
-- [ ] 5.4 Server shape: regeneration through `static-rendering`'s renderer and purge (its tasks 2.1–2.2).
+- [x] 5.4 Moved to `static-rendering` (2.1 and 2.2), which requires it. Server shape: regeneration through `static-rendering`'s renderer and purge (its tasks 2.1–2.2).
 
 ## 6. Verify
 

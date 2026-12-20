@@ -32,6 +32,14 @@ test('the list says which reports have a replay and carries none', async () => {
   assert.ok(!JSON.stringify(rows).includes('xxxxxxxxxx'))
 })
 
+test('a report sent to the function by a guest is on the list, and one with no message is refused', async () => {
+  const send = (body: object) => fetch(S.functions + '/bug-report', { method: 'POST', headers: { apikey: S.anon, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const sent = await send({ fingerprint: mark + ' sent', message: mark + ' sent', source: 'browser', route: '/' })
+  assert.equal(sent.status, 200, await sent.text())
+  assert.ok((await list()).some((r) => r.message === mark + ' sent'))
+  assert.equal((await send({ fingerprint: mark })).status, 400)
+})
+
 test('the list holds to the number asked for', async () => { assert.equal((await list(2)).length, 2) })
 
 test('one replay is handed over when it is asked for', async () => {

@@ -12,7 +12,7 @@
  *   pageQuery(options)         a reader's own query, awaited at most GRACE_MS in the browser
  *   firstLoad(load)            a screen's own load, awaited at most GRACE_MS; returns whether it is still pending
  */
-import { onServerPrefetch, unref, ref, type Ref } from 'vue'
+import { getCurrentInstance, onServerPrefetch, unref, ref, type Ref } from 'vue'
 import { QueryClient, dehydrate, hydrate, useQuery } from '@tanstack/vue-query'
 
 export const PAGE_DATA_ID = 'pk-data'
@@ -99,15 +99,21 @@ export const pageResolved = () => resolvedOnce()
  * for it at most GRACE_MS: an answer in by then is drawn with the page, once; otherwise the page is shown and the screen
  * holds its space with a placeholder while `pending` is true. The server renders without it, as before (these are a
  * signed-in reader's own screens, which a written page never carries).
+ *
+ * A screen the page was written with is already in front of the reader, so taking it over waits for the whole load: its
+ * written markup stays as it is meanwhile, and is never swapped for a placeholder.
  */
+/* called in a component's setup: is this component being taken over from written markup, rather than drawn new */
+export const takingOver = () => typeof window !== 'undefined' && !!getCurrentInstance()?.vnode.el
 export async function firstLoad(load: () => unknown): Promise<Ref<boolean>> {
   const pending = ref(false)
   if (typeof window === 'undefined') return pending
   pending.value = true
+  const written = takingOver()
   /* started now, not on the next tick: a load that marks its screen as loading has done so before anything is drawn */
   let started: Promise<unknown>
   try { started = Promise.resolve(load()) } catch (e) { started = Promise.reject(e) }
   const done = started.catch(() => { /* the screen's own error state shows */ }).finally(() => { pending.value = false })
-  await Promise.race([done, grace()])
+  await (written ? done : Promise.race([done, grace()]))
   return pending
 }

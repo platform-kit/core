@@ -79,3 +79,14 @@ This capability SHALL land in the layers above, SHALL be switched by its module,
 - **THEN** no player, no offer, and the build reads no manifests
 
 Verified by: the kit's CI against the demo, and the representative site fixture remains visually unchanged after the change
+
+### Requirement: A book without its text is spoken only in summary
+
+For a book marked `fullText: false`, the spoken book SHALL record the introduction and each chapter's summary, and SHALL NOT record or plan a recording of any chapter's text.
+
+#### Scenario: planning the recordings
+
+- **WHEN** the spoken-book script plans the recordings of such a book
+- **THEN** its jobs are the introduction and the summaries, and none is a chapter's text
+
+Verified by: `node build/tts.mjs --book <slug> --dry` on the demo's summaries-only book

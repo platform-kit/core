@@ -38,7 +38,8 @@ const { kitBackend } = await import('./modules/backend.mjs')
 const functions = kitBackend().functions
 const MOD_ROOT = path.join(KIT, 'modules')
 const moduleSources = Object.fromEntries((fs.existsSync(MOD_ROOT) ? fs.readdirSync(MOD_ROOT) : []).flatMap((m) => { const d = path.join(MOD_ROOT, m, 'tests'); return fs.existsSync(d) ? fs.readdirSync(d).filter((x) => /\.(test|integration)\.m[jt]s$/.test(x)).map((x) => [`modules/${m}/tests/${x}`, fs.readFileSync(path.join(d, x), 'utf8')]) : [] }))
-const callsFunctions = /functions\/v1|FUNCTIONS_URL|\bFN\b|\.functions\b/
+/* over HTTP, or the function's own handler imported and called */
+const callsFunctions = /functions\/v1|FUNCTIONS_URL|\bFN\b|\.functions\b|from '[^']*\/functions\/[\w-]+\/handler\.ts'/
 const namedBy = (fn: string) => Object.entries({ ...source, ...moduleSources }).filter(([, s]) => callsFunctions.test(s) && new RegExp(`functions/v1/${fn}\\b|['"\`/]${fn}['"\`?/]`).test(s)).map(([f]) => f)
 const untested = functions.filter((fn) => !namedBy(fn).length)
 ok(`every function is named by a test (${functions.length - untested.length} of ${functions.length})`, !untested.length, untested.join(', '))
@@ -76,6 +77,7 @@ const REACHES = /createClient\(|from 'pg'|new pg\.|functions\/v1\/|supabase stat
 /* tests that name such things as DATA — an address in an assertion, an env given to a child, a container's own
    database — and reach no stack of the site's; each with why */
 const NOT_A_STACK: any = {
+  'serve-reports.test.mts': 'a stand-in environment, and a fetch of its own that reaches nothing',
   'assets.test.mts': 'storage addresses as strings to parse',
   'content-refresh.test.mts': 'an env handed to a function it imports',
   'share-cloud.test.mts': 'a container\'s environment',

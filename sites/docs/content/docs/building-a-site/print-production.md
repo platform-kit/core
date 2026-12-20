@@ -135,6 +135,8 @@ The admin's print actions — `render`, `save`, `set`, `quote`, `pdf` — all ru
 
 A render is a separate invocation of `print-render` on purpose: setting a book is most of a CPU budget, and the admin answers many other things in the same worker. When a save, a render or a set comes back with interiors waiting, the admin function passes them through and the Print editions page sets each one in the browser, saying which step it is on (the theme's `orders` words, group `editions.interior`), then asks again. The second answer takes the interiors back from the bucket.
 
+One book and contents has one open job at a time. A set asked for while a draft of it is queued or waiting makes that job the set. Where a worker already holds the job, the answer names those contents as `running`, and the page asks again every few seconds, for up to ten minutes, until the set has been made.
+
 **A draft buys nothing.** The admin renders on every save so the editor can turn the pages, and a title at a printer that keeps one costs a setup fee — so `draft: true` makes the files and the quotes but stops short of the registry and of `print.json`. Only Set the editions does the real thing.
 
 A rendered file is in the print bucket rather than on a disk, so `pipe.fileUrl(col, action, payload)` answers the dev server's GET on a machine and, in cloud mode, a blob made from the action's bytes. The page preview and the EPUB link are therefore there either way; before this they were simply absent in the live admin.

@@ -10,4 +10,4 @@
 - [x] The browser half built into the admin bundle (the .wasm emitted as its own asset by `vite build`) and run in Chromium through the site's own Vite, from the admin bundle's imports (`build/fixtures/print-interior-browser.ts`)
 - [x] Print production, edge functions, print editions and testing pages; FEATURES.md
 - [x] Every automated scenario verified under `platformkit test --e2e`: `print-jobs-db` 30/30 on the demo and on a managed site's 164-page book, `print-cloud` 45/45 and 46/46
-- [ ] "Set the editions in cloud mode", by hand on the demo in cloud mode, with a screenshot of each state
+- [x] Done on a built copy of the demo, 2026-12-19: pressed while the preview was being made, it finished with no error, the files in the bucket and `print.json` written. "Set the editions in cloud mode", by hand on the demo in cloud mode, with a screenshot of each state

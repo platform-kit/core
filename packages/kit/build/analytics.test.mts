@@ -197,7 +197,7 @@ if (process.env.ANALYTICS_TEST !== '0') {
         else {
           const wrong = await post({ key: src.key, batch: [row('$pageview')] }, { Origin: 'https://nowhere.invalid' })
           /* the site's own address is in no list, and is let in all the same */
-          const app = new URL(process.env.PLATFORMKIT_TEST_APP_URL || process.env.VITE_APP_URL || 'http://localhost:5173')
+          const app = new URL(process.env.PLATFORMKIT_TEST_APP_URL || process.env.VITE_APP_URL || 'https://app.example.test')
           if (src.hosts.includes(app.hostname) || src.hosts.includes('*')) console.log('analytics: this source lists the site itself — that nobody has to is checked on the demo')
           else {
             const own = [app.origin, app.protocol + '//www.' + app.host]

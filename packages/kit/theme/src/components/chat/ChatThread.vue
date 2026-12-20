@@ -209,7 +209,7 @@ function reply(m: any) { replyTo.value = m; if (composer.value) composer.value.f
    message will land, without the place's empty-state tile */
 .ct-empty.su-none { margin-top: auto; margin-bottom: 8px; padding: 0; gap: 0 }
 .ct-empty.su-none::before, .ct-empty.su-none::after { display: none }
-.ct-empty.su-none h3 { font-family: inherit; font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--ct-soft) }
+.ct-empty.su-none h3 { font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--ct-soft) }
 /* a day, said between the lines it holds, on a hairline across the thread (work-ui.css .wq-day) */
 .ct-day { display: flex; align-items: center; gap: 12px; margin: 22px 0 6px }
 .ct-day::before, .ct-day::after { content: ''; flex: 1; height: 1px; background: var(--hair) }

@@ -9,6 +9,8 @@ import { site as SITE_RAW } from '#content'
 /* the site's name, from content/site.md */
 const SITE_NAME = ((Array.isArray(SITE_RAW) ? SITE_RAW[0] : SITE_RAW) || {}).name || 'Site'
 import { user, isSignedIn, isAdmin, isStaff, isProvider, canAccess, plan, signOut, authSettled, authShown, userClass, memberTiers, myFace } from 'platformkit/lib/auth.js'
+import { takingOver } from 'platformkit/lib/page-data.js'
+import { configured as authConfigured } from 'platformkit/lib/supabase-env.js'
 import { faceOf } from 'platformkit/lib/avatar.js'
 import { openPortal } from 'platformkit/lib/commerce.js'
 import { tierRank } from 'platformkit/lib/storefront.js'
@@ -204,6 +206,11 @@ onMounted(() => {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHead).catch(() => {})
 })
 onUnmounted(() => { if (ro) ro.disconnect() })
+/* a written page's header is taken over as it was written (waiting, on a site with accounts), however late the page is
+   taken over; a header drawn new shows what is known at once */
+const asWritten = ref(takingOver() && authConfigured)
+onMounted(() => { asWritten.value = false })
+const settling = computed(() => asWritten.value || !authShown.value)
 /* and whenever what the row holds changes: the session settling, a badge arriving, a module's icon */
 watch([authSettled, isSignedIn, spacesOn, chatOn, networkOn, () => LINKS.value.length], () => nextTick().then(fitHead))
 /* an icon among the icons, or a word among the links — platformkit.config.js spaces.nav */
@@ -311,7 +318,7 @@ const props = defineProps({
 
   <header class="sitehead" :class="{ ontop: transparent, overimg: heroDark }">
     <!-- the buttons wait until who is here is known, then arrive together; at most the grace window (auth.js authShown) -->
-    <div ref="headEl" class="sitehead-in" :class="{ settling: !authShown }" :data-fit="fit">
+    <div ref="headEl" class="sitehead-in" :class="{ settling }" :data-fit="fit">
       <div class="sitehead-left">
       <a class="brand sitebrand" :href="ROUTES.home" :aria-label="SITE_NAME + ' home'">
         <SiteMark />
@@ -356,7 +363,7 @@ const props = defineProps({
     </div>
     <!-- THE FAR RIGHT: the person, and what is waiting for them. Outside the content column, so the
          column holds only the places to go and the call to action; the theme is in the account menu. -->
-    <div class="sitehead-end" :class="{ settling: !authShown }">
+    <div class="sitehead-end" :class="{ settling }">
         <!-- the network: the reader's timeline, and how much has happened to them since they looked -->
         <a v-if="networkOn" class="sitetheme sitechat" :class="{ on: current.startsWith(ROUTES.feed) }" :href="ROUTES.feed" :title="NW.title" :aria-label="NW.title + (netUnread ? ', ' + netUnread + ' ' + NW.notes : '')">
           <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9 10 3.5 16.5 9v7.5h-13z" /><path d="M8 16.5v-4h4v4" /></svg>

@@ -22,8 +22,8 @@ Each is settled with the maintainer before the next. Verified by reading the cha
 - [x] 3.3 `offer-once-per-person`: the admin's editor shows the switch on a one-off offer and not on a subscription. Filed.
 - [ ] 3.4 `social-promotion`
 - [x] 3.5 `heatmap-build-mode-scope`: both questions settled: heatmaps work wherever the content is kept, and a redrawn page keeps its scroll depth. Verified by `heatmap-built.e2e.mts` and `bug-capture.test.mts`; filed.
-- [ ] 3.6 `print-interior-in-the-browser`: tried on a built site. Left: pressing Set the editions while the page's own preview is being set ends on "print-render answered 202".
-- [ ] 3.7 `book-summaries-without-text`: `reader-content.test.mts` passes on the test stack. Left: the admin's print page offers such a book the editions the store refuses.
+- [x] 3.6 `print-interior-in-the-browser`: set on a built site while its preview was being made, with no error. Filed.
+- [x] 3.7 `book-summaries-without-text`: the print page offers such a book its summary edition alone. Filed.
 - [ ] 3.8 `serve-with-nginx`
 - [ ] 3.9 `prerender-never-blank`
 
@@ -36,21 +36,21 @@ Each is settled with the maintainer before the next. Verified by reading the cha
 - [ ] 4.5 `modules-as-packages`
 - [ ] 4.6 `applications-and-intro-calls`
 - [ ] 4.7 `static-rendering`
-- [ ] 4.8 `pages-load-only-what-they-show`
+- [x] 4.8 `pages-load-only-what-they-show`: its two open tasks were done by `slash-addresses` and moved to `static-rendering`. Filed.
 - [ ] 4.9 `kept-tables-lose-their-triggers`
 
 ## 5. File the finished changes
 
 - [ ] 5.1 The finished changes (56, and each settled above as it closes), oldest first, each read against the code as it is filed. Verified by `openspec validate --specs --strict` after each group, and a count of their requirements in the main specifications.
-- [ ] 5.2 `spec-upkeep.test.mts` names a finished change that is not filed. Verified by the test over a fixture with one finished and one in progress, then over this repository.
-- [ ] 5.3 The contributor guide says how a change is settled and filed. Verified by the docs check.
+- [x] 5.2 `spec-upkeep.test.mts` names a finished change that is not filed. Verified by the test over a fixture with one finished and one in progress, then over this repository.
+- [x] 5.3 The contributor guide says how a change is settled and filed. Verified by the docs check.
 
 ## 6. Faults found while checking, each fixed under its own approval
 
-- [ ] 6.1 The support pop-up message never appears on a built site: its messages are read once, before they have loaded. Keeps `support-phone-card` open.
-- [ ] 6.2 On a page with one audio track, the player covers part of the title on a wide screen. Keeps `custom-caption-rendering` open.
-- [ ] 6.3 The print page shows "print-render answered 202" when a set joins a job already being done. Keeps 3.6 open.
-- [ ] 6.4 The print page offers a summaries-only book the full-text editions the store refuses. Keeps 3.7 open.
-- [ ] 6.5 An embedded form and the account page's header are drawn differently by the server and the browser (`hydration.test.mts`). Keeps `session-api`, `slash-addresses`, `host-rules-from-modules`, `pages-never-wait-on-reader-data` and `page-arrives-whole` open.
-- [ ] 6.6 Two headings do not use the heading font (`heading-face.test.mts`). Keeps `headings-in-the-heading-face` open.
-- [ ] 6.7 One of the 27 checks in `e2e-runner.test.mts` fails; not yet looked into. Keeps `e2e-runs-in-a-container` open.
+- [x] 6.1 The support pop-up message never appeared: its messages were read once, before they had loaded. It now waits for them. Verified on a built site: shown after reading down the page (5 s) and by time (30 s).
+- [x] 6.2 On a page with one audio track, the player covered the title and left a gap below itself. It rises by a set distance now. Verified by measuring nine media pages at 1440, 768 and 390: clear of the words, and the same gap below each.
+- [x] 6.3 The print page waits for a set already being made. Verified with 3.6, `print-jobs-db.test.mts` (30) and `print-cloud.test.mts` (45).
+- [x] 6.4 The print page offers a summaries-only book its summary edition alone. Verified on a built site.
+- [x] 6.5 An embedded form and the account page's header are taken over as they were drawn. Verified by `hydration.test.mts`: 99 pages.
+- [x] 6.6 Both headings use the heading font. Verified by `heading-face.test.mts`.
+- [ ] 6.7 The failing check in `e2e-runner.test.mts` was the register of tests: three were not registered to run, two functions had no test named, and two tests read as reaching a stack wrongly. Corrected; `test-coverage.test.mts` passes 10 of 10. Left: `e2e-runner.test.mts` run again.

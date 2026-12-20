@@ -43,7 +43,7 @@ Verified by: Playwright against the demo in cloud mode on the local stack (`supa
 
 ### Requirement: An edit shows on the live site at once
 
-In cloud mode a **save SHALL be a draft** — the admin's, and a write from the Management API or the Forms API the same, through the one pipe: the record's edit kept beside its row as a row of `content_drafts` (the text, data and body of the edit, who and when; `deleted` for a removal), the live version (`text`, `data`, `body` on `content`) untouched. The site SHALL load its collections from `content` at boot, before the app's modules are evaluated — the **live** version of every row that has one, published rows for anyone and every row for an administrator, by the policies — and turn each row into the entry the components read through one adapter (`lib/entry.js`), replacing the bundled collections' contents in place so every importer of `#content` sees the live content. The admin SHALL read the draft where there is one (`draft ?? live`): the grid marks such a row *Draft*, the drawer opens on it, the live preview renders it. A record saved for the first time SHALL be a draft with no live version and SHALL NOT be on the site; a record removed SHALL be a draft removal (its draft row marked `deleted`) — gone from the editor's list, still on the site — until published. **Publishing** a record SHALL make its draft the live version (or remove the row's live version for a draft removal), clear the draft, and mark the row pending for the push; the site SHALL show it on the next load. Velite's markdown SHALL render through the same renderer as the browser. A query that fails or times out SHALL leave the bundle as built; a collection the bundle does not carry SHALL wait for the deploy. Git mode SHALL be untouched: a save writes the file, there is no draft and no Publish.
+In cloud mode a **save SHALL be a draft** — the admin's, and a write from the Management API or the Forms API the same, through the one pipe: the record's edit kept beside its row as a row of `content_drafts` (the text, data and body of the edit, who and when; `deleted` for a removal), the live version (`text`, `data`, `body` on `content`) untouched. The site SHALL NOT load collections at boot. A published row SHALL reach visitors after the page has loaded, when the content's version differs from the build's (`page-delivery`, A published edit shows without a rebuild), each row turned into the entry the components read through one adapter (`lib/entry.js`); an administrator's preview SHALL read the rows it shows through the admin, whole. The admin SHALL read the draft where there is one (`draft ?? live`): the grid marks such a row *Draft*, the drawer opens on it, the live preview renders it. A record saved for the first time SHALL be a draft with no live version and SHALL NOT be on the site; a record removed SHALL be a draft removal (its draft row marked `deleted`) — gone from the editor's list, still on the site — until published. **Publishing** a record SHALL make its draft the live version (or remove the row's live version for a draft removal), clear the draft, and mark the row pending for the push; the site SHALL show it on the next load. Velite's markdown SHALL render through the same renderer as the browser. A version or content request that fails SHALL leave the page as built. Git mode SHALL be untouched: a save writes the file, there is no draft and no Publish.
 
 #### Scenario: an article saved, the site reloaded
 
@@ -75,10 +75,10 @@ Verified by: `build/entry.test.mts`
 
 #### Scenario: the database is unreachable
 
-- **WHEN** the query for the rows fails or takes longer than the timeout
-- **THEN** the site runs on the bundle as built, and nothing is thrown
+- **WHEN** the version or the content cannot be fetched
+- **THEN** the page stays as built, and nothing is thrown
 
-Verified by: a Playwright run with the REST route blocked
+Verified by: a Playwright run with the storage route blocked
 
 #### Scenario: a write from the API is a draft like the admin's
 

@@ -14,7 +14,7 @@
  * cards, the prerender, or for the staff.
  */
 import { ref, watch } from 'vue'
-import { entries } from 'platformkit/lib/content-query.js'
+import { entries, collection } from 'platformkit/lib/content-query.js'
 import { route, INTERRUPT_ROUTES } from 'platformkit/lib/router.js'
 import { session, onIdentity } from 'platformkit/lib/auth.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
@@ -128,8 +128,13 @@ async function tick() {
   }
 }
 
-export function startPrompts() {
-  if (typeof window === 'undefined' || ticker || !PROMPTS().length) return
+let starting = false
+export async function startPrompts() {
+  if (typeof window === 'undefined' || ticker || starting) return
+  starting = true
+  /* the list is a file of its own, fetched after the page: read before it is here it is empty, so it is waited for */
+  const list = await collection('support-prompts').catch(() => { starting = false; return [] })
+  if (ticker || !list.length) return
   begin()
   watch(route, (p) => { pageStart = Date.now(); newPageView(p) }, { immediate: true })
   ticker = setInterval(() => { if (document.visibilityState === 'visible') tick() }, 1000)

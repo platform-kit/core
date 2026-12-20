@@ -53,11 +53,17 @@ async function setInteriors(waiting: any) {
   interiorStep.value = ''
 }
 const post = async ({ action, ...payload }: any) => {
+  const began = Date.now()
   for (let round = 0; ; round++) {
     const j = await pipe.action('print', action, payload)
-    const waiting = ((j.set || j.draft || {}).waiting) || []
+    const got = j.set || j.draft || {}, waiting = got.waiting || []
+    /* a set of this book is already being made (its preview, or another administrator's): asked for again once it is done */
+    if (!waiting.length && (got.running || []).length) {
+      if (Date.now() - began > 10 * 60000) throw new Error('print: this book is still being set. Try again in a few minutes')
+      await new Promise((r) => setTimeout(r, 3000)); round--; continue
+    }
     if (!waiting.length) return j
-    if (round) throw new Error('print: the interiors were set here and the editions still wait for them')
+    if (round > 1) throw new Error('print: the interiors were set here and the editions still wait for them')
     await setInteriors(waiting)
   }
 }
@@ -83,11 +89,11 @@ const FORMAT_NAMES: any = { softcover: 'Paperback', hardcover: 'Hardcover', prem
 const PRINTER_NAMES: any = { lulu: 'Lulu', mixam: 'Mixam', bookvault: 'Bookvault', auto: 'Cheapest available' }
 /* a printer's quote in the store's dollars, said with its own currency beside when it is not ours */
 const cost = (x: any) => (x && typeof x.cost === 'number' ? (x.currency && x.currency !== 'USD' ? `${x.currency === 'GBP' ? '£' : x.currency + ' '}${x.cost.toFixed(2)} ≈ ` : '') + money(costUsd(x)) : '—')
-const CONTENTS_NAMES: any = { parts: 'Two parts', both: 'Text + companion', full: 'Text alone', summary: 'the site Edition alone' }
+const CONTENTS_NAMES: any = { parts: 'Two parts', both: 'Text + companion', full: 'Text alone', summary: 'Summary edition alone' }
 /* the formats a block sells, each with what it sells for (null while a markup has no quote) */
-const priced = (b: any) => { const spec = printSpec(b.print); return spec ? FORMATS.filter((f) => spec.formats[f]).map((f) => ({ format: f, price: formatPrice(spec, f, b.edition), markup: spec.formats[f].markup })) : [] }
+const priced = (b: any) => { const spec = printSpec(b.print, b); return spec ? FORMATS.filter((f) => spec.formats[f]).map((f) => ({ format: f, price: formatPrice(spec, f, b.edition), markup: spec.formats[f].markup })) : [] }
 const state = (b: any) => {
-  const spec = printSpec(b.print)
+  const spec = printSpec(b.print, b)
   if (!spec) return { kind: 'off', label: 'Not in print' }
   if (!spec.rights) return { kind: 'warn', label: 'Not on sale — no rights line' }
   const on = priced(b).filter((p) => p.price)
@@ -107,19 +113,21 @@ const cap = (v: string) => (v ? String(v)[0].toUpperCase() + String(v).slice(1) 
 const columnDefs: ColDef[] = [
   { headerName: 'Book', field: 'title', pinned: 'left', flex: 1.6, minWidth: 260, cellRenderer: (q: any) => `<span class="pr-gtitle">${q.value}</span><span class="pr-gauthor">${q.data.author || ''}</span>` },
   { headerName: 'Sale', flex: 2, minWidth: 260, valueGetter: (q: any) => state(q.data).label, cellRenderer: (q: any) => `<span class="pr-gstate pr-${state(q.data).kind}">${q.value}</span>` },
-  { headerName: 'Contents', width: 170, valueGetter: (q: any) => { const s = printSpec(q.data.print); return s ? s.contents.map((c: any) => CONTENTS_NAMES[c] || c).join(', ') : '—' } },
-  { headerName: 'Formats', width: 200, valueGetter: (q: any) => { const s = printSpec(q.data.print); return s ? FORMATS.filter((f) => s.formats[f]).map((f) => FORMAT_NAMES[f] || f).join(', ') : '—' } },
-  { headerName: 'Cloth', width: 100, valueGetter: (q: any) => { const s = printSpec(q.data.print); return s ? (s.formats.hardcover && s.formats.hardcover.cloth.length > 1 ? 'Choice' : cap(s.cloth)) : '—' }, cellRenderer: (q: any) => { const s = printSpec(q.data.print); return s ? `<i class="pr-gsw" style="background:${clothHex[s.cloth]}"></i>${q.value}` : '—' } },
-  { headerName: 'Foil', width: 92, valueGetter: (q: any) => { const s = printSpec(q.data.print); return s ? (s.formats.hardcover && s.formats.hardcover.foil.length > 1 ? 'Choice' : cap(s.foil)) : '—' }, cellRenderer: (q: any) => { const s = printSpec(q.data.print); return s ? `<i class="pr-gsw" style="background:${foilHex[s.foil]}"></i>${q.value}` : '—' } },
-  { headerName: 'Pages', width: 110, type: 'numericColumn', valueGetter: (q: any) => { const s = printSpec(q.data.print); return s ? pagesOf(q.data, s.contents[0]) : null }, valueFormatter: (q: any) => (q.value == null ? '—' : q.value + (q.data.edition ? '' : ' draft')) },
-  { headerName: 'To print', width: 130, type: 'numericColumn', valueGetter: (q: any) => { const s = printSpec(q.data.print); const e = s && q.data.edition && q.data.edition.editions && q.data.edition.editions[s.contents[0]]; const f = e && e.printers && (PRINTED.includes(s.main) && e.printers[s.main] ? s.main : PRINTED.find((x) => e.printers[x])); return f ? costUsd(e.printers[f]) : null }, valueFormatter: (q: any) => (q.value == null ? '—' : money(q.value)) },
-  { headerName: 'Printers', width: 200, valueGetter: (q: any) => { const s = printSpec(q.data.print); return s ? PRINTED.filter((f) => s.formats[f]).map((f) => `${FORMAT_NAMES[f]}: ${PRINTER_NAMES[s.printers[f]] || s.printers[f]}`).join(' · ') : '—' } },
+  { headerName: 'Contents', width: 170, valueGetter: (q: any) => { const s = printSpec(q.data.print, q.data); return s ? s.contents.map((c: any) => CONTENTS_NAMES[c] || c).join(', ') : '—' } },
+  { headerName: 'Formats', width: 200, valueGetter: (q: any) => { const s = printSpec(q.data.print, q.data); return s ? FORMATS.filter((f) => s.formats[f]).map((f) => FORMAT_NAMES[f] || f).join(', ') : '—' } },
+  { headerName: 'Cloth', width: 100, valueGetter: (q: any) => { const s = printSpec(q.data.print, q.data); return s ? (s.formats.hardcover && s.formats.hardcover.cloth.length > 1 ? 'Choice' : cap(s.cloth)) : '—' }, cellRenderer: (q: any) => { const s = printSpec(q.data.print, q.data); return s ? `<i class="pr-gsw" style="background:${clothHex[s.cloth]}"></i>${q.value}` : '—' } },
+  { headerName: 'Foil', width: 92, valueGetter: (q: any) => { const s = printSpec(q.data.print, q.data); return s ? (s.formats.hardcover && s.formats.hardcover.foil.length > 1 ? 'Choice' : cap(s.foil)) : '—' }, cellRenderer: (q: any) => { const s = printSpec(q.data.print, q.data); return s ? `<i class="pr-gsw" style="background:${foilHex[s.foil]}"></i>${q.value}` : '—' } },
+  { headerName: 'Pages', width: 110, type: 'numericColumn', valueGetter: (q: any) => { const s = printSpec(q.data.print, q.data); return s ? pagesOf(q.data, s.contents[0]) : null }, valueFormatter: (q: any) => (q.value == null ? '—' : q.value + (q.data.edition ? '' : ' draft')) },
+  { headerName: 'To print', width: 130, type: 'numericColumn', valueGetter: (q: any) => { const s = printSpec(q.data.print, q.data); const e = s && q.data.edition && q.data.edition.editions && q.data.edition.editions[s.contents[0]]; const f = e && e.printers && (PRINTED.includes(s.main) && e.printers[s.main] ? s.main : PRINTED.find((x) => e.printers[x])); return f ? costUsd(e.printers[f]) : null }, valueFormatter: (q: any) => (q.value == null ? '—' : money(q.value)) },
+  { headerName: 'Printers', width: 200, valueGetter: (q: any) => { const s = printSpec(q.data.print, q.data); return s ? PRINTED.filter((f) => s.formats[f]).map((f) => `${FORMAT_NAMES[f]}: ${PRINTER_NAMES[s.printers[f]] || s.printers[f]}`).join(' · ') : '—' } },
   { headerName: 'Prices', width: 150, valueGetter: (q: any) => priced(q.data).map((p) => (p.price ? money(p.price) : p.markup != null ? '$' + p.markup + ' over' : '—')).join(' · ') || '—' },
 ]
 const getRowId = (q: any) => q.data.slug
 
 /* ---- the editor ---- */
 const cur = computed(() => books.value.find((b: any) => b.slug === props.book) || null)
+const withheld = computed(() => !!cur.value && cur.value.fullText === false)
+const contentsOffered = computed(() => (withheld.value ? CONTENTS.filter((c) => c === 'summary') : CONTENTS))
 const form = reactive<any>({ pr: null })
 const saved = ref('')
 const dirty = computed(() => JSON.stringify(form.pr) !== saved.value)
@@ -131,7 +139,8 @@ const saving = ref(false), setting = ref(false), msg = ref('')
 /* the form's shape: the spec, with every format present (on or off) so the rows are stable */
 const DEFAULT_FORMAT: any = { softcover: { markup: 8 }, hardcover: { markup: 15 }, premium: { markup: 25 }, pdf: { price: 8 }, epub: { price: 8 } }
 function formOf(pr: any) {
-  const spec = printSpec(pr || {})!   /* the print admin is open only with the print module on, and {} reads as the defaults */
+  /* a book whose full text is not sold prints its summary edition alone, the one the store would sell */
+  const spec = printSpec(withheld.value ? { ...(pr || {}), contents: ['summary'] } : pr || {})!   /* the print admin is open only with the print module on, and {} reads as the defaults */
   const formats: any = {}
   for (const f of FORMATS) {
     const rec = spec.formats[f]
@@ -157,7 +166,7 @@ function blockOf(f: any) {
    print-order function (a print order flagged proof, never a purchase); "Mark proofed" writes the
    edition's id on the block. The book is on sale either way. */
 const PROOF_WORDS: any = { proofed: 'Proofed', stale: 'Changed since its proof', never: 'Never proofed', unset: 'No edition set' }
-const proofs = computed(() => { const b = cur.value; if (!b || !form.pr) return []; const spec = printSpec(b.print); return spec ? form.pr.contents.map((c: string) => { const e = b.edition && b.edition.editions && b.edition.editions[c]; return { contents: c, edition: e ? e.edition : '', pages: e ? e.pages : 0, state: proofState(spec, b.edition, c), was: spec.proofed[c] || '' } }) : [] })
+const proofs = computed(() => { const b = cur.value; if (!b || !form.pr) return []; const spec = printSpec(b.print, b); return spec ? form.pr.contents.map((c: string) => { const e = b.edition && b.edition.editions && b.edition.editions[c]; return { contents: c, edition: e ? e.edition : '', pages: e ? e.pages : 0, state: proofState(spec, b.edition, c), was: spec.proofed[c] || '' } }) : [] })
 const ADDR_KEY = 'dl.admin.proof-address'
 const proofForm = reactive<any>({ contents: '', format: 'softcover', cloth: '', foil: '', level: 'standard', address: { name: '', line1: '', line2: '', city: '', state: '', postal_code: '', country: 'US', phone: '' } })
 try { Object.assign(proofForm.address, JSON.parse(localStorage.getItem(ADDR_KEY) || '{}')) } catch (e) { /* none kept */ }
@@ -266,6 +275,7 @@ async function save() {
 function discard() { begin() }
 /* what the last Set answered, for the drawing step that follows it */
 let lastSet = null
+let previewing: Promise<unknown> = Promise.resolve()
 async function setEdition() {
   if (!cur.value || dirty.value) return
   lastSet = null
@@ -273,7 +283,8 @@ async function setEdition() {
   const titles = stateful.length ? `\n\n${[...new Set(stateful)].map((id) => PRINTER_NAMES[id]).join(', ')} keeps a title per book: one is found by our SKU or MADE ONCE (a setup fee), and recorded in the registry the moment it is.` : ''
   if (!confirm(`Set the editions of “${cur.value.title}”?\n\nThe files go to the bucket, each printer checks and quotes its format, and the book goes on sale at the prices the quotes give.${titles}`)) return
   setting.value = true; msg.value = ''
-  try { const j = await post({ action: 'set', book: cur.value.slug }); Object.assign(cur.value, j.book); lastSet = j.set && j.set.editions; msg.value = 'Editions set — ' + Object.entries(j.set.editions).map(([c, e]) => `${CONTENTS_NAMES[c] || c}: ${(e as any).pages} pages${(e as any).printers ? ', ' + Object.entries((e as any).printers).map(([f, x]) => `${FORMAT_NAMES[f] || f} ${cost(x)} at ${PRINTER_NAMES[(x as any).provider] || (x as any).provider}`).join(' / ') : ''}`).join(' · ') }
+  /* the preview this page is drawing is the same book's: let it finish, then set */
+  try { await previewing; const j = await post({ action: 'set', book: cur.value.slug }); Object.assign(cur.value, j.book); lastSet = j.set && j.set.editions; msg.value = 'Editions set — ' + Object.entries(j.set.editions).map(([c, e]) => `${CONTENTS_NAMES[c] || c}: ${(e as any).pages} pages${(e as any).printers ? ', ' + Object.entries((e as any).printers).map(([f, x]) => `${FORMAT_NAMES[f] || f} ${cost(x)} at ${PRINTER_NAMES[(x as any).provider] || (x as any).provider}`).join(' / ') : ''}`).join(' · ') }
   catch (e) { msg.value = (e as any).message }
   finally { setting.value = false }
   /* and then the pictures a listing needs, which only a browser can draw (see drawListing) */
@@ -413,7 +424,7 @@ async function loadPreview() {
   closePreview()
   const b = cur.value; if (!b) return
   let draft = b.draft
-  if (!draft && b.print) { rendering.value = true; try { const j = await post({ action: 'render', book: b.slug }); draft = j.draft; b.draft = draft } catch (e) { msg.value = (e as any).message } finally { rendering.value = false } }
+  if (!draft && b.print) { rendering.value = true; try { const asked = post({ action: 'render', book: b.slug }); previewing = asked.catch(() => {}); const j = await asked; draft = j.draft; b.draft = draft } catch (e) { msg.value = (e as any).message } finally { rendering.value = false } }
   if (!draft) return
   if (!draft.editions[previewContents.value]) previewContents.value = Object.keys(draft.editions)[0] || ''
   const ed: any = draft.editions[previewContents.value]; if (!ed) return
@@ -502,7 +513,7 @@ watchEffect(async () => {
             <div class="ui-cardhead"><h3>The edition</h3><span>what is printed, and how it is made</span></div>
             <div class="ui-field"><span>Contents <small>what the buyer may choose to have in the book — the first is the default, and every one is an edition of its own</small></span>
               <div class="pr-checks">
-                <label v-for="c in CONTENTS" :key="c"><input type="checkbox" :checked="form.pr.contents.includes(c)" @change="toggle(form.pr.contents, c, CONTENTS)" /> {{ CONTENTS_NAMES[c] }}<small v-if="c === 'parts'"> — the the site Edition, then the original full text</small><small v-else-if="c === 'both'"> — the original, each chapter followed by its companion</small></label>
+                <label v-for="c in contentsOffered" :key="c"><input type="checkbox" :checked="form.pr.contents.includes(c)" @change="toggle(form.pr.contents, c, CONTENTS)" /> {{ CONTENTS_NAMES[c] }}<small v-if="c === 'parts'"> — the summary edition, then the original full text</small><small v-else-if="c === 'both'"> — the original, each chapter followed by its companion</small></label>
               </div>
               <span v-if="issues.contents" class="ui-err">{{ issues.contents }}</span></div>
             <div class="ui-2col">
