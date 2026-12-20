@@ -13,14 +13,14 @@ sources:
     packages/kit/theme/src/components/AnalyticsAdmin.vue,
     packages/kit/supabase/schemas/30-analytics.sql,
   ]
-reviewed: 2026-12-17
+reviewed: 2026-12-19
 ---
 
 ## What a site gets
 
 The admin's Heatmaps tab shows where people click on each page. It draws the clicks on a copy of the page as it was when they were made, so a click from last month lands on last month's page, not on today's. There are no screenshots and no third party: the clicks are PostHog's autocapture events, sent to the site's own analytics door (see [Analytics SDK](/docs/building-a-site/analytics-sdk)), and the copies are kept in the site's own storage.
 
-Heatmaps are kept on a site that reports events (`analytics.sources` set). They need a built site or the dev server; a cloud-mode site, which has no build, shows "Heatmaps are not available for this site yet." and asks for nothing.
+Heatmaps are kept on a site that reports events (`analytics.sources` set). They need a built site or the dev server, and work the same whether the site's content is kept in files or in the database: either way the build draws every page and keeps its copy.
 
 ## Page versions
 

@@ -57,6 +57,7 @@ const asOwner = async (sql: string, args: any[]) => { const db = new pg.Client({
 
 /* reads the site shows anybody, each with why: booleans about a public thing, a page's own data, settings */
 const PUBLIC: any = {
+  'record_bug_report(p_fingerprint text, p_source text, p_message text, p_stack text, p_function text, p_route text, p_payload jsonb)': 'the door an error on a visitor\'s page is reported through: it adds the error or counts it again, and answers the report\'s number alone',
   'agents_live()': 'whether the assistants are on, a site setting',
   'certificate_public(p_id text)': 'a course certificate, for anybody holding its unguessable address: the name, the course and the date printed on it, which is what a certificate is for',
   'comment_domains()': 'which link domains comments may carry, a site setting',

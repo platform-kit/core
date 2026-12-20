@@ -196,6 +196,15 @@ if (process.env.ANALYTICS_TEST !== '0') {
         if (!src) console.log('analytics: this site registers no source — the origin check is on the demo')
         else {
           const wrong = await post({ key: src.key, batch: [row('$pageview')] }, { Origin: 'https://nowhere.invalid' })
+          /* the site's own address is in no list, and is let in all the same */
+          const app = new URL(process.env.PLATFORMKIT_TEST_APP_URL || process.env.VITE_APP_URL || 'http://localhost:5173')
+          if (src.hosts.includes(app.hostname) || src.hosts.includes('*')) console.log('analytics: this source lists the site itself — that nobody has to is checked on the demo')
+          else {
+            const own = [app.origin, app.protocol + '//www.' + app.host]
+            const answers = await Promise.all(own.map((o) => post({ key: src.key, batch: [row('own_address')] }, { Origin: o })))
+            const near = await post({ key: src.key, batch: [row('own_address')] }, { Origin: app.protocol + '//not-' + app.host })
+            ok('the site\'s own address sends with nothing listed, with or without www; one that only looks like it is refused', () => { assert.deepEqual(answers.map((r) => r.status), [200, 200], own.join(' ')); assert.equal(near.status, 403) })
+          }
           const right = await post({ key: src.key, batch: [row('$pageview', { distinct_id: 'u-42' })] }, { Origin: 'https://' + src.hosts[0] })
           let srows: any = []
           for (let i = 0; i < 40; i++) { srows = (await service.from('events').select('type, user_id, source, distinct_id').eq('session_id', sid).eq('type', '$pageview')).data || []; if (srows.length) break; await new Promise((z) => setTimeout(z, 250)) }

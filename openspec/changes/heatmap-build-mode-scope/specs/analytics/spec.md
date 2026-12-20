@@ -1,18 +1,18 @@
 ## ADDED Requirements
 
-### Requirement: Heatmaps are scoped to build-mode sites
+### Requirement: Heatmaps work wherever the content is kept
 
-The admin's Heatmaps tab SHALL show click heatmaps only on a build-mode site. On a cloud-mode site it SHALL show the line "Heatmaps are not available for this site yet." and SHALL NOT query heatmap data.
+The admin's Heatmaps tab SHALL work the same on a site whose content is files and on a site whose content is rows: in both, the build SHALL keep a copy of every page it draws and name its version.
 
-#### Scenario: a cloud-mode site
+#### Scenario: a site whose content is rows
 
-- **WHEN** an admin opens the Heatmaps tab on a cloud-mode site
-- **THEN** the tab shows the unavailable line and no heatmap, toggle or click list
+- **WHEN** a site whose content is rows is built and deployed, a visitor clicks on a page, and an admin opens the Heatmaps tab
+- **THEN** the click is drawn on that page's copy
 
-#### Scenario: a build-mode site
+#### Scenario: a site whose content is files
 
-- **WHEN** an admin opens the Heatmaps tab on a build-mode site
-- **THEN** the heatmap view loads as specified
+- **WHEN** the same happens on a site whose content is files
+- **THEN** the click is drawn on that page's copy
 
 ### Requirement: A click carries the page version it was made on
 
@@ -93,6 +93,11 @@ Each page view SHALL record the deepest block of the page that came into view, b
 
 - **WHEN** an admin chooses Phone for the scroll map
 - **THEN** each phone view's depth is drawn at its block in the copy laid out at a phone's width
+
+#### Scenario: the page is drawn again while it is read
+
+- **WHEN** a part of the page is replaced by a fresh copy of itself during a view
+- **THEN** that view's depth is still sent, measured on the blocks that are in the page
 
 ### Requirement: Clicks without a page version are counted
 

@@ -13,7 +13,6 @@ import type { AdminReturns } from 'platformkit/lib/admin/shapes.js'
  * refuse anyone who isn't an admin. Copy lives in content/app/ui/analytics.md.
  */
 import { moduleOn } from 'platformkit/lib/modules.js'
-import { CLOUD } from 'platformkit/lib/router.js'
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import VChart from 'vue-echarts'
 import { base, tokens, PALETTE, chartKind, timeSeries, timeAxis } from '../lib/charts-theme.js'
@@ -143,7 +142,7 @@ async function loadBugReports() {
   } catch (e: any) { bugReports.value = []; bugFault.value = e?.message || (BG.fault || 'Could not load bug reports.') }
 }
 async function loadHeatmaps() {
-  if (!supabase || CLOUD) return
+  if (!supabase) return
   heatmapFault.value = ''
   try {
     const { data, error } = await (supabase as any).rpc('admin_heatmaps', { p_days: days.value, p_path_prefix: '%' })
@@ -1199,35 +1198,32 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
       <template v-else-if="tab === 'heatmaps'">
         <section class="an-card">
           <div class="an-ch"><h2>{{ HM.title || 'Heatmaps' }}</h2><p>{{ HM.subtitle || 'where people click on each page' }}</p></div>
-          <p v-if="CLOUD" class="an-none">{{ HM.cloud || 'Heatmaps are not available for this site yet.' }}</p>
+          <p v-if="heatmapFault" class="an-none">{{ heatmapFault }}</p>
+          <p v-else-if="!hmPaths.length" class="an-none">{{ HM.none || 'No clicks recorded in this window.' }}</p>
           <template v-else>
-            <p v-if="heatmapFault" class="an-none">{{ heatmapFault }}</p>
-            <p v-else-if="!hmPaths.length" class="an-none">{{ HM.none || 'No clicks recorded in this window.' }}</p>
-            <template v-else>
-              <div class="an-hm-bar">
-                <label class="an-source"><select v-model="hmPath" :aria-label="HM.title || 'Heatmaps'"><option v-for="p in hmPaths" :key="p" :value="p">{{ p }}</option></select></label>
-                <label class="an-source"><span>{{ HM.version }}</span><select v-model="hmVersion"><option v-for="v in hmVersions" :key="v.version" :value="v.version">{{ hmWhen(v.last_at) }}</option></select></label>
-                <div class="an-seg" role="tablist" :aria-label="HM.map || 'Map'">
-                  <button type="button" role="tab" :aria-selected="hmMode === 'clicks'" :class="{ on: hmMode === 'clicks' }" @click="hmMode = 'clicks'">{{ HM.clicks || 'Clicks' }}</button>
-                  <button type="button" role="tab" :aria-selected="hmMode === 'scroll'" :class="{ on: hmMode === 'scroll' }" @click="hmMode = 'scroll'">{{ HM.scroll || 'Scroll' }}</button>
-                </div>
-                <div class="an-seg" role="tablist" :aria-label="HM.device || 'Device'">
-                  <button v-for="x in HM_DEVICES" :key="x.key" type="button" role="tab" :aria-selected="hmDevice === x.key" :class="{ on: hmDevice === x.key }" @click="hmDevice = x.key">{{ HM[x.key] || x.label }} <span class="an-hm-n">{{ hmDeviceCounts[x.key] || 0 }}</span></button>
-                </div>
-                <div v-if="hmVariants.length > 1" class="an-seg" role="tablist" :aria-label="HM.variant || 'Variant'">
-                  <button v-for="k in hmVariants" :key="k" type="button" role="tab" :aria-selected="hmVariant === k" :class="{ on: hmVariant === k }" @click="hmVariant = k">{{ k }} <span class="an-hm-n">{{ hmVariantCounts[k] || 0 }}</span></button>
-                </div>
-                <span class="an-hm-total">{{ hmTotal }} {{ hmMode === 'scroll' ? (HM.views || 'views') : (HM.clickcount || 'clicks') }}</span>
+            <div class="an-hm-bar">
+              <label class="an-source"><select v-model="hmPath" :aria-label="HM.title || 'Heatmaps'"><option v-for="p in hmPaths" :key="p" :value="p">{{ p }}</option></select></label>
+              <label class="an-source"><span>{{ HM.version }}</span><select v-model="hmVersion"><option v-for="v in hmVersions" :key="v.version" :value="v.version">{{ hmWhen(v.last_at) }}</option></select></label>
+              <div class="an-seg" role="tablist" :aria-label="HM.map || 'Map'">
+                <button type="button" role="tab" :aria-selected="hmMode === 'clicks'" :class="{ on: hmMode === 'clicks' }" @click="hmMode = 'clicks'">{{ HM.clicks || 'Clicks' }}</button>
+                <button type="button" role="tab" :aria-selected="hmMode === 'scroll'" :class="{ on: hmMode === 'scroll' }" @click="hmMode = 'scroll'">{{ HM.scroll || 'Scroll' }}</button>
               </div>
-              <p v-if="hmNoCopy" class="an-none">{{ HM.nocopy }}</p>
-              <div v-else-if="hmDoc" ref="hmBox" class="an-hm-frame">
-                <iframe :key="hmDraw" ref="hmFrame" class="an-hm-iframe" sandbox="allow-same-origin" :srcdoc="hmDoc" :title="hmPath" :style="hmFrameStyle" @load="markHeatmap" />
+              <div class="an-seg" role="tablist" :aria-label="HM.device || 'Device'">
+                <button v-for="x in HM_DEVICES" :key="x.key" type="button" role="tab" :aria-selected="hmDevice === x.key" :class="{ on: hmDevice === x.key }" @click="hmDevice = x.key">{{ HM[x.key] || x.label }} <span class="an-hm-n">{{ hmDeviceCounts[x.key] || 0 }}</span></button>
               </div>
-              <ol v-if="hmTop.length" class="an-list an-list-tight an-hm-list">
-                <li v-for="(c, i) in hmTop" :key="i" class="an-hm-row"><span class="an-hm-text">{{ c.label }}</span><span class="an-hm-num">{{ c.n }}</span></li>
-              </ol>
-              <p v-if="hmUnmatched" class="an-hm-unmatched">{{ hmUnmatched }} {{ hmMode === 'scroll' ? (HM.unplaced || 'views not shown') : (HM.unmatched || 'clicks not shown') }}</p>
-            </template>
+              <div v-if="hmVariants.length > 1" class="an-seg" role="tablist" :aria-label="HM.variant || 'Variant'">
+                <button v-for="k in hmVariants" :key="k" type="button" role="tab" :aria-selected="hmVariant === k" :class="{ on: hmVariant === k }" @click="hmVariant = k">{{ k }} <span class="an-hm-n">{{ hmVariantCounts[k] || 0 }}</span></button>
+              </div>
+              <span class="an-hm-total">{{ hmTotal }} {{ hmMode === 'scroll' ? (HM.views || 'views') : (HM.clickcount || 'clicks') }}</span>
+            </div>
+            <p v-if="hmNoCopy" class="an-none">{{ HM.nocopy }}</p>
+            <div v-else-if="hmDoc" ref="hmBox" class="an-hm-frame">
+              <iframe :key="hmDraw" ref="hmFrame" class="an-hm-iframe" sandbox="allow-same-origin" :srcdoc="hmDoc" :title="hmPath" :style="hmFrameStyle" @load="markHeatmap" />
+            </div>
+            <ol v-if="hmTop.length" class="an-list an-list-tight an-hm-list">
+              <li v-for="(c, i) in hmTop" :key="i" class="an-hm-row"><span class="an-hm-text">{{ c.label }}</span><span class="an-hm-num">{{ c.n }}</span></li>
+            </ol>
+            <p v-if="hmUnmatched" class="an-hm-unmatched">{{ hmUnmatched }} {{ hmMode === 'scroll' ? (HM.unplaced || 'views not shown') : (HM.unmatched || 'clicks not shown') }}</p>
           </template>
         </section>
       </template>

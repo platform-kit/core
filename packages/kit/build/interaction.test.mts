@@ -478,7 +478,7 @@ else await act('the API keeps its place before the payments and its screen opens
   const fold = item.locator('xpath=ancestor::div[contains(@class, "ad-navgroup")]/preceding-sibling::button[1]')
   if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click()
   await item.click({ timeout: WAIT })
-  await page.waitForURL(/\/admin\/api$/, { timeout: WAIT })
+  await page.waitForURL(/\/admin\/api\/?$/, { timeout: WAIT })
   await page.locator('.ak').first().waitFor({ state: 'visible', timeout: WAIT * 2 }).catch(() => { throw new Error('the API screen never drew') })
 })
 
@@ -499,16 +499,18 @@ else await act('the desk keeps its place first in Community and its screen opens
 })
 
 if (!(await moduleOn('social-publishing'))) notHere('interaction: social in the admin', 'the social-publishing module is off')
-else await act('social keeps its group after People and its screen opens', async ({ page, clear }: any) => {
+else await act('social keeps its group after Users and its screen opens', async ({ page, clear }: any) => {
   await go(page, '/', clear, '.pageshell')
   await signIn(page, clear, 'admin@example.com')
   await go(page, '/admin', clear, '.ad-rail')
   const item = page.locator('.ad-navitem[data-key="social"]').first()
   await item.waitFor({ state: 'attached', timeout: WAIT * 2 }).catch(() => { throw new Error('the rail carries no social item') })
-  /* a group of its own, straight after People's: the rail's group headings in order, and the one over Social */
+  /* a group of its own, straight after Users': the rail's group headings in order, and the one over Social. It steps out of
+     the rail for the moment its access is asked again, which a page that has just opened does twice */
+  await page.locator('.ad-navsec').filter({ hasText: /^\s*social\s*$/i }).first().waitFor({ state: 'visible', timeout: WAIT * 2 }).catch(() => {})
   const groups: string[] = await page.locator('.ad-navsec').evaluateAll((els: any[]) => els.map((x) => x.innerText.trim()))
   const at = groups.findIndex((g) => /^social$/i.test(g))
-  if (at < 1 || !/people/i.test(groups[at - 1])) throw new Error('the rail reads ' + groups.join(' | '))
+  if (at < 1 || !/^users$/i.test(groups[at - 1])) throw new Error('the rail reads ' + groups.join(' | '))
   const fold = item.locator('xpath=ancestor::div[contains(@class, "ad-navgroup")]/preceding-sibling::button[1]')
   if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click()
   await item.click({ timeout: WAIT })
@@ -566,7 +568,7 @@ else await act('the funnels keep their place in Marketing, open by their address
   const first = page.locator('.fn-item').first()
   if (await first.count()) {
     await first.click({ timeout: WAIT })
-    await page.waitForURL(/\/admin\/funnels\/[^/]+$/, { timeout: WAIT * 2 }).catch(() => { throw new Error('opening a funnel did not go to its address: ' + page.url()) })
+    await page.waitForURL(/\/admin\/funnels\/[^/]+\/?$/, { timeout: WAIT * 2 }).catch(() => { throw new Error('opening a funnel did not go to its address: ' + page.url()) })
     await page.locator('.fn-list').first().waitFor({ state: 'detached', timeout: WAIT * 2 }).catch(() => { throw new Error('the funnel opened at its address but the screen still shows the list') })
   }
   /* back on the list, its numbers are its second tab */

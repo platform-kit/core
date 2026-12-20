@@ -60,7 +60,7 @@ if (process.env.PLATFORMKIT_SKIP_STATIC_LANE === '1') {
 /* the environment a static host actually has: no Supabase of any kind, whatever this shell holds */
 const cleanEnv = () => {
   const e = { ...process.env }
-  for (const k of Object.keys(e)) if (/SUPABASE|^VITE_VAPID|^SMTP_|^STRIPE_|^CAL_/.test(k)) delete e[k]
+  for (const k of Object.keys(e)) if (/SUPABASE|^CONTENT_STORE$|^VITE_VAPID|^SMTP_|^STRIPE_|^CAL_/.test(k)) delete e[k]
   e.PRERENDER = '1'
   e.SHARE_IMAGES = '0'   /* the pictures are their own change; the pages are what this walks */
   return e
@@ -75,7 +75,7 @@ if (!playwright) {
 
 for (const rel of SITES) {
   const root = join(REPO, rel)
-  if (!existsSync(join(root, 'platformkit.config.js'))) { ok(rel + ' exists', false, 'no platformkit.config.js'); continue }
+  if (!['ts', 'js'].some((x) => existsSync(join(root, 'platformkit.config.' + x)))) { ok(rel + ' exists', false, 'no platformkit.config.ts or .js'); continue }
 
   /* it must BE a static site, or the lane is walking something else and proving nothing */
   const { loadSite, deploymentShape } = await import('./site.mjs')

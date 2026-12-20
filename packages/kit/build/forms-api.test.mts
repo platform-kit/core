@@ -17,7 +17,7 @@ import http from 'node:http'
 import { createHmac } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { supabaseUrl, localStack, serviceKey } from './supabase-env.mjs'
-import { loadSite } from './site.mjs'
+import { loadSite, deploymentShape } from './site.mjs'
 import { parseForm } from '../src/lib/forms/parse.js'
 import { apiShape } from './forms.mjs'
 import { definitionOf, listItemOf, flatFields, TYPE_OF } from '../supabase/functions/_shared/api/typeform/definition.js'
@@ -320,6 +320,8 @@ try {
       await p.goto(origin + '/', { waitUntil: 'load' })
       await p.waitForFunction(() => (window as any).events.includes('ready'), null, { timeout: 30000 })
       const iframe = await p.$('#w iframe'); assert.ok(iframe, 'the iframe'); const src = await iframe.getAttribute('src'); assert.ok(src.includes('/to/' + slug + '?') && src.includes('typeform-embed=embed-widget'), src)
+      /* the height and the first screen are told just after ready */
+      await p.waitForFunction(() => ['h:', 'q:'].every((k) => (window as any).events.some((e: string) => e.startsWith(k))), null, { timeout: 15000 }).catch(() => {})
       const ev = await p.evaluate(() => (window as any).events)
       assert.ok(ev.some((e: string) => e.startsWith('h:')), 'the height reported: ' + ev.join(','))
       assert.ok(ev.some((e: string) => e.startsWith('q:')), 'a screen reported: ' + ev.join(','))
@@ -330,7 +332,7 @@ try {
   })
   if (seeded) await client.responses.delete({ uid: slug, ids: seeded })
   /* the writes on the served function: cloud mode on the demo, 405 in git mode */
-  const cloudMode = fs.existsSync(path.join(ROOT, '.env.dev')) && /^CONTENT_STORE=cloud/m.test(fs.readFileSync(path.join(ROOT, '.env.dev'), 'utf8'))
+  const cloudMode = deploymentShape(c).content === 'rows'
   if (!cloudMode) await ok('in git mode a write is 405 with the reason', async () => {
     const r = await get('/forms', { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, { method: 'POST', body: JSON.stringify(PROBE_DEF('Probe')) }); assert.equal(r.status, 405); assert.match(r.body.description, /git mode/)
     assert.equal((await get('/forms/' + slug, { Authorization: 'Bearer ' + key }, { method: 'DELETE' })).status, 405)

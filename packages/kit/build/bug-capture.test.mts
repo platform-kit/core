@@ -13,12 +13,12 @@ import { build } from 'esbuild'
 
 const CAPTURE = fileURLToPath(new URL('../theme/src/lib/posthog-capture.ts', import.meta.url))
 const STAND_INS: Record<string, string> = {
-  'posthog-js': 'globalThis.__t.loaded = true; export default { init: (k, o) => { globalThis.__t.init = o }, capture() {}, captureException: (e, p) => { globalThis.__t.exceptions.push(p) }, startSessionRecording() {} }',
+  'posthog-js': 'globalThis.__t.loaded = true; export default { init: (k, o) => { globalThis.__t.init = o }, capture: (e, p) => { globalThis.__t.captured.push({ e, ...p }) }, captureException: (e, p) => { globalThis.__t.exceptions.push(p) }, startSessionRecording() {} }',
   rrweb: 'export const EventType = { Meta: 4 }; export const record = (o) => { globalThis.__t.record = o; return () => {} }',
   '#site/analytics': 'export const sources = globalThis.__t.sources',
   'platformkit/lib/supabase-env.js': 'export const configured = globalThis.__t.backend; export const getSupabase = async () => ({ rpc: async (n, a) => { globalThis.__t.reports.push(a); return {} } })',
   'platformkit/lib/experiments.js': 'export const assignedVariant = () => ""',
-  'platformkit/lib/heatmap-keys.js': 'export const actionableOf = (e) => e; export const placeOf = () => ""',
+  'platformkit/lib/heatmap-keys.js': 'export const actionableOf = (e) => e; export const placeOf = (e) => (e.isConnected ? e.place : "")',
 }
 const bundled = await build({
   entryPoints: [CAPTURE], bundle: true, write: false, format: 'iife', globalName: 'capture', logLevel: 'silent',
@@ -30,13 +30,13 @@ const bundled = await build({
 })
 const settle = () => new Promise((r) => setTimeout(r, 20))
 
-async function page(sources: unknown[], backend = true) {
+async function page(sources: unknown[], backend = true, app: any = null) {
   const heard: Record<string, Array<(e: any) => void>> = {}
-  const t: any = { sources, backend, reports: [], exceptions: [], loaded: false, record: null, init: null }
+  const t: any = { sources, backend, reports: [], exceptions: [], captured: [], ticks: [], loaded: false, record: null, init: null }
   const w: any = {
-    __t: t, URLSearchParams, console, setTimeout, clearTimeout, setInterval: () => 0,
+    __t: t, URLSearchParams, console, setTimeout, clearTimeout, setInterval: (f: () => void) => { t.ticks.push(f); return 0 }, innerHeight: 900,
     location: { pathname: '/a', search: '', href: 'http://x/a' },
-    document: { readyState: 'complete', visibilityState: 'visible', getElementById: () => null },
+    document: { readyState: 'complete', visibilityState: 'visible', getElementById: () => app },
     requestIdleCallback: (f: () => void) => setTimeout(f, 0), requestAnimationFrame: (f: () => void) => setTimeout(f, 0),
     addEventListener: (n: string, f: (e: any) => void) => { (heard[n] ??= []).push(f) },
     fetch: async () => ({ ok: true, json: async () => ({}) }),
@@ -47,7 +47,8 @@ async function page(sources: unknown[], backend = true) {
   w.capture.startBugCapture()
   await settle()
   const fail = async (message = 'broke') => { for (const f of heard.error || []) f({ message, error: Object.assign(new Error(message), { stack: 'at a' }) }); await settle() }
-  return { t, fail }
+  const tell = (name: string) => { for (const f of heard[name] || []) f({}) }
+  return { t, fail, tell }
 }
 const META = 4, FULL = 2, STEP = 3
 /* rrweb's order: a page's size, its whole picture, then the steps after it; a checkout starts that again */
@@ -56,6 +57,30 @@ const picture = (t: any, checkout = false) => { emit(t, META, checkout); emit(t,
 /* copied out of the page's own realm, so it compares */
 const events = (r: any) => r.p_payload.replay && Array.from(r.p_payload.replay.events)
 const SOURCE = [{ key: 'pk_1' }]
+
+test('the parts of PostHog the site does not serve are never asked for', async () => {
+  const { t } = await page(SOURCE)
+  for (const part of ['disable_session_recording', 'disable_surveys', 'disable_product_tours', 'disable_conversations']) assert.equal(t.init[part], true, part)
+})
+
+test('how far down a visit got is kept when the page is redrawn under the reader', async () => {
+  /* a block of the page; one no longer in it measures as nothing, as a browser answers for it */
+  const block = (place: string, top: number): any => ({ place, isConnected: true, getBoundingClientRect() { return this.isConnected ? { top, height: 400 } : { top: 0, height: 0 } } })
+  const draw = () => [block('first', 0), block('second', 500), block('third', 1200)]
+  let blocks = draw()
+  const { t, tell } = await page(SOURCE, true, { querySelectorAll: () => blocks })
+  const look = () => { for (const f of t.ticks) f() }
+  look()
+  for (const b of blocks) b.isConnected = false
+  blocks = draw()
+  look()
+  tell('pagehide')
+  await settle()
+  const sent = t.captured.filter((c: any) => c.e === 'page_scroll')
+  assert.equal(sent.length, 1, 'the visit is sent')
+  assert.equal(sent[0].block, 'second', 'the deepest block that came into view')
+  assert.equal(sent[0].part, 1)
+})
 
 test('an error is reported once, though both entry files start the capture', async () => {
   const { t, fail } = await page(SOURCE)

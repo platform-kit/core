@@ -2,10 +2,10 @@
 /*
  * The analytics config beside the functions: platformkit.config.js's `analytics.events` (a site's own events — a key,
  * a label, whether it is a goal, the property that is its value) and `analytics.sources` (the external sites that may
- * send through the drop-in script — a key, a name, the hosts allowed to send under it) written to
+ * send through the drop-in script — a key, a name, the other websites allowed to send under it) written to
  * supabase/functions/_shared/analytics.json, which the ingest function reads to admit a source and the dashboard's
  * reads never see (the browser gets the events and the sources' names alone, through #site/analytics). Refuses a
- * source without a key or hosts, an event without a key, a key that is not a name, a key used twice.
+ * source without a key, an event without a key, a key that is not a name, a key used twice.
  *
  *   node build/analytics-config.mjs          # write analytics.json
  *   node build/analytics-config.mjs --check  # check only (npm test)
@@ -39,7 +39,7 @@ export function analyticsConfig(c: { analytics: any }) {
     if (!SLUG.test(name)) { errors.push(`analytics.sources[${i}]: the name "${name}" is lower-case words joined by hyphens`); continue }
     if (sources.some((x: { key: string; name: string }) => x.key === key || x.name === name)) { errors.push(`analytics.sources[${i}]: the key or the name is used twice`); continue }
     const hosts = (Array.isArray(s.hosts) ? s.hosts : [s.hosts]).filter(Boolean).map((h: any) => String(h).trim().toLowerCase())
-    if (!hosts.length) { errors.push(`analytics.sources[${i}]: no hosts — the origins allowed to send under this key (or "*")`); continue }
+    /* none is an answer: the site's own address is always let in (functions/ingest), and no other website is */
     sources.push({ key, name, hosts })
   }
   return { events, sources, errors }

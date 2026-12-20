@@ -316,7 +316,6 @@ title: Heatmaps
 subtitle: where people click on each page
 none: No clicks recorded in this window.
 fault: Could not load heatmaps.
-cloud: Heatmaps are not available for this site yet.
 version: Page version
 nocopy: This version has no saved copy. Choose another version to see its clicks.
 unmatched: clicks not shown

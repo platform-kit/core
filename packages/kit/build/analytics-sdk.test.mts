@@ -2,7 +2,7 @@
    (1) every public method posthog-js's own declarations list on its PostHog class exists on window.posthog as a function
    and takes PostHog's arguments without throwing — so a new PostHog method fails here until it is added; (2) the size
    pin; and, with the local stack up and the functions served, (3) the behaviours in a headless page on a server of this
-   test's own at localhost (an origin the demo's source allows): $pageview on load with the standard properties, identify
+   test's own at localhost (the site's own address on a local stack): $pageview on load with the standard properties, identify
    / capture / register / reset, an opted-out page still sending under a random id and no fingerprint, PostHog's own
    snippet with only api_host changed, two contexts of one browser giving one anonymous id — the rows read back with
    their source and distinct id, and a batch under an unknown key or a wrong origin refused. Everything written is
@@ -107,7 +107,7 @@ if (browser) {
   try { served = !!(url && localStack()) && (await fetch(url + '/functions/v1/ingest', { method: 'OPTIONS', signal: AbortSignal.timeout(2000) })).status < 500 } catch { /* down */ }
   const cfgPath = path.join(ROOT, 'supabase/functions/_shared/analytics.json')
   const cfg = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : { sources: [] }
-  const src = (cfg.sources || []).find((s: { hosts: string|string[] }) => s.hosts.includes('localhost') || s.hosts.includes('*'))
+  const src = (cfg.sources || []).find(Boolean)
   if (!served) note('the functions are not served — the door is not checked')
   else if (!src) note('this site registers no source allowed from localhost — the drop-in against the door is checked on the demo')
   else {

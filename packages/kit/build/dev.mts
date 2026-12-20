@@ -139,7 +139,7 @@ if (!noStack) {
     siteSupabase: path.join(process.cwd(), 'supabase'),
   }, {
     assemble: () => spawnSync(process.execPath, [ASSEMBLE], { stdio: 'inherit' }).status === 0,
-    migrate: () => { const r = spawnSync(process.execPath, [fileURLToPath(new URL('../bin/platformkit.mjs', import.meta.url)), 'migrate'], { encoding: 'utf8' }); return { ok: r.status === 0, output: ((r.stdout || '') + (r.stderr || '')).trim().split('\n').slice(-15).join('\n') } },
+    migrate: () => { const r = spawnSync(process.execPath, [fileURLToPath(new URL('../bin/platformkit.mjs', import.meta.url)), 'migrate'], { encoding: 'utf8' }); const said = ((r.stdout || '') + (r.stderr || '')).trim(); return { ok: r.status === 0, refused: said.includes('✖ REFUSED'), output: said.split('\n').slice(-15).join('\n') } },
     sourceOf: (rel: string) => { const r = spawnSync(process.execPath, [ASSEMBLE, '--explain', rel], { encoding: 'utf8' }); return r.status === 0 ? (r.stdout.trim().split('\n').pop() || null) : null },
     log: (line: string) => console.log('[watch] ' + line),
   })

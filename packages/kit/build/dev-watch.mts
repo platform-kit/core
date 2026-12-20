@@ -55,8 +55,9 @@ export function classify(file: string, roots: WatchRoots): ChangeKind {
 export interface WatchActions {
   /* assemble the site's supabase/ tree again; true when it succeeded */
   assemble: () => boolean
-  /* apply the plan to the dev database: { ok } when it was applied, { ok: false, output } when the guard refused it */
-  migrate: () => { ok: boolean, output?: string }
+  /* apply the plan to the dev database: { ok } when it was applied, { refused } when the guard held it back because it
+     would lose data, neither when it could not be applied at all; output is what the command said */
+  migrate: () => { ok: boolean, refused?: boolean, output?: string }
   /* where an assembled file came from, for the message when it is edited by hand */
   sourceOf: (relInTree: string) => string | null
   log: (line: string) => void
@@ -80,6 +81,7 @@ export function handle(changes: Array<{ file: string, kind: ChangeKind }>, roots
   if (kinds.has('schema')) {
     const r = act.migrate()
     if (r.ok) { act.log('the dev database has the change'); done.push('migrate') }
+    else if (!r.refused) { act.log('the dev database could not be brought up to date, so it does not have the change. It can be tried again with: platformkit migrate' + (r.output ? '\n' + r.output : '')); done.push('migrate-failed') }
     else { act.log('the change would drop or rewrite data, so the dev database was left as it is. To apply it: PLATFORMKIT_ALLOW_DESTRUCTIVE=1 platformkit migrate' + (r.output ? '\n' + r.output : '')); done.push('migrate-refused') }
   }
   return done

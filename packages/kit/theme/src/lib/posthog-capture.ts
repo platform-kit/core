@@ -164,7 +164,11 @@ function startPostHog(key: string) {
         capture_pageleave: true,
         persistence: 'localStorage+cookie',
         debug: false,
+        /* the parts of PostHog this site's door does not serve: never asked for, so no page reports a failed request */
         disable_session_recording: true,
+        disable_surveys: true,
+        disable_product_tours: true,
+        disable_conversations: true,
         /* heatmaps: each click names the page version it happened on and the visitor's variant there */
         before_send: (event: any) => {
           if (event && event.event === '$autocapture') Object.assign(event.properties || (event.properties = {}), heatmapLabel(), clickSpot())
@@ -263,7 +267,8 @@ function watchScroll() {
     listed = Date.now()
   }
   const measure = () => {
-    if (Date.now() - listed > 2000) list()
+    /* a block the page has redrawn since measures as nothing, so one that has left the page has the list made again */
+    if (Date.now() - listed > 2000 || blocks.some((b) => !b.isConnected)) list()
     const bottom = innerHeight
     /* the last block (in page order) whose top is above the bottom of the window */
     let lo = 0, hi = blocks.length - 1, at = -1

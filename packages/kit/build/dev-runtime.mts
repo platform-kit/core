@@ -37,6 +37,25 @@ export function createRunRecord(root: string, details: { kind: string; composePr
   }
 }
 
+/*
+ * THE RUNNING DEV SERVER'S PROJECT FOR A SITE. A dev run starts each site's stack from a copy of its project, with an id
+ * and ports of its own, so the site's own config.toml does not name the database that run uses. The run's record lists
+ * the copies; the one whose functions are this site's is its own. Null when no dev server is running for the site.
+ */
+export function runningSupabaseWorkdir(workspace: string, site: string): string | null {
+  const runs = platformkitRuntimePath(workspace, 'dev', 'runs')
+  const real = (p: string) => { try { return fs.realpathSync(p) } catch { return '' } }
+  const functions = real(path.join(site, 'supabase', 'functions'))
+  if (!functions || !fs.existsSync(runs)) return null
+  for (const name of fs.readdirSync(runs).filter((f) => f.endsWith('.json'))) {
+    let record: any
+    try { record = JSON.parse(fs.readFileSync(path.join(runs, name), 'utf8')) } catch { continue }   /* being written, or just removed */
+    if (!record.started || processStart(record.pid) !== record.started) continue   /* its run has ended */
+    for (const dir of record.supabaseWorkdirs || []) if (real(path.join(dir, 'supabase', 'functions')) === functions) return dir
+  }
+  return null
+}
+
 export function copyRuntimeSupabaseProject({ source, runtimeRoot, projectId }: any) {
   const sourceSupabase = path.join(source, 'supabase')
   const configPath = path.join(sourceSupabase, 'config.toml')

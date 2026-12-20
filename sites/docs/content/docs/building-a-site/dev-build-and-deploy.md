@@ -125,7 +125,7 @@ sources:
     packages/kit/theme/src/components/landing/index.ts,
     packages/kit/build/page-delivery.test.mts,
   ]
-reviewed: 2026-12-14
+reviewed: 2026-12-19
 ---
 
 ## Restarting development
@@ -186,7 +186,7 @@ At the tooling-only workspace root, `npm run dev` starts `PLATFORMKIT_DEFAULT_SI
 
 ### Editing a module while dev runs
 
-Every file of a module is edited in its own folder, never in the assembled `supabase/`. Its screens, components, wording and browser logic are Vite's, served from the module's folder and hot-reloaded there. The rest is `dev`'s watcher (`build/dev-watch.mts`): a change to a module's functions, its shared function code or its `build/` folder assembles the tree again, and `supabase functions serve` runs the new code on its next request; a change to its schema, rows or seed assembles again and runs `platformkit migrate` on the dev database, which applies a change that loses nothing and refuses one that would drop or rewrite data, in which case the watcher says what to run; a change to a `module.ts` assembles again and restarts Vite (a function's settings are written into `config.toml`, which the function server reads only at start, so the watcher says to restart it). An edit made in `supabase/` itself is put back from its source, and the watcher names the file to edit (`node build/assemble.mjs --explain <path>` says where any file of the tree comes from). The kit's folders are watched only where the kit is a checkout. `build/dev-module-watch.test.mts` holds each of these, a component's hot update through Vite included.
+Every file of a module is edited in its own folder, never in the assembled `supabase/`. Its screens, components, wording and browser logic are Vite's, served from the module's folder and hot-reloaded there. The rest is `dev`'s watcher (`build/dev-watch.mts`): a change to a module's functions, its shared function code or its `build/` folder assembles the tree again, and `supabase functions serve` runs the new code on its next request; a change to its schema, rows or seed assembles again and runs `platformkit migrate` on the dev database, which applies a change that loses nothing and refuses one that would drop or rewrite data, in which case the watcher says what to run; a change that could not be applied for any other reason is reported with the reason. While a dev server is running for a site, `platformkit migrate` in that site's folder works on the database that server started; a change to a `module.ts` assembles again and restarts Vite (a function's settings are written into `config.toml`, which the function server reads only at start, so the watcher says to restart it). An edit made in `supabase/` itself is put back from its source, and the watcher names the file to edit (`node build/assemble.mjs --explain <path>` says where any file of the tree comes from). The kit's folders are watched only where the kit is a checkout. `build/dev-module-watch.test.mts` holds each of these, a component's hot update through Vite included.
 
 ## The data the functions import is made, not committed
 

@@ -5,8 +5,8 @@
  *   JWT — the user is taken from that alone (never from the body), so on a PlatformKit site a signed-in account is
  *   identified by its session and nothing calls identify.
  *   A source's events (the drop-in script on another site) come with the source's key, registered in the site's config
- *   (analytics.sources → _shared/analytics.json); the request's origin must be one of the source's hosts. The rows carry
- *   the source's name and the distinct_id the script identified, never a user of this site.
+ *   (analytics.sources → _shared/analytics.json). This site's own address is always let in; another website has to be one
+ *   of the source's hosts. The rows carry the source's name and the distinct_id the script identified, never a user of this site.
  *
  * What the door checks: an event's name is a well-formed one (letters, digits, _ $ : . and spaces, 64 characters), at
  * most 50 rows a batch and 8 KB of props a row, ids that are uuids, a time within a day of now (else now). What it
@@ -21,7 +21,7 @@
  * dropped, and /static/array.js redirects to the site's own file for the snippet. The origin, the size and name checks,
  * the country and the rate limit are the one code path.
  */
-import { admin, getUser } from '../_shared/lib.ts'
+import { admin, appUrl, getUser } from '../_shared/lib.ts'
 import { throughDoor } from '../_shared/doors.ts'
 import config from '../_shared/analytics.json' with { type: 'json' }
 import { kindOf, decodeBody, decode, toRow, FLAGS, remoteConfigJs } from '../_shared/posthog-wire.ts'
@@ -54,7 +54,10 @@ function originHost(req: Request) {
   try { if (r) return new URL(r).hostname.toLowerCase() } catch { /* none */ }
   return ''
 }
-const hostOk = (source: Source, host: string) => source.hosts.some((h) => h === '*' || h === host || (h.startsWith('*.') && host.endsWith(h.slice(1))))
+/* this site's own address (APP_URL, which the deploy and the dev server set), with or without www: nobody lists it */
+const bare = (host: string) => host.replace(/^www\./, '')
+const OWN = (() => { try { return bare(new URL(appUrl()).hostname.toLowerCase()) } catch { return '' } })()
+const hostOk = (source: Source, host: string) => (!!host && bare(host) === OWN) || source.hosts.some((h) => h === '*' || h === host || (h.startsWith('*.') && host.endsWith(h.slice(1))))
 
 /* the rate: rows a minute per anonymous id, in this instance's memory — enough for any page, a wall for a loop */
 const seen = new Map<string, { n: number; at: number }>()

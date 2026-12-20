@@ -48,6 +48,8 @@ import pg from 'pg'
 import { statements, guard, describe as describeHits, destructive as destructiveIn, digestOf } from './destructive.mjs'
 import { VERBOSE, some } from './verbose.mjs'
 import { platformkitRuntimePath } from './runtime-paths.mjs'
+import { runningSupabaseWorkdir } from './dev-runtime.mjs'
+import { workspaceRoot } from './sites.mjs'
 import { kitDeclaredTables, tablesIn } from './modules/backend.mjs'
 import { isMain } from './is-main.mjs'
 
@@ -344,9 +346,10 @@ export async function resetShadow(url: string, declaration: string) {
   })
 }
 
-/* the local stack's url, from the CLI (the site's own project) */
+/* the local stack's url, from the CLI: the one the running dev server started for this site, else the site's own project */
 export function localUrl(root: string) {
-  const r = spawnSync('npx', ['supabase', 'status', '-o', 'env'], { cwd: root, encoding: 'utf8', env: process.env })
+  const running = runningSupabaseWorkdir(workspaceRoot(root), root)
+  const r = spawnSync('npx', ['supabase', 'status', '-o', 'env', ...(running ? ['--workdir', running] : [])], { cwd: root, encoding: 'utf8', env: process.env })
   const m = /^DB_URL="?([^"\n]+)"?/m.exec(r.stdout || '')
   if (!m) throw new Error('plan: the local stack is not up (supabase status gave no DB_URL) — platformkit dev, or supabase start')
   return disableSsl(m[1])

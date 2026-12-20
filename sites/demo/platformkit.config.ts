@@ -76,6 +76,6 @@ export default {
      the drop-in script (<domain>/analytics.js): a key a page sends, the hosts allowed to send under it */
   analytics: {
     events: [{ key: 'newsletter_signup', label: 'Newsletter sign-up', goal: true }, { key: 'video_play', label: 'Video played', value: 'seconds' }],
-    sources: [{ key: 'pk_landing_7f3a9c2e51d4', name: 'landing', hosts: ['landing.example', 'localhost', '127.0.0.1'] }],
+    sources: [{ key: 'pk_landing_7f3a9c2e51d4', name: 'landing', hosts: ['landing.example'] }],
   },
 } satisfies SiteConfig

@@ -10,7 +10,7 @@
  *   · an error on the page is stored with a replay
  *   · the admin's Heatmaps tab draws the copy, offers both variants with their counts, and draws each with its clicks
  *   · the admin's Bugs tab lists the error, fetches its replay when asked, and plays it
- *   · built again as a site whose content is rows, the Heatmaps tab says they are not available and asks for nothing
+ *   · built again as a site whose content is rows, its copies are uploaded and a visitor's click is drawn the same way
  *
  * It builds twice, so it is run when heatmaps, the prerender or the bug replay change and is not part of the suite.
  * A picture of each state is left in node_modules/.cache/platformkit/e2e/heatmap-built, in the run's container (--keep).
@@ -196,15 +196,29 @@ try {
 
   fs.rmSync(path.join(dist, VERSIONS_FILE), { force: true })
   build({ CONTENT_STORE: 'cloud' })
-  console.log(`  · its build ${fs.existsSync(path.join(dist, VERSIONS_FILE)) ? 'names' : 'does not name'} the version of each page`)
   {
-    const { ctx, page, asked, tab } = await adminPage()
+    const own = JSON.parse(fs.readFileSync(path.join(dist, VERSIONS_FILE), 'utf8'))['/']
+    check('a site whose content is rows names the version of its home page', !!own?.v, JSON.stringify(own))
+    const sent = await uploadSnapshots({ url: stack.api, key: stack.service, dist })
+    check('and its page copies are uploaded', !sent.failed && sent.uploaded + sent.kept > 0, JSON.stringify(sent))
+    const visit = await person(), home = await visit.newPage()
+    await home.goto(origin + '/', { waitUntil: 'load' })
+    await home.waitForFunction(() => (window as any).posthog?.__loaded, null, { timeout: 30000 })
+    await home.evaluate(() => addEventListener('click', (e) => e.preventDefault(), true))
+    await home.locator('#app a, #app button').filter({ hasText: CTA.a }).first().click()
+    await home.waitForTimeout(1200); await home.goto('about:blank'); await home.waitForTimeout(1000); await visit.close()
+    const found = await until(async () => ((await client.rpc('admin_heatmaps', { p_days: 1, p_path_prefix: '%' })).data || []).filter((g: any) => g.path === '/' && g.version === own.v && g.total > 0), (g: any[]) => g.length > 0)
+    check('a click there is stored with that version', found.length > 0)
+    const { ctx, page, tab } = await adminPage()
     await tab('Heatmaps')
-    const said = await page.getByText('Heatmaps are not available for this site yet.').waitFor({ timeout: 20000 }).then(() => true, () => false)
-    await page.waitForLoadState('networkidle').catch(() => {})
-    check('a site whose content is rows is told heatmaps are not available', said && (await page.locator('.an-hm-iframe, .an-hm-bar, .an-hm-list').count()) === 0)
-    check('and no heatmap data is asked for', !asked.some((u) => /admin_heatmaps|\/heatmaps\//.test(u)))
-    await shoot(page, 'heatmap-cloud.png')
+    await page.locator('.an-hm-iframe').waitFor()
+    await page.locator('.an-hm-bar select').nth(1).selectOption(own.v)
+    const drawn = await until<any>(() => page.locator('.an-hm-iframe').evaluate((f: any) => {
+      const d = f.contentDocument, heat = d ? [...d.querySelectorAll('[data-pk-heat] img')] as any[] : []
+      return { page: !!d?.querySelector('#app'), heat: heat.length > 0 && heat.every((i) => i.complete && i.naturalWidth > 0), top: document.querySelector('.an-hm-list li')?.textContent || '' }
+    }), (v) => v.page && v.heat && v.top.includes(CTA.a), 30000)
+    check('and the Heatmaps tab draws it on the copy', drawn.page && drawn.heat && drawn.top.includes(CTA.a), JSON.stringify(drawn))
+    await shoot(page, 'heatmap-rows.png')
     await ctx.close()
   }
 } catch (e: any) { check('the run finished', false, String(e?.stack || e).slice(0, 1500)) } finally {

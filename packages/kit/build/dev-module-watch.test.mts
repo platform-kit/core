@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { processStart, runningSupabaseWorkdir } from './dev-runtime.mjs'
 import { classify, handle, startDevWatch, type WatchRoots } from './dev-watch.mjs'
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -48,9 +49,31 @@ test('a schema change that loses nothing is applied to the dev database', () => 
 
 test('a destructive schema edit during dev applies nothing and says what to run', () => {
   const f = fakes()
-  f.act.migrate = () => ({ ok: false, output: 'DROP COLUMN public.things.colour — refused' })
+  f.act.migrate = () => ({ ok: false, refused: true, output: 'DROP COLUMN public.things.colour — refused' })
   assert.deepEqual(handle([{ file: path.join(MOD, 'schema/60-things.sql'), kind: 'schema' }], roots, f.act), ['assemble', 'migrate-refused'])
   assert.match(f.lines.join('\n'), /left as it is[\s\S]*PLATFORMKIT_ALLOW_DESTRUCTIVE=1 platformkit migrate[\s\S]*DROP COLUMN/)
+})
+
+test('a schema change that could not be applied says why, and never that it would lose data', () => {
+  const f = fakes()
+  f.act.migrate = () => ({ ok: false, refused: false, output: 'connect ECONNREFUSED 127.0.0.1:5432' })
+  assert.deepEqual(handle([{ file: path.join(MOD, 'schema/60-things.sql'), kind: 'schema' }], roots, f.act), ['assemble', 'migrate-failed'])
+  assert.match(f.lines.join('\n'), /could not be brought up to date[\s\S]*platformkit migrate[\s\S]*ECONNREFUSED/)
+  assert.doesNotMatch(f.lines.join('\n'), /drop or rewrite|ALLOW_DESTRUCTIVE/)
+})
+
+test('the database a schema change goes to is the one the running dev server started for the site', () => {
+  const ws = path.join(tmp, 'workspace'), runs = path.join(ws, 'node_modules/.cache/platformkit/dev/runs')
+  const one = path.join(ws, 'sites/one'), two = path.join(ws, 'sites/two'), copies = path.join(ws, 'copies')
+  fs.mkdirSync(runs, { recursive: true })
+  for (const s of [one, two]) { fs.mkdirSync(path.join(s, 'supabase/functions'), { recursive: true }); const c = path.join(copies, path.basename(s), 'supabase'); fs.mkdirSync(c, { recursive: true }); fs.symlinkSync(path.join(s, 'supabase/functions'), path.join(c, 'functions'), 'dir') }
+  const record = (started: string) => fs.writeFileSync(path.join(runs, process.pid + '.json'), JSON.stringify({ pid: process.pid, started, supabaseWorkdirs: ['one', 'two'].map((n) => path.join(copies, n)) }))
+  assert.equal(runningSupabaseWorkdir(ws, two), null, 'no run, no copy')
+  record(processStart(process.pid))
+  assert.equal(runningSupabaseWorkdir(ws, one), path.join(copies, 'one'))
+  assert.equal(runningSupabaseWorkdir(ws, two), path.join(copies, 'two'))
+  record('a run that ended, its number since given to another process')
+  assert.equal(runningSupabaseWorkdir(ws, two), null)
 })
 
 test('an edit made in the generated folder is put back, naming the file to edit', () => {
