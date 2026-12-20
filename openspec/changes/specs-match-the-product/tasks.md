@@ -5,10 +5,10 @@ Each is settled with the maintainer before the next. Verified by reading the cha
 ## 1. Out of date: done or moved
 
 - [x] 1.1 `posthog-js-capture`: the capture, heatmaps and request events are built. Bug replays had stopped, errors were counted twice, and a site with no analytics source loaded posthog-js; all three fixed. Verified by `bug-capture.test.mts` and `serve-reports.test.mts`.
-- [ ] 1.2 `article-tts`: three of its four open tasks look built; the provider's whole path with a funded account is left.
+- [x] 1.2 `article-tts`: three of its four open tasks were built and are ticked with their proof. It stays open for one: the provider's whole path with a funded account (its 1.18).
 - [ ] 1.3 `isolated-test-stacks`: the job is in the workflow; a green run of it is left.
-- [ ] 1.4 `typescript-throughout`: every open task moved to `framework-finish`.
-- [ ] 1.5 `specify-every-module`: the specifications are written, the missing tests moved to `framework-finish`; only filing is left.
+- [ ] 1.4 `typescript-throughout`: every open task moved to `framework-finish`. Not filed: it requires that a type error fails the build, and its own test (`typecheck.test.mts`) fails on 26 errors in the tests.
+- [x] 1.5 `specify-every-module`: filed. Each new specification given its purpose, 21 moved tests named where they now are, and every test they name run. `static-site.test.mts` passes only once it looks for the sites' configuration by its present name.
 
 ## 2. Waiting on a decision
 
@@ -21,7 +21,7 @@ Each is settled with the maintainer before the next. Verified by reading the cha
 - [ ] 3.2 `payment-provider-abstraction`
 - [ ] 3.3 `offer-once-per-person`
 - [ ] 3.4 `social-promotion`
-- [ ] 3.5 `heatmap-build-mode-scope`
+- [x] 3.5 `heatmap-build-mode-scope`: both questions settled: heatmaps work wherever the content is kept, and a redrawn page keeps its scroll depth. Verified by `heatmap-built.e2e.mts` and `bug-capture.test.mts`; filed.
 - [ ] 3.6 `print-interior-in-the-browser`
 - [ ] 3.7 `book-summaries-without-text`
 - [ ] 3.8 `serve-with-nginx`
