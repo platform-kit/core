@@ -331,7 +331,7 @@ try {
       /* the reader signs in inside the frame */
       await frame.waitForSelector('.bookpage-gate button', { timeout: 30000 }); await frame.click('.bookpage-gate button')
       await frame.waitForSelector('.au-card input[type=email]', { timeout: 15000 })
-      await frame.fill('.au-card input[type=email]', reader); await frame.fill('.au-card input[type=password]', 'password123'); await frame.click('.au-submit')
+      await frame.fill('.au-card input[type=email]', reader ?? ''); await frame.fill('.au-card input[type=password]', 'password123'); await frame.click('.au-submit')
       await frame.waitForSelector('.bk-day.open', { timeout: 30000 })
       await p.waitForFunction(() => (window as any).events.includes('linkReady'), null, { timeout: 15000 })
       const shots = process.env.SCHEDULING_API_SHOTS

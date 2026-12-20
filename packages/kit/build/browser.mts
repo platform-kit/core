@@ -15,6 +15,8 @@
  * cannot quietly inherit the 30 back.
  */
 
+import type { Browser, BrowserContext, BrowserContextOptions } from 'playwright'
+
 /* one number, overridable for a slow machine or a CI box, never per file */
 export const WAIT = Number(process.env.BROWSER_WAIT_MS || process.env.INTERACTION_WAIT_MS || 60000)
 
@@ -22,7 +24,7 @@ export const WAIT = Number(process.env.BROWSER_WAIT_MS || process.env.INTERACTIO
  * A CONTEXT WITH THE FLOOR SET. Both defaults, because navigation has its own and a page that
  * takes 40 seconds to load fails on the navigation timeout before any wait of ours is reached.
  */
-export async function context(browser: any, opts = {}) {
+export async function context(browser: Browser, opts: BrowserContextOptions = {}): Promise<BrowserContext> {
   const ctx = await browser.newContext(opts)
   ctx.setDefaultTimeout(WAIT)
   ctx.setDefaultNavigationTimeout(WAIT)
@@ -30,7 +32,7 @@ export async function context(browser: any, opts = {}) {
 }
 
 /* and a page straight out of a fresh context, which is what most callers want */
-export async function page(browser: any, opts = {}) {
+export async function page(browser: Browser, opts: BrowserContextOptions = {}) {
   const ctx = await context(browser, opts)
   return { ctx, page: await ctx.newPage() }
 }

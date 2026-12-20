@@ -45,7 +45,7 @@ export const seeOf = (v: any) => {
  * also shown to a subscriber. `guest` is the one EXACT state — it is what a "Sign in" item wants, and
  * a minimum would keep it on the page for everybody.
  */
-export function seen(item: { label?: string; href?: string; see: any }, { cls = 'guest', tiers = [], rank = (() => 0) as (a: any) => number, staff = false } = {}) {
+export function seen(item: { label?: string; href?: string; see: any }, { cls = 'guest', tiers = [] as string[], rank = (() => 0) as (a: any) => number, staff = false } = {}) {
   const see = seeOf(item && item.see)
   if (!see) return true
   if (see === 'guest') return cls === 'guest'

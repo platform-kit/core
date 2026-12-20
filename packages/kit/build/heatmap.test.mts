@@ -86,7 +86,7 @@ test("identical elements keep their own clicks: a click is placed by its element
   const found = elementAt(app as any, placeOfChain(chain)) as any
   assert.equal(found, a2)
   assert.deepEqual(keysOfElement(a1 as any), keysOfElement(a2 as any))   /* the key alone could not tell them apart */
-  assert.ok(keysOfElement(found).includes(keyOfChain(chain) as string))
+  assert.ok(keysOfElement(found as any).includes(keyOfChain(chain) as string))
   assert.equal(elementAt(app as any, 'main:1>ul:1>li:3>a:1'), null)   /* a place the copy does not hold: the key answers */
   assert.equal(placeOfChain('a:nth-child="1"nth-of-type="1";body:nth-child="1"nth-of-type="1"'), '')   /* outside the app: no place */
 })

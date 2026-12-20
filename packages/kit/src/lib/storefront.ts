@@ -52,7 +52,7 @@ export function arrange(cfg: any) {
      books online and nothing else — the unlock. The hero never stands up a book whose page would
      say "not available". */
   const onSale = (slug: any) => !!hardcoverOf(slug) || products.value.some((p: any) => p.book === slug && p.kind === 'book' && p.available !== false)
-  const pool = (featuredBooks.length >= 3 ? featuredBooks : [...new Map(BOOKS().map((b: any) => [b.slug, bookArtOf(b.slug)]).filter(([, b]: any) => b)).values()]).filter((b: any) => onSale(b.slug))
+  const pool = (featuredBooks.length >= 3 ? featuredBooks : [...new Map(BOOKS().map((b: any) => [b.slug, bookArtOf(b.slug)] as [any, any]).filter(([, b]: any) => b)).values()]).filter((b: any) => onSale(b.slug))
   const longest = (list: any) => [...list].sort((x, y) => (y.pages || 0) - (x.pages || 0))[0] || null
   const seller = rail.find(isSeller) || products.value.find(isSeller)
   const middle = (seller && pool.find((b: any) => b.slug === seller.book)) || longest(featuredBooks) || longest(pool)
@@ -220,7 +220,7 @@ const HARDCOVERS = () => { const w = (us('store').product || {}).print || {}; re
   .map((o: any) => { const unlock = PRODUCTS().find((p: any) => p.kind === 'book' && p.book === o.book); return { ...o, hidden: !!unlock && ONLINE, ebook: o.ebook && ONLINE, body: ((unlock || {}).body || '').split(/<h2\b/)[0] } }) }
 /* the best seller's badge, on the book's visible page alone; a product's own badge field says anything else ("New") */
 const badged = (p: any) => (p.book && p.book === BESTSELLER && !p.hidden ? { ...p, badge: (us('store').product.ui || {}).bestseller || p.badge } : p)
-export const products = computed(() => PRODUCTS().map((p: { kind: string }) => (p.kind === 'book' && !ONLINE ? { ...p, hidden: true } : p)).concat(HARDCOVERS()).sort((a: { order: number; title: string }, b: any) => a.order - b.order || a.title.localeCompare(b.title)).map(badged).map(resolveProduct))
+export const products = computed(() => PRODUCTS().map((p: { kind: string }) => (p.kind === 'book' && !ONLINE ? { ...p, hidden: true } : p)).concat(HARDCOVERS()).sort((a: any, b: any) => a.order - b.order || a.title.localeCompare(b.title)).map(badged).map(resolveProduct))
 export const product = (id: any) => products.value.find((p: any) => p.id === id) || null
 export const byBook = (slug: any) => products.value.find((p: any) => p.kind === 'book' && p.book === slug) || null
 /* a book's page in print, when something of it is for sale */

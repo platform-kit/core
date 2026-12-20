@@ -7,7 +7,7 @@ Each is settled with the maintainer before the next. Verified by reading the cha
 - [x] 1.1 `posthog-js-capture`: the capture, heatmaps and request events are built. Bug replays had stopped, errors were counted twice, and a site with no analytics source loaded posthog-js; all three fixed. Verified by `bug-capture.test.mts` and `serve-reports.test.mts`.
 - [x] 1.2 `article-tts`: three of its four open tasks were built and are ticked with their proof. It stays open for one: the provider's whole path with a funded account (its 1.18).
 - [ ] 1.3 `isolated-test-stacks`: the job is in the workflow; a green run of it is left.
-- [ ] 1.4 `typescript-throughout`: every open task moved to `framework-finish`. Not filed: it requires that a type error fails the build, and its own test (`typecheck.test.mts`) fails on 26 errors in the tests.
+- [x] 1.4 `typescript-throughout`: every open task moved to `framework-finish`; the type errors fixed, so `npm run typecheck` and `typecheck.test.mts` pass; filed.
 - [x] 1.5 `specify-every-module`: filed. Each new specification given its purpose, 21 moved tests named where they now are, and every test they name run. `static-site.test.mts` passes only once it looks for the sites' configuration by its present name.
 
 ## 2. Waiting on a decision

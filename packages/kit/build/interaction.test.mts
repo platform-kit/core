@@ -66,7 +66,7 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
  * about is a lane nobody trusts.
  */
 async function act(name: string, fn: any, { theme = 'light', size = { width: 1280, height: 900 } } = {}) {
-  const ctx = await browserContext(browser, { viewport: size, colorScheme: theme })
+  const ctx = await browserContext(browser, { viewport: size, colorScheme: theme as 'light' | 'dark' })
   const page = await ctx.newPage()
   const errs: any = []
   /* a resource that would not load names its address: the console's own line does not, and a failure that cannot say

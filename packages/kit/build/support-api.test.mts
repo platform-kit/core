@@ -181,11 +181,11 @@ try {
     const shots = process.env.SUPPORT_API_SHOTS
     const before = (await service.from('support_contacts').select('id')).data!.map((k) => k.id)
     try {
-      for (const scheme of ['light', 'dark']) {
+      for (const scheme of ['light', 'dark'] as const) {
         const p = await (await browserContext(b, { viewport: { width: 1280, height: 800 }, colorScheme: scheme })).newPage()
         const errs: any = []; p.on('pageerror', (e: { message: any }) => errs.push(e.message))
         /* what the page asked for and was refused, for a failure to name */
-        const refusedReqs: any = []; p.on('response', (r: any) => { if (r.status() >= 400) refusedReqs.push(r.status() + ' ' + r.request().method() + ' ' + r.url().slice(0, 140)) }); p.on('requestfailed', (r: { method: () => string; url: () => string; failure: () => { (): any; new(): any; errorText: any } }) => refusedReqs.push('failed ' + r.method() + ' ' + r.url().slice(0, 140) + ' ' + (r.failure()?.errorText || '')))
+        const refusedReqs: any = []; p.on('response', (r: any) => { if (r.status() >= 400) refusedReqs.push(r.status() + ' ' + r.request().method() + ' ' + r.url().slice(0, 140)) }); p.on('requestfailed', (r: any) => refusedReqs.push('failed ' + r.method() + ' ' + r.url().slice(0, 140) + ' ' + (r.failure()?.errorText || '')))
         await p.goto(origin + '/', { waitUntil: 'load' })
         await p.waitForFunction(() => (window as any).events.includes('ready') && (window as any).events.includes('ready-alias') && !!(window as any).$chatwidget, null, { timeout: 30000 })
         assert.equal(await p.evaluate(() => (window as any).$chatwoot === (window as any).$chatwidget), true, '$chatwoot is the same object, not a copy')
@@ -212,7 +212,7 @@ try {
           await p.waitForFunction(() => document.body.innerText.includes('Hello from another site'), null, { timeout: 20001 }).catch((e: { message: string }) => { throw new Error('the line shown: ' + e.message.split('\n')[0] + (refusedReqs.length ? ' — refused: ' + refusedReqs.slice(-6).join(' ; ') : '') + (errs.length ? ' — page errors: ' + errs.slice(-3).join(' ; ') : '')) })
           await p.waitForFunction(() => !!localStorage.getItem('dl.support.token'), null, { timeout: 20002 }).catch((e: { message: string }) => { throw new Error('the token kept: ' + e.message.split('\n')[0]) })
           const token = await p.evaluate(() => localStorage.getItem('dl.support.token'))
-          const { data: k } = await service.from('support_contacts').select('id, user_id').eq('token_hash', await sha256(token)).maybeSingle(); assert.ok(k && !k.user_id, 'a guest of the desk'); ids.contacts.push(k.id)
+          const { data: k } = await service.from('support_contacts').select('id, user_id').eq('token_hash', await sha256(token ?? undefined)).maybeSingle(); assert.ok(k && !k.user_id, 'a guest of the desk'); ids.contacts.push(k.id)
           const { data: convs } = await service.from('support_conversations').select('id').eq('contact_id', k.id); for (const c of convs!) ids.convs.push(c.id)
           const { data: msgs } = await service.from('support_messages').select('body').in('conversation_id', (convs as any).map((c: { id: any }) => c.id)); assert.ok((msgs as any).some((m: { body: string }) => m.body === 'Hello from another site'), 'the line in the desk\'s tables')
           await p.evaluate(() => (window as any).$chatwidget.setCustomAttributes({ plan: 'pro' }))

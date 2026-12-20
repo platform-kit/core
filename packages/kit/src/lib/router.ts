@@ -123,7 +123,7 @@ export const DOCS_ONLY = KINDS_ON.docs && !KINDS_ON.articles && !KINDS_ON.books 
 export const DOCS_BASE = DOCS_ONLY ? ROUTES.docs : ROUTES.content + '/docs'
 /* the routes the landing pages in content/pages claim (the root is one of them) */
 export const PAGE_ROUTES = new Set<string>(pageRoutes)
-export const isPageRoute = (p: unknown) => PAGE_ROUTES.has(p)
+export const isPageRoute = (p: unknown) => typeof p === 'string' && PAGE_ROUTES.has(p)
 /* the site's route a path belongs to: exact, or the path and everything under it when the route says prefix */
 export const siteRouteOf = (p: string) => SITE_ROUTES.find((r: { path: string; prefix: any }) => p === r.path || (r.prefix && p.startsWith(r.path + '/'))) || null
 /* THE ADDRESSES COMMUNITY PLACES HAVE CLAIMED: the kit's Coaching (where coaching lives in the

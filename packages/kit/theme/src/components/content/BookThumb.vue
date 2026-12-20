@@ -34,7 +34,7 @@ const props = defineProps<{
         class="thumb-prog"
         :class="{ 'is-idle': !(book.prog && book.prog.opened) }"
         :aria-hidden="!(book.prog && book.prog.opened)"
-        :aria-label="book.prog && book.prog.opened ? book.prog.pct + '% ' + progressAriaRead : null"
+        :aria-label="book.prog && book.prog.opened ? book.prog.pct + '% ' + progressAriaRead : undefined"
       >
         <span class="thumb-prog-fill" :style="{ width: (book.prog && book.prog.opened ? book.prog.pct : 0) + '%' }" />
       </span>

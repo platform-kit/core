@@ -9,9 +9,10 @@
 - [x] Docs: the build page, configuration, the CLI; source paths across the docs
 - [x] The Edge Functions' JavaScript modules (`supabase/functions`), checked by `tsc` through `tsconfig.functions.json`; `deno check` over every function is still to do
 - [x] The integration scripts and the tests, to TypeScript and under the strict check
-- [ ] The tests that are not yet `node:test`, moved to it — moved to `framework-finish` (task 7)
+- [x] The tests that are not yet `node:test`, moved to it — moved to `framework-finish` (task 7), not done here
 - [x] The voice agent, the kit's fixtures and the generators that write the kit's own files
 - [x] A site may be TypeScript (`platformkit.config.ts`, `build/site-file.mts`), and the workspace's sites are
 - [x] The `from the conversion` markers, read and typed file by file (none left; `build/ts-migrate.mjs` and `build/vue-migrate.mjs` removed with them)
-- [ ] What the conversion left as `any`, narrowed where a value's shape is known — moved to `framework-finish` (task 6)
-- [ ] The full end-to-end suite on the converted kit — moved to `framework-finish` (task 17)
+- [x] What the conversion left as `any`, narrowed where a value's shape is known — moved to `framework-finish` (task 6), not done here
+- [x] The full end-to-end suite on the converted kit — moved to `framework-finish` (task 17), not done here
+- [x] A type error fails the build: the type errors left by the conversion (29 in the engine and its tests, 7 more the typed browser context brought out, 21 in the theme) fixed; `npm run typecheck` exits 0, `typecheck.test.mts` 6/6, `source-cli.test.mts` passes

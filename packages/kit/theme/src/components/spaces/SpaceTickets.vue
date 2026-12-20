@@ -56,7 +56,7 @@ const fields = computed(() => {
   return Object.entries(by).map(([field, vs]) => ({ field, values: vs }))
 })
 const now = ref(Date.now())
-let tick = null
+let tick: ReturnType<typeof setInterval> | undefined
 
 onMounted(async () => { await loadTickets(); values.value = await answerValues(true).catch(() => []); tick = setInterval(() => { now.value = Date.now() }, 60000) })
 

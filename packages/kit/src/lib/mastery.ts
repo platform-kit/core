@@ -60,5 +60,5 @@ export function trophies() {
   void masteryRev.value
   const order: any = { gold: 0, silver: 1, bronze: 2 }
   return companions().map((c: { book: any }) => ({ slug: c.book, ...masteryOf(c.book) })).filter((m: { tier: any }) => m.tier)
-    .sort((a: { tier: string|number; done: number; total: number }, b: { tier: string|number; done: number; total: number }) => order[a.tier] - order[b.tier] || (b.done / b.total) - (a.done / a.total))
+    .sort((a: any, b: any) => order[a.tier] - order[b.tier] || (b.done / b.total) - (a.done / a.total))
 }

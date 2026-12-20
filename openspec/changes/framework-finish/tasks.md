@@ -23,11 +23,11 @@ Starts after `modules-as-packages` is applied. Each task is committed on its own
 ### 6. Typing
 - [ ] `any`s narrowed, with none in front doors; the ratchet recorded. Verified by `vue-tsc` and `tsc` clean and `standards.test.mts`.
 - [ ] The seven JavaScript files converted. Verified by the static lane.
-- [ ] `typescript-throughout`'s narrowing and JavaScript tasks marked done there, pointing here.
+- [x] `typescript-throughout`'s narrowing and JavaScript tasks marked done there, pointing here.
 
 ### 7. Tests
 - [ ] Every `ok()` test moved to `node:test`, check names kept. Verified by the static and e2e lanes passing with the same count of checks.
-- [ ] `typescript-throughout`'s `node:test` task marked done there.
+- [x] `typescript-throughout`'s `node:test` task marked done there.
 
 ### 8. Content parity
 - [ ] `build/content-parity.test.mts`: every model's rules refused identically by the build and the admin save path, for files and rows; gaps fixed. Verified by the test.

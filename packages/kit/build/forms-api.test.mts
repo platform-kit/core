@@ -319,7 +319,7 @@ try {
       const errs: any = []; p.on('pageerror', (e: { message: any }) => errs.push(e.message))
       await p.goto(origin + '/', { waitUntil: 'load' })
       await p.waitForFunction(() => (window as any).events.includes('ready'), null, { timeout: 30000 })
-      const iframe = await p.$('#w iframe'); assert.ok(iframe, 'the iframe'); const src = await iframe.getAttribute('src'); assert.ok(src.includes('/to/' + slug + '?') && src.includes('typeform-embed=embed-widget'), src)
+      const iframe = await p.$('#w iframe'); assert.ok(iframe, 'the iframe'); const src = (await iframe.getAttribute('src')) || ''; assert.ok(src.includes('/to/' + slug + '?') && src.includes('typeform-embed=embed-widget'), src)
       /* the height and the first screen are told just after ready */
       await p.waitForFunction(() => ['h:', 'q:'].every((k) => (window as any).events.some((e: string) => e.startsWith(k))), null, { timeout: 15000 }).catch(() => {})
       const ev = await p.evaluate(() => (window as any).events)

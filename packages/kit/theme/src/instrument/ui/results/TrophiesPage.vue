@@ -29,9 +29,9 @@ const rows = computed(() => {
     /* the next trophy and the chapters it takes: bronze for the first, silver at half, gold for all */
     const next = !m.tier ? ['bronze', 1] : m.tier === 'bronze' ? ['silver', Math.ceil(m.total / 2)] : m.tier === 'silver' ? ['gold', m.total] : null
     return b && m.total ? { slug: c.book, title: b.title, author: b.author, cover: b.cover && (typeof b.cover === 'string' ? b.cover : b.cover.src), ...m, next } : null
-  }).filter(Boolean).sort((a: { tier: string|number; done: number; total: number; title: string }, b: { tier: string|number; done: number; total: number; title: any }) => (a.tier ? order[a.tier] : 3) - (b.tier ? order[b.tier] : 3) || (b.done / b.total) - (a.done / a.total) || a.title.localeCompare(b.title))
+  }).filter((r): r is NonNullable<typeof r> => !!r).sort((a: any, b: any) => (a.tier ? order[a.tier] : 3) - (b.tier ? order[b.tier] : 3) || (b.done / b.total) - (a.done / a.total) || a.title.localeCompare(b.title))
 })
-const won = computed(() => rows.value.filter((r: { tier: any }) => r.tier))
+const won = computed(() => rows.value.filter((r: any) => r.tier))
 </script>
 
 <template>

@@ -67,7 +67,7 @@ export function statusOf(s = stackOf()) {
 }
 
 /* a test that cannot run: a note outside the run, a failure inside it */
-export function skip(name: string, why: string) {
+export function skip(name: string, why: string): never {
   if (isE2E()) { console.log(`  ✖ ${name}: could not run in the end-to-end run — ${why}`); process.exit(1) }
   console.log(`  ⚠ SKIPPED — ${name}: ${why}`)
   process.exit(0)

@@ -34,7 +34,7 @@ const browser = await launch()
 const KEY = `sb-${new URL(S.api).hostname.split('.')[0]}-auth-token`
 async function pageAs(session: any, size = { width: 1280, height: 900 }) {
   const ctx = await browserContext(browser, { viewport: size })
-  await ctx.addInitScript(([k, v]: [string, string]) => { try { if (!sessionStorage.getItem('tf-seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('tf-seeded', '1') } } catch { /* none */ } }, [KEY, JSON.stringify(session)])
+  await ctx.addInitScript(([k, v]: string[]) => { try { if (!sessionStorage.getItem('tf-seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('tf-seeded', '1') } } catch { /* none */ } }, [KEY, JSON.stringify(session)])
   const page = await ctx.newPage()
   return { ctx, page }
 }
