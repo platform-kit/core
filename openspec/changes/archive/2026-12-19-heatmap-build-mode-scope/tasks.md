@@ -9,4 +9,4 @@
 - [x] See the A/B toggle with a page under a running test: the home page under a running test on a built site, both variants dealt, clicked, counted apart and each drawn with its own clicks; verified by `heatmap-built.e2e.mts`.
 - [x] Verify in the browser on a site whose content is files and on one whose content is rows; verified by `heatmap-built.e2e.mts` (clicks, scroll and copies on the first; copies, a click and its heat on the second).
 - [x] A page redrawn while it is read keeps that view's scroll depth (`watchScroll` in `lib/posthog-capture.ts` measures only blocks still in the page); verified by `bug-capture.test.mts`, which fails on the code before it.
-- [ ] Archive this change once verified.
+- [x] Archive this change once verified.
