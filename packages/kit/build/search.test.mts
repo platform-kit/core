@@ -21,7 +21,7 @@ console.log('\nSEARCH\n')
 /* ---- a page's words are harvested from its sections ---- */
 {
   const sections = [
-    { component: 'Hero', props: { lines: ['Fresh bread every morning', 'from the corner bakery'], cta: 'Take the quiz', href: '/app' } },
+    { component: 'Hero', props: { lines: ['Fresh bread every morning', 'from the corner bakery'], cta: 'See the menu', href: '/menu' } },
     { component: 'Pricing', props: { rows: [{ title: 'Membership', body: 'Every book, every chapter' }], tone: 'dusk', width: 'wide' } },
   ]
   const w = pageWords(sections)

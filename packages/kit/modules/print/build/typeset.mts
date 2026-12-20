@@ -157,7 +157,7 @@ const keepLast = (body: string) => {
 /* a chapter's own number, written into its title: "3. Weather", "Chapter 3. Weather" */
 const OWN = /^(?:chapter\s+)?(\d+)[.:)]\s+/i
 const numbering = (titles: any) => titles.some((t: string) => OWN.test(t))
-/* a title typed in capitals (The Quiet House) is set in title case: the page's heading and
+/* a title typed in capitals (THE QUIET HOUSE) is set in title case: the page's heading and
    the contents are not the place for a shout, and the running head makes its own capitals */
 const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'nor', 'of', 'on', 'or', 'the', 'to', 'up'])
 const titleCase = (t: string) => {

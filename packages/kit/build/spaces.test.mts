@@ -873,7 +873,7 @@ ok('a row that says nothing about it is a no', mayMentionChannel({}) === false &
    bot's answer became "**Weekend worksh" and "you'll need to contact th". */
 {
   const T = (b: string, o?: { max?: number|undefined }|undefined) => titleOf({ body: b }, {}, o)
-  ok('a first sentence is the heading', T('**Weekend workshops.** You identify where you are.') === 'Weekend workshops.')
+  ok('a first sentence is the heading', T('**Weekend workshops.** You pick the day that suits you.') === 'Weekend workshops.')
   ok('\u2026with the marks gone', !T('**Bold.** rest').includes('*'))
   ok('a short line is itself', T('Do you ship to Japan?') === 'Do you ship to Japan?')
   const long = T('A single very long line with no sentence ending at all that simply keeps going and going past the limit')
