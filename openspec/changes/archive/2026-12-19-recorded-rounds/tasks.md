@@ -14,7 +14,7 @@
 
 ## 2. The run
 
-- [x] 2.1 The choice (`recordChoiceScreen`); the runner's `recorder` prop, marks, the indicator and Stop. Verified on a managed site's diagnostic in Chromium with a fake camera: 26 screens marked, two parts, the joined file read back by mediabunny as `video/mp4; codecs="avc1.640c1e, mp4a.40.2"`, 640×480, 34 s. No thanks records nothing.
+- [x] 2.1 The choice (`recordChoiceScreen`); the runner's `recorder` prop, marks, the indicator and Stop. Verified on a question round in Chromium with a fake camera: 26 screens marked, two parts, the joined file read back by mediabunny as `video/mp4; codecs="avc1.640c1e, mp4a.40.2"`, 640×480, 34 s. No thanks records nothing.
 - [x] 2.2 `FormRun` offers it for a form that sets `#! record`, saying so when its staff can watch. Verified on a temporary form in Chromium: recorded, complete, `staff_read`, named for its response.
 
 ## 3. Watching back and keeping

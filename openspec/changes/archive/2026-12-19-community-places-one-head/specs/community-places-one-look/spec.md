@@ -2,7 +2,7 @@
 
 ### Requirement: Every community place that is a page opens with one head
 
-Every community place that is a page (Home, the course, the sessions, a space, Browse spaces and a site's own place) SHALL open with the same head: the same distance below the header and the same left edge, an optional eyebrow drawn in the page eyebrow style and read from the place's strings (empty by default), and the title in the place's title face and size. A place's own controls MAY stand at the head's right. The sessions SHALL wear the coaching inbox's eyebrow, never the community's. An inbox is not a page and does not take this head.
+Every community place that is a page (Home, the course, the sessions, a space, Browse spaces and a site's own place) SHALL open with the same head: the same distance below the header and the same left edge, an optional eyebrow drawn in the page eyebrow style and read from the place's strings (empty by default), and the title in the place's title face and size. A place's own controls MAY stand at the head's right. The sessions SHALL wear the sessions inbox's eyebrow, never the community's. An inbox is not a page and does not take this head.
 
 #### Scenario: moving between places
 
@@ -35,11 +35,11 @@ Verified by: the dropdown chosen in a browser in each inbox, and the list it lea
 
 ### Requirement: Every inbox is drawn as one inbox
 
-Every inbox (the staff's queues, the tickets, a customer's own tickets and the coaching inbox) SHALL open on a toolbar of one row (its name at the interface's size, its state, its one action), with search and filters in one row under it only where it has them, and the open conversation's toolbar SHALL be the list's height. Every text in an inbox SHALL be at least 11px and at least 4.5:1 against its ground, in light and dark. A row SHALL be at most three lines, its last line holding one tag, what is owed (or, on a ticket with nothing owed, how urgent it is), in every inbox alike, never the page somebody wrote from. The open conversation's title bar SHALL hold its title or the person's name and the actions on it, and no data: when it was opened, where it came from, who the contact is, what is owed and why it is held SHALL open behind a Details button, in a modal. A held comment SHALL open as its page's whole discussion, threaded as the page draws it, with a decision and a reply on every comment and no decision for the thread as a whole. An open ticket SHALL show its properties (state, priority, who is on it, the conversations it came from) as one row of small pickers, its description or form answers as the thread's first entry, and choose between a reply and a team note with a switch in the reply box.
+Every inbox (the staff's queues, the tickets, a customer's own tickets and the sessions inbox) SHALL open on a toolbar of one row (its name at the interface's size, its state, its one action), with search and filters in one row under it only where it has them, and the open conversation's toolbar SHALL be the list's height. Every text in an inbox SHALL be at least 11px and at least 4.5:1 against its ground, in light and dark. A row SHALL be at most three lines, its last line holding one tag, what is owed (or, on a ticket with nothing owed, how urgent it is), in every inbox alike, never the page somebody wrote from. The open conversation's title bar SHALL hold its title or the person's name and the actions on it, and no data: when it was opened, where it came from, who the contact is, what is owed and why it is held SHALL open behind a Details button, in a modal. A held comment SHALL open as its page's whole discussion, threaded as the page draws it, with a decision and a reply on every comment and no decision for the thread as a whole. An open ticket SHALL show its properties (state, priority, who is on it, the conversations it came from) as one row of small pickers, its description or form answers as the thread's first entry, and choose between a reply and a team note with a switch in the reply box.
 
 #### Scenario: staff move between inboxes
 
-- **WHEN** staff open Support Chat, Support Tickets and the coaching inbox in turn
+- **WHEN** staff open Support Chat, Support Tickets and the sessions inbox in turn
 - **THEN** each list opens on the same one-row toolbar, the list's and the conversation's toolbars rule off at the same height, each conversation's title bar shows only its title and actions with the rest behind Details, and every date, time, reference, count and tag reads at 4.5:1 or more
 
 Verified by: every inbox's text measured in a browser in light and dark, and screenshots at 1440 (light and dark) and 390
@@ -48,9 +48,9 @@ Verified by: every inbox's text measured in a browser in light and dark, and scr
 
 An open conversation SHALL be said by days and runs: each day once, on a hairline across the thread; each run of one person's lines headed once by who and when, on the run's side; the lines themselves carrying only what was said. The other side's lines SHALL sit on a raised sheet (lighter than the paper, with a hairline ring) and the reader's own on the accent's tint, both in the ink, at most about 72% of the thread's width. The list SHALL sit a shade under the paper and its open row SHALL be raised as the lines are. What happened rather than was said SHALL be one quiet centred line, and a change that changed nothing SHALL not be shown. A person SHALL show their picture or a generated avatar; no conversation picked SHALL show one quiet line, and a conversation with nothing said yet one quiet line where the first message will land; the composer SHALL be a raised box at the foot of the thread whose send button fills with the ink once there is something to send.
 
-#### Scenario: a coach opens a conversation
+#### Scenario: a host opens a conversation
 
-- **WHEN** a coach opens a member's conversation in the inbox
+- **WHEN** a host opens a member's conversation in the inbox
 - **THEN** each day is said once on a hairline, each run of lines is headed once by the sender's name and time, and the lines carry no time of their own
 
 #### Scenario: a ticket's state is set to what it already was

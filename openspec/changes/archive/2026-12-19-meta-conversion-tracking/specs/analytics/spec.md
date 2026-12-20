@@ -4,7 +4,7 @@
 
 ### Requirement: Conversions are recorded where they happen
 
-A sign-up, a sent lead form (a form its owner marks as a lead form, such as a contact form — never a quiz or a workbook), a submitted application, a booking, a paid purchase and a started subscription SHALL each write one event to the site's own record, written server-side by the module that owns the record, once per record, and only while that module is on. Each SHALL carry the person, the record it came from and, for a purchase or subscription, its value and currency. Each SHALL count as a goal on the dashboard, beside sign-ups, purchases and memberships.
+A sign-up, a sent lead form (a form its owner marks as a lead form, such as a contact form — and never a form that is not marked), a submitted application, a booking, a paid purchase and a started subscription SHALL each write one event to the site's own record, written server-side by the module that owns the record, once per record, and only while that module is on. Each SHALL carry the person, the record it came from and, for a purchase or subscription, its value and currency. Each SHALL count as a goal on the dashboard, beside sign-ups, purchases and memberships.
 
 #### Scenario: a purchase
 - **WHEN** a purchase is paid

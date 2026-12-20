@@ -1,4 +1,9 @@
-## ADDED Requirements
+# recorded-rounds Specification
+
+## Purpose
+How a person may choose to record a run of questions, what is recorded and marked, who may read it, how long it is kept, and how it is watched back.
+
+## Requirements
 
 ### Requirement: A person may choose to record a run
 
@@ -9,7 +14,7 @@ The question runner SHALL record a run only when its host passes a recording the
 - **WHEN** a host offers voice and video and the person chooses video and allows the camera
 - **THEN** the run is recorded from before the first screen to after the last, and an indicator shows while it records
 
-Verified by: a managed site's diagnostic driven in Chromium with a fake camera
+Verified by: a question round driven in Chromium with a fake camera
 
 #### Scenario: no choice, no recording
 
@@ -42,11 +47,11 @@ Verified by: a recorded round in Chromium, closed mid-way
 
 ### Requirement: A recording is private unless a form shares it with its staff
 
-A recording and its files SHALL be readable and deletable by the person who made it. No other account SHALL read them, administrators included, unless the recording was made for a form that sets `#! record-staff = read`, in which case administrators SHALL be able to read it. The instrument's recordings SHALL always be private.
+A recording and its files SHALL be readable and deletable by the person who made it. No other account SHALL read them, administrators included, unless the recording was made for a form that sets `#! record-staff = read`, in which case administrators SHALL be able to read it. A recording that no form made SHALL always be private.
 
 #### Scenario: another person, and an administrator
 
-- **WHEN** another person or an administrator asks for an instrument recording's row or its file
+- **WHEN** another person or an administrator asks for the row of a recording that no form made or its file
 - **THEN** both are refused
 
 Verified by: the policies exercised as each role on the development database, inside a transaction rolled back

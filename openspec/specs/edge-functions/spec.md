@@ -171,3 +171,39 @@ This capability SHALL land in the layers above, SHALL be switched by its module,
 - **THEN** it serves locally and deploys with the kit's, and it reads the kit's `_shared` without a package import
 
 Verified by: the kit's CI against the demo, and the representative site fixture remains visually unchanged after the change
+
+### Requirement: Every function fits what the server will bundle
+
+Each Edge Function's upload, measured as the Supabase CLI decides it (every file named on an import or export line of a file it reaches, comments and JSON included), SHALL stay within a budget under the 5 MB that server-side bundling accepts. The test lane SHALL fail a function over it, and the deploy SHALL refuse before uploading anything, naming each function over it, its size and its largest files. A function that needs one compiled artefact SHALL be able to read it without shipping the others.
+
+#### Scenario: the walk is the CLI's
+
+- **WHEN** a fixture names files by a re-export, a type import, a comment after "export", a plain dynamic import and a dynamic import with options
+- **THEN** the first four are counted and the last is not, as the CLI uploads them
+
+Verified by: `packages/kit/build/function-uploads.test.mts`
+
+#### Scenario: every function within the budget
+
+- **WHEN** the site under test's functions are measured
+- **THEN** each is within the budget; `share-image` reads the catalog alone and uploads under 4.1 MB
+
+Verified by: `packages/kit/build/function-uploads.test.mts` (a managed site 62/0, demo 70/0, 2026-11-29)
+
+### Requirement: Runtime media metadata is a constrained public door
+
+The site SHALL let public playlist readers request duration metadata for supported YouTube and Vimeo sources without exposing provider credentials. The metadata service SHALL resolve only sources present in current published content, SHALL cap and rate-limit requests, and SHALL return an explicit result or per-source error. Cached metadata SHALL not be directly readable or writable by browser clients. In cloud-only mode, published sources SHALL be read from the live content store without requiring a rebuild.
+
+#### Scenario: a published provider source is resolved
+
+- **WHEN** a reader requests duration metadata for a YouTube or Vimeo source in published content
+- **THEN** the service returns its duration or a per-source provider error, without exposing credentials or loading a player/embed
+
+Verified by: runtime metadata function tests with provider requests mocked and a rendered cloud-only playlist
+
+#### Scenario: an unlisted source is refused
+
+- **WHEN** a reader requests duration metadata for a source not present in published content
+- **THEN** the service rejects that source before contacting the provider and does not add it to the cache
+
+Verified by: runtime metadata function tests that assert no provider request and no cache write

@@ -1,7 +1,7 @@
 # Tasks
 
 - [x] 1 The cookie banner's classes renamed (`consent-*`), so an inbox message is no longer framed by them
-- [x] 2 One place head (atlas.css `.pl-head`), worn by Home, the course, the sessions (under the coaching eyebrow), a space, Browse spaces and a site's own place
+- [x] 2 One place head (atlas.css `.pl-head`), worn by Home, the course, the sessions (under its inbox’s eyebrow), a space, Browse spaces and a site's own place
 - [x] 3 One card, tag and tab treatment in the places
 - [x] 4 One status dropdown for every inbox that filters by state
 - [x] 5 The inbox: avatars, empty states, the composer at the foot

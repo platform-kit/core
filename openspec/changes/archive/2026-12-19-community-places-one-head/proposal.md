@@ -2,7 +2,7 @@
 
 ## Why
 
-The community's places share a measure, but not a head, a card, a tag, a tab or a status filter. Home and the diagnostics open on a large title, the inbox on a small one inside its list, a space and Browse spaces on a third size, and the sessions on none: their heading sits inside a card under the tabs. Eyebrows come in three styles, cards in three, tags in three, page tabs as pills in one place and underlines in the next, and every inbox that filters its conversations by state draws its own control (four tabs, a toggle, a filter). An open conversation also drew each message inside a large card, because an unrelated banner's class name matched the message's.
+The community's places share a measure, but not a head, a card, a tag, a tab or a status filter. Home and a site’s own place open on a large title, the inbox on a small one inside its list, a space and Browse spaces on a third size, and the sessions on none: their heading sits inside a card under the tabs. Eyebrows come in three styles, cards in three, tags in three, page tabs as pills in one place and underlines in the next, and every inbox that filters its conversations by state draws its own control (four tabs, a toggle, a filter). An open conversation also drew each message inside a large card, because an unrelated banner's class name matched the message's.
 
 ## What Changes
 
