@@ -130,6 +130,14 @@ console.log('\nOpenSpec drives the work\n')
   ok('a folder git does not track, rewritten by a job, is not the assistant\'s change', !refused(write('packages/kit/theme/a.css', 's7')))
   reset()
 
+  say('make the heading bigger', 's8')
+  const script = "sed -i '' \"s/'one', 'two', 'three', 'four', 'five', 'six', 'seven'/x/\" packages/kit/theme/a.css"
+  bash(`cd ${ws} && ${script}`, 's8')
+  ok('the words of a quoted script are not counted as files', !refused(bash(`cd ${ws} && ${script}`, 's8')))
+  for (const f of ['b', 'c', 'd', 'e', 'f', 'g']) { bash(`cd ${ws} && echo x > packages/kit/theme/${f}.css`, 's8'); put(path.join(ws, `packages/kit/theme/${f}.css`), 'x\n') }
+  ok('files a shell command really wrote are', refused(bash(`cd ${ws} && ${script}`, 's8')))
+  reset()
+
   say('add gift cards', 's2')
   const held = write('packages/kit/src/gifts.ts', 's2')
   ok('a change waits for an approved proposal', refused(held) && /OpenSpec change first/.test(held.stderr), held.stderr)

@@ -329,7 +329,9 @@ const backstop = (() => {
   }
   const files = new Set()
   for (const [id, list] of Object.entries(changedSince(s))) for (const f of list) files.add(`${id}:${f}`)
-  for (const t of writes.filter((w) => w.known)) files.add(`${t.repo.id}:${relIn(t.repo, t.abs)}`)
+  /* the file about to be written is counted when the tool names it. A shell command's files are read out of its text,
+     where a word of a quoted script can look like a path, so they count once they have changed on disk, at the next call */
+  if (tool !== 'Bash') for (const t of writes.filter((w) => w.known)) files.add(`${t.repo.id}:${relIn(t.repo, t.abs)}`)
   return files.size > 5 ? `it makes ${files.size} files changed since the person's message, more than five` : ''
 })()
 
