@@ -131,7 +131,10 @@ export function checkOutgoing(root: string, terms = siteTerms(root), refs = ''):
    must have been built), less what the generic sites hold too, and less what the kit's own tracked files hold today:
    the tree is the tree check's and the boundary review's to judge, and an everyday phrase a site's content shares
    with the kit is not a leak of it. Six letters or more. */
-const COMPILED_FIELDS = ['title', 'slug', 'author', 'name', 'heading', 'label', 'teacher']
+/* the fields content is named by. Only fields that compiled content really has are listed: one that no record holds
+   finds nothing and only looks like cover. A site that names things in a field of its own lists those words in its
+   .platformkit/boundary, which every check here reads (siteTerms) */
+const COMPILED_FIELDS = ['title', 'slug', 'author', 'name', 'heading', 'label']
 function compiledWords(site: string): Set<string> {
   const out = new Set<string>(), dir = path.join(site, '.velite')
   if (!fs.existsSync(dir)) return out
