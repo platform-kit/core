@@ -114,7 +114,7 @@ const goShop = () => { cart.closeCart(); if (location.pathname.replace(/(.)\/+$/
                on Stripe’s page is one more, and only one. Said here because a shopper who expects
                to add three finds out at the worst moment. -->
           <p v-if="cut && paymentProvider === 'stripe'" class="bag-note">{{ C["one-code"] }}</p>
-          <p class="bag-note">{{ C.note }}</p>
+          <p v-if="C.note" class="bag-note">{{ C.note }}</p>
           <p v-if="error" class="bag-err">{{ errorCode === 'stripe_unconfigured' ? S['unconfigured-heading'] : error }}</p>
           <button type="button" class="bag-cta" :disabled="busy" @click="doCheckout">{{ busy ? C.working : (isSignedIn ? C.checkout : asGuest ? C['checkout-guest'] : C['signin-to-checkout']) }}</button>
           <p v-if="asGuest" class="bag-note">{{ C['guest-note'] }}</p>

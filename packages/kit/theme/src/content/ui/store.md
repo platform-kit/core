@@ -8,7 +8,7 @@ scope: store
 ### head
 
 title: Store
-subtitle: Books to keep, a membership that opens everything, and a few things to wear.
+subtitle: Everything on sale.
 success-heading: Payment received
 success-subtitle: Your membership is active and your receipt is on its way. If a page still shows as locked, refresh it.
 success-subtitle-purchase: Purchase successful. Your receipt is on its way. If a page still shows as locked, refresh it.
@@ -55,18 +55,18 @@ not-found-cta: Back to the store
 
 collections: Shop by collection
 featured: Featured
-featured-subtitle: Where we’d start.
-membership-eyebrow: Membership
-membership-title: Every book. Every chapter. Everything new.
-membership-subtitle: One membership opens every book, every chapter, and each new book the day it lands.
+featured-subtitle:
+membership-eyebrow:
+membership-title: Choose a membership
+membership-subtitle:
 membership-cta: Become a member
 membership-switch: Switch to this
 membership-manage: Manage membership
 membership-active: You're a member
 
-membership-point-1: Every book, every chapter
-membership-point-2: Your place and your highlights, on every device
-membership-point-3: Each new book, the day it lands
+membership-point-1:
+membership-point-2:
+membership-point-3:
 view-all: View all
 per-month: a month
 per-year: a year
@@ -76,33 +76,21 @@ per-day: a day
 ### hero
 
 from: Paperback from {price}
-files: PDF & EPUB with every copy
-ships: Ships to the US, UK, EU, Canada & Australia
-highlights: Key passages marked
+files:
+ships:
 
 ### promise
 
 unlock: Books unlock the moment you pay
 secure: Secure checkout
 ships: Shipping priced for your country before you pay
-final: All sales are final — every copy is made to order
-
-### editions
-
-eyebrow: Inside every copy
-title: The whole book in plain English, with the original right behind it.
-one-title: Rewritten, not abridged
-one-line: Every chapter, in order, saying exactly what the author said — in the English you actually speak.
-two-title: The original, printed in full
-two-line: The author's own text follows, complete and untouched, so the source is always in your hands.
-three-title: The lines that matter, marked
-three-line: The passages that carry the teaching are highlighted on the page and gathered at the back, so the point never gets lost.
+final:
 
 ### strip
 
 secure: Secure checkout
-ships: International shipping available
-final: All sales are final
+ships:
+final:
 
 ## product
 
@@ -131,7 +119,7 @@ reviews: {n} reviews
 about: About
 details: Details
 shipping: Shipping
-shipping-body: Orders ship within five business days. All sales are final.
+shipping-body: Shipping is calculated at checkout.
 book-sample: Read the free chapters
 book-chapters: chapters
 book-by: by
@@ -174,7 +162,7 @@ plans-cta: Continue to payment
 ### print
 
 suffix: · In print
-subtitle: The Modern Edition
+subtitle: Printed edition
 chapter-word: Chapter
 format: Format
 format-online: Read online
@@ -184,29 +172,29 @@ format-softcover: Paperback
 format-pdf: PDF
 format-epub: EPUB
 edition-hardcover: {trim} in, bound in boards with a dust jacket, {paper} paper
-edition-premium: {trim} in, cloth boards with foil stamping, a ribbon and a dust jacket, {paper} paper — made in England
+edition-premium: {trim} in, cloth boards with foil stamping, a ribbon and a dust jacket, {paper} paper
 edition-casewrap: {trim} in, the cover printed on the boards, {paper} paper
 edition-softcover: {trim} in paperback, {paper} paper
 edition-pdf: The printed pages as a PDF, for any screen
 edition-epub: An EPUB, for any reader
 contents: Inside
-contents-parts: Both — the Modern Edition, then the original full text
-contents-full: The original full text only
-contents-summary: The Modern Edition only
-contents-both: The original full text, each chapter with its companion
+contents-parts: The summary, then the full text
+contents-full: The full text only
+contents-summary: The summary only
+contents-both: The full text, each chapter with its summary
 main-price: From
 other-formats: See other formats
 about-book: About the book
-made-to-order: Printed to order and bound for you — it ships within five business days
+made-to-order: Printed to order
 mock-front: Front
 mock-spine: Spine
 mock-back: Back
 mock-thumb: The book
 shot-book: The book itself, printed and bound.
-shot-summary: The first page of “{chapter}” in the Modern Edition — the type, the margins and the running heads as they are printed.
-shot-full: The same chapter, “{chapter}”, in the original full text.
+shot-summary: The first page of “{chapter}” in the summary, as it is printed.
+shot-full: The first page of “{chapter}” in the full text, as it is printed.
 shot-parts: The first page of “{chapter}” as the two-part edition sets it.
-shot-marks: The lines worth noticing, marked on the page as they are met — and gathered again at the back of the book.
+shot-marks: The marked lines, on the page where they appear.
 shot-preview-label: Text preview
 shot-thumb-page: Page {n}
 shot-thumb-full: Full Text
@@ -242,20 +230,20 @@ cloth-forest: forest
 foil-gold: gold
 foil-black: black
 foil-white: white
-includes: The full text · the introduction · each chapter in brief with its key insights · the lines worth noticing, listed at the back
-includes-parts: The Modern Edition as Part One — the whole book, chapter by chapter, rewritten for today, with the insights to keep · the original full text as Part Two · the introduction · the lines worth noticing, listed at the back
-subtitle-parts: The Modern Edition, then the original full text, in one volume
-includes-full: The full text · the introduction · the lines worth noticing, listed at the back
-includes-summary: The Modern Edition — the whole book, chapter by chapter, rewritten for today, with the insights to keep · the introduction · the lines worth noticing, listed at the back
-subtitle-full: The original full text
-subtitle-summary: The Modern Edition
+includes: The full text · the introduction · a summary and key insights for each chapter · the marked lines, listed at the back
+includes-parts: Part one, a summary of every chapter with its key insights · part two, the full text · the introduction · the marked lines, listed at the back
+subtitle-parts: A summary, then the full text, in one volume
+includes-full: The full text · the introduction · the marked lines, listed at the back
+includes-summary: A summary of every chapter with its key insights · the introduction · the marked lines, listed at the back
+subtitle-full: The full text
+subtitle-summary: The summary
 also: Also in hardcover
 also-cta: See the hardcover
 online: Read it online
 online-cta: Read the free chapters
 unlock: Or unlock it online
 unlock-cta: See the unlock
-ships-body: Printed to order and shipped within five business days; delivery takes one to two weeks more. Every copy is made for you, so all sales are final.
+ships-body: Shipping is calculated at checkout.
 
 ## collection
 
@@ -286,7 +274,7 @@ failed-lead: Try again from your bag.
 
 ### checkout
 
-final: Every copy is printed to order, so all sales are final.
+final:
 
 ### ship
 
@@ -305,7 +293,7 @@ empty-cta: Start with the collections
 remove: Remove
 qty: Qty
 subtotal: Subtotal
-note: Shipping and taxes are calculated at checkout. All sales are final.
+note: Shipping and taxes are calculated at checkout.
 checkout: Checkout
 signin-to-checkout: Sign in to check out
 checkout-guest: Check out — no account needed

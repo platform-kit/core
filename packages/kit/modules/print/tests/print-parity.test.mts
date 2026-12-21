@@ -49,7 +49,7 @@ const SEAM = path.join(PRINT, 'typeset')
     if (path.dirname(f) === SEAM) continue          /* the drivers are where Typst belongs */
     if (path.dirname(f) === path.join(PRINT, 'steps')) continue   /* a build step names the package a machine needs; it never loads it */
     const src = fs.readFileSync(f, 'utf8')
-    if (/typst-ts-(node|web)-compiler|from ['"]@myriaddreamin/.test(src)) offenders.push(path.relative(WORKSPACE_ROOT, f))
+    if (/(?:from\s*|import\s*\(?\s*|require\(\s*)['"][^'"]*(?:@myriaddreamin|typst-ts-)/.test(src)) offenders.push(path.relative(WORKSPACE_ROOT, f))
   }
   ok('nothing in the print build folder imports Typst but the drivers', offenders.length === 0, offenders.join(', '))
 

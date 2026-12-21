@@ -15,4 +15,4 @@ order: 1
 published: true
 ---
 
-An hour with a coach: bring one chapter and one real situation, and leave with something to do this week.
+An hour with a coach about any chapter you choose.

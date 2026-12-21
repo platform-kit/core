@@ -38,14 +38,14 @@ sections:
           per: month
           sku: patron-monthly
           tagline: Everything, and an hour with a coach every month.
-          features: ['Everything in Member', 'A private hour with a coach each month', 'Chat answered within 24 hours', 'Each new book, the day it lands']
+          features: ['Everything in Member', 'A private hour with a coach each month', 'Chat answered within 24 hours', 'New books as they are published']
           cta: Join
       fine: Prices in US dollars. Cancel any time from your account.
   - component: Coaching
     props:
       eyebrow: One on one
       heading: What a session is.
-      lead: An hour by video with a coach who has read the same books. Bring one real situation; leave with one thing to do this week.
+      lead: An hour by video with a coach about any of the books.
       call:
         title: The Quiet Room · chapter two
         live: Live

@@ -12,4 +12,4 @@ A book bought outright opens in the reader for good. A printed copy comes with t
 
 Printed copies are made to order and ship within a week; the tracking number arrives by email when the parcel leaves. A printed copy or a file can be bought without an account; make one later with the same address and the order is there.
 
-All sales are final; a damaged copy is replaced without charge — write to the support chat.
+A damaged copy is replaced without charge — write to the support chat.

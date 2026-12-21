@@ -166,7 +166,7 @@
           {
             "id": "p-00a",
             "type": "paragraph",
-            "content": "<p><span style=\"font-size:16px;color:#0c0d0b;font-family:Georgia, Times New Roman, serif\">We've received your order. Every copy is printed to order and bound for you; it ships within five business days, and delivery takes one to two weeks more.</span></p>",
+            "content": "<p><span style=\"font-size:16px;color:#0c0d0b;font-family:Georgia, Times New Roman, serif\">We've received your order. We'll write again when it ships.</span></p>",
             "styles": {
               "padding": {
                 "top": 0,
@@ -569,7 +569,7 @@
           {
             "id": "p-00z",
             "type": "paragraph",
-            "content": "<p><span style=\"font-size:13px;color:#6c6f69;font-family:Georgia, Times New Roman, serif\">Every copy is made for you, so all sales are final.</span></p>",
+            "content": "<p><span style=\"font-size:13px;color:#6c6f69;font-family:Georgia, Times New Roman, serif\">If anything is wrong with your order, reply to this email.</span></p>",
             "styles": {
               "padding": {
                 "top": 0,

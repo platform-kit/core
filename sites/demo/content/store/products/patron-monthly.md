@@ -32,4 +32,4 @@ missed:
   cancelBookings: 24h
 ---
 
-Everything in Member, a private hour with a coach each month, chat answered within 24 hours, and each new book the day it lands.
+Everything in Member, a private hour with a coach each month, chat answered within 24 hours, and new books as they are published.

@@ -54,7 +54,7 @@ sections:
           body: Every chapter read aloud, where a recording exists
       extras:
         - title: Highlights
-          body: The lines worth noticing, marked in the text
+          body: The editors' marks in the text
           icon: highlight
         - title: Quiz
           body: Five questions at the end of every chapter
@@ -82,7 +82,7 @@ sections:
     props:
       eyebrow: One on one
       heading: Talk it through with a coach.
-      lead: Members can bring a chapter and a real situation to a coach — one hour, by video — and keep the conversation going in chat between calls.
+      lead: An hour by video with a coach about any of the books, and a chat with them between calls.
       call:
         title: Working Hours · chapter one
         live: Live
@@ -127,7 +127,7 @@ sections:
           per: month
           sku: patron-monthly
           tagline: Everything, and an hour with a coach every month.
-          features: ['Everything in Member', 'A private hour with a coach each month', 'Chat answered within 24 hours', 'Each new book, the day it lands']
+          features: ['Everything in Member', 'A private hour with a coach each month', 'Chat answered within 24 hours', 'New books as they are published']
           cta: Join
   - component: Close
     props:

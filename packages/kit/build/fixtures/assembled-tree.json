@@ -1,7 +1,7 @@
 {
  "demo": {
   "all": {
-   ".assembled.json": "7a9156a38a986dff",
+   ".assembled.json": "e0313163bfa96384",
    "config.toml": "d35f2cf22a948d67",
    "data.sql": "0a3096ab4ffbc923",
    "functions/_shared/access.ts": "84cb877faa83e179",
@@ -77,7 +77,7 @@
    "functions/_shared/emails/fill.ts": "20db1d01c96f0809",
    "functions/_shared/emails/markdown.ts": "b1bc9c288902911a",
    "functions/_shared/emails/rules.ts": "8ee7617c048f94e1",
-   "functions/_shared/emails/tags.ts": "db56f2550995c85e",
+   "functions/_shared/emails/tags.ts": "8aafd65e854fd839",
    "functions/_shared/forms-live.ts": "0991f4833a3ab39a",
    "functions/_shared/forms/score.ts": "3058ec7810513b2e",
    "functions/_shared/gate.ts": "70602d15158e02b1",
@@ -261,7 +261,7 @@
    "functions/_shared/pipe/supabase/functions/_shared/database.types.js": "570acc08aadbff1d",
    "functions/_shared/pipe/supabase/functions/_shared/emails/markdown.js": "c96228beb9d32fa8",
    "functions/_shared/pipe/supabase/functions/_shared/emails/rules.js": "d7d16a3ff9052dd7",
-   "functions/_shared/pipe/supabase/functions/_shared/emails/tags.js": "cc68ca1d2dfa8a58",
+   "functions/_shared/pipe/supabase/functions/_shared/emails/tags.js": "c470a3dba1a8655f",
    "functions/_shared/pipe/supabase/functions/_shared/inference-meter.mjs": "d621b1e5725bacd3",
    "functions/_shared/pipe/supabase/functions/_shared/payment-provider.mjs": "e9dd9f2e311ded7c",
    "functions/_shared/pipe/supabase/functions/_shared/suppliers/bookvault.js": "bbb0479ca59b683a",
@@ -276,7 +276,7 @@
    "functions/_shared/pipe/supabase/functions/_shared/variants.js": "0345f9a9885bb849",
    "functions/_shared/pipe/theme-brand.json": "75dd9e0fd2344d7f",
    "functions/_shared/pipe/theme-skills.json": "9865f51e6f4d821c",
-   "functions/_shared/pipe/theme-strings.json": "092e0f20570042af",
+   "functions/_shared/pipe/theme-strings.json": "c2105344ffd7abd4",
    "functions/_shared/pipe/vendor/formsmd/composer.js": "5299ea8525f1d583",
    "functions/_shared/pipe/vendor/formsmd/data-blocks-parse.js": "fa894f37b384f778",
    "functions/_shared/pipe/vendor/formsmd/field-parse.js": "a8ee59db09c632d3",
@@ -288,7 +288,7 @@
    "functions/_shared/print.ts": "48b0fcc8a8dffb12",
    "functions/_shared/print/cover-source.js": "00b82400c686bbed",
    "functions/_shared/print/edition.js": "d8db4a345cb6dc29",
-   "functions/_shared/print/epub.js": "8d9a312e024a78e1",
+   "functions/_shared/print/epub.js": "62d34d170bdfd8b3",
    "functions/_shared/print/index-io.js": "cd1e705cc0211530",
    "functions/_shared/print/picture.js": "534b67291ef04427",
    "functions/_shared/print/plan-pieces.js": "224846c2d9e7d7ba",
@@ -296,7 +296,7 @@
    "functions/_shared/print/readback.js": "405bb02fb8072f22",
    "functions/_shared/print/speech.js": "589ae65b11f04a77",
    "functions/_shared/print/templates.json": "2e37149ed73830b6",
-   "functions/_shared/print/typeset.js": "ff00dabb56a8c3ec",
+   "functions/_shared/print/typeset.js": "bca648c2dfa72a0a",
    "functions/_shared/print/wasm-compiler.js": "e4669b65038020af",
    "functions/_shared/promotions.ts": "3c6554122beb453c",
    "functions/_shared/recordings.ts": "b7fdbaa60a79b763",
@@ -554,7 +554,7 @@
      "schemas/85-api.sql"
     ],
     "changed": {
-     ".assembled.json": "6bb5a601b8408b65",
+     ".assembled.json": "51fd946ae687ba1a",
      "config.toml": "f2103043d6f5793e",
      "data.sql": "745d5b6cc66516bf",
      "functions/_shared/pipe/site.js": "a8e9ebd91a78fddf"
@@ -564,7 +564,7 @@
    "articles": {
     "gone": [],
     "changed": {
-     ".assembled.json": "6ffd5dc48ea844fc",
+     ".assembled.json": "3c761c4af58a50c5",
      "functions/_shared/pipe/site.js": "3fd2269da440e0d6"
     },
     "added": {}
@@ -572,7 +572,7 @@
    "books": {
     "gone": [],
     "changed": {
-     ".assembled.json": "a3a32ab67cff7788",
+     ".assembled.json": "5195e9c5844b48f2",
      "functions/_shared/pipe/site.js": "31f4934d307b8cc0"
     },
     "added": {}
@@ -597,7 +597,7 @@
      "schemas/glue/bots+support.sql"
     ],
     "changed": {
-     ".assembled.json": "2a72bcd4e18b3827",
+     ".assembled.json": "b95c99ffa768c5f5",
      "config.toml": "13d9491a4d4e866d",
      "data.sql": "a36a6334e6d58272",
      "functions/_shared/pipe/site.js": "0471244bbffe5473"
@@ -612,7 +612,7 @@
      "schemas/glue/coaching+sessions.sql"
     ],
     "changed": {
-     ".assembled.json": "12a4727b080b0578",
+     ".assembled.json": "57c4f9b43e832bda",
      "data.sql": "4f02bacaeeb1f423",
      "functions/_shared/pipe/site.js": "7ff1fda89d611812"
     },
@@ -629,7 +629,7 @@
      "schemas/95-copilot.sql"
     ],
     "changed": {
-     ".assembled.json": "649f11c1c8795842",
+     ".assembled.json": "96e30d484f6adca9",
      "config.toml": "13d9491a4d4e866d",
      "functions/_shared/pipe/site.js": "660c6391966aad65"
     },
@@ -645,7 +645,7 @@
      "schemas/glue/courses+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "566519cd8de43e84",
+     ".assembled.json": "c0a976113cca92de",
      "data.sql": "755d83cf33c768b5",
      "functions/_shared/pipe/site.js": "4178fb69eef2002f"
     },
@@ -654,7 +654,7 @@
    "docs": {
     "gone": [],
     "changed": {
-     ".assembled.json": "62eb577f45f1f219",
+     ".assembled.json": "1b7c34fb408381d0",
      "functions/_shared/pipe/site.js": "edd0b42e8ee4e32a"
     },
     "added": {}
@@ -664,7 +664,7 @@
      "functions/send-email/index.ts"
     ],
     "changed": {
-     ".assembled.json": "15030151a5bd0537",
+     ".assembled.json": "c28d7123c92f06b0",
      "functions/_shared/pipe/site.js": "be55d2432e6544a7"
     },
     "added": {}
@@ -672,7 +672,7 @@
    "enrichment": {
     "gone": [],
     "changed": {
-     ".assembled.json": "b6c1eba97a4370cc",
+     ".assembled.json": "644fa326c0ccdc15",
      "functions/_shared/pipe/site.js": "6e1a2503b5873df9"
     },
     "added": {}
@@ -685,7 +685,7 @@
      "schemas/glue/events+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "998f5cd251e0278b",
+     ".assembled.json": "57b7a8be7c79ff21",
      "data.sql": "9ffa845993a18169",
      "functions/_shared/pipe/site.js": "2e2f3df58931a85d"
     },
@@ -709,7 +709,7 @@
      "schemas/glue/instrument+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "4967fb1ada3faef9",
+     ".assembled.json": "fbeab54171474868",
      "config.toml": "ea9163f9bdf3c08c",
      "data.sql": "dead0f76afbb0b61",
      "functions/_shared/pipe/site.js": "14257ecd0f86f2b8"
@@ -732,7 +732,7 @@
      "schemas/glue/funnels+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "e1740556e3d0d2b6",
+     ".assembled.json": "ebcf0b25b029740e",
      "config.toml": "305809c2dcb99190",
      "data.sql": "33097ab506c03299",
      "functions/_shared/pipe/site.js": "2c828c971d6ec618"
@@ -747,7 +747,7 @@
      "schemas/glue/instrument+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "c982dbb5da354cb1",
+     ".assembled.json": "bd07706b1529f8d9",
      "functions/_shared/pipe/site.js": "118097323f5e78e8"
     },
     "added": {}
@@ -764,7 +764,7 @@
      "functions/term-reminders/index.ts"
     ],
     "changed": {
-     ".assembled.json": "b9b9c609c4697afb",
+     ".assembled.json": "4e87a1f7f268bb81",
      "data.sql": "255b97e5006f0599",
      "functions/_shared/pipe/site.js": "a2ca2828790dca99"
     },
@@ -773,7 +773,7 @@
    "models": {
     "gone": [],
     "changed": {
-     ".assembled.json": "2f23e20b44587a88",
+     ".assembled.json": "14ef2d63f62cc2d9",
      "functions/_shared/pipe/site.js": "7a76c5b02d726785"
     },
     "added": {}
@@ -785,7 +785,7 @@
      "schemas/glue/network+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "61b05f0fcc554f46",
+     ".assembled.json": "ca10419a891fca69",
      "config.toml": "47df458ecbcbcfe1",
      "data.sql": "3abad9d8e4f97491",
      "functions/_shared/pipe/site.js": "97746f45930c5580"
@@ -807,12 +807,12 @@
      "schemas/44-print-jobs.sql"
     ],
     "changed": {
-     ".assembled.json": "b41b40388bd87754",
+     ".assembled.json": "636d0db4ace98ade",
      "config.toml": "4d96056ed65731b3",
      "data.sql": "9d5ade03af0f305d",
      "functions/_shared/github.ts": "97cdff6f787a40c0",
      "functions/_shared/pipe/site.js": "32e293d489cf032d",
-     "functions/_shared/print/epub.js": "41bfbd91f70bf39a"
+     "functions/_shared/print/epub.js": "0766f61b4f98a3e9"
     },
     "added": {}
    },
@@ -825,7 +825,7 @@
      "schemas/glue/push+support.sql"
     ],
     "changed": {
-     ".assembled.json": "bfa530417cd915e6",
+     ".assembled.json": "51e936befc0b9952",
      "config.toml": "8ea194a3f2810f64",
      "functions/_shared/pipe/site.js": "3eb227431f480f88"
     },
@@ -834,7 +834,7 @@
    "recommendations": {
     "gone": [],
     "changed": {
-     ".assembled.json": "ab62e9a4e625e601",
+     ".assembled.json": "c4f4647350e94d65",
      "functions/_shared/pipe/site.js": "1c442a74d09914e0"
     },
     "added": {}
@@ -868,7 +868,7 @@
      "schemas/glue/sessions+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "6c58adb9180bba89",
+     ".assembled.json": "f4d65a4f756810d5",
      "config.toml": "7dd7125016185ecf",
      "data.sql": "1ec23ed07c0fa045",
      "functions/_shared/pipe/site.js": "929dbdb0cf5077ca",
@@ -896,7 +896,7 @@
      "schemas/glue/bots+social-publishing.sql"
     ],
     "changed": {
-     ".assembled.json": "1e60913af271aa1d",
+     ".assembled.json": "f26fc6abd559892a",
      "config.toml": "ee167c189488eedb",
      "data.sql": "4dfae30601328757",
      "functions/_shared/pipe/site.js": "66c81179ed663120"
@@ -908,7 +908,7 @@
      "schemas/92-encryption.sql"
     ],
     "changed": {
-     ".assembled.json": "eb63cef344ac3fbb",
+     ".assembled.json": "ef6bf2f6c662f75b",
      "functions/_shared/pipe/site.js": "35c08e4944ddea73"
     },
     "added": {}
@@ -936,7 +936,7 @@
      "schemas/glue/spaces+support.sql"
     ],
     "changed": {
-     ".assembled.json": "cd34a6c4442ccfe1",
+     ".assembled.json": "b87a84cfde5c665b",
      "config.toml": "b40e27f468a73070",
      "data.sql": "f1967b335ccb777a",
      "functions/_shared/pipe/site.js": "54bd40c6f467d536",
@@ -947,7 +947,7 @@
    "stockists": {
     "gone": [],
     "changed": {
-     ".assembled.json": "174ca789bcfce3d9",
+     ".assembled.json": "c4ffc2e2fd751c7b",
      "functions/_shared/pipe/site.js": "dbbc3bd037d785e5"
     },
     "added": {}
@@ -966,7 +966,7 @@
      "schemas/glue/spaces+store.sql"
     ],
     "changed": {
-     ".assembled.json": "f3686d6c036f7235",
+     ".assembled.json": "bbd3db88914532d6",
      "config.toml": "f2103043d6f5793e",
      "data.sql": "d2cdbf824f196cde",
      "functions/_shared/pipe/site.js": "db2640bd9068baf9"
@@ -988,7 +988,7 @@
      "schemas/glue/spaces+support.sql"
     ],
     "changed": {
-     ".assembled.json": "9323aebc36135c8f",
+     ".assembled.json": "6d1c5219a7e14b29",
      "config.toml": "5d20d9b812e4e871",
      "data.sql": "a347d974c5da8c44",
      "functions/_shared/pipe/site.js": "d0883a015d281200"
@@ -1004,7 +1004,7 @@
      "functions/tts-speak/openai.ts"
     ],
     "changed": {
-     ".assembled.json": "63c13c8c70c3d8ac",
+     ".assembled.json": "85bbc6f4a4e5001a",
      "functions/_shared/pipe/site.js": "ed81f2327fc1200f"
     },
     "added": {}
@@ -1016,7 +1016,7 @@
      "schemas/86-two-factor.sql"
     ],
     "changed": {
-     ".assembled.json": "0d6f3bb4b27da948",
+     ".assembled.json": "c0aa6072e62f2762",
      "config.toml": "20560cf3f9054682",
      "data.sql": "9ce756ae8953788a",
      "functions/_shared/pipe/site.js": "af03fc0fa622a8e4"
@@ -1026,7 +1026,7 @@
    "wiki": {
     "gone": [],
     "changed": {
-     ".assembled.json": "1d427ee375700591",
+     ".assembled.json": "0ec20b3c9032308e",
      "functions/_shared/pipe/site.js": "df6820c202954fb1"
     },
     "added": {}
@@ -1035,7 +1035,7 @@
  },
  "club": {
   "all": {
-   ".assembled.json": "939a40e4021eb0b7",
+   ".assembled.json": "2c10915a274abba0",
    "config.toml": "82552b2d4f2ea435",
    "data.sql": "835b200c9330c424",
    "functions/_shared/access.ts": "84cb877faa83e179",
@@ -1108,7 +1108,7 @@
    "functions/_shared/emails/fill.ts": "20db1d01c96f0809",
    "functions/_shared/emails/markdown.ts": "b1bc9c288902911a",
    "functions/_shared/emails/rules.ts": "8ee7617c048f94e1",
-   "functions/_shared/emails/tags.ts": "db56f2550995c85e",
+   "functions/_shared/emails/tags.ts": "8aafd65e854fd839",
    "functions/_shared/forms-live.ts": "0991f4833a3ab39a",
    "functions/_shared/forms/score.ts": "3058ec7810513b2e",
    "functions/_shared/gate.ts": "70602d15158e02b1",
@@ -1291,7 +1291,7 @@
    "functions/_shared/pipe/supabase/functions/_shared/database.types.js": "570acc08aadbff1d",
    "functions/_shared/pipe/supabase/functions/_shared/emails/markdown.js": "c96228beb9d32fa8",
    "functions/_shared/pipe/supabase/functions/_shared/emails/rules.js": "d7d16a3ff9052dd7",
-   "functions/_shared/pipe/supabase/functions/_shared/emails/tags.js": "cc68ca1d2dfa8a58",
+   "functions/_shared/pipe/supabase/functions/_shared/emails/tags.js": "c470a3dba1a8655f",
    "functions/_shared/pipe/supabase/functions/_shared/inference-meter.mjs": "d621b1e5725bacd3",
    "functions/_shared/pipe/supabase/functions/_shared/payment-provider.mjs": "e9dd9f2e311ded7c",
    "functions/_shared/pipe/supabase/functions/_shared/suppliers/bookvault.js": "bbb0479ca59b683a",
@@ -1306,7 +1306,7 @@
    "functions/_shared/pipe/supabase/functions/_shared/variants.js": "0345f9a9885bb849",
    "functions/_shared/pipe/theme-brand.json": "75dd9e0fd2344d7f",
    "functions/_shared/pipe/theme-skills.json": "9865f51e6f4d821c",
-   "functions/_shared/pipe/theme-strings.json": "092e0f20570042af",
+   "functions/_shared/pipe/theme-strings.json": "c2105344ffd7abd4",
    "functions/_shared/pipe/vendor/formsmd/composer.js": "5299ea8525f1d583",
    "functions/_shared/pipe/vendor/formsmd/data-blocks-parse.js": "fa894f37b384f778",
    "functions/_shared/pipe/vendor/formsmd/field-parse.js": "a8ee59db09c632d3",
@@ -1318,7 +1318,7 @@
    "functions/_shared/print.ts": "48b0fcc8a8dffb12",
    "functions/_shared/print/cover-source.js": "00b82400c686bbed",
    "functions/_shared/print/edition.js": "d8db4a345cb6dc29",
-   "functions/_shared/print/epub.js": "41bfbd91f70bf39a",
+   "functions/_shared/print/epub.js": "0766f61b4f98a3e9",
    "functions/_shared/print/index-io.js": "cd1e705cc0211530",
    "functions/_shared/print/picture.js": "534b67291ef04427",
    "functions/_shared/print/plan-pieces.js": "224846c2d9e7d7ba",
@@ -1326,7 +1326,7 @@
    "functions/_shared/print/readback.js": "405bb02fb8072f22",
    "functions/_shared/print/speech.js": "589ae65b11f04a77",
    "functions/_shared/print/templates.json": "2e37149ed73830b6",
-   "functions/_shared/print/typeset.js": "ff00dabb56a8c3ec",
+   "functions/_shared/print/typeset.js": "bca648c2dfa72a0a",
    "functions/_shared/print/wasm-compiler.js": "e4669b65038020af",
    "functions/_shared/promotions.ts": "3c6554122beb453c",
    "functions/_shared/recordings.ts": "b7fdbaa60a79b763",
@@ -1460,7 +1460,7 @@
    "articles": {
     "gone": [],
     "changed": {
-     ".assembled.json": "4a267c57c3955ac8",
+     ".assembled.json": "15e889cca9e5ee01",
      "functions/_shared/pipe/site.js": "8bd5ca62266946b2"
     },
     "added": {}
@@ -1477,7 +1477,7 @@
      "schemas/glue/forms+support.sql"
     ],
     "changed": {
-     ".assembled.json": "52ed61706eec3ac1",
+     ".assembled.json": "e4d7c815723e8b6a",
      "config.toml": "29e24b660cbc3dd7",
      "data.sql": "dc1e0a820fe69275",
      "functions/_shared/pipe/site.js": "188634cfb8f6c9cf"
@@ -1496,7 +1496,7 @@
      "functions/term-reminders/index.ts"
     ],
     "changed": {
-     ".assembled.json": "e04c01d2ee49453f",
+     ".assembled.json": "1d79fd24b37a1492",
      "data.sql": "1577db57e3991176",
      "functions/_shared/pipe/site.js": "e49049770681e501"
     },
@@ -1514,7 +1514,7 @@
      "schemas/glue/forms+support.sql"
     ],
     "changed": {
-     ".assembled.json": "2aaf7b3565679469",
+     ".assembled.json": "da54255860f92f29",
      "config.toml": "292aaa496ceb6f2d",
      "data.sql": "1195dd9888cc494d",
      "functions/_shared/pipe/site.js": "802a795b4cbfdf90"
@@ -1528,7 +1528,7 @@
      "schemas/86-two-factor.sql"
     ],
     "changed": {
-     ".assembled.json": "591fb4bfacf73c81",
+     ".assembled.json": "b46a68f943ba3520",
      "config.toml": "4b848e73f0d7c2a7",
      "data.sql": "550fe5836b5ce982",
      "functions/_shared/pipe/site.js": "084d28f2bf86a088"

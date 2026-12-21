@@ -24,6 +24,7 @@ import StoreHome from '../components/store/StoreHome.vue'
 import LandingPage from './LandingPage.vue'
 import { load as loadStorefront } from 'platformkit/lib/storefront.js'
 import { applyLook } from 'platformkit/lib/look.js'
+import { us } from 'platformkit/lib/content.js'
 loadStorefront()   /* live prices for a product draft */
 
 const col = ref('')
@@ -33,7 +34,7 @@ provide('dl-preview', entry)
 /* the view remounts when the document changes, not on every keystroke */
 const key = computed(() => col.value + ':' + (entry.value ? (entry.value.id || entry.value.slug || '') : ''))
 /* the tree views take the same landing title + subtitle the site gives them */
-const TREE = { wiki: { title: 'Wiki', subtitle: 'The canon, page by page.' }, docs: { title: 'Docs', subtitle: 'How everything works, in order.' } }
+const TREE = us('library').tree
 
 const say = (msg: { type: string; index?: number }) => { if (window.parent !== window) window.parent.postMessage(msg, window.location.origin) }
 function onMessage(e: any) {

@@ -149,7 +149,7 @@ const keepLast = (body: string) => {
 /* the whole document: front matter data, the introduction, the chapters — each the text
    with its companion (`contents: both`), the text alone (`full`), the companion alone
    (`summary`: the chapter's summary as its text, its key insights after), or the two as
-   parts (`parts`: Part One the modern edition, Part Two the original full text) — and the marked lines at
+   parts (`parts`: Part One the summary, Part Two the full text) — and the marked lines at
    the back */
 /* a chapter titled "3. Small Hours" carries its own number, and the opener says it — so the
    number comes off the title. In a book whose titles are numbered, one that is not (an
@@ -228,9 +228,9 @@ export function typeset({ book, companion, trim = '6x9', contents = 'both', note
   /* a book whose chapters are bare numerals lists its parts alone: a page of "1. I … 7" tells a
      reader nothing */
   const tuple = (list: any) => bare ? '()' : `(${list.map(entry).join(', ')}${list.length === 1 ? ',' : ''})`
-  /* the book in brief first — the modern, accessible reading — and the original text after it, for whoever goes on */
+  /* the book in brief first — its summary — and the original text after it, for whoever goes on */
   const partsTypst = twoParts
-    ? `((eyebrow: ${w('part-one', 'Part one')}, title: ${w('part-one-title', 'The Modern Edition')}, chapters: ${tuple(briefSrc)}), (eyebrow: ${w('part-two', 'Part two')}, title: ${w('part-two-title', 'The Original Full Text')}, chapters: ${tuple(chapterSrc)}))`
+    ? `((eyebrow: ${w('part-one', 'Part one')}, title: ${w('part-one-title', 'The Summary')}, chapters: ${tuple(briefSrc)}), (eyebrow: ${w('part-two', 'Part two')}, title: ${w('part-two-title', 'The Full Text')}, chapters: ${tuple(chapterSrc)}))`
     : 'none'
   const wordsTypst = '(' + Object.entries(words).map(([k, v]) => `${str(k)}: ${str(v)}`).join(', ') + (Object.keys(words).length === 1 ? ',' : '') + ')'
   parts.push(`#show: book.with(title: ${str(book.title || '')}, author: ${str(book.author || '')}, year: ${book.year ? Number(book.year) : 'none'}, description: ${str(book.description || '')}, insight: ${str((companion && companion.insight) || '')}, trim: ${str(trim)}, introduction: ${intro ? 'true' : 'none'}, note: ${note.trim() ? 'true' : 'false'}, chapters: ${tuple(chapterSrc)}, parts: ${partsTypst}, marks: ${marks.length}, words: ${Object.keys(words).length ? wordsTypst : '(:)'})`)
@@ -249,9 +249,9 @@ export function typeset({ book, companion, trim = '6x9', contents = 'both', note
     if (c.summary || c.essence.length) parts.push(`#companion(summary: ${c.summary ? `[${c.summary}]` : 'none'}, essence: (${c.essence.map((e: any) => `[${e}]`).join(', ')}${c.essence.length === 1 ? ',' : ''}), brief: ${w('brief', 'In brief')}, insights: ${w('insights', 'Key insights')}, long: ${c.long ? 'true' : 'false'})`)
   }
   if (twoParts) {
-    parts.push(`#part-opener(1, ${w('part-one', 'Part one')}, ${w('part-one-title', 'The Modern Edition')}, book-title: ${str(book.title || '')}${firstArg()})`)
+    parts.push(`#part-opener(1, ${w('part-one', 'Part one')}, ${w('part-one-title', 'The Summary')}, book-title: ${str(book.title || '')}${firstArg()})`)
     for (const [k, c] of briefSrc.entries()) chapterOut(c, 'ch-1-' + (k + 1), k === 0)
-    parts.push(`#part-opener(2, ${w('part-two', 'Part two')}, ${w('part-two-title', 'The Original Full Text')}, book-title: ${str(book.title || '')})`)
+    parts.push(`#part-opener(2, ${w('part-two', 'Part two')}, ${w('part-two-title', 'The Full Text')}, book-title: ${str(book.title || '')})`)
     for (const [k, c] of chapterSrc.entries()) chapterOut(c, 'ch-2-' + (c.i + 1), rectoChapters || k === 0)
   } else for (const [k, c] of chapterSrc.entries()) chapterOut(c, 'ch-' + (c.i + 1), rectoChapters || k === 0)
   if (marks.length) {
@@ -260,10 +260,10 @@ export function typeset({ book, companion, trim = '6x9', contents = 'both', note
        its capital, since it stands alone on a page */
     const marksOf = (list: any) => list.flatMap((c: any) => c.own)
     const lists = twoParts
-      ? [{ title: words['marks-from-edition'] || 'From the Modern Edition', marks: marksOf(briefSrc) }, { title: words['marks-from-text'] || 'From the original full text', marks: marksOf(chapterSrc) }]
+      ? [{ title: words['marks-from-edition'] || 'From the summary', marks: marksOf(briefSrc) }, { title: words['marks-from-text'] || 'From the full text', marks: marksOf(chapterSrc) }]
       : [{ title: words['marks-from-book'] || 'From the book', marks: marksOf(chapterSrc) }]
     const data = lists.map((l) => `(title: ${str(l.title)}, marks: (${l.marks.map((m: any) => `(n: ${m.n}, colour: ${str(m.colour || 'sun')}, text: [${inline(m.text.replace(/^[a-z]/, (ch: string) => ch.toUpperCase()), [])}])`).join(', ')}${l.marks.length === 1 ? ',' : ''}))`).join(', ')
-    parts.push(`#marks-page(lists: (${data}${lists.length === 1 ? ',' : ''}), eye: ${w('marks-eyebrow', 'The Highlights')}, title: ${w('marks', 'The lines worth noticing')}, page-word: ${w('page', 'p.')})`)
+    parts.push(`#marks-page(lists: (${data}${lists.length === 1 ? ',' : ''}), eye: ${w('marks-eyebrow', 'The Highlights')}, title: ${w('marks', 'Marked lines')}, page-word: ${w('page', 'p.')})`)
   }
   return { source: parts.join('\n\n') + '\n', chapters: chapters.length, marks: marks.length }
 }

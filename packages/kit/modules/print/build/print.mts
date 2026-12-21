@@ -153,7 +153,7 @@ export async function printBook(slug: any, { local = false, force = false, keepT
     /* the edition line says what this edition holds */
     const W = { ...W0, 'edition-line': W0['edition-line-' + contents] || W0['edition-line'] || '' }
     /* the note was written for the two-part edition ("this edition prints the book twice"); the
-       text alone and the modern edition alone open without it */
+       text alone and the summary alone open without it */
     const note = contents === 'parts' ? spec.note : ''
     const { source, chapters, marks } = typeset({ book, companion, trim, contents, note, words: W })
     const editionInputs = { templates: [bookTpl, coverTpl], source, trim, paper, spec, printed, combos, epub: wantEpub, insight: (companion && companion.insight) || '', description: book.description, picture: pictureId }
@@ -199,7 +199,7 @@ export async function printBook(slug: any, { local = false, force = false, keepT
 
     /* pages to show the book by, as JPEGs of the print file itself (pdf.js in the build's
        browser): the chapter whose first page is fullest, the same chapter in the other edition
-       (the full text beside the modern edition, or the other way; in two parts, its second
+       (the full text beside the summary, or the other way; in two parts, its second
        opening), and the page with the most highlights — into public/print beside the covers */
     const SHOT_PAD = 0.3   /* inches of margin kept round the type: the page is what is printed on it */
     fs.mkdirSync(artDir, { recursive: true })

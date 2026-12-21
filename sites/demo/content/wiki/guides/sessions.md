@@ -16,7 +16,7 @@ Pick a day and a time from what is open. Members' calls and Patron hours are inc
 
 ## What to bring
 
-One chapter and one real situation. The best sessions are small: a habit you want to keep, a piece of writing that will not come right, a week that got away from you.
+The chapter you want to talk about, and any questions you have on it.
 
 ## Afterwards
 

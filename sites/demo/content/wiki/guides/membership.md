@@ -20,7 +20,7 @@ Every chapter of every book, the chat with a coach (answered within 48 hours), a
 
 ## Patron
 
-Everything in Member, a private hour with a coach each month, chat answered within 24 hours, and each new book the day it lands.
+Everything in Member, a private hour with a coach each month, chat answered within 24 hours, and new books as they are published.
 
 ## Leaving
 

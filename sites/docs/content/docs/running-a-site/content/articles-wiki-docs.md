@@ -1,6 +1,6 @@
 ---
 title: Articles, wiki and docs
-description: The three prose collections — a magazine, a canon, and a manual — and how each is arranged.
+description: The three prose collections — articles, a wiki, and documentation — and how each is arranged.
 order: 13
 reviewed: 2026-12-14
 sources:
@@ -33,7 +33,7 @@ At the foot of every article is the site's **close** — a question and a button
 
 ## Wiki
 
-The canon, page by page, at `/content/wiki`: pages arranged in **folders**, each folder a section, ordered by the `order` field. Readers can browse the navigation tree or jump to a heading in the page; a page may also have a cover.
+The wiki, at `/content/wiki`: pages arranged in **folders**, each folder a section, ordered by the `order` field. Readers can browse the navigation tree or jump to a heading in the page; a page may also have a cover.
 
 Files live under `content/wiki/`, and a folder becomes a section whose title is the folder's name, prettified (`getting-oriented` → "Getting oriented"). A page's **related** field lists other pages by id to show at its foot.
 

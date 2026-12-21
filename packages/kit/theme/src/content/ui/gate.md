@@ -52,6 +52,6 @@ cta-sub: Become a member
 heading-signin: Sign in to chat with {a-provider}
 heading-sub: Chat is for members
 subtitle-signin: Your conversation lives behind your account. Sign in to open it.
-subtitle-sub: Members write to {a-provider} whenever they like — by text or voice note — and hear back within a day or two.
+subtitle-sub: Members can write to {a-provider} at any time, by text or voice note.
 cta-signin: Sign in
 cta-sub: Become a member

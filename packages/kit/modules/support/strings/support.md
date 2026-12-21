@@ -229,7 +229,7 @@ text: Hi! Thanks for writing — how can I help today?
 ### shipping
 
 title: Shipping times
-text: Printed copies leave the printer within five business days and the carrier usually takes another week. Your confirmation email carries the tracking link once it ships.
+text: Your confirmation email carries the tracking link once your order ships.
 
 ### files
 

@@ -23,7 +23,7 @@ const S = T.home.sections
 const PR = T.home.promise
 /* the strip at the foot: four lines, each its own word — a blank one leaves its slot out */
 const ST = T.home.strip || {}
-/* the band that says what an edition is: three short points */
+/* the band that says what an edition is: a title and three short points, drawn only where the site writes them */
 const ED = T.home.editions || {}
 /* the hero's books: three poses, the middle one fullest */
 const POSES = [{ x: 0, y: -9 }, { x: 0, y: 0 }, { x: 0, y: 9 }]
@@ -40,6 +40,8 @@ const HR = T.home.hero || {}
 const fill = (t: any, m: any) => String(t || '').replace(/\{(\w+)\}/g, (_, k) => (m[k] == null ? '' : m[k]))
 const fromPrice = computed(() => { const ps = products.value.filter((p: any) => p.kind === 'print' && p.available && p.unit_amount > 0); return ps.length ? money(Math.min(...ps.map((p: any) => p.unit_amount)), ps[0].currency).replace(/\.00$/, '') : '' })
 const heroPoints = computed(() => [fromPrice.value ? fill(HR.from, { price: fromPrice.value }) : '', HR.files, HR.ships].filter(Boolean))
+
+const memberPoints = [S['membership-point-1'], S['membership-point-2'], S['membership-point-3']].filter(Boolean)
 
 const isMember = computed(() => userClass.value === 'subscribed')
 const checkoutSuccessSubtitle = computed(() => checkoutMode.value === 'payment'
@@ -142,7 +144,7 @@ const shelf = (c: any) => c.items.slice(0, 12)
 
     <!-- featured -->
     <section v-if="A.showFeatured && A.rail.length" class="sf-sec wrapwide">
-      <header class="sf-sechead"><h2>{{ S.featured }}</h2><p>{{ S['featured-subtitle'] }}</p></header>
+      <header class="sf-sechead"><h2>{{ S.featured }}</h2><p v-if="S['featured-subtitle']">{{ S['featured-subtitle'] }}</p></header>
       <Carousel :items="A.rail" class="sf-rail">
         <template #item="{ item, index }"><ProductCard :product="item" :eager="index < 3" /></template>
       </Carousel>
@@ -161,7 +163,7 @@ const shelf = (c: any) => c.items.slice(0, 12)
     </section>
 
     <!-- the note under the shelves: what a buyer wants to know before the membership band -->
-    <section class="sf-promise wrapwide">
+    <section v-if="ST.secure || ST.ships || ST.final" class="sf-promise wrapwide">
       <div class="sf-promise-in">        
         <div v-if="ST.secure"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 9V6.5a5 5 0 0 1 10 0V9" stroke-linecap="round" /><rect x="4" y="9" width="12" height="8" rx="2" /></svg>{{ ST.secure }}</div>
         <div v-if="ST.ships"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 6h10v8h-10zM12.5 9h3l2 2.5V14h-5z" /><circle cx="6" cy="15" r="1.6" /><circle cx="14.5" cy="15" r="1.6" /></svg>{{ ST.ships }}</div>
@@ -173,11 +175,11 @@ const shelf = (c: any) => c.items.slice(0, 12)
     <section v-if="tiers.length && A.showMembership" class="sf-member">
       <div class="sf-member-in wrapwide">
         <div class="sf-member-copy">
-          <span class="sf-eyebrow light">{{ S['membership-eyebrow'] }}</span>
+          <span v-if="S['membership-eyebrow']" class="sf-eyebrow light">{{ S['membership-eyebrow'] }}</span>
           <h2>{{ S['membership-title'] }}</h2>
-          <p class="sf-member-subtitle">{{ S['membership-subtitle'] }}</p>
-          <ul class="sf-member-points">
-            <li>{{ S['membership-point-1'] }}</li><li>{{ S['membership-point-2'] }}</li><li>{{ S['membership-point-3'] }}</li>
+          <p v-if="S['membership-subtitle']" class="sf-member-subtitle">{{ S['membership-subtitle'] }}</p>
+          <ul v-if="memberPoints.length" class="sf-member-points">
+            <li v-for="point in memberPoints" :key="point">{{ point }}</li>
           </ul>
           <p v-if="error" class="sf-err light">{{ errorCode === 'stripe_unconfigured' ? HD['unconfigured-heading'] : error }}</p>
         </div>

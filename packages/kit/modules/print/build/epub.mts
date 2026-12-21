@@ -89,7 +89,7 @@ export async function makeEpub({ book, companion, contents = 'parts', note = '',
   const collect = (src: string, href: string, part: any) => { for (const m of flow(src).matchAll(/==(?=\S)([\s\S]*?\S)==(?:\{([a-z]+)\})?/g)) marks.push({ text: plain(m[1]).replace(/\s+/g, ' ').trim(), href, part }) }
 
   /* the title page, the note, the introduction */
-  add('title', book.title, `<section class="title" epub:type="titlepage"><h1>${esc(book.title)}</h1><p class="author">${esc(book.author || '')}</p><p class="edition eyebrow">${esc(W('edition', 'The modern edition'))}</p></section>`, false)
+  add('title', book.title, `<section class="title" epub:type="titlepage"><h1>${esc(book.title)}</h1><p class="author">${esc(book.author || '')}</p><p class="edition eyebrow">${esc(W('edition', 'Printed edition'))}</p></section>`, false)
   if (String(note || '').trim()) add('note', W('note-title', 'A Note on This Edition'), `<section class="opener"><h1>${esc(W('note-title', 'A Note on This Edition'))}</h1>${render(note)}</section>`)
   if (book.introduction) { add('intro', W('intro', 'Before you begin'), `<section class="opener"><p class="eyebrow">${esc(W('intro-eyebrow', 'Before you begin'))}</p><h1>${esc(W('intro-title', words.intro || 'Before you begin'))}</h1>${render(book.introduction)}</section>`); collect(book.introduction, 'intro.xhtml', null) }
 
@@ -100,7 +100,7 @@ export async function makeEpub({ book, companion, contents = 'parts', note = '',
     collect(text, id + '.xhtml', part)
   }
   if (twoParts) {
-    const one = W('part-one-title', 'The Modern Edition'), two = W('part-two-title', 'The Original Full Text')
+    const one = W('part-one-title', 'The Summary'), two = W('part-two-title', 'The Full Text')
     add('part-1', one, `<section class="part"><p class="eyebrow">${esc(W('part-one', 'Part one'))}</p><h1>${esc(book.title)}</h1><p>${esc(one)}</p></section>`)
     for (const c of chapters) if (c.summaryMd.trim() || c.essence.length) chapterFile(c, `ch-1-${c.i + 1}`, c.summaryMd, c.essence, one)
     add('part-2', two, `<section class="part"><p class="eyebrow">${esc(W('part-two', 'Part two'))}</p><h1>${esc(book.title)}</h1><p>${esc(two)}</p></section>`)
@@ -111,11 +111,11 @@ export async function makeEpub({ book, companion, contents = 'parts', note = '',
   /* the highlights, gathered: by part when there are two */
   if (marks.length) {
     const groups = twoParts
-      ? [[W('marks-from-edition', 'From the Modern Edition'), marks.filter((m: { part: any }) => m.part === W('part-one-title', 'The Modern Edition'))], [W('marks-from-text', 'From the original full text'), marks.filter((m: { part: any }) => m.part === W('part-two-title', 'The Original Full Text'))]]
+      ? [[W('marks-from-edition', 'From the summary'), marks.filter((m: { part: any }) => m.part === W('part-one-title', 'The Summary'))], [W('marks-from-text', 'From the full text'), marks.filter((m: { part: any }) => m.part === W('part-two-title', 'The Full Text'))]]
       : [[W('marks-from-book', 'From the book'), marks]]
-    const body = `<section class="opener marks"><p class="eyebrow">${esc(W('marks-eyebrow', 'The Highlights'))}</p><h1>${esc(W('marks', 'The lines worth noticing'))}</h1>` +
+    const body = `<section class="opener marks"><p class="eyebrow">${esc(W('marks-eyebrow', 'The Highlights'))}</p><h1>${esc(W('marks', 'Marked lines'))}</h1>` +
       groups.filter(([, l]) => l.length).map(([t, l]) => `<h2 class="eyebrow">${esc(t)}</h2><ol>${l.map((m: { text: any; href: any }) => `<li>${esc(m.text)}<a class="where" href="${m.href}">${esc(files.find((f: { href: any }) => f.href === m.href)?.title || '')}</a></li>`).join('')}</ol>`).join('') + '</section>'
-    add('marks', W('marks', 'The lines worth noticing'), body)
+    add('marks', W('marks', 'Marked lines'), body)
   }
 
   /* the cover: the site's art, when the book has it — handed in, or read from beside the book */

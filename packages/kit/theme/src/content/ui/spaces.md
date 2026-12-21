@@ -326,8 +326,8 @@ working-title: Where they are working
 working-title-own: Where you are working
 working-secured: secure at {name}
 working-areas: {n} areas taken
-working-none: They have not taken a diagnostic yet.
-working-none-own: You have not taken a diagnostic yet.
+working-none: Nothing to show yet.
+working-none-own: Nothing to show yet.
 read-title: What they have read
 read-title-own: What you have read
 read-none: They have not opened a book or an article yet.

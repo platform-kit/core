@@ -52,17 +52,17 @@ cta: Start reading
 
 ### book
 
-edition: The modern edition
-edition-line: The full text, with its companion — each chapter in brief, its key insights, and the lines worth noticing.
-edition-line-full: The full text, with the lines worth noticing.
-edition-line-parts: The whole book told again for today, with the ideas worth keeping from every chapter, and after it the original text with its lines worth noticing.
+edition: Printed edition
+edition-line: The full text, with a summary and key insights for each chapter, and its marked lines.
+edition-line-full: The full text, with its marked lines.
+edition-line-parts: A summary of every chapter, then the full text with its marked lines.
 note-title: A Note on This Edition
 part-one: Part one
-part-one-title: The Modern Edition
-retold: Modern Edition
+part-one-title: The Summary
+retold: Summary
 part-two: Part two
-part-two-title: The Original Full Text
-edition-line-summary: The Modern Edition: the whole book told again for today, with the ideas worth keeping from every chapter, and the lines worth noticing.
+part-two-title: The Full Text
+edition-line-summary: A summary of every chapter, with its key insights and marked lines.
 first-published: first published
 colophon: This edition set and published by the publisher.
 site:
@@ -73,23 +73,23 @@ intro-title: Why this book
 chapter: Chapter
 brief: In brief
 insights: Key insights
-marks: The lines worth noticing
+marks: Marked lines
 marks-eyebrow: The Highlights
-marks-from-edition: From the Modern Edition
-marks-from-text: From the original full text
+marks-from-edition: From the summary
+marks-from-text: From the full text
 marks-from-book: From the book
 page: p.
 jacket-about: About this book
 jacket-edition: This edition
-spine-edition: Modern edition
+spine-edition:
 
 ## article
 
 ### close
 
-heading: So, are you ready for your next breakthrough?
-cta: Let's Go
-href: /app
+heading: Read something else
+cta: Browse the library
+href: /content
 
 ### index
 
@@ -117,7 +117,7 @@ label: Docs
 
 eyebrow: The Wiki
 title: Wiki
-subtitle: The canon, page by page.
+subtitle: Every page, in order.
 search: Search the wiki
 label: Wiki
 
@@ -219,36 +219,18 @@ label: Visualizer
 fullscreen: Full screen
 exit-fullscreen: Exit full screen
 
-## books
-
-### page
-
-empty: More coming for this theme.
-filter-aria: Filter books by theme
-recommended: Recommended for you
-chosen-for: Chosen for
-lead-label: The one book you need right now
-ideas: The core ideas
-ideas-all: Show {n} more
-ideas-fewer: Show fewer
-read: Read the book
-premise: A premise that caught you
-find: Which idea is most relevant to you right now?
-find-subtitle: A short second test — you answer each book's central claim, and the ones that catch tell us which idea you are ready for.
-find-cta: Answer the premises
-
 ## coaching
 
 ### page
 
 eyebrow: One on one
-heading: Work through it with {a-provider}.
-prose: A {session} is an hour with {a-provider}: bring a real situation as it is, and leave with something to do.
+heading: {work}
+prose: Book a {session} with {a-provider}, and see the ones you have booked.
 frame-title: Book a {session}
 provider-name: {your-provider}
 provider-role: {provider}
 provider-image:
-provider-line: One hour, by video. Bring one real situation as it is; leave with one thing to do this week.
+provider-line: Choose a time.
 upcoming: Upcoming
 past: Past sessions
 book: Book a session
@@ -641,10 +623,10 @@ files: Your files
 files-subtitle: The printed edition, yours to keep — every version of it.
 download-pdf: Download the PDF
 download-epub: Download the EPUB
-file-parts: The Modern Edition, then the original
-file-full: The original full text
-file-summary: The Modern Edition alone
-file-both: The full text with its companion
+file-parts: The summary, then the full text
+file-full: The full text
+file-summary: The summary
+file-both: The full text with its summaries
 ### intro
 label: Introduction
 ### audio

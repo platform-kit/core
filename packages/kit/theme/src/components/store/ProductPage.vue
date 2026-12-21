@@ -641,7 +641,7 @@ watch(picked, () => { needSize.value = false }, { deep: true })
               <li v-if="isPrint"><i class="pp-ti">✦</i>{{ HC['made-to-order'] }}</li>
               <li><i class="pp-ti">✦</i>{{ PR.secure }}</li>
               <li v-if="shipsNow"><i class="pp-ti">✦</i>{{ PR.ships }}</li>
-              <li v-if="shipsNow"><i class="pp-ti">✦</i>{{ PR.final }}</li>
+              <li v-if="shipsNow && PR.final"><i class="pp-ti">✦</i>{{ PR.final }}</li>
             </ul>
 
             <div class="pp-panels">

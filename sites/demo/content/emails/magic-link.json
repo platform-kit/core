@@ -153,7 +153,7 @@
           {
             "id": "p-03c",
             "type": "paragraph",
-            "content": "<p><span style=\"font-size:16px;color:#0c0d0b;font-family:Georgia, Times New Roman, serif\">One click confirms this address is yours. Then your results are open, and everything you do here follows you to any device you sign in on.</span></p>",
+            "content": "<p><span style=\"font-size:16px;color:#0c0d0b;font-family:Georgia, Times New Roman, serif\">Open the link below to confirm this address is yours.</span></p>",
             "styles": {
               "padding": {
                 "top": 0,

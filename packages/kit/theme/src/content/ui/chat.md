@@ -112,13 +112,4 @@ unpaid: Hi — I had to cancel the {title} you booked for {when}: {work} are boo
 
 ### lines
 
-line-1: Thanks for joining the call today. Let me know if you have any questions, I'm here to help.
-line-2: Good to talk today. If anything from the call keeps turning over, write to me here.
-line-3: Thank you for today's session. Any questions as the week goes on, I'm right here.
-line-4: Really glad we talked today. If something comes up before next time, just message me.
-line-5: Thanks for today. Sit with it for a bit, and if a question surfaces, send it my way.
-line-6: Appreciated your time on the call today. I'm here if anything needs unpacking.
-line-7: Thank you for the call. Whatever you take from it, I'm a message away if you want to go further.
-line-8: Good session today. If you want to revisit anything we covered, write to me here any time.
-line-9: Thanks for showing up today. Questions, doubts, second thoughts — all welcome here.
-line-10: That was a good call. If anything lands differently later in the week, let me know.
+line-1: Thanks for the call today. If you have any questions, write to me here.

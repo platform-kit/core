@@ -128,25 +128,25 @@ t('every country the rules allow is one Stripe will ship to', () => {
 /* ─── the spine: two lines of foil, and a hard limit between them ─── */
 
 t('a title and edition that fit say so', () => {
-  const s = spineWords('The Quiet Room', '', 'Modern Edition')
+  const s = spineWords('The Quiet Room', '', 'Pocket Edition')
   assert.equal(s.fits, true)
-  assert.equal(s.edition, 'MODERN EDITION')
+  assert.equal(s.edition, 'POCKET EDITION')
 })
 t('a spine title past the foil\'s room does not fit', () => {
-  const s = spineWords('A Title Considerably Longer Than The Foil Allows', '', 'Modern Edition')
+  const s = spineWords('A Title Considerably Longer Than The Foil Allows', '', 'Pocket Edition')
   assert.equal(s.fits, false)
   assert.equal(s.title.length + s.edition.length > SPINE_MAX, true)
 })
 t('the block\'s shorter spine title is used in place of a long one', () => {
-  const s = spineWords('A Title Considerably Longer Than The Foil Allows', 'Short Title', 'Modern Edition')
+  const s = spineWords('A Title Considerably Longer Than The Foil Allows', 'Short Title', 'Pocket Edition')
   assert.equal(s.title, 'Short Title')
   assert.equal(s.fits, true)
 })
 /* `room` is what the admin's field counts against, so it has to be the edition's cost subtracted
    from the limit and not the limit itself */
 t('the room left is the limit less the edition line', () => {
-  const s = spineWords('X', '', 'Modern Edition')
-  assert.equal(s.room, SPINE_MAX - 'MODERN EDITION'.length)
+  const s = spineWords('X', '', 'Pocket Edition')
+  assert.equal(s.room, SPINE_MAX - 'POCKET EDITION'.length)
 })
 t('middots and underscores are not spine characters', () => {
   assert.equal(spineWords('The_Quiet_Room · Revised', '', 'Ed').title, 'The Quiet Room Revised')

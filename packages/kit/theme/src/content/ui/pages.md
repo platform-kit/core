@@ -33,22 +33,22 @@ takes: Takes
 ### app
 
 title: The app
-description: Your readings, your progress and your sessions, in one place.
+description: Your progress and your sessions, in one place.
 
 ### hub
 
 title: Library
-description: Books, articles, the wiki and the docs — read free.
+description: Books, articles, the wiki and the docs.
 
 ### articles
 
 title: Articles
-description: Essays and pieces, newest first.
+description: Articles, newest first.
 
 ### wiki
 
 title: Wiki
-description: The canon, one page each.
+description: Every wiki page.
 
 ### docs
 
@@ -58,12 +58,12 @@ description: How everything works, in order.
 ### books
 
 title: Books
-description: The library — read the first chapters of every book free.
+description: Every book in the library.
 
 ### store
 
 title: Store
-description: Books to keep, a membership that opens everything, and a few well-made objects.
+description: Everything on sale.
 
 ### collections
 
