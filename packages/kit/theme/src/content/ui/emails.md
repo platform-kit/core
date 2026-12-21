@@ -178,13 +178,13 @@ subject: {{who}} applied for {{what}}
 
 ### mail
 
-subject: Your application for {{what}} is approved
+subject: {{#if applied}}Your application for {{what}} is approved{{else}}Checkout for {{what}} is open{{/if}}
 
 ## application-declined
 
 ### mail
 
-subject: About your application for {{what}}
+subject: {{#if applied}}About your application for {{what}}{{else}}About {{what}}{{/if}}
 
 ## term-ending
 

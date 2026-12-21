@@ -62,6 +62,7 @@ const KIT_TESTS = [
   ['share-images.test.mts'],   /* a card photographed once it is drawn, whatever its page waits for elsewhere; a run of failures ends the step */
   ['store-folder.test.mts'],   /* content in rows: a folder is one request, and a store that does not answer is named */
   ['prerender-member-guard.test.mts'],  /* every page is baked whole as a guest gets it; a member's browser waits for their own */
+  ['page-server-wait.test.mts'],   /* a backend that does not answer cannot hold a build's pages: a question asked once, a wait with an end, and giving up after a run of misses (openspec: page-delivery) */
   ['page-delivery.test.mts'],   /* each page carries only its own data: content through queries, never in code, the page data a render writes and the browser starts from, faces off the page's path */
   ['page-wait.test.mts'],   /* a page never waits on a reader's own data: the grace window under a slow backend, a fast answer drawn once, a seen answer drawn at once, a prefetched one not asked again */
   ['page-wait.e2e.mts'],   /* the same in a browser on the run's app: the backend client in idle time, the courses and the community shown within the grace window while the backend takes 2 s */
@@ -299,6 +300,7 @@ const KIT_TESTS = [
   ['yaml-keep.test.mts'],   /* a save keeps the file's own comments, and moves no line it did not change — over every self-documenting record this grammar writes */
   ['strings.test.mts'],
   ['admissions.test.mts'],   /* what comes before an offer's checkout: the before block and its refusals, and the admission audience (openspec: applications-and-intro-calls) */
+  on('store') && on('sessions') && on('forms') && ['admissions-db.test.mts'],   /* the same against the stack: applying, the queue, the decisions and their emails, a required call held or not a fit, the deadline, paying, and checkout refusing everybody else */
   ['images.test.mts'],   /* the image sources as a class: a source with no key is absent, the key stays server-side, and what is chosen lands in the library — plus Unsplash's licence conditions as code */
   ['variants.test.mts'],   /* options in, variants out — and a two-way proof over every book in print that its own cart lines, skus and refusals come out unchanged */
   ['store-kinds.test.mts'],   /* the seam a kind of thing reaches the store through: two slots and an opaque record, driven by a fixture kind for something the kit does not sell */

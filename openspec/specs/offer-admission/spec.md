@@ -1,4 +1,9 @@
-## ADDED Requirements
+# offer-admission Specification
+
+## Purpose
+What an offer may ask for before its checkout opens: a free call, an application, or both; who decides; and how checkout refuses everybody else.
+
+## Requirements
 
 ### Requirement: An offer may offer a free call before buying
 
@@ -9,7 +14,7 @@ An offer SHALL be able to name a free booking type in `before.call`. Unless `bef
 - **WHEN** an offer names a free intro call and does not require it
 - **THEN** its card shows the buy button and a link to book the call, and a reader may check out without booking it
 
-Verified by: `packages/kit/build/catalog.test.mts` and an offer driven in a browser
+Verified by: `packages/kit/build/admissions.test.mts` and an offer driven in a browser
 
 ### Requirement: An offer may require the call
 
@@ -56,7 +61,7 @@ Verified by: `packages/kit/build/admissions-db.test.mts`
 
 ### Requirement: An application may lead to a call
 
-When an offer names both an application and a call, the application SHALL come first. With a required call, approval SHALL let the person book the call, and checkout SHALL open once the call is held. With an optional call, the application's last screen, shown after the answers are sent, SHALL offer the call with a way to decline it; booking it SHALL record the call on the admission, and declining SHALL change nothing. Approval SHALL open checkout whether or not the call was booked.
+When an offer names both an application and a call, the application SHALL come first. With a required call, approval SHALL let the person book the call, and checkout SHALL open once the call is held, also when they booked it before they were approved. With `review: none` the application SHALL need no decision before the call. With an optional call, the application's last screen, shown after the answers are sent, SHALL offer the call with a way to decline it; booking it SHALL record the call on the admission, and declining SHALL change nothing. Approval SHALL open checkout whether or not the call was booked.
 
 #### Scenario: apply, then talk, then pay
 
@@ -81,7 +86,7 @@ Checkout SHALL refuse an offer that requires an application or a call unless the
 - **WHEN** a signed-in reader with no open admission sends a checkout request for an offer that requires an application
 - **THEN** checkout refuses it and no payment is taken
 
-Verified by: `packages/kit/build/checkout-tamper.test.mts`
+Verified by: `packages/kit/build/admissions-db.test.mts`
 
 #### Scenario: the time runs out, where the offer sets one
 

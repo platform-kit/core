@@ -185,6 +185,7 @@ async function handle(evt: any) {
       /* a reschedule makes a new uid; the old one is marked, the new one inserted */
       const old = p.rescheduleUid ?? p.rescheduleId
       if (old && String(old) !== uid) await admin.from('bookings').update({ status: 'rescheduled', updated_at: base.updated_at }).eq('uid', String(old))
+      if (old && String(old) !== uid) await admin.from('admissions').update({ booking_id: uid }).eq('booking_id', String(old))   /* the call before an offer, wherever it moves */
       await upsert({ status: 'accepted' }); break
     }
     case 'BOOKING_CANCELLED':

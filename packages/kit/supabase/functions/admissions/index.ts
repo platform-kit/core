@@ -6,11 +6,14 @@
  * an offer's call sees that offer's alone.
  * POST { op: 'decide', id, act: 'approve' | 'decline' | 'close' | 'reopen', note? } → { admission }: moves one along
  * its paths (47-admissions.sql) and emails the applicant (_shared/admissions.ts).
- * POST { op: 'not-a-fit', booking, note? }: the host of an offer's required call closes the admission that call is on.
+ * POST { op: 'not-a-fit', booking, note? }: the host of an offer's required call closes the admission that call is on, and the person is told.
+ * POST { op: 'sweep' } with the service bearer (pg_cron, hourly — run_admissions_sweep): opens the admissions whose
+ * required call was held, and sends each person the link to checkout.
  */
 import { admin, json, preflight, getUser } from '../_shared/lib.ts'
 import { offer } from '../_shared/offers.ts'
-import { mayReview, decide } from '../_shared/admissions.ts'
+import { mayReview, decide, openHeld } from '../_shared/admissions.ts'
+import { fresh } from '../_shared/compiled.ts'   /* the compiled artefacts, re-read within a few seconds of a publish */
 import { serve } from '../_shared/serve.ts'   /* every function starts through serve() (openspec: two-factor-auth) */
 
 const ACTS = ['approve', 'decline', 'close', 'reopen']
@@ -18,10 +21,16 @@ const ACTS = ['approve', 'decline', 'close', 'reopen']
 serve(async (req: Request) => {
   const pre = preflight(req); if (pre) return pre
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
-  const user = await getUser(req)
-  if (!user) return json({ error: 'sign in' }, 401)
+  await fresh()
   let body: any = {}
   try { body = await req.json() } catch { return json({ error: 'bad request' }, 400) }
+  if (body?.op === 'sweep') {
+    const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+    if (!bearer || bearer !== (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')) return json({ error: 'the service bearer' }, 401)
+    return json({ opened: await openHeld() })
+  }
+  const user = await getUser(req)
+  if (!user) return json({ error: 'sign in' }, 401)
 
   if (body.op === 'decide') {
     const id = String(body.id ?? ''), act = String(body.act ?? '')
@@ -36,10 +45,10 @@ serve(async (req: Request) => {
 
   /* the host of an offer's required call says the person is not a fit: their admission closes, and they are told */
   if (body.op === 'not-a-fit') {
-    const { data: a } = await admin.from('admissions').select('id, sku, status').eq('booking_id', String(body.booking ?? '')).maybeSingle()
+    const { data: a } = await admin.from('admissions').select('id, sku').eq('booking_id', String(body.booking ?? '')).maybeSingle()
     if (!a) return json({ error: 'this booking is not the call before an offer' }, 404)
     if (!(await mayReview(user.id, a.sku))) return json({ error: 'not yours to decide' }, 403)
-    const out = await decide(a.id, a.status === 'open' ? 'close' : 'decline', user.id, String(body.note ?? '').slice(0, 2000))
+    const out = await decide(a.id, 'decline', user.id, String(body.note ?? '').slice(0, 2000))
     if ((out as any).error) return json({ error: (out as any).error }, 409)
     return json(out)
   }

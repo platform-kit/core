@@ -548,3 +548,6 @@ verify_jwt = false
 
 [functions.bug-report]
 verify_jwt = false
+
+[functions.admissions]
+verify_jwt = false

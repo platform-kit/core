@@ -485,6 +485,9 @@ verify_jwt = false
 [functions.run-recordings]
 verify_jwt = false
 
+[functions.admissions]
+verify_jwt = false   # a reviewer's own sign-in, or the hourly sweep's service bearer; checked inside
+
 [functions.session-reminders]
 verify_jwt = false   # the service bearer, checked inside
 

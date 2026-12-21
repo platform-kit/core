@@ -52,26 +52,41 @@ CREATE OR REPLACE FUNCTION "public"."person_bookings"("p_user" "uuid") RETURNS "
       from public.bookings b where b.user_id = p_user), '[]'::jsonb);
 $$;
 
--- AN OFFER'S REQUIRED CALL, HELD (openspec: applications-and-intro-calls): a booked admission whose call has ended,
--- and was neither cancelled nor marked a no-show, opens. The host's "Not a fit" closes it first (the admin function,
--- through admission_move). Hourly, with the open admissions past an offer's own open-for marked expired.
-CREATE OR REPLACE FUNCTION "public"."admissions_sweep"("p_open_days" "jsonb" DEFAULT '{}'::"jsonb") RETURNS integer
+-- AN OFFER'S REQUIRED CALL, HELD (openspec: applications-and-intro-calls): the booked admissions whose call has ended,
+-- and was neither cancelled nor marked a no-show. The admissions function opens each through admission_move, with the
+-- offer's own open-for, and sends the person the link to checkout; the host's "Not a fit" takes one out first.
+CREATE OR REPLACE FUNCTION "public"."admissions_held"() RETURNS TABLE("id" "uuid", "sku" "text")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select a.id, a.sku from public.admissions a join public.bookings b on b.uid = a.booking_id
+   where a.status = 'booked' and b.end_at is not null and b.end_at <= now()
+     and b.status in ('accepted', 'ended') and not b.no_show
+   order by b.end_at limit 200
+$$;
+REVOKE ALL ON FUNCTION "public"."admissions_held"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."admissions_held"() FROM "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."admissions_held"() TO "service_role";
+
+-- hourly: open admissions past an offer's own open-for marked expired here, and the calls held handed to the function
+CREATE OR REPLACE FUNCTION "public"."run_admissions_sweep"() RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
 declare
-  n integer := 0;
-  r record;
+  url text; secret text;
 begin
-  for r in select a.id, a.sku from public.admissions a join public.bookings b on b.uid = a.booking_id
-            where a.status = 'booked' and b.end_at is not null and b.end_at <= now()
-              and b.status in ('accepted', 'ended') and not b.no_show loop
-    perform public.admission_move(r.id, 'open', null, null, coalesce((p_open_days ->> r.sku)::int, 0));
-    n := n + 1;
-  end loop;
-  return n + public.admissions_expire();
-end
+  perform public.admissions_expire();
+  if not exists (select 1 from public.admissions_held()) then return; end if;
+  select value into url from public.app_settings where key = 'functions_url';
+  select value into secret from public.app_settings where key = 'functions_secret';
+  if url is null or secret is null then return; end if;
+  perform net.http_post(
+    url := url || '/admissions',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || secret),
+    body := '{"op":"sweep"}'::jsonb,
+    timeout_milliseconds := 60000);
+end;
 $$;
-REVOKE ALL ON FUNCTION "public"."admissions_sweep"("jsonb") FROM PUBLIC;
-REVOKE ALL ON FUNCTION "public"."admissions_sweep"("jsonb") FROM "anon", "authenticated";
-GRANT EXECUTE ON FUNCTION "public"."admissions_sweep"("jsonb") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."run_admissions_sweep"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."run_admissions_sweep"() FROM "anon", "authenticated";

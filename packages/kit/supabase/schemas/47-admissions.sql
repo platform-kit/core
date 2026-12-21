@@ -178,6 +178,20 @@ REVOKE ALL ON FUNCTION "public"."my_admissions"() FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."my_admissions"() FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."my_admissions"() TO "authenticated", "service_role";
 
+-- a person's admissions on their page in the admin (admin_person, 10-foundation.sql), newest first
+CREATE OR REPLACE FUNCTION "public"."person_admissions"("p_user" "uuid") RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select coalesce((
+    select jsonb_agg(jsonb_build_object('id', a.id, 'sku', a.sku, 'status', public.admission_live(a), 'note', a.note,
+             'created_at', a.created_at, 'decided_at', a.decided_at, 'open_until', a.open_until)
+             order by a.created_at desc)
+      from public.admissions a where a.user_id = p_user), '[]'::jsonb);
+$$;
+REVOKE ALL ON FUNCTION "public"."person_admissions"("uuid") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "public"."person_admissions"("uuid") FROM "anon", "authenticated";
+
 -- paying uses the admission up: a purchase or a subscription for the offer, or a commitment (a term or a plan) for it
 CREATE OR REPLACE FUNCTION "public"."admissions_used"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER

@@ -77,6 +77,7 @@ export async function moveBooking(s: Session, uid: string, start: string, by: { 
     await admin.from('bookings').update({ status: 'rescheduled', updated_at: new Date().toISOString() }).eq('uid', uid)
     await mirror(b, user_id, s, null)
     const made = ofCal(b)
+    await admin.from('admissions').update({ booking_id: made.uid }).eq('booking_id', uid)   /* the call before an offer, wherever it moves */
     /* cal.com gives a moved booking a new uid: the credit that paid for it moves with it, so a cancel
        still gives it back and the week of chat (read from the booking) is still there */
     if (was && was.credit_id) await admin.from('bookings').update({ credit_id: was.credit_id }).eq('uid', made.uid)

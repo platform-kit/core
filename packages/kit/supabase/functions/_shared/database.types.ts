@@ -8565,7 +8565,13 @@ export type Database = {
         Returns: boolean
       }
       admissions_expire: { Args: never; Returns: number }
-      admissions_sweep: { Args: { p_open_days?: Json | null }; Returns: number }
+      admissions_held: {
+        Args: never
+        Returns: {
+          id: string
+          sku: string
+        }[]
+      }
       agent_become: { Args: { p_run: string | null }; Returns: string }
       agent_cancel: { Args: { p_run: string | null }; Returns: Json }
       agent_claim: {
@@ -9529,6 +9535,7 @@ export type Database = {
         Returns: number
       }
       payouts_sweep: { Args: never; Returns: number }
+      person_admissions: { Args: { p_user: string | null }; Returns: Json }
       person_bookings: { Args: { p_user: string | null }; Returns: Json }
       person_commitments: { Args: { p_user: string | null }; Returns: Json }
       person_purchases: {
@@ -9634,6 +9641,7 @@ export type Database = {
         Args: { p_body: string | null; p_reason: string | null; p_uid: string | null }
         Returns: boolean
       }
+      run_admissions_sweep: { Args: never; Returns: undefined }
       run_agent_schedules: { Args: never; Returns: undefined }
       run_agents: { Args: never; Returns: undefined }
       run_commitment_bookings: { Args: never; Returns: undefined }

@@ -49,6 +49,8 @@ plan-until: paid to {date}
 plan-next: moving to {sku} on {date}
 booked-title: What they have booked
 booked-none: Nothing.
+applied-title: Their applications
+applied-none: None.
 invoices: Their invoices
 invoices-what: At the payment processor — this site keeps no card and no bank details.
 invoices-none: No billing account yet.

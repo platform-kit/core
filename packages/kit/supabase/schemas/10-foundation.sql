@@ -339,7 +339,9 @@ CREATE OR REPLACE FUNCTION "public"."admin_person"("p_user" "uuid") RETURNS "jso
          order by s.created_at desc limit 1),
       /* plans and terms: payments made and left, anything owed (44-commitments.sql) */
       'commitments', public.person_commitments(p.id),
-      'bookings', public.person_bookings(p.id))
+      'bookings', public.person_bookings(p.id),
+      /* where they stand with the offers that ask for an application or a call (47-admissions.sql) */
+      'admissions', public.person_admissions(p.id))
     from public.profiles p where p.id = p_user) end
 $$;
 

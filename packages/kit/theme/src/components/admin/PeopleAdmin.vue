@@ -33,6 +33,8 @@ const TWO_FACTOR = moduleOn('two-factor')
 
 const W = computed(() => us('people').page.main)
 const R = computed(() => us('people').roles.main)
+/* an admission's status in the words Sales → Applications uses */
+const AR = computed(() => ((us('checkout').review || {}).main || {}))
 /* the five, in the order they are drawn — the database holds the same list and refuses any other */
 const ROLES = ['admin', 'provider', 'editor', 'support', 'analyst']
 const NARROWS = ['all', 'staff', 'provider', 'member', 'paid', 'unconfirmed']
@@ -217,6 +219,17 @@ const invoicesAt = computed(() => (person.value && person.value.billing_id
               </li>
             </ul>
             <p v-else class="pp-quiet">{{ W['booked-none'] }}</p>
+          </section>
+
+          <section class="pp-panel">
+            <h3>{{ W['applied-title'] }}</h3>
+            <ul v-if="person.admissions?.length" class="pp-lines">
+              <li v-for="a in person.admissions" :key="a.id">
+                <b>{{ a.sku }}</b>
+                <i>{{ AR['status-' + a.status] || a.status }} · {{ when(a.created_at) }}<template v-if="a.note"> · “{{ a.note }}”</template></i>
+              </li>
+            </ul>
+            <p v-else class="pp-quiet">{{ W['applied-none'] }}</p>
           </section>
 
           <!-- NEVER A CARD, NEVER A BANK. The site keeps the processor's id and nothing else. -->
