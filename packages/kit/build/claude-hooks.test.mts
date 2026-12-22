@@ -101,6 +101,8 @@ console.log('\nOpenSpec drives the work\n')
     'split approved': { kind: 'change', changes: ['framework:shared-banner'], builds: false, reason: 'part of it' },
     'close the two open plans': { kind: 'change', changes: ['framework:plan-one', 'framework:plan-two'], builds: true, reason: 'finishes them' },
     'make the player quieter': { kind: 'edit', changes: [], builds: false, reason: 'one setting' },
+    /* the model dropping what a go-ahead carries, as it has been seen to */
+    'The changes the work before this message was on: framework:plan-one': { kind: 'edit', changes: [], builds: false, reason: 'a go-ahead' },
     'BREAKS-TIME': { untrue: [{ spec: 'media', requirement: 'The player shows time', why: 'the time is gone' }] },
     'KEEPS-TIME': { untrue: [] },
   }))
@@ -183,6 +185,9 @@ console.log('\nOpenSpec drives the work\n')
   say('close the two open plans', 's6')
   ok('a message about several plans opens the work of each', !refused(write('packages/kit/src/one.ts', 's6')) && !refused(write('packages/kit/src/two.ts', 's6')))
   ok('a search with grep -ln is not a write', !refused(bash(`cd ${ws} && grep -ln x packages`, 's2')))
+  say('continue', 's6')
+  for (const f of ['a', 'b', 'c', 'd', 'e', 'f']) { write(`packages/kit/src/go-${f}.ts`, 's6'); put(path.join(ws, `packages/kit/src/go-${f}.ts`), 'x\n') }
+  { const r = write('packages/kit/src/go-g.ts', 's6'); ok('a go-ahead carries on the approved plans before it, past five files', !refused(r), r.stderr) }
   fs.rmSync(path.join(ws, 'openspec/changes/plan-one'), { recursive: true }); fs.rmSync(path.join(ws, 'openspec/changes/plan-two'), { recursive: true })
   reset()
 

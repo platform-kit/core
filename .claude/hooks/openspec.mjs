@@ -137,6 +137,9 @@ builds: true only when the message, or the earlier message a go-ahead carries on
 const own = (t) => String(t || '').replace(/<([a-z][\w-]*)\b[^>]*>[\s\S]*?<\/\1>/gi, '').trim()
 const approves = (t) => /^\s*(?:yes|yep|yeah|approved?|ok(?:ay)?|go(?: ahead)?|do it|proceed|lgtm|looks good|sounds good|build it)\b/im.test(t) || /\b(?:i approve|approved)\b/i.test(t)
 const stops = (t) => /^\s*(?:stop|cancel|wait|hold on|hold off|don'?t)\b/im.test(t)
+/* a message that is only a go-ahead ("continue", "go", "carry on"): it carries on the work before it, decided here rather
+   than by the model, which has been seen to drop the changes it carries and so hold work the person already approved */
+const goAhead = (t) => /^\s*(?:continue|go(?: on| ahead)?|carry on|keep going|proceed|resume|yes|yep|ok(?:ay)?|done|do it|finish it|get it done)[\s.!]*$/i.test(t)
 
 /* ---------- 1. a message from the person ---------- */
 if (mode === 'prompt') {
@@ -335,6 +338,7 @@ const backstop = (() => {
   return files.size > 5 ? `it makes ${files.size} files changed since the person's message, more than five` : ''
 })()
 
+if (!s.kind && goAhead(s.request) && (s.carried || []).length) { Object.assign(s, { kind: 'change', changes: s.carried, builds: true, reason: 'a go-ahead carries on the work before it' }); save(s) }
 if (!s.kind) {
   try { Object.assign(s, (({ kind, changes, builds, reason }) => ({ kind, changes: Array.isArray(changes) ? changes : [], builds, reason }))(classify(s))) }
   catch (e) { console.error(`Blocked: the OpenSpec gate could not read the request (${e.message}); try again.`); process.exit(2) }
