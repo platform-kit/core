@@ -53,12 +53,13 @@ const failedRecently = () => { try { return Date.now() - Number(localStorage.get
 const providerOut = ref(false)   /* failed in this browser within the hour: every article goes straight to the kit's voice */
 const refused = ref(false)       /* this article only: the function would not speak its words (not on the site's list) */
 function providerDown() { providerOut.value = true; try { localStorage.setItem(FAILED_KEY, String(Date.now())) } catch { /* private mode */ } }
-/* the provider makes this reader's recording: there is one, it serves this reader, and it has not failed */
-/* an article that names its own in-browser engine is read by it wherever this browser can run it: the provider only
-   where the engine cannot run (it was the article's choice of voice, not a fallback) */
-const namedEngine = computed(() => itemVoices(props.settings, 'browser')?.engine || '')
-const engineFirst = computed(() => canSpeak && !!namedEngine.value && browserChoice.value.engine === namedEngine.value)
-const useProvider = computed(() => !!provider.value && (!provider.value.authenticatedOnly || isSignedIn.value) && !providerOut.value && !refused.value && !engineFirst.value)
+/* the provider serves this reader: there is one, it is open to them, and it has not failed. It reads first; the
+   in-browser engine (the article's where it names one, else the site's, else the kit's) is the fallback, and its
+   voices are offered beside the provider's, so a reader may still choose one */
+const providerServes = computed(() => !!provider.value && (!provider.value.authenticatedOnly || isSignedIn.value) && !providerOut.value && !refused.value)
+const OWN_CHOSEN_KEY = 'pk-tts-own-chosen'
+const ownChosen = ref(false)   /* the reader chose an in-browser voice while the provider serves them */
+const useProvider = computed(() => providerServes.value && !(ownChosen.value && canSpeak))
 
 /* ---- the voices: each engine's own list, the article's where it names one (the only one then), else the site's,
    else every voice the engine has (lib/voices.ts). The in-browser engine is the article's where it names one, else the
@@ -80,8 +81,14 @@ function remembered(storeKey: string, choice: { voices: string[], defaultVoice: 
 const firstVoice = () => remembered(VOICE_KEY, providerChoice.value)
 const voice = ref('')                                          /* the provider's */
 const ownVoice = ref(remembered(voiceKeyOf(browserChoice.value.engine), browserChoice.value))   /* the in-browser engine's */
-const voices = computed(() => (useProvider.value ? allowedVoices.value : browserChoice.value.voices))
-const entries = computed(() => (useProvider.value ? providerChoice.value.entries : browserChoice.value.entries))
+/* both lists while the provider serves this reader and this browser can run the engine: the provider's first */
+const bothLists = computed(() => providerServes.value && canSpeak)
+const voices = computed(() => (bothLists.value
+  ? [...allowedVoices.value, ...browserChoice.value.voices.filter((v) => !allowedVoices.value.includes(v))]
+  : useProvider.value ? allowedVoices.value : browserChoice.value.voices))
+const entries = computed(() => (bothLists.value
+  ? [...providerChoice.value.entries, ...browserChoice.value.entries]
+  : useProvider.value ? providerChoice.value.entries : browserChoice.value.entries))
 const shownVoice = computed(() => (useProvider.value ? voice.value : ownVoice.value))
 
 /* ---- the provider's recording: each part's file, made or not, and the whole once this browser has joined them ---- */
@@ -271,8 +278,22 @@ const shown = computed(() => started.value || useProvider.value || canSpeak)
 const failedNote = ref('')
 function unavailable() { failedNote.value = A['generate-failed'] || '' }
 
+function rememberOwnChosen(yes: boolean) {
+  ownChosen.value = yes
+  try { if (yes) localStorage.setItem(OWN_CHOSEN_KEY, '1'); else localStorage.removeItem(OWN_CHOSEN_KEY) } catch { /* private mode */ }
+}
 function chooseVoice(next: string) {
-  if (!useProvider.value) { void chooseOwnVoice(next); return }
+  const isProvider = providerServes.value && allowedVoices.value.includes(next)
+  if (!isProvider) {
+    if (!bothLists.value || ownChosen.value) { void chooseOwnVoice(next); return }
+    /* from the provider to an in-browser voice: the voice first, so the engine starts in it */
+    if (!browserChoice.value.voices.includes(next)) return
+    ownVoice.value = next
+    try { localStorage.setItem(voiceKeyOf(browserChoice.value.engine), next) } catch { /* private mode */ }
+    rememberOwnChosen(true)
+    return
+  }
+  if (ownChosen.value) rememberOwnChosen(false)
   voice.value = next
   try { localStorage.setItem(VOICE_KEY, next) } catch { /* private mode */ }
   makingFrom = -1
@@ -311,7 +332,11 @@ watch(() => browserChoice.value.engine, (now, was) => {
   if (rec.value) void switchRecording()
 })
 
-onMounted(() => { providerOut.value = failedRecently(); void findRecording() })
+onMounted(() => {
+  providerOut.value = failedRecently()
+  try { ownChosen.value = localStorage.getItem(OWN_CHOSEN_KEY) === '1' } catch { /* private mode */ }
+  void findRecording()
+})
 watch(() => [props.slug, props.body] as const, () => { makingFrom = -1; refused.value = false; rec.value = null; ownVoice.value = remembered(voiceKeyOf(browserChoice.value.engine), browserChoice.value); void findRecording() })
 onBeforeUnmount(() => { turn++; makingFrom = -1; dropWhole(); if (engine.value) engine.value.stop() })
 </script>
