@@ -35,7 +35,9 @@ const handle = createTtsSpeak({
     upload: (path, bytes, metadata, type) => admin.storage.from(BUCKET).upload(path, bytes, {
       contentType: path.endsWith('.json') ? 'application/json' : type || 'audio/mpeg', cacheControl: '31536000', upsert: false, metadata,
     }),
-    publicUrl: (path) => admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl,
+    /* the path alone: the function's own address for the bucket is the stack's inside one (http://kong:8000,
+       locally), which no browser resolves; the player puts its public address in front */
+    publicUrl: (path) => admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl.replace(/^https?:\/\/[^/]+/, ''),
   },
 })
 

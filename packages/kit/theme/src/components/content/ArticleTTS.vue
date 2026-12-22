@@ -135,7 +135,8 @@ async function askProvider(i: number): Promise<boolean> {
     const { data, error } = await supabase.functions.invoke('tts-speak', { body: { kind: FOLDER, slug: props.slug, voice: pv.voice, text: words.value[i] } })
     if (n !== turn) return false
     if (!error && data?.url) {
-      pv.made[i] = data.url
+      /* tts-speak answers with the file's path; an older function's whole address is kept as it came */
+      pv.made[i] = String(data.url).startsWith('/') ? base() + data.url : data.url
       void joinProvider()
       return true
     }
