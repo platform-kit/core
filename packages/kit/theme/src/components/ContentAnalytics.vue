@@ -4,13 +4,11 @@
  * engaged minutes, time, depth, recirculation, the change on the window before), by kind, by author, by topic and tag,
  * where the reading came from (channels) — from the content_view and content_read events through
  * admin_content(days, audience, published); a piece opens its own page (ContentPiece.vue); the audience filter — everyone,
- * guests, signed in, members — narrows every number; a Reading now strip from admin_now. Then the features, one at a time: Find your
- * book (admin_find); the forms have a page of their own (FormAnalytics.vue), and so do the funnels with their chat prompts
- * (FunnelAnalytics.vue). Wears the analytics idiom (analytics.css) so it reads as one with the dashboard. Words: `## content`, `## find`
- * in content/app/ui/analytics.md.
+ * guests, signed in, members — narrows every number; a Reading now strip from admin_now. Then the site's own panels
+ * (analytics.panels): one with a label is a tab of its own, the rest share one. The forms have a page of their own
+ * (FormAnalytics.vue), and so do the funnels with their chat prompts (FunnelAnalytics.vue). Wears the analytics idiom (analytics.css) so it reads as one with the dashboard. Words: `## content` in content/app/ui/analytics.md.
  */
 import { firstLoad } from 'platformkit/lib/page-data.js'
-import { moduleOn } from 'platformkit/lib/modules.js'
 import { ref, computed, onMounted, onBeforeUnmount, watch, reactive } from 'vue'
 import VChart from 'vue-echarts'
 import { base, tokens, PALETTE, chartKind, timeSeries, timeAxis } from '../lib/charts-theme.js'
@@ -30,7 +28,6 @@ const KP = T.content ? T.content.kpi || {} : {}
 const CS = T.content ? T.content.sections || {} : {}
 const KN = T.content ? T.content.kinds || {} : {}
 const CO = T.content ? T.content.columns || {} : {}
-const FD = T.find ? T.find.ui : {}
 const S = T.sections.heads
 import { panels as SITE_PANELS } from '#site/analytics'
 import AdminHead from './admin/AdminHead.vue'
@@ -41,10 +38,8 @@ const BOOKS = (): any[] => bookIndex()
 const ARTICLES = (): any[] => contentEntries('articles')
 const WIKI = (): any[] => contentEntries('wiki')
 const DOCS = (): any[] => contentEntries('docs')
-const MN = T.metrics.names
 
 const emit = defineEmits(['open'])
-const finderOn = moduleOn('books')   /* the finder is the library's */
 const days = ref(30)
 const AUD = ['all', 'guest', 'user', 'member']
 const audience = ref('all')
@@ -57,23 +52,17 @@ const authorOf = (r: any) => { const x = recordOf(r.kind, r.id); return x && x.a
 const PUBLISHED = () => Object.fromEntries(Object.entries(COLL).flatMap(([kind, list]) => (list as any)().filter((x: any) => x.date).map((x: any) => [kind + ':' + (x.slug || (x.path || '').split('/').pop()), String(x.date).slice(0, 10)])))
 const state = ref('idle')      /* idle | loading | ok | denied | error */
 const content = ref<any>(null)
-const find = ref<any>(null)
-const series = ref<any>([])
 const hasAuthors = computed(() => ((content.value && content.value.items) || []).some((r: any) => authorOf(r)))
 
 async function load() {
-  if (!configured || !isSignedIn.value) { state.value = 'idle'; content.value = null; find.value = null; return }
+  if (!configured || !isSignedIn.value) { state.value = 'idle'; content.value = null; return }
   state.value = 'loading'
-  const [c, f, s] = await Promise.all([
+  const [c] = await Promise.all([
     supabase!.rpc('admin_content', { days: days.value, audience: audience.value, published: PUBLISHED(), filters: filtersForRead.value }),
-    supabase!.rpc('admin_find', { days: days.value }),
-    supabase!.rpc('admin_series', { days: days.value, audience: audience.value, filters: filtersForRead.value }),
   ])
-  const err = c.error || f.error || s.error
+  const err = c.error
   if (err) { state.value = (err.code === '42501' || /admin only|permission/i.test(err.message || '')) ? 'denied' : 'error'; return }
   content.value = c.data || null
-  find.value = f.data || null
-  series.value = s.data || []
   state.value = 'ok'
   loadNow()
 }
@@ -81,7 +70,9 @@ async function loadNow() { if (!configured || !isSignedIn.value) return; const {
 let nowTimer: any = null
 onMounted(() => { nowTimer = setInterval(() => { if (document.visibilityState !== 'hidden' && state.value === 'ok') loadNow() }, 60000) })
 onBeforeUnmount(() => clearInterval(nowTimer))
-/* the tabs: overview · pieces · topics · readers, then the features the site has, then the site's own panels */
+/* the tabs: overview · pieces · topics · readers, then the site's own panels: each with a label its own tab, the rest one tab together */
+const OWN_TABS = (SITE_PANELS || []).filter((p: any) => p.on !== 'dashboard' && p.label)
+const SHARED = (SITE_PANELS || []).filter((p: any) => p.on !== 'dashboard' && !p.label)
 const TB = T.content ? T.content.tabs || {} : {}
 const TAB_KEY = 'dl.content-analytics.tab'
 const tab = ref((() => { try { return localStorage.getItem(TAB_KEY) || 'overview' } catch (e) { return 'overview' } })())
@@ -90,8 +81,8 @@ const tabs = computed(() => [
   { key: 'overview', label: TB.overview }, { key: 'conversions', label: TB.conversions }, { key: 'pieces', label: TB.pieces },
   ...(hasAuthors.value ? [{ key: 'authors', label: TB.authors }] : []),
   { key: 'topics', label: TB.topics }, { key: 'readers', label: TB.readers },
-  ...(finderOn && find.value ? [{ key: 'find', label: TB.find }] : []),
-  ...(SITE_PANELS.length ? [{ key: 'site', label: TB.site }] : []),
+  ...OWN_TABS.map((p: any) => ({ key: p.key, label: p.label })),
+  ...(SHARED.length ? [{ key: 'site', label: TB.site }] : []),
 ])
 watch(tabs, (list) => { if (!list.some((t) => t.key === tab.value)) tab.value = 'overview' })
 
@@ -194,18 +185,6 @@ const audienceLine = computed(() => (audience.value === 'all' ? '' : String(H['a
 const shownItems = computed(() => (open.items ? items.value : items.value.slice(0, 12)))
 const depthQ = computed(() => { const d = (content.value && content.value.depth) || {}; const n = (d.q1 || 0) + (d.q2 || 0) + (d.q3 || 0) + (d.q4 || 0); return ['q1', 'q2', 'q3', 'q4'].map((k) => ({ k, n: d[k] || 0, p: n ? Math.round(((d[k] || 0) / n) * 100) : 0 })) })
 
-/* ---- the features (as before) ---- */
-const bookTitle = (slug: any) => { const b = BOOKS().find((x: any) => x.slug === slug); return b ? b.title : slug }
-const lookingLabel = (c: string) => (c ? (FD['choice-' + c] || c) : FD['choice-none'] || '—')
-const paceLabel = (c: string) => (c ? (FD['pace-' + c] || c) : FD['choice-none'] || '—')
-
-/* the round, day by day: started and finished */
-const roundOption = computed(() => {
-  void chartKey.value; void chartKind.value
-  const b = base(), t = tokens()
-  const line = (name: any, key: string, color: string) => timeSeries({ name, color, area: true, data: series.value.map((r: any) => r[key] || 0) })
-  return { ...b, xAxis: timeAxis({ ...b.xAxis, data: series.value.map((r: any) => day(r.day)) }), series: [line(MN['find-starts'], 'find_starts', t.accent), line(MN['find-results'], 'find_results', PALETTE[1])] }
-})
 
 /* what it shows, awaited, so it is drawn with it (lib/page-data.ts, firstLoad) */
 await firstLoad(load)
@@ -458,64 +437,11 @@ await firstLoad(load)
         </div>
       </template>
 
-      <!-- the finder -->
-      <template v-else-if="tab === 'find' && find">
-      <!-- ============ find your book ============ -->
-      <template v-if="find.starts">
-      <section class="an-card">
-        <div class="an-ch"><p>{{ FD.subtitle }}</p></div>
-        <div class="an-stats">
-          <div><span class="an-k">{{ FD.starts }}</span><b>{{ num(find.starts) }}</b></div>
-          <div><span class="an-k">{{ FD.results }}</span><b>{{ num(find.results) }}</b></div>
-          <div><span class="an-k">{{ FD.completion }}</span><b>{{ pct(find.results, find.starts) }}%</b></div>
-          <div><span class="an-k">{{ FD.opened }}</span><b>{{ pct(find.opened_sessions, find.results) }}% <i class="an-muted">· {{ num(find.opens) }}</i></b></div>
-        </div>
-        <VChart :key="'round' + chartKey" class="an-chart sm" :option="roundOption" autoresize />
-      </section>
-
-      <div class="an-grid2">
-        <section class="an-card">
-          <div class="an-ch"><h2>{{ FD.books }}</h2></div>
-          <ol class="an-list">
-            <li v-for="r in L('fbooks', find.books, 'recommended', 10).rows" :key="r.book"><div class="an-rowtxt stack"><span>{{ bookTitle(r.book) }}</span>
-              <b>{{ num(r.recommended) }} <i>{{ FD.recommended }}</i> · {{ num(r.first) }} <i>{{ FD.first }}</i> · {{ num(r.opened) }} <i>{{ FD['opened-short'] }}</i></b></div><span class="an-track"><span class="an-fill" :style="{ width: r.w + '%' }" /></span></li>
-          </ol>
-          <p v-if="!(find.books || []).length" class="an-none">{{ S['no-rows'] }}</p>
-        </section>
-        <section class="an-card">
-          <div class="an-ch"><h2>{{ FD.looking }}</h2></div>
-          <ol class="an-list">
-            <li v-for="r in L('flook', find.looking, 'n', 6).rows" :key="r.choice"><div class="an-rowtxt"><span>{{ lookingLabel(r.choice) }}</span><b>{{ num(r.n) }} · {{ pct(r.n, find.results) }}%</b></div><span class="an-track"><span class="an-fill" :style="{ width: r.w + '%' }" /></span></li>
-          </ol>
-          <p v-if="!(find.looking || []).length" class="an-none">{{ S['no-rows'] }}</p>
-          <h3 class="an-sub">{{ FD.pace }}</h3>
-          <ol class="an-list">
-            <li v-for="r in L('fpace', find.pace, 'n', 4).rows" :key="r.choice"><div class="an-rowtxt"><span>{{ paceLabel(r.choice) }}</span><b>{{ num(r.n) }} · {{ pct(r.n, find.results) }}%</b></div><span class="an-track"><span class="an-fill" :style="{ width: r.w + '%' }" /></span></li>
-          </ol>
-          <p v-if="!(find.pace || []).length" class="an-none">{{ S['no-rows'] }}</p>
-        </section>
-      </div>
-
-      <section class="an-card">
-        <div class="an-ch"><h2>{{ FD.answers }}</h2><p>{{ FD['answers-subtitle'] }}</p></div>
-        <div class="an-grid2 tight">
-          <div v-for="k in ['problem', 'frustration']" :key="k">
-            <h3 class="an-sub">{{ FD[k] }}</h3>
-            <ol class="an-list">
-              <li v-for="r in L('w' + k, (find.words || {})[k], 'n', 5).rows" :key="r.word"><div class="an-rowtxt"><span class="an-word">{{ r.word }}</span><b>{{ num(r.n) }}</b></div><span class="an-track"><span class="an-fill" :style="{ width: r.w + '%' }" /></span></li>
-            </ol>
-            <p v-if="!((find.words || {})[k] || []).length" class="an-none">{{ FD['no-answers'] }}</p>
-          </div>
-        </div>
-      </section>
-      </template>
-      <p v-else class="an-quiet">{{ FD.subtitle }} {{ CS.quiet }}</p>
-      </template>
-
       <!-- the site's own panels -->
       <template v-else-if="tab === 'site'">
-        <component :is="p.component" v-for="p in SITE_PANELS" :key="p.key" :days="days" />
+        <component :is="p.component" v-for="p in SHARED" :key="p.key" :days="days" :audience="audience" />
       </template>
+      <template v-for="p in OWN_TABS" v-else :key="p.key"><component :is="p.component" v-if="tab === p.key" :days="days" :audience="audience" /></template>
     </template>
   </div>
 </template>

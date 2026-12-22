@@ -1,5 +1,5 @@
 -- A RUN, RECORDED (openspec: recorded-rounds): one recording per run of the question runner that the person chose to
--- record — an instrument's round, or a form — marked at every screen, in the private `run-recordings` bucket under
+-- record — a form, or a round a site runs itself — marked at every screen, in the private `run-recordings` bucket under
 -- <user_id>/<recording_id>/<nnnn>.mp4. The person's own; their staff's too only where a form said so (staff_read).
 -- Kept by membership: keep_days and keep_after_membership are written when the recording starts, from the site's
 -- configuration, and run_recordings_due answers which have run out. Answers and results are never touched here.
@@ -25,11 +25,11 @@ CREATE TABLE IF NOT EXISTS "public"."run_recordings" (
     "keep_days" integer,
     "keep_after_membership" integer,
     CONSTRAINT "run_recordings_pkey" PRIMARY KEY ("id"),
-    CONSTRAINT "run_recordings_source_check" CHECK (("source" = ANY (ARRAY['instrument'::"text", 'form'::"text"]))),
+    CONSTRAINT "run_recordings_source_check" CHECK (("source" ~ '^[a-z][a-z0-9-]*$'::"text")),
     CONSTRAINT "run_recordings_kind_check" CHECK (("kind" = ANY (ARRAY['voice'::"text", 'video'::"text"]))),
     CONSTRAINT "run_recordings_status_check" CHECK (("status" = ANY (ARRAY['recording'::"text", 'complete'::"text", 'partial'::"text"]))),
-    -- the instrument's recordings are the reader's alone, whatever a client writes
-    CONSTRAINT "run_recordings_instrument_private" CHECK ((("source" <> 'instrument'::"text") OR (NOT "staff_read")))
+    -- only a form's recording may be read by staff: a site's own round is its reader's alone, whatever a client writes
+    CONSTRAINT "run_recordings_own_private" CHECK ((("source" = 'form'::"text") OR (NOT "staff_read")))
 );
 
 CREATE INDEX IF NOT EXISTS "run_recordings_user_idx" ON "public"."run_recordings" USING "btree" ("user_id", "started_at" DESC);

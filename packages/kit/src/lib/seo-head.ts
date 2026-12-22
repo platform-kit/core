@@ -27,7 +27,7 @@ export function resolveSiteHomeHead({ site, pages = [], ui = [], modules = {} }:
   }
 
   const on = (name: string) => modules[name] !== false
-  const accounts = ['store', 'memberships', 'sessions', 'coaching', 'support', 'instrument', 'recommendations'].some(on)
+  const accounts = ['store', 'memberships', 'sessions', 'coaching', 'support', 'recommendations'].some(on)
   const docsOnly = on('docs') && !['articles', 'books', 'wiki'].some(on) && !accounts
   const index = docsOnly ? 'docs' : 'hub'
   const pagesWords = ui.find((entry: { scope: string }) => entry.scope === 'pages')

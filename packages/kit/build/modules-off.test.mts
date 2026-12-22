@@ -65,7 +65,7 @@ const asks = (modules: any) => {
 const { MODULES } = await import('./modules/kit.mjs')
 const { readManifests } = await import('./modules/manifest.mjs')
 const MANIFESTS = readManifests(MODULES.map((m) => ({ manifest: m, where: 'the kit' }))).modules
-/* keyed by the module being switched OFF — when forms goes, it is the instrument that complains,
+/* keyed by the module being switched OFF — when a module goes, it is what depends on it that complains,
    so the lookup is the reverse of the declaration */
 const COUPLED: any = {}
 for (const m of MANIFESTS.values()) for (const r of m.requires) (COUPLED[r.module] = COUPLED[r.module] || []).push({ dependent: m.key, why: r.why })

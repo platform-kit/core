@@ -209,8 +209,6 @@ const LISTED: Array<ModuleDeclaration | string> = [
   'bots',
   /* copilot: in its own folder, packages/kit/modules/copilot/ */
   'copilot',
-  /* instrument: in its own folder, packages/kit/modules/instrument/ */
-  'instrument',
   /* recommendations: in its own folder, packages/kit/modules/recommendations/ */
   'recommendations',
   /* print: in its own folder, packages/kit/modules/print/ */

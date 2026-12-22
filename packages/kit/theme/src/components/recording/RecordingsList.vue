@@ -12,7 +12,7 @@ import { myRecordings, deleteRecording, type RecordingRow } from 'platformkit/li
 import RecordingPlayer from './RecordingPlayer.vue'
 
 const props = defineProps({
-  source: { type: String, default: 'instrument' },
+  source: { type: String, default: 'form' },
   heading: { type: String, default: '' },
   lead: { type: String, default: '' },
   empty: { type: String, default: '' },

@@ -12,3 +12,16 @@ The framework SHALL offer forms that any site can build on, and SHALL hold no fi
 - **THEN** every table and row it had is still there
 
 Verified by: a framework test of the extension points; a declared deploy of a site's tables on a test stack
+
+## MODIFIED Requirements
+
+### Requirement: Publishing first, SaaS supportable
+
+The kit SHALL serve a content, publishing, coaching or membership business completely with its default theme, and SHALL run a site with no content to read (accounts, plans, a store) without a module that does not apply getting in the way.
+
+#### Scenario: a SaaS-shaped site
+
+- **WHEN** a site declares memberships and the store on and the reader, print, forms and spoken books off
+- **THEN** the site serves, the deploy asks for nothing the off modules need, and no page names reading
+
+Verified by: the demo run in that configuration in the kit's CI

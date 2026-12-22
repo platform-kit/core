@@ -14,6 +14,9 @@
  *   llm      the model layer: MODEL, THINKING_LEVEL, complete, ready, missingKey, spentUsd. A run
  *            in the cloud has its own provider and its own spend accounting, and a job whose calls
  *            are not counted against its budget is a job with no budget, so the run's layer wins
+ *   own      what the site has written for its own fields of a companion (its admin model's `enrich`), or nothing:
+ *            { fields, shape(z, store), about(store) }: their names, their shape, and what the model must know
+ *            to write them
  *   log      one line of progress. The script prints it; a run records it as a step
  *
  * and per book, `enrich(slug, { store, cache })` — the content, and where a stage's result is kept
@@ -22,7 +25,7 @@
  */
 import matter from 'gray-matter'
 import { z } from 'zod'
-import { parseCompanion, serialiseCompanion, bookChapterTitles, chapterHash, LEVELS } from '../../../build/companion-io.mjs'
+import { parseCompanion, serialiseCompanion, bookChapterTitles, chapterHash } from '../../../build/companion-io.mjs'
 import { asStore } from '../../../build/store/index.mjs'
 
 const BOOKS = 'content/books', COMPANIONS = 'content/companions'   /* the store's paths: relative to the site, never a disk's */
@@ -44,7 +47,7 @@ const MAX_ROUNDS = 3           /* a draft and two fixes: the loop ends when noth
  */
 export class Paused extends Error {}
 
-export function pipeline({ briefs, llm, log = () => {}, force = false, writeModel = '', maxSpend = 1, stage = 'all', chapters: wantedChapters = [], write = false, review = false, deadline = 0 }: any) {
+export function pipeline({ briefs, llm, own = null, log = () => {}, force = false, writeModel = '', maxSpend = 1, stage = 'all', chapters: wantedChapters = [], write = false, review = false, deadline = 0 }: any) {
   const { UNDERSTAND, INTRODUCE, EXTRACT, WRITE, AUDIT, BOOK_LINES } = briefs
   const { MODEL, THINKING_LEVEL, complete, ready, missingKey, spentUsd } = llm
   let bookStart = 0
@@ -78,29 +81,6 @@ export function pipeline({ briefs, llm, log = () => {}, force = false, writeMode
       return { title: m ? m[1].trim() : 'Untitled', md, words: wordsOf(md) }
     })
     return { slug, fm, title: fm.data.title || slug, author: fm.data.author || '', description: fm.data.description || '', introduction: String(fm.data.introduction || '').trim(), chapters, text: fm.content }
-  }
-  /* the area keys as the store has them — the same files areaDefinitions reads, by their own `area` */
-  async function areaKeysFrom(store: any) {
-    const dir = 'content/app/tests/diagnostics'
-    const names = (await store.list(dir)).filter((n: string) => n !== 'results')
-    const keys: any = []
-    for (const n of names) {
-      const d = matter((await store.read(`${dir}/${n}.md`)) || '').data
-      if (d && d.area && !keys.includes(d.area)) keys.push(d.area)
-    }
-    return keys
-  }
-
-  async function areaDefinitions(store: any) {
-    const dir = 'content/app/tests/diagnostics'
-    const names = (await store.list(dir)).filter((n: string) => n !== 'results')
-    const each = await Promise.all(names.map(async (n: any) => {
-      const d = matter((await store.read(`${dir}/${n}.md`)) || '').data
-      const levels = Object.entries(d.levels || {}).map(([k, v]) => `${k} ${(v as any).name}: ${(v as any).plain || ''}`).join('; ')
-      const moves = (d.movements || []).map((m: any) => `${m.level} ${m.name} — ${m.def || ''}`).join('\n    ')
-      return `- ${d.area} (${d.title}): ${levels}\n    ${moves}`
-    }))
-    return each.join('\n')
   }
   function batches(chapters: any) {
     const out = []; let cur = [], size = 0
@@ -189,33 +169,16 @@ export function pipeline({ briefs, llm, log = () => {}, force = false, writeMode
   }
 
   /* ---- schemas ---- */
-  const Map_ = z.object({ thesis: z.string().min(20), premises: z.array(z.string().min(10)).min(1), kind: z.string().min(3), stage: z.enum(LEVELS), stageWhy: z.string().optional().default(''),
+  const Map_ = z.object({ thesis: z.string().min(20), premises: z.array(z.string().min(10)).min(1), kind: z.string().min(3), stage: z.string().optional().default(''), stageWhy: z.string().optional().default(''),
     chapters: z.array(z.object({ title: z.string().min(1), adds: z.string().min(5), role: z.enum(['teaching', 'framing', 'fragment']) })).min(1) })
   const Intro = z.object({ introduction: z.string().min(600) })
   const Contracts = z.object({ chapters: z.array(z.object({ title: z.string().min(1), ideas: z.array(z.object({ idea: z.string().min(8), anchor: z.string().min(3), keep: z.boolean().optional().default(false) })) })).min(1) })
   const Drafts = z.object({ chapters: z.array(z.object({ title: z.string().min(1), summary: z.string().min(40), essence: z.array(z.string().min(8)).min(1).max(8),
     quiz: z.array(z.object({ q: z.string().min(8), options: z.array(z.string().min(1)).length(4), answer: z.number().int().min(0).max(3), why: z.string().optional().default('') })).max(5) })).min(1) })
   const Audits = z.object({ chapters: z.array(z.object({ title: z.string().min(1), missing: z.array(z.string()).default([]), wrong: z.array(z.string()).default([]) })).min(1) })
-  /*
-   * THE AREAS COME FROM THE STORE, NOT FROM A DIRECTORY — and an empty list is never an enum.
-   *
-   * `AREAS.list` is `readdirSync('content/app/tests/diagnostics')`, which returns [] when there is no
-   * such directory and says nothing about it. In an Edge Function there is no content on disk, so
-   * this schema was `z.enum([])` — a shape NOTHING can satisfy — and the last stage of every cloud
-   * enrichment failed, twice, for every book, forever. It cost fifty pence to find because the
-   * failure looked like a model that would not answer: "Invalid option: expected one of " with
-   * nothing after it.
-   *
-   * So the areas are read the way the rest of the pipeline reads content, through the store, and
-   * the schema is built per run. A site with no diagnostic at all has no areas to choose from, and
-   * then the field is a plain string: asking for one of nothing is a question with no answer.
-   */
-  const linesSchema = (areaKeys: any) => z.object({
-    insight: z.string().min(20).max(260),
-    statement: z.string().min(12).max(220),
-    statementArea: areaKeys.length ? z.enum(areaKeys) : z.string().min(1),
-    statementLevel: z.enum(LEVELS),
-  })
+  /* the book's lines: the kit's insight, and whatever the site has written for its own fields. The site's shape is asked with the
+     store, so a list it offers is read from the content wherever that is — never from a disk a function does not have */
+  const linesSchema = async (store: any) => z.object({ insight: z.string().min(20).max(260), ...((own && own.shape) ? await own.shape(z, store) : {}) })
 
   /* ---- the stages ---- */
   async function understand(book: any, cache: any) {
@@ -229,13 +192,13 @@ export function pipeline({ briefs, llm, log = () => {}, force = false, writeMode
     const known = new Set(book.chapters.map((c: any) => c.title))
     r.data.chapters = r.data.chapters.filter((c: { title: string }) => known.has(c.title.trim())).map((c: { title: string }) => ({ ...c, title: c.title.trim() }))
     for (const c of book.chapters) if (!r.data.chapters.find((x: any) => x.title === c.title)) r.data.chapters.push({ title: c.title, adds: '', role: 'teaching' })
-    log(`  understand  ${Math.round((Date.now() - t0) / 1000)}s  ${tok(r.usage)}  ${r.data.kind}; stage ${r.data.stage}\n    thesis: ${r.data.thesis}`)
+    log(`  understand  ${Math.round((Date.now() - t0) / 1000)}s  ${tok(r.usage)}  ${r.data.kind}${r.data.stage ? '; stage ' + r.data.stage : ''}\n    thesis: ${r.data.thesis}`)
     cache.understand = { key, data: r.data }
     return r.data
   }
   const adds = (map: any, title: any) => (map.chapters.find((c: any) => c.title === title) || {}).adds || ''
   const role = (map: any, title: any) => (map.chapters.find((c: any) => c.title === title) || {}).role || 'teaching'
-  const mapText = (map: any) => `Thesis: ${map.thesis}\nPremises:\n${map.premises.map((p: string) => '- ' + p).join('\n')}\nKind of text: ${map.kind}\nStage on the path: ${map.stage} — ${map.stageWhy}\nWhat each chapter adds:\n${map.chapters.map((c: any) => `- ${c.title} (${c.role}): ${c.adds}`).join('\n')}`
+  const mapText = (map: any) => `Thesis: ${map.thesis}\nPremises:\n${map.premises.map((p: string) => '- ' + p).join('\n')}\nKind of text: ${map.kind}${map.stage ? `\nStage on the path: ${map.stage} — ${map.stageWhy}` : ''}\nWhat each chapter adds:\n${map.chapters.map((c: any) => `- ${c.title} (${c.role}): ${c.adds}`).join('\n')}`
 
   async function introduce(book: any, map: any, cache: any) {
     const key = h(P.introduce, mapText(map), book.text.slice(0, 900000))
@@ -378,16 +341,16 @@ export function pipeline({ briefs, llm, log = () => {}, force = false, writeMode
 
   async function bookLines(book: any, map: any, ordered: any, existing: any, cache: any, store: any) {
     const key = h(P.lines, mapText(map), ordered.map((c: any) => c.summaryMd))
-    const have = existing.insight && existing.statement && existing.statementArea && existing.statementLevel
-    if (have && !force && (!cache.lines || cache.lines.key === key)) return { insight: existing.insight, statement: existing.statement, statementArea: existing.statementArea, statementLevel: existing.statementLevel }
+    const names = ['insight', ...((own && own.fields) || [])]
+    const have = names.every((k) => existing[k])
+    if (have && !force && (!cache.lines || cache.lines.key === key)) return Object.fromEntries(names.map((k) => [k, existing[k]]))
     if (cache.lines && cache.lines.key === key && !force) return cache.lines.data
     const t0 = Date.now()
-    /* the areas are read here rather than at the top: they come through the store, and a module that
-       reads content as it loads is a module only a checkout can import */
-    const areas = await areaDefinitions(store)
-    const r = await askJson({ system: BOOK_LINES, schema: linesSchema(await areaKeysFrom(store)), maxTokens: 2000, label: 'lines', model: writeModel || undefined,
-      user: `Book: ${book.title}${book.author ? ' by ' + book.author : ''}\n\n<map>\n${mapText(map)}\n</map>\n\nThe seven areas of life and their levels:\n${areas}\n\n<summaries>\n${ordered.map((c: any) => `## ${c.title}\n${c.summaryMd}\n\nEssence:\n${c.essence.map((e: string) => '- ' + e).join('\n')}`).join('\n\n')}\n</summaries>\n\nReturn the JSON.` })
-    log(`  lines       ${Math.round((Date.now() - t0) / 1000)}s  ${tok(r.usage)}\n    insight: ${r.data.insight}\n    statement (${r.data.statementArea} ${r.data.statementLevel}): ${r.data.statement}`)
+    /* the site's half is asked here, through the store: a module that reads content as it loads is one only a checkout can import */
+    const about = own && own.about ? await own.about(store) : ''
+    const r = await askJson({ system: BOOK_LINES, schema: await linesSchema(store), maxTokens: 2000, label: 'lines', model: writeModel || undefined,
+      user: `Book: ${book.title}${book.author ? ' by ' + book.author : ''}\n\n<map>\n${mapText(map)}\n</map>\n\n${about ? about + '\n\n' : ''}<summaries>\n${ordered.map((c: any) => `## ${c.title}\n${c.summaryMd}\n\nEssence:\n${c.essence.map((e: string) => '- ' + e).join('\n')}`).join('\n\n')}\n</summaries>\n\nReturn the JSON.` })
+    log(`  lines       ${Math.round((Date.now() - t0) / 1000)}s  ${tok(r.usage)}\n    insight: ${r.data.insight}${names.slice(1).map((k) => `\n    ${k}: ${r.data[k]}`).join('')}`)
     cache.lines = { key, data: r.data }
     return r.data
   }

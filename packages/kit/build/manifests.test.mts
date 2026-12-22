@@ -221,23 +221,23 @@ t('a thing claimed once is not a collision', () => {
 
 const SET = readManifests([
   { manifest: { key: 'forms', what: 'forms', ...ok3 }, where: 'kit' },
-  { manifest: { key: 'instrument', what: 'the instrument', ...ok3, requires: ['forms'], needs: 'the instrument runs on the forms module’s runner' }, where: 'kit' },
+  { manifest: { key: 'surveys', what: 'surveys', ...ok3, requires: ['forms'], needs: 'a survey runs on the forms module’s runner' }, where: 'kit' },
 ]).modules
 
 t('a live module whose requirement is off is reported, naming both', () => {
   const out = unmetRequirements(SET, { forms: false })
   assert.equal(out.length, 1)
-  assert.equal(out[0].module, 'instrument')
+  assert.equal(out[0].module, 'surveys')
   assert.equal(out[0].needs, 'forms')
   assert.ok(out[0].why, 'it did not say why')
 })
 t('and nothing is reported when both are on, or when the dependent is off too', () => {
   assert.deepEqual(unmetRequirements(SET, {}), [])
-  assert.deepEqual(unmetRequirements(SET, { forms: false, instrument: false }), [])
+  assert.deepEqual(unmetRequirements(SET, { forms: false, surveys: false }), [])
 })
 /* the direction matters: the dependent declares, so switching off the DEPENDENT is always fine */
 t('switching off the dependent alone is never a fault', () => {
-  assert.deepEqual(unmetRequirements(SET, { instrument: false }), [])
+  assert.deepEqual(unmetRequirements(SET, { surveys: false }), [])
 })
 
 /* ─── the kit's own 24, against what the code says ─── */

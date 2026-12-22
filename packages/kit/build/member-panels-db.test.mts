@@ -1,6 +1,6 @@
 /*
- * THE MEMBER CARD'S READINGS, AGAINST THE STACK (openspec: kit-extension-model). What somebody has read, has bought
- * and where they are working, each asked through may_see_member: the person and staff are answered, anybody else is
+ * THE MEMBER CARD'S READINGS, AGAINST THE STACK (openspec: kit-extension-model). What somebody has read and has
+ * bought, each asked through may_see_member: the person and staff are answered, anybody else is
  * answered exactly as somebody with nothing to show. And a person's purchases are one source: the card's Bought and the
  * admin's person page list the same ones in the same order.
  */
@@ -38,9 +38,6 @@ try {
   const bought = (await buyer.rpc('member_bought', { p_user: buyerId! })).data as any[] | null || []
   ok('Bought holds the person\'s paid purchase', bought.some((p: { sku: string; }) => p.sku === 'member-panels-probe'), JSON.stringify(bought).slice(0, 200))
   ok('…with nothing of a payment provider\'s or a card\'s', !JSON.stringify(bought).match(/cs_|pi_|stripe|card/i))
-
-  const working = await member.rpc('member_working', { p_user: buyerId! })
-  ok('member_working: anybody else is answered as nothing', !working.error && working.data === null, JSON.stringify(working.data))
 
   /* one source: the card's Bought is the admin's purchases, paid, newest first, the first eight */
   const person: any = (await admin.rpc('admin_person', { p_user: buyerId! })).data

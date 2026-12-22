@@ -18,9 +18,6 @@ sources:
     packages/kit/build/llm.mts,
     packages/kit/src/lib/companion-body.ts,
     packages/kit/src/lib/companions.ts,
-    packages/kit/src/lib/finding.ts,
-    packages/kit/src/lib/finding-rows.ts,
-    packages/kit/src/lib/finding-score.ts,
     packages/kit/theme/src/pages/AdminPage.vue,
   ]
 reviewed: 2026-12-17
@@ -73,9 +70,9 @@ Every book may have a **companion** — a second file, shown in the admin as the
 
 The companion editor shows the book's chapters down the side — a chapter's title is never typed, it is the book's, and a chapter the book no longer has is shown apart and can only be removed — and for the open chapter three tabs: the summary in the prose editor, the essence as a list of sentences, the quiz as questions with exactly four options and one right one. The server checks the companion against the book's chapters on save.
 
-What the companion does on the site: **summary mode** in the reader (each chapter as its summary); the insight on the cover and in recommendations; **Test yourself** — the quiz — with mastery kept per reader (pass is four of five; bronze for the first chapter, silver for half, gold for all; shown on the cover, the shelf and the reader's accomplishments); and, on a site with the library's _Find your book_, the teaching the book is matched by.
+What the companion does on the site: **summary mode** in the reader (each chapter as its summary); the insight on the cover and in recommendations; **Test yourself** — the quiz — with mastery kept per reader (pass is four of five; bronze for the first chapter, silver for half, gold for all; shown on the cover, the shelf and the reader's accomplishments).
 
-**Find your book** is a separate discovery flow, not a reading test: a reader describes what they are working through and what kind of help they want, then sees a short list of books whose teaching and chapters fit those answers. They can refine the search; its suggestions do not replace the site's diagnostic results.
+A site may add fields of its own to the companion (`fields.companions` in its config), with its admin models' entry extending the companions model to edit them and, optionally, an enrichment line to write them.
 
 ## Enrichment: writing the companion and the introduction by machine
 

@@ -11,7 +11,7 @@
  * its field.
  *
  * NOT `--clean`. Half of `.velite` is written by steps that are not velite — the search index and
- * the teachings (build/embed-content.mjs), the sales report, the compiled funnels — and `--clean`
+ * the search index (build/embed-content.mjs), the sales report, the compiled funnels — and `--clean`
  * takes them with it, leaving a dev server unable to resolve `#content/search.json` until those
  * steps run again. A check must not break the tree it is checking. Every file is validated on
  * every run either way; that was measured with a deliberately broken record.

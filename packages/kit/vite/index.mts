@@ -13,7 +13,7 @@
  *   #site/routes  exports routes — the site's own pages, their components imported
  *   #site/nav     exports links and cta — the header's, or null for the theme's default
  *   #site/analytics exports panels — the site's own panels on the admin's content analytics
- *   #site/instrument the site's instrument: the component /app mounts and the vocabulary the admin names a reading by (INSTRUMENT)
+ *   #site/audience the site's own audience rules and topics, for the audience editor (AUDIENCE)
  *   #site/recommendations the site's recommendation scorer: the reader's profile, its books, its signals (RECOMMENDATIONS)
  *   #site/permissions   the site's own permission rules, run after the kit's (PERMISSIONS)
  *   #site/admin   exports sections — the site's own admin sections, their components imported
@@ -33,7 +33,7 @@ import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { gatesOf } from '../src/lib/member-panels.js'
 import { allModuleDirs } from '../build/modules/folders.mjs'
-import { loadSite, publicSite, communityOf, courseKindsOf, avatarsOf, captionRenderersOf, INSTRUMENT, RECOMMENDATIONS, PERMISSIONS, DESK, deskSourcesOf, navOf, ctaOf, ttsEngineModulesOf } from '../build/site.mjs'
+import { loadSite, publicSite, communityOf, courseKindsOf, avatarsOf, captionRenderersOf, AUDIENCE, audienceOf, RECOMMENDATIONS, PERMISSIONS, DESK, deskSourcesOf, navOf, ctaOf, ttsEngineModulesOf } from '../build/site.mjs'
 import { loadTheme, resolveOverrides } from '../build/theme.mjs'
 export { loadSite, publicSite, loadTheme, resolveOverrides }
 import vue from '@vitejs/plugin-vue'
@@ -96,7 +96,7 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
   const overrides = resolveOverrides(c, theme)
   const overrideFiles = new Set(Object.values(overrides))
   /* a virtual id must not hold a '#': the browser would read it as a fragment */
-  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/landing-schemas', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/instrument', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/media-renderers', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens', 'site/share-records', 'site/tts-engines'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
+  const V = Object.fromEntries(['site', 'site/looks', 'site/landing', 'site/landing-schemas', 'site/app', 'site/routes', 'site/nav', 'site/analytics', 'site/audience', 'site/recommendations', 'site/admin', 'site/courses', 'site/member', 'site/permissions', 'site/desk', 'site/media-renderers', 'site/strings-default', 'site/page-tests', 'site/pages', 'site/admin-screens', 'site/share-records', 'site/tts-engines'].map((k) => ['#' + k, '\0platformkit:' + k.replace('/', '-')]))
   const abs = (p: string) => path.resolve(c.root, p)
   const J = JSON.stringify
   /* where the generated modules are written (see writeFiles below), and how one imports a site's file from there:
@@ -196,10 +196,14 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
     }
     if (id === V['#site/app']) {
       /* the site's own /app tabs: a module (app.tabs: './src/….js') exporting `tabs` — each { key, module?, component, start?, props?, on?, first?, label?, card? } —
-         and optionally `answered`; or, for tabs with no code of their own, the list inline: [{ key, label, card?, module?, component: './src/….vue' }] */
+         and optionally `answered`; or, for tabs with no code of their own, the list inline: [{ key, label, card?, module?, component: './src/….vue' }].
+         `app.shell` is the component the page mounts round the sheet (the theme's AppShell unless given). It is loaded when the page
+         draws it, never while this module is read: a shell renders the sheet, which reads this module, so one imported here would be
+         read before it exists */
       const tabs = (c.app && c.app.tabs) || []
-      if (typeof tabs === 'string') return `import * as M from ${J(from(tabs))}\nexport const tabs = M.tabs || []\nexport const answered = M.answered || null\n`
-      return tabs.map((t: any, i: any) => `import T${i} from ${J(from(t.component))}`).join('\n') + `\nexport const tabs = [${tabs.map((t: any, i: any) => `{ ...${J({ key: t.key, label: t.label, card: t.card, module: t.module })}, component: T${i} }`).join(', ')}]\nexport const answered = null\n`
+      const shell = shellSource(c.app && c.app.shell ? from(c.app.shell) : null)
+      if (typeof tabs === 'string') return `import * as M from ${J(from(tabs))}\nexport const tabs = M.tabs || []\nexport const answered = M.answered || null\n` + shell
+      return tabs.map((t: any, i: any) => `import T${i} from ${J(from(t.component))}`).join('\n') + `\nexport const tabs = [${tabs.map((t: any, i: any) => `{ ...${J({ key: t.key, label: t.label, card: t.card, module: t.module })}, component: T${i} }`).join(', ')}]\nexport const answered = null\n` + shell
     }
     if (id === V['#site/routes']) {
       /*
@@ -231,14 +235,17 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
       return `export const links = ${J(navOf(c))}\nexport const cta = ${J(ctaOf(c))}\n`
     }
     if (id === V['#site/analytics']) {
-      /* panels added to the admin's content analytics: { key, component } */
+      /* panels added to the admin's analytics: { key, component, on?, label? } — on 'content' (unless said) in the content analytics, with a tab of its own where it has a label, on 'dashboard'
+         on the dashboard's Content tab, handed the days and the audience it is showing; and `metrics`, the site's own daily figures
+         (its site_series function) by key and label, offered beside the kit's on Explore */
       const panels = (c.analytics && c.analytics.panels) || []
       /* the site's own events (a key, a label, goal, value) and its sources — names for the dashboard's
          source filter, keys so the theme can init posthog-js against its own door (the same key the
          drop-in script embeds at build time; exposing it here is the same boundary the script already crosses) */
+      const metrics = ((c.analytics && c.analytics.metrics) || []).map((m: any) => ({ key: String(m.key || ''), label: String(m.label || m.key || '') })).filter((m: any) => m.key)
       const events = ((c.analytics && c.analytics.events) || []).map((e: any) => ({ key: String(e.key || ''), label: String(e.label || e.key || ''), goal: !!e.goal, value: e.value ? String(e.value) : null })).filter((e: any) => e.key)
       const sources = ((c.analytics && c.analytics.sources) || []).map((s: any) => ({ name: String(s.name || ''), key: String(s.key || '') })).filter((s: any) => s.name)
-      return panels.map((t: any, i: any) => `import P${i} from ${J(from(t.component))}`).join('\n') + `\nexport const panels = [${panels.map((t: any, i: any) => `{ key: ${J(t.key)}, component: P${i} }`).join(', ')}]\nexport const events = ${J(events)}\nexport const sources = ${J(sources)}\n`
+      return panels.map((t: any, i: any) => `import P${i} from ${J(from(t.component))}`).join('\n') + `\nexport const panels = [${panels.map((t: any, i: any) => `{ key: ${J(t.key)}, on: ${J(t.on || 'content')}, label: ${J(t.label || null)}, component: P${i} }`).join(', ')}]\nexport const metrics = ${J(metrics)}\nexport const events = ${J(events)}\nexport const sources = ${J(sources)}\n`
     }
     if (id === V['#site/admin']) {
       /* the site's own admin sections: a module exporting `sections` — each { sec, key, label, icon?, module?, title?, lead?, component } */
@@ -259,12 +266,12 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
       const models = Object.fromEntries(Object.entries(mods).filter(([, m]) => m.models).map(([k, m]) => [k, m.models]))
       return `export const engines = { ${Object.entries(mods).map(([k, m]) => `${J(k)}: () => import(${J(from(m.module))})`).join(', ')} }\nexport const models = ${J(models)}\n`
     }
-    if (id === V['#site/instrument']) return contract(c.modules.instrument && c.instrument && c.instrument.module, INSTRUMENT)
+    if (id === V['#site/audience']) return contract(c.modules.funnels !== false && audienceOf(c).module, AUDIENCE)
     if (id === V['#site/recommendations']) return contract(c.modules.recommendations && c.recommendations && c.recommendations.module, RECOMMENDATIONS)
     /* the site's own permission rules, run after the kit's (build/permissions.js) */
     if (id === V['#site/permissions']) return contract(c.permissions, PERMISSIONS)
-    /* THE MEMBER CARD'S PRIVATE HALF: the kit's panels whose module the site has on (Working with its own instrument,
-       Read with a library, Bought with the store), then the site's own module, if it names one (spaces.member), turning
+    /* THE MEMBER CARD'S PRIVATE HALF: the kit's panels whose module the site has on (Read with a library,
+       Bought with the store), then the site's own module, if it names one (spaces.member), turning
        kit panels off, adding its own and setting the order */
     if (id === V['#site/member']) {
       const site = c.modules.spaces && c.spaces && c.spaces.member
@@ -942,4 +949,8 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
 }
 /* the Video.js elements the theme's player (components/media/MediaPlayer.vue) writes in its template */
 const VIDEOJS_TAGS = new Set(['video-player', 'video-skin', 'audio-player', 'audio-skin', 'youtube-video', 'vimeo-video'])
+/* the #site/app module's `shell` (app.shell): loaded when the page draws it, never while the module is read, because a shell renders
+   the sheet, which reads the module */
+export const shellSource = (spec: string | null) => spec ? `import { defineAsyncComponent } from 'vue'\nexport const shell = defineAsyncComponent(() => import(${JSON.stringify(spec)}))\n` : 'export const shell = null\n'
+
 export default platformkit

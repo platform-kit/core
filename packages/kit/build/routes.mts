@@ -15,7 +15,7 @@ export const STORE_ON = SITE.modules.store !== false
 /* the library's kinds as modules, and the docs-only site, as the bundle reads them (src/lib/router.js) */
 const M = SITE.modules
 const ON: any = { articles: M.articles !== false, books: M.books !== false, wiki: M.wiki !== false, docs: M.docs !== false }
-const ACCOUNTS_ON = ['store', 'memberships', 'sessions', 'coaching', 'support', 'instrument', 'recommendations'].some((m) => M[m] !== false)
+const ACCOUNTS_ON = ['store', 'memberships', 'sessions', 'coaching', 'support', 'recommendations'].some((m) => M[m] !== false)
 export const DOCS_ONLY = ON.docs && !ON.articles && !ON.books && !ON.wiki && !ACCOUNTS_ON
 export const FORMS_ON = M.forms !== false
 export const MODELS_ON = M.models !== false

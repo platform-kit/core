@@ -18,16 +18,6 @@ start: Take the quiz
 unlock-a: This one fills itself in. Answer
 unlock-b: and it will be here when you come back.
 
-## time
-
-### phrase
-
-under: under a minute
-one: about a minute
-many-pre: about
-many-post: minutes
-takes: Takes
-
 ## seo
 
 ### app

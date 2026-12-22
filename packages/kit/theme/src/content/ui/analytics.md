@@ -44,8 +44,7 @@ export: Download CSV
 overview: Overview
 acquisition: Acquisition
 audience: Audience
-content: Content & answers
-content-only: Content
+content: Content
 commerce: Commerce
 events: Events
 bugs: Bugs
@@ -85,8 +84,6 @@ content: Content opened
 revenue: Revenue
 purchases: Purchases
 aov: Average order
-rounds: Rounds finished
-answers: Answers given
 members: Active members
 mrr: Monthly recurring
 new-members: New members
@@ -138,17 +135,12 @@ funnel: Bag → checkout → purchase
 products: Top products
 converting: Highest-converting pages
 membership: Membership
-diagnostic: The forms
-tests: Tests taken
-types: People by personality type
 experiments: Experiments
 views: views
 seconds: avg
 impressions: shown
 clicks: clicked
 ctr: CTR
-rounds: rounds
-answers: answers
 readers: readers
 sessions: sessions
 direct: (direct)
@@ -374,14 +366,6 @@ channel: Channel
 any-channel: Every channel
 source: Source
 
-## tests
-
-### names
-
-personality: Personality Type
-diagnostics: Progress
-blockages: Blockages
-
 ## metrics
 
 ### names
@@ -399,11 +383,7 @@ exposures: Experiment exposures
 signups: New accounts
 purchases: Purchases
 revenue: Revenue
-rounds: Rounds finished
-answers: Answers given
 new-members: New members
-find-starts: Started
-find-results: Finished
 
 ## content
 
@@ -479,7 +459,6 @@ pieces: Pieces
 authors: Authors
 topics: Topics & tags
 readers: Visitors
-find: Find your book
 site: This site
 
 ### conversions
@@ -553,41 +532,6 @@ none-led: Nothing yet.
 visitors: Visitors
 published: Published {date}
 first-seen: First read {date}
-
-## find
-
-### ui
-
-title: Find your book
-subtitle: The library's recommendation round — what people wrote, what they said they were looking for, and which books they were given and opened.
-starts: Started
-results: Finished
-completion: Completion
-opened: Went on to a book
-books: Books recommended
-recommended: given
-first: first
-opened-short: opened
-looking: What they are looking for
-choice-theory: Theory
-choice-technique: Technique
-choice-encouragement: Encouragement
-choice-other: Something else
-choice-none: Not answered
-pace: Speed or depth
-pace-short: Speed — short reads
-pace-long: Depth — long reads
-pace-either: Either
-pace-col: Reads
-answers: The words they use
-answers-subtitle: The five words that come up most in each sentence, in their own words.
-when: When
-problem: The problem they would solve
-frustration: What has frustrated them
-looking-col: Looking for
-given: Given
-guest: guest
-no-answers: Nobody has finished the round in this range yet.
 
 ## support
 

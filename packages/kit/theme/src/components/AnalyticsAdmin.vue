@@ -5,7 +5,7 @@ import type { AdminReturns } from 'platformkit/lib/admin/shapes.js'
  * production (a lazy chunk; echarts loads only here). Two views over the same
  * window, as tabs — Overview (visitors, views, sessions, bounce, length; the goals with their rates; the traffic),
  * Acquisition (the channels and the referrers under them, campaigns, where they land and leave), Audience (new and
- * returning, devices, browsers, systems, time zones, languages, who, the hours), Content (and the diagnostic),
+ * returning, devices, browsers, systems, time zones, languages, who, the hours), Content (and the site's own cards),
  * Commerce (the store, the membership as a business, the ads), Experiments, Explore — one at a time, remembered per
  * browser; an audience filter — everyone, guests, signed in, members — on every number; right now in the head;
  * every number with the previous window beside it for the delta, and the explore tab putting any metrics
@@ -19,14 +19,13 @@ import { base, tokens, PALETTE, chartKind, timeSeries, timeAxis } from '../lib/c
 import ChartKind from './ChartKind.vue'
 import FilterChips from './FilterChips.vue'
 import { useFilters } from '../lib/analytics-filters.js'
-import { events as SITE_EVENTS, sources as SITE_SOURCES } from '#site/analytics'
+import { events as SITE_EVENTS, sources as SITE_SOURCES, panels as SITE_PANELS, metrics as SITE_METRICS } from '#site/analytics'
 import './analytics.css'
 import 'rrweb-player/dist/style.css'
 import { us } from 'platformkit/lib/content.js'
 import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
 import { statusOf, endsAt } from 'platformkit/lib/experiments.js'
-import { TYPEN } from '#site/instrument'   /* the site's vocabulary for a reading, or the kit's empty default */
 import { modules } from '#site'
 import AdminHead from './admin/AdminHead.vue'
 import UsageAdmin from './UsageAdmin.vue'
@@ -35,8 +34,8 @@ import { keyOfChain, keysOfElement, placeOfChain, elementAt } from 'platformkit/
 /* the content through its queries (lib/content-query.ts) */
 const EXPERIMENTS = (): any[] => contentEntries('experiments')
 const PRODUCTS = (): any[] => contentEntries('products')
-/* what the site has on decides what the dashboard reports: no store, no store card; no instrument, no diagnostic */
-const STORE_ON = moduleOn('store'), MEMBERS_ON = moduleOn('memberships'), INSTRUMENT_ON = moduleOn('instrument'), FORMS_ON = moduleOn('forms'), SESSIONS_ON = moduleOn('sessions')
+/* what the site has on decides what the dashboard reports: no store, no store card */
+const STORE_ON = moduleOn('store'), MEMBERS_ON = moduleOn('memberships'), FORMS_ON = moduleOn('forms'), SESSIONS_ON = moduleOn('sessions')
 
 const T = us('analytics')
 const H = T.page.head
@@ -44,10 +43,11 @@ const K = T.cards.kpi
 const S = T.sections.heads
 const EX = T.experiments.ui
 const XP = T.explore.ui
-const TN = T.tests.names
+/* the site's own cards on the Content tab (analytics.panels, on: 'dashboard') */
+const CONTENT_PANELS = (SITE_PANELS || []).filter((p: any) => p.on === 'dashboard')
 /* metric ids carry underscores; the strings file keys them with hyphens */
-const MN = new Proxy(T.metrics.names, { get: (o, k) => { const key = String(k); const reg = (SITE_EVENTS || []).find((e: any) => (e as any).key === key); return reg ? (reg as any).label : o[key.replace(/_/g, '-')] } })
-const METRICS = [...(SITE_EVENTS || []).map((e: any) => (e as any).key), 'visitors', 'pageviews', 'sessions', 'users', 'content_views', 'cta_impressions', 'cta_clicks', 'add_to_cart', 'checkouts', 'exposures', 'signups', 'purchases', 'revenue', 'rounds', 'answers', 'new_members']
+const MN = new Proxy(T.metrics.names, { get: (o, k) => { const key = String(k); const reg = [...(SITE_EVENTS || []), ...(SITE_METRICS || [])].find((e: any) => (e as any).key === key); return reg ? (reg as any).label : o[key.replace(/_/g, '-')] } })
+const METRICS = [...(SITE_EVENTS || []).map((e: any) => (e as any).key), 'visitors', 'pageviews', 'sessions', 'users', 'content_views', 'cta_impressions', 'cta_clicks', 'add_to_cart', 'checkouts', 'exposures', 'signups', 'purchases', 'revenue', 'new_members', ...(SITE_METRICS || []).map((m: any) => m.key)]
 
 /* ---- state ---- */
 const days = ref(30)
@@ -93,7 +93,7 @@ const TAB_KEY = 'dl.analytics.tab'
 const tab = ref((() => { try { return localStorage.getItem(TAB_KEY) || 'overview' } catch (e) { return 'overview' } })())
 watch(tab, (v) => { try { localStorage.setItem(TAB_KEY, v) } catch (e) { /* private mode */ } })
 const tabs = computed(() => [
-  { key: 'overview', label: TB.overview }, { key: 'acquisition', label: TB.acquisition }, { key: 'audience', label: TB.audience }, { key: 'content', label: INSTRUMENT_ON ? TB.content : TB['content-only'] },
+  { key: 'overview', label: TB.overview }, { key: 'acquisition', label: TB.acquisition }, { key: 'audience', label: TB.audience }, { key: 'content', label: TB.content },
   { key: 'commerce', label: TB.commerce }, { key: 'usage', label: TB.usage }, { key: 'events', label: TB.events }, { key: 'bugs', label: TB.bugs || 'Bugs' }, { key: 'heatmaps', label: TB.heatmaps || 'Heatmaps' }, { key: 'experiments', label: TB.experiments }, { key: 'explore', label: TB.explore },
 ])
 watch(tabs, (list) => { if (!list.some((t) => t.key === tab.value)) tab.value = 'overview' })
@@ -200,7 +200,6 @@ const prev = computed(() => (data.value && data.value.prev) || {})
 const goals = computed(() => (data.value && data.value.goals) || {})
 const rev = computed(() => (data.value && data.value.revenue) || { purchases: 0, total: 0, currency: 'usd', aov: 0 })
 const mem = computed(() => (data.value && data.value.membership) || { active: 0, mrr: 0, new: 0, churned: 0, ending: 0 })
-const diag = computed(() => (data.value && data.value.diagnostic) || { rounds: 0, answers: 0, readers: 0 })
 const aud = computed(() => (data.value && data.value.audience) || {})
 const cur = computed(() => rev.value.currency)
 const delta: any = (now: number, before: number) => {
@@ -210,7 +209,7 @@ const delta: any = (now: number, before: number) => {
 }
 /* a delta where lower is better (bounce): the colour follows the meaning */
 const deltaDown = (now: number, before: number) => { const d = delta(now, before); return d ? { ...d, dir: d.dir === 'up' ? 'down' : d.dir === 'down' ? 'up' : 'flat' } : null }
-const hasAny = computed(() => ((totals.value as any).pageviews || 0) + ((totals.value as any).content_views || 0) + (diag.value.answers || 0) + (rev.value.purchases || 0) > 0)
+const hasAny = computed(() => ((totals.value as any).pageviews || 0) + ((totals.value as any).content_views || 0) + (rev.value.purchases || 0) > 0)
 const channelName = (c: string) => AQ['channel-' + c] || c
 const wordOf = (prefix: string, k: string) => AU[prefix + '-' + k] || k
 
@@ -249,7 +248,6 @@ const bars = (list: any, key: string) => {
   const max = Math.max(1, ...rows.map((x: any) => x[key] || 0))
   return rows.map((x: any) => ({ ...x, w: ((x[key] || 0) / max) * 100 }))
 }
-const typeName = (n: string|number) => (TYPEN as any)[n] || String(n)
 const sum = (rows: any, k: string|number) => rows.reduce((n: any, r: any) => n + (r[k] || 0), 0)
 
 /* ---- acquisition ---- */
@@ -305,15 +303,6 @@ const trafficOption = computed(() => {
   const line = (name: any, key: string, color: string, area?: boolean|undefined) => timeSeries({ name, color, area, data: series.value.map((r: any) => r[key] || 0) })
   return { ...b, xAxis: timeAxis({ ...b.xAxis, data: x }), series: [line(MN.visitors, 'visitors', t.accent, true), line(MN.pageviews, 'pageviews', PALETTE[1]), line(MN.sessions, 'sessions', PALETTE[2])] }
 })
-const typesOption = computed(() => {
-  void chartKey.value
-  const b = base(), t = tokens()
-  const rows = ((data.value && data.value.types) || []).slice().reverse()
-  return { ...b, grid: { left: 8, right: 30, top: 8, bottom: 8, containLabel: true }, tooltip: { ...b.tooltip, trigger: 'item' }, legend: { show: false },
-    xAxis: { ...b.yAxis, type: 'value', minInterval: 1 }, yAxis: { ...b.xAxis, type: 'category', data: rows.map((r: any) => typeName((r as any).type)), boundaryGap: true },
-    series: [{ type: 'bar', data: rows.map((r: any) => (r as any).readers), barMaxWidth: 16, itemStyle: { color: t.accent, borderRadius: [0, 6, 6, 0] }, label: { show: true, position: 'right', color: t.ink2, fontFamily: t.mono, fontSize: 11 } }] }
-})
-
 /* experiments: rate, leader, lift — and status, dates and the declared winner
    from the experiment's own record (content/experiments) when it still exists */
 const experiments = computed(() => ((data.value && data.value.experiments) || []).map((e: { started_at: string }) => {
@@ -954,7 +943,7 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
         </section>
       </template>
 
-      <!-- ============ content: the pages, the topics, and the diagnostic with the instrument on ============ -->
+      <!-- ============ content: the pages, the topics, and the site's own cards ============ -->
       <template v-else-if="tab === 'content'">
         <div class="an-grid3">
           <section class="an-card">
@@ -982,30 +971,7 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
             <button v-if="L('topics', data.topics, 'views').more" type="button" class="an-more" @click="toggle('topics')">{{ open.topics ? S['show-less'] : S['show-all'] + ' ' + (data.topics || []).length }}</button>
           </section>
         </div>
-        <div v-if="INSTRUMENT_ON">
-          <section class="an-card">
-            <div class="an-ch"><h2>{{ S.diagnostic }}</h2></div>
-            <div class="an-stats three">
-              <div><span class="an-k">{{ K.rounds }}</span><b>{{ num(diag.rounds) }}</b></div>
-              <div><span class="an-k">{{ K.answers }}</span><b>{{ num(diag.answers) }}</b></div>
-              <div><span class="an-k">{{ S.readers }}</span><b>{{ num(diag.readers) }}</b></div>
-            </div>
-            <div class="an-two">
-              <div>
-                <h3 class="an-sub">{{ S.tests }}</h3>
-                <ol class="an-list">
-                  <li v-for="r in bars(data.tests, 'answers')" :key="r.test"><div class="an-rowtxt"><code>{{ TN[r.test] || r.test }}</code>
-                    <b>{{ num(r.answers) }} <i>{{ S.answers }}</i> · {{ num(r.rounds) }} <i>{{ S.rounds }}</i> · {{ num(r.readers) }} <i>{{ S.readers }}</i></b></div><span class="an-track"><span class="an-fill" :style="{ width: r.w + '%' }" /></span></li>
-                </ol>
-              </div>
-              <div>
-                <h3 class="an-sub">{{ S.types }}</h3>
-                <VChart v-if="(data.types || []).length" :key="'types' + chartKey" class="an-chart sm" :option="typesOption" autoresize />
-                <p v-else class="an-none">{{ S['no-rows'] }}</p>
-              </div>
-            </div>
-          </section>
-        </div>
+        <component :is="p.component" v-for="p in CONTENT_PANELS" :key="p.key" :days="days" :audience="audience" />
       </template>
 
       <!-- ============ commerce: the store, the membership as a business, the ads ============ -->

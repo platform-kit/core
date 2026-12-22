@@ -71,6 +71,6 @@ reviewed: 2026-12-17
 
 **Edge function.** Server-side code deployed to Supabase for work such as checkout, webhooks, support requests, email, or push notifications.
 
-**Instrument.** An optional site module for assessments, scoring, and results pages, such as diagnostics or personality and word tests.
+**Runner.** The one-question-at-a-time screen forms and quizzes run on (`Typeform.vue`). A site may add screen kinds of its own through its `kinds`.
 
 **OpenSpec.** The workflow used to propose and implement platform changes: define the requirements, implement the tasks, then verify each requirement before archiving the change.

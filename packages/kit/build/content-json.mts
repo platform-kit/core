@@ -76,7 +76,7 @@ export async function contentIndex({ root = ROOT } = {}) {
   const c = await loadSite(root)
   const M = c.modules || {}
   const on = { articles: M.articles !== false, books: M.books !== false, wiki: M.wiki !== false, docs: M.docs !== false }
-  const accounts = ['store', 'memberships', 'sessions', 'coaching', 'support', 'instrument', 'recommendations'].some((m) => M[m] !== false)
+  const accounts = ['store', 'memberships', 'sessions', 'coaching', 'support', 'recommendations'].some((m) => M[m] !== false)
   const docsOnly = on.docs && !on.articles && !on.books && !on.wiki && !accounts
   const store = asStore(root)
   const models = await describedModels(root)

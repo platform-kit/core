@@ -412,7 +412,7 @@ try {
   else if (!row) { note('the job branch: skipped — ' + BOOK + ' is not in public.content, and a job reads its book from the rows') }
   else {
     const titles = (row.text!.match(/^# (.*)$/gm) || []).map((l) => l.slice(2).trim())
-    const say = (o: { thesis?: string; premises?: string[]; kind?: string; stage?: string; stageWhy?: string; chapters?: { title: string; adds: string; role: string }[]|{ title: string; ideas: { idea: string; anchor: string; keep: boolean }[] }[]|{ title: string; summary: string; essence: string[]; quiz: { q: string; options: string[]; answer: number; why: string }[] }[]|{ title: string; missing: never[]; wrong: never[] }[]; introduction?: string; insight?: string; statement?: string; statementArea?: any; statementLevel?: string }) => JSON.stringify(o)
+    const say = (o: { thesis?: string; premises?: string[]; kind?: string; stage?: string; stageWhy?: string; chapters?: { title: string; adds: string; role: string }[]|{ title: string; ideas: { idea: string; anchor: string; keep: boolean }[] }[]|{ title: string; summary: string; essence: string[]; quiz: { q: string; options: string[]; answer: number; why: string }[] }[]|{ title: string; missing: never[]; wrong: never[] }[]; introduction?: string; insight?: string }) => JSON.stringify(o)
     /* one reply per call, in the order the stages ask: understand, introduce, extract, write,
        audit, (extract's remainder pass sits between), lines. A reply the schema refuses is asked
        for once more, so a wrong guess here shows up as a stage failing rather than as a pass. */
@@ -429,7 +429,7 @@ try {
         essence: ['Attention moved is the method, not attention argued with.', 'The instruction is meant literally and can be tested once.'],
         quiz: [{ q: 'What does the method actually ask a reader to do?', options: ['Argue the trouble down', 'Move the attention elsewhere', 'Wait for it to pass', 'Describe it precisely'], answer: 1, why: 'The instruction is about where attention goes.' }] })) }),
       say({ chapters: titles.map((t) => ({ title: t, missing: [], wrong: [] })) }),
-      say({ insight: 'One short instruction, meant literally: move the attention off the trouble and judge it by what happens.', statement: 'When something goes wrong I turn it over rather than putting it down.', statementArea: (await import('../../../build/companion-io.mjs')).AREAS.list[0], statementLevel: 'L1' }),
+      say({ insight: 'One short instruction, meant literally: move the attention off the trouble and judge it by what happens.' }),
     ]
 
     const { data: made } = await db.from('agent_runs').insert({

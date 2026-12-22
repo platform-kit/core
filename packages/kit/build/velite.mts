@@ -10,7 +10,7 @@ import { parseGroups, mergeUi } from './strings-io.mjs'
 import { parseForm } from '../src/lib/forms/parse.js'
 import { readModels, DIR as MODELS_DIR } from './model-io.mjs'
 import { schemaFor, checkEntry, collectionName, sortEntries } from './models.mjs'
-import { captionRenderersOf, loadSite } from './site.mjs'
+import { captionRenderersOf, loadSite, fieldsOf } from './site.mjs'
 import { loadTheme } from './theme.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -93,6 +93,24 @@ export async function kitConfig(): Promise<any> {
   const THEME = await loadTheme(c)
   const site = c.collections ? await import(/* @vite-ignore */ pathToFileURL(resolve(c.root, c.collections)).href) : {}
   const extra = site.collections || {}
+  /* the site's own fields on the kit's collections (site.mts, fieldsOf): kept as written, and never one of the kit's names */
+  const OWN_FIELDS = fieldsOf(c)
+  const withOwnFields = (all: any) => {
+    const grow = (sc: any, names: string[], key: string): any => {
+      if (typeof sc.extend === 'function') {
+        const taken = names.filter((n) => n in sc.shape)
+        if (taken.length) throw new Error(`fields.${key}: ${taken.join(', ')} is already a field of the kit's`)
+        return sc.extend(Object.fromEntries(names.map((n) => [n, s.any().optional()])))
+      }
+      if (sc._def && sc._def.schema) return new sc.constructor({ ...sc._def, schema: grow(sc._def.schema, names, key) })
+      throw new Error(`fields.${key}: this collection takes no fields of a site's own`)
+    }
+    for (const [key, names] of Object.entries(OWN_FIELDS)) {
+      if (!all[key] || extra[key]) throw new Error(`fields.${key}: no collection of the kit's is called that`)
+      all[key] = { ...all[key], schema: grow(all[key].schema, names, key) }
+    }
+    return all
+  }
   /* the storefront is one file the store needs; with the store off a site has none, and the kit's empty one
      stands in (velite refuses a single collection with no file, so it is read as a list and settled in prepare) */
   /*
@@ -136,7 +154,7 @@ export async function kitConfig(): Promise<any> {
   return {
   root: 'content',
   output: { data: '.velite', assets: 'public/static', base: '/static/', clean: true },
-  collections: {
+  collections: withOwnFields({
     ...extra,
     ...modelCollections,
     models: { name: 'Model', pattern: 'models/*.md', schema: s.object({ path: s.path() }) },   /* the records themselves, settled in prepare from the parsed set — an empty list with the module off, so #content always has it */
@@ -1039,8 +1057,7 @@ export async function kitConfig(): Promise<any> {
     },
 
     /* A book's companion: per chapter a summary, an essence and a quiz; for
-       the book an insight line and a premise statement in the diagnostic's
-       format. One file per book, chapters matched to the book by title. The
+       the book an insight line. One file per book, chapters matched to the book by title. The
        grammar is parsed by build/companion-io.mjs, which the admin and the
        generation script share. */
     companions: {
@@ -1051,13 +1068,6 @@ export async function kitConfig(): Promise<any> {
         path: s.path(),
         book: s.string(),
         insight: s.string(),
-        /* the premise — a statement in an instrument's own format, its area and level — is the instrument's
-           (a site's readings ask it); a site with no instrument writes none. An area key as the diagnostic
-           files declare them; a premise whose area is not published (or no longer exists) is simply left
-           out of the teachings test (data/premises.js), never a failed build */
-        statement: s.string().optional(),
-        statementArea: s.string().optional(),
-        statementLevel: s.enum(['L1', 'L2', 'L3']).optional(),
         generated: s.any().optional(),
         raw: s.raw(),
       }).transform(async (data) => {
@@ -1501,7 +1511,7 @@ export async function kitConfig(): Promise<any> {
       }).transform((data) => ({ ...data, groups: parseGroups(data.raw) })),   /* the kit's parser; merged over the theme's defaults in prepare */
     },
 
-  },
+  }),
 
   /* Nothing unpublished reaches the bundle. Every collection above carries
      `published` (default true); an entry with `published: false` stays on disk

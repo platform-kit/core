@@ -111,7 +111,7 @@ The site wears one **look** at a time — `look` in `content/site.md`, chosen in
 
 - site-wide on `:root` — `--paper`, `--ink`, `--ink2`, `--ink3`, `--hair`, `--card`, `--accent`, `--accent2`, `--accentbg`, `--sun`, the ramps `--c1…--c4`, the audio visualizer's six colours `--viz-1…--viz-6` (set from `--accent` around an arc of the wheel, light enough for its dark ground in either theme; the scene moves one step along them about every twenty seconds), the fonts `--f`, `--fd`, `--m`;
 - the landing's own on `.lproot` — its light (`--sun`, `--sunbg`), its dusk (`--dusk`), the close's glow (`--closeglow`);
-- whatever keeps its own colours rather than reading the site tokens — the instrument's grounds and ramps (`.qz`, `--prog*`), the person's page schemes (`--pg*`), the store's night hero — under `html[data-look="…"]` (html first, to outweigh a scoped style).
+- whatever keeps its own colours rather than reading the site tokens — the form runner's grounds and ramps (`.qz`, `--prog*`), the person's page schemes (`--pg*`), the store's night hero — under `html[data-look="…"]` (html first, to outweigh a scoped style).
 
 The theme's own values — the palette a look overrides, the faces, the shadow — are `src/tokens.css`, a file of nothing but `:root` custom properties, imported by the app before the site's stylesheet and by each embed's entry (the form embed, the support snippet): a widget carried onto another site's page brings its tokens with it, and the site's stylesheet, which styles bare elements, stays behind.
 

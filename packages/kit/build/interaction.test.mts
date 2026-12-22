@@ -302,26 +302,6 @@ else await act('a word searched inside a book finds it', async ({ page, clear }:
   await page.waitForFunction((w: string|RegExp) => new RegExp(w, 'i').test(document.body.innerText), FIRST.word, { timeout: WAIT })
 })
 
-/* ─── the diagnostic: a reader answers a screen ─── */
-
-/* the diagnostic is the instrument's own rounds, which only a site that names its instrument (instrument.module) has —
-   elsewhere /app is the shell, and its first button is not a round */
-const QUIZ = !!((await siteUnderTest()).instrument && (await siteUnderTest()).instrument.module) && await moduleOn('instrument')
-if (!QUIZ) notHere('interaction: a reader signs in and answers a diagnostic screen', 'the site names no instrument of its own (instrument.module)')
-else await act('a reader signs in and answers a diagnostic screen', async ({ page, clear }: any) => {
-  await go(page, '/', clear)
-  await signIn(page, clear, 'member@example.com')
-  await go(page, '/app/quiz/teachings', clear)
-  const begin = page.locator('button.qopt:visible').first()   /* the round's own choice: the community's sidebar comes first on the page */
-  await begin.waitFor({ state: 'visible', timeout: 30000 }).catch(() => { throw new Error('the round did not open') })
-  await begin.click({ force: true })
-  const field = page.locator('input.qwordin:visible, input.qblankin:visible, textarea:visible').first()
-  await field.waitFor({ state: 'visible', timeout: 30000 }).catch(() => { throw new Error('no screen to answer') })
-  await field.fill('A probe answer from the interaction lane.')
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(1800)
-})
-
 /* ─── the store: the bag takes a line and asks where it ships ─── */
 
 if (!(await moduleOn('store'))) notHere('interaction: the bag', 'the store module is off')
@@ -678,46 +658,6 @@ await act('signing out leaves the device a fresh guest', async ({ page, clear }:
 })
 
 /* ─── the confirmed address, and what it does and does not stop ─── */
-
-/*
- * AN UNCONFIRMED READER IS NOT STOPPED FROM THE QUIZ.
- *
- * Two promises pull in opposite directions here. The sheet waits for a confirmed address; the
- * QUIZ does not — because a reader whose link is still in the post is at the worst possible
- * moment to be stopped, and stopping them there costs the thing they came for.
- *
- * Only the second half is checked, and the reason the first is not is worth writing down rather
- * than leaving as a gap somebody assumes is covered: the sheet's gate is `answered && not
- * verified`, and `answered` is read ONCE at setup from the site's own `answered()` contract
- * rather than from the database. Whether a fresh browser has hydrated enough for it to be true is
- * timing this cannot steer from outside, so a check built on it would pass or fail by luck.
- */
-if (!QUIZ) notHere('interaction: an unconfirmed reader can still take the quiz', 'the site names no instrument of its own (instrument.module)')
-else await act('an unconfirmed reader can still take the quiz', async ({ page, clear }: any) => {
-  const { createClient } = await import('@supabase/supabase-js')
-  const cfg: any = statusOf()
-  const admin = createClient(cfg.API_URL, cfg.SERVICE_ROLE_KEY, { auth: { persistSession: false } })
-  const { data: me } = await admin.from('profiles').select('id, email_verified_at').eq('email', 'member@example.com').maybeSingle()
-  if (!me) { const e: any = new Error('no member@example.com in the seed'); e.undone = true; throw e }
-  const was = me.email_verified_at
-  await admin.from('profiles').update({ email_verified_at: null }).eq('id', me.id)
-  try {
-    await go(page, '/', clear, '.pageshell')
-    await signIn(page, clear, 'member@example.com')
-    /* the address is genuinely unconfirmed for this session */
-    const { data: check } = await admin.from('profiles').select('email_verified_at').eq('id', me.id).maybeSingle()
-    if (check && check.email_verified_at) throw new Error('signing in confirmed the address by itself — a password session must not')
-
-    await go(page, '/app/quiz/teachings', clear, '.pageshell')
-    const begin = page.locator('button.qopt:visible').first()   /* the round's own choice: the community's sidebar comes first on the page */
-    await begin.waitFor({ state: 'visible', timeout: WAIT }).catch(() => { throw new Error('an unconfirmed reader cannot start a round — they are stopped at the worst moment') })
-    await begin.click({ force: true })
-    const field = page.locator('input.qwordin:visible, input.qblankin:visible, textarea:visible').first()
-    await field.waitFor({ state: 'visible', timeout: WAIT }).catch(() => { throw new Error('the round opened but gave them no screen to answer') })
-  } finally {
-    await admin.from('profiles').update({ email_verified_at: was }).eq('id', me.id)
-  }
-})
 
 /*
  * A BRANCH IS NOT AN ANSWER. The desk writes an acknowledgement — "somebody will answer when they

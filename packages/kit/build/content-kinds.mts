@@ -137,13 +137,6 @@ export const MAY_USE_FS = {
 
   /* by design, and said so */
   'modules/print/build/model.mjs': 'an edition is rendered by Typst, sharp and a headless browser on a machine that has them; a cloud-only site cannot set one at all, which is the point of the print work in the cloud-parity change rather than something to paper over here',
-
-  /* DEGRADED IN CLOUD MODE, and the one entry here that is a defect rather than a design.
-     areaList() walks content/app/tests/diagnostics with readdirSync, so in a function it returns
-     nothing: a companion's area field offers no choices and validates against nothing. It is sync
-     because zod schemas are built from it and a schema cannot await. Named by the cloud-parity
-     change; until that lands the failure is silent, which is why it is written down here. */
-  'build/quiz-io.mjs':     'areaList() is sync because zod schemas are built from it and a schema cannot await, so it reads the diagnostics directory and returns [] in a function. It no longer VALIDATES anything there: the companions model checks its premise area through areaListOf(store), which is async and works either side. What is left of the sync list is the schema\'s choices, and the pipe answers those from the store too.',
 }
 
 /* the files above that are known to be WRONG rather than fine, printed every run so the debt stays

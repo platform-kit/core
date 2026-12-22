@@ -418,7 +418,7 @@ try {
   if (!p.empty) console.log('    the plan after one apply still holds:\n' + diffOf(p).split('\n').slice(0, 12).map((l: string) => '      ' + l).join('\n'))
   ok('after one apply the plan is empty: the settling pass took the revokes the default privileges undid', p.empty && p.verdict.ok)
   /* 2. a kit change: a column added is the plan's one statement */
-  kitFile('20-instrument.sql', (s: string) => s.replace('CREATE TABLE IF NOT EXISTS "public"."signals" (', 'CREATE TABLE IF NOT EXISTS "public"."signals" (\n    "scratch_note" "text",'))
+  kitFile('99-reactions.sql', (s: string) => s.replace('CREATE TABLE IF NOT EXISTS "public"."votes" (', 'CREATE TABLE IF NOT EXISTS "public"."votes" (\n    "scratch_note" "text",'))
   p = await plan()
   ok('a column added: the plan holds it', /ADD COLUMN "scratch_note" text/.test(p.parts.diff) && diffOf(p).split(';').filter((x: string) => x.trim()).length === 1)
   await applyPlan(p, TARGET, () => {})
@@ -466,13 +466,13 @@ try {
    * with a value in it refuses, says how many values, and takes the plan's own digest as consent.
    */
   /* 5a. nothing in it: applied, with the count said out loud and nobody asked */
-  kitFile('20-instrument.sql', (s: string) => s.replace('\n    "scratch_note" "text",', ''))
+  kitFile('99-reactions.sql', (s: string) => s.replace('\n    "scratch_note" "text",', ''))
   p = await plan()
   ok('a column no row has written to: nothing to lose', p.verdict.ok && p.verdict.free.length === 1
-    && p.verdict.free[0].object === 'public.signals.scratch_note' && p.verdict.free[0].cost.kept === 0)
+    && p.verdict.free[0].object === 'public.votes.scratch_note' && p.verdict.free[0].cost.kept === 0)
   await applyPlan(p, TARGET, () => {})
   ok('… applied with no consent asked for',
-    (await rows("select count(*)::int as n from information_schema.columns where table_name = 'signals' and column_name = 'scratch_note'"))[0].n === 0)
+    (await rows("select count(*)::int as n from information_schema.columns where table_name = 'votes' and column_name = 'scratch_note'"))[0].n === 0)
 
   /* 5b. a value in it: refused with what it would cost, then allowed by this plan's digest alone.
      The site's own table is used, because it has rows in it (three, from the rename above). */

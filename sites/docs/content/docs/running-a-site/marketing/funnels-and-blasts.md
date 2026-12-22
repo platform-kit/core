@@ -52,13 +52,12 @@ Every rule given must hold; a list means any of; the opted-out are never include
 
 | Rule                                                     | Reads                                                                                                                 |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **inactive**                                             | how long since the last event or answer (`7 days or more`)                                                            |
+| **inactive**                                             | how long since the last event, or the last activity the site counts (`7 days or more`)                                |
 | **since sign-up**, **since purchase**, **since session** | the profile's age; the last paid purchase; the last coaching session attended, counted from when it ended (or _none_) |
 | **session type**                                         | narrows _since session_ to these session types; alone, has had one of them                                            |
 | **subscription**                                         | the live membership tier, or none                                                                                     |
-| **interest**                                             | content read or a diagnostic area taken                                                                               |
-| **level**                                                | where a site's readings placed them (a site with an instrument)                                                       |
-| **answered**                                             | a specific statement as answered                                                                                      |
+| **interest**                                             | content read, or an interest the site's audience module names                                                         |
+| **a site's own rule**                                    | whatever the site's audience module describes (`funnels.audience`)                                                    |
 | **bought**, **not bought**                               | a product, by sku or a book's slug — had it, or never had it                                                          |
 | **verified**                                             | the address has answered its confirmation                                                                             |
 

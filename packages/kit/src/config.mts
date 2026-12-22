@@ -17,7 +17,7 @@ import type { ModuleDeclaration } from '../build/modules/manifest.mjs'
 export type KitModuleKey =
   | 'articles' | 'books' | 'wiki' | 'docs' | 'store' | 'memberships' | 'sessions' | 'coaching' | 'support'
   | 'social-publishing' | 'spaces' | 'space-encryption' | 'network' | 'events' | 'courses' | 'forms' | 'funnels'
-  | 'emails' | 'push' | 'models' | 'api' | 'bots' | 'copilot' | 'instrument' | 'recommendations' | 'print' | 'tts'
+  | 'emails' | 'push' | 'models' | 'api' | 'bots' | 'copilot' | 'recommendations' | 'print' | 'tts'
   | 'enrichment' | 'translation'
 
 /* a switch is on unless it says false; a name nobody declares is refused when the site is loaded */
@@ -112,7 +112,9 @@ export interface SiteConfig {
   media?: MediaSettings
   looks?: Record<string, unknown>
   defaultLook?: string
-  collections?: Record<string, unknown>
+  collections?: Record<string, unknown> | string
+  /* the site's own frontmatter fields on the kit's collections: { companions: ['mood'] } */
+  fields?: Record<string, string[]>
   nav?: Record<string, unknown>
   routes?: unknown
   landing?: unknown
@@ -132,7 +134,10 @@ export interface SiteConfig {
   courses?: Record<string, unknown>
   dev?: Record<string, unknown>
   enrichment?: Record<string, unknown>
-  instrument?: Record<string, unknown>
+  /* the audience rules of a site's own (funnels.audience: { rules, module }) */
+  funnels?: Record<string, unknown>
+  /* recording a run of the question runner: { runs: { kinds, keep } } */
+  recording?: Record<string, unknown>
   network?: Record<string, unknown>
   overrides?: Record<string, unknown>
   payments?: Record<string, unknown>

@@ -53,7 +53,19 @@ let SITE_MODELS: any = null
 export async function registry(root = process.cwd(), { site, siteModels, store }: any = {}) {
   const c = site || await loadSite(root)
   const out: any = [], seen = new Map()
-  const add = (m: any, from: string) => { const r = normalise(m, from); if (seen.has(r.key)) throw new Error(`${from}: model ${r.key} is already declared by ${seen.get(r.key)}`); if (r.module && c.modules && c.modules[r.module] === false) return; seen.set(r.key, from); out.push(r) }
+  /* a site's entry that extends one of the kit's models ({ extends: 'companions', fields, checks, options, enrich }): its fields
+     join the form after the model's own, and its checks run after them (openspec: scored-quizzes-belong-to-sites) */
+  const extend = (m: any, from: string) => {
+    const r = out.find((x: any) => x.key === m.extends)
+    if (!r) throw new Error(`${from}: no model called ${m.extends} to extend`)
+    const taken = Object.keys(m.fields || {}).filter((k) => r.fields && k in r.fields.shape)
+    if (taken.length) throw new Error(`${from}: ${m.extends} already has ${taken.join(', ')}`)
+    if (m.fields) r.fields = r.fields.extend(m.fields)
+    if (m.checks) r.checks = [...r.checks, ...m.checks]
+    if (m.options) r.options = { ...r.options, ...m.options }
+    if (m.enrich) r.enrich = m.enrich
+  }
+  const add = (m: any, from: string) => { if (m && m.extends) return extend(m, from); const r = normalise(m, from); if (seen.has(r.key)) throw new Error(`${from}: model ${r.key} is already declared by ${seen.get(r.key)}`); if (r.module && c.modules && c.modules[r.module] === false) return; seen.set(r.key, from); out.push(r) }
   for (const m of CORE) add(m, 'the kit')
   if (siteModels) for (const m of siteModels) add(m, 'the site')
   else if (c.admin && c.admin.models) {
@@ -315,7 +327,7 @@ export async function runAction(model: any, action: string, payload: any, root: 
 }
 export async function optionList(models: any, key: string|number, root: string|undefined, extra = {}) {
   for (const m of models) if (m.options[key]) return m.options[key](ctxOf(m, root, extra))
-  return []   /* a list no model of this site provides (the theme's `topics` on a site with no instrument): the field simply offers nothing */
+  return []   /* a list no model of this site provides (the theme's `topics`, on a site with none): the field simply offers nothing */
 }
 /* the client's shape: the nav, the grid and the drawer are drawn from this */
 export async function describe(model: any, root: string, store?: any) {

@@ -1,12 +1,17 @@
 # Tasks
 
 ## 1. Sweep
-- [ ] 1.1 List every framework feature, field, table, page and test shaped around one site's subject or structure; the person reviews the list before 2
+- [x] 1.1 List what is shaped around one site. Found: the `instrument` module's three tables and four report functions; the integrations with spaces and funnels; `lib/records`, `lib/finding*`, the session and timing engine; four runner screens; the dashboard's quiz card; the member card's Working line; the audience editor's level, area and statement rules; the stage weights in `lib/ads`; the premise fields in the content schema, the editor, the enrichment and the live content; `quiz-io` and `statement-keys`; the teachings index. The person approved the split drawn from this list.
 
-## 2. Extension points
-- [ ] 2.1 For each thing the scored quizzes need from the framework (member-app pages, navigation entries, admin report panels, content fields, tables and functions), confirm a site can already add it or add the extension point, with a test and a docs page
+## 2. Places for a site
+- [x] 2.1 Database: `site_audience_rule`, `site_last_active` and `site_series`, with the assembler allowing a site to declare only marked functions again, and a site module's integrations assembled only when both modules are on — the three marked in `60-emails.sql` and `30-analytics.sql`, `siteHooks` in `build/modules/backend.mts`; `site-slots.test.mts` (marked only, the kit's three); a site module's schema and glue under `schemas/site/`, `site-module.test.mts`, `assembled-tree.test.mts`
+- [x] 2.2 Audience rules of a site: written under `site:`, described, edited and refused when unknown — `_shared/emails/rules.ts`, `AudienceEditor.vue` through `#site/audience`, `compileFunnels({ siteRules })`; `marketing.test.mts` (kept, described, refused), `site-slots.test.mts` (`audienceOf`)
+- [x] 2.3 Runner kinds, `app.shell`, dashboard panels and metrics, recommendation weights, revision and load — `Typeform.vue` `kinds`; `app.shell` loaded through `defineAsyncComponent` (a shell that renders the sheet cannot be read with `#site/app`: found by the site's before/after screenshots); `#site/analytics` `on`/`label`/`metrics`; `RECOMMENDATIONS` in `build/site.mts`; `site-slots.test.mts`, `site-modules.test.mts`, `member-panels.test.mts`
+- [x] 2.4 Fields of a site on a framework collection: schema, editor, live content, enrichment lines — `fields` and `fieldsOf`, velite `withOwnFields`, the registry's `extends`, the enrichment's `own`; `site-slots.test.mts`, `enrich.test.mts`
+- [x] 2.5 `recording.runs`, and any slug as a recording's source — `recordOf`, `26-run-recordings.sql` (source a slug, `run_recordings_own_private`); `site-slots.test.mts`, `schema.test.mts`
+- [x] 2.6 Each has a test and a docs page — the tests above; configuration, config keys, the theme and overrides, modules (site hooks), forms internals, funnels and blasts, books, frontmatter; `docs-check.mts` passes
 
 ## 3. Removal
-- [ ] 3.1 Remove the scored-quiz module, its screens, tables, reports, pages, stages, levels and premise fields, and what reads them; the forms module stays whole
-- [ ] 3.2 A site that declares the same tables keeps them and their rows through an assemble and a declared deploy on a test stack
-- [ ] 3.3 Tests, docs and specs say nothing of the removed module; `platformkit rehearse` passes
+- [x] 3.1 The module, its integrations, screens, finder, index, premise fields, quiz-file reader, figures, member-card line and rules — removed from the kit and its docs; the bank sheet setting moved with them; `npm run typecheck`, `modules-off`, `modes`, `manifests`, `declarations`, `strings` pass
+- [x] 3.2 A site declaring the same tables keeps every row through an assemble and a declared deploy, on a test stack — shown on a site's own development database with its real rows rather than a test stack: `platformkit assemble`, then `platformkit migrate --plan` (nothing destructive, every table kept) and `platformkit migrate`; the three tables' rows dumped before and after are identical, and the site's pages read the same before and after at 1440 light and 390 dark
+- [ ] 3.3 Tests, docs and specs say nothing of it; `platformkit rehearse` passes — tests, docs and specs: done (docs-check, typecheck, the touched kit tests, the assembled snapshot re-recorded; specs corrected in this change). Open: the rehearsal. Twice OrbStack's Docker stopped answering under it on 2026-12-22, partway through the demo's build in the container; it has not yet run to the end

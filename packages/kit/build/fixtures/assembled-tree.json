@@ -1,7 +1,7 @@
 {
  "demo": {
   "all": {
-   ".assembled.json": "e0313163bfa96384",
+   ".assembled.json": "03f44d5b3fa6034e",
    "config.toml": "d35f2cf22a948d67",
    "data.sql": "0a3096ab4ffbc923",
    "functions/_shared/access.ts": "84cb877faa83e179",
@@ -71,12 +71,12 @@
    "functions/_shared/copilot/grant.ts": "8c0b3e0f81681af5",
    "functions/_shared/copilot/speech-proxy.ts": "662696cc0c1aa44b",
    "functions/_shared/cors.ts": "430993a46a76a849",
-   "functions/_shared/database.types.ts": "cadd74a1ae9a0605",
+   "functions/_shared/database.types.ts": "1191c03dc46653bc",
    "functions/_shared/doors.ts": "0e13d729984380a4",
    "functions/_shared/email.ts": "131e56966f94be98",
    "functions/_shared/emails/fill.ts": "20db1d01c96f0809",
    "functions/_shared/emails/markdown.ts": "b1bc9c288902911a",
-   "functions/_shared/emails/rules.ts": "8ee7617c048f94e1",
+   "functions/_shared/emails/rules.ts": "9067ba9cefae7bde",
    "functions/_shared/emails/tags.ts": "8aafd65e854fd839",
    "functions/_shared/forms-live.ts": "0991f4833a3ab39a",
    "functions/_shared/forms/score.ts": "3058ec7810513b2e",
@@ -109,13 +109,13 @@
    "functions/_shared/payouts.ts": "971b8d6d9e16143b",
    "functions/_shared/permissions.ts": "582e8c59565667d9",
    "functions/_shared/pipe/build/achievements-push.mjs": "ead9e1052eb07fd6",
-   "functions/_shared/pipe/build/admin-pipe.mjs": "14472f1469377e8b",
+   "functions/_shared/pipe/build/admin-pipe.mjs": "bc0d6c43d3632aa9",
    "functions/_shared/pipe/build/admin-schemas.mjs": "ad33df9a57dc712f",
    "functions/_shared/pipe/build/assets.mjs": "b67eb17fd3bfdaf6",
    "functions/_shared/pipe/build/catalog.mjs": "9dfb8985cdc36a12",
    "functions/_shared/pipe/build/comments-push.mjs": "d7dca2cfb99c8c93",
    "functions/_shared/pipe/build/commitments.mjs": "deae5fe0e1fa4f7b",
-   "functions/_shared/pipe/build/companion-io.mjs": "89fcb965189c978c",
+   "functions/_shared/pipe/build/companion-io.mjs": "4c38646dac1ce4e5",
    "functions/_shared/pipe/build/emails-compile.mjs": "bd8a81fc3280ac8b",
    "functions/_shared/pipe/build/fonts.mjs": "e0de8bf6ffb2b386",
    "functions/_shared/pipe/build/form-io.mjs": "1bf9d255d195eea8",
@@ -131,7 +131,7 @@
    "functions/_shared/pipe/build/model-io.mjs": "3973d3c2fca2fc1b",
    "functions/_shared/pipe/build/models.mjs": "ce7f67d88984c096",
    "functions/_shared/pipe/build/models/core/agents.mjs": "91442918a1e918b6",
-   "functions/_shared/pipe/build/models/core/collections.mjs": "71eef4479bfeac46",
+   "functions/_shared/pipe/build/models/core/collections.mjs": "18ed0976bf77e628",
    "functions/_shared/pipe/build/models/core/comments.mjs": "bb1c77b81ad2a6a5",
    "functions/_shared/pipe/build/models/core/emails.mjs": "532cc19074c32fd8",
    "functions/_shared/pipe/build/models/core/forms.mjs": "3b922df57fbfac3f",
@@ -142,23 +142,22 @@
    "functions/_shared/pipe/build/models/core/strings.mjs": "5622e86f46bb4e57",
    "functions/_shared/pipe/build/models/core/teams.mjs": "729ea378c99f16c7",
    "functions/_shared/pipe/build/models/custom.mjs": "912e51c4b4622942",
-   "functions/_shared/pipe/build/models/index.mjs": "10613b372fa5a316",
+   "functions/_shared/pipe/build/models/index.mjs": "f89318cac76ad2b0",
    "functions/_shared/pipe/build/models/util.mjs": "e990937bea772bb4",
    "functions/_shared/pipe/build/models/yaml-keep.mjs": "042f4d1bd4fe15ba",
    "functions/_shared/pipe/build/modes.mjs": "54b6d183002eeaac",
    "functions/_shared/pipe/build/modules/folders.mjs": "a5942765f39b9315",
    "functions/_shared/pipe/build/modules/in-place.mjs": "eb3c869efb926f5a",
-   "functions/_shared/pipe/build/modules/kit.mjs": "12b251a7f4fd8548",
-   "functions/_shared/pipe/build/modules/manifest.mjs": "8ae5d3f540dee9ac",
+   "functions/_shared/pipe/build/modules/kit.mjs": "07883dd7d54dd98b",
+   "functions/_shared/pipe/build/modules/manifest.mjs": "95aef69d02fd1986",
    "functions/_shared/pipe/build/payment-provider-registry.mjs": "9c1cbbf11243be89",
    "functions/_shared/pipe/build/product-keys.mjs": "3a88a298c026f6f5",
    "functions/_shared/pipe/build/providers-io.mjs": "a951a50850806238",
-   "functions/_shared/pipe/build/quiz-io.mjs": "c38c801657fce605",
    "functions/_shared/pipe/build/runtime-paths.mjs": "c471df47f8699445",
    "functions/_shared/pipe/build/search-db.mjs": "e6084f7857d3ece8",
    "functions/_shared/pipe/build/site-file.mjs": "bf530964133a3b8b",
    "functions/_shared/pipe/build/site-fonts.mjs": "eb9350a09cea43bc",
-   "functions/_shared/pipe/build/site.mjs": "a17304e053ac2030",
+   "functions/_shared/pipe/build/site.mjs": "2c66db5254c2bf0d",
    "functions/_shared/pipe/build/spaces-disk.mjs": "6c6e26a938e731ac",
    "functions/_shared/pipe/build/spaces-io.mjs": "38b346792be54603",
    "functions/_shared/pipe/build/spaces-push.mjs": "6fa17f5645a0cf03",
@@ -189,20 +188,20 @@
    "functions/_shared/pipe/modules/courses/build/steps.mjs": "b47878c454b83fa4",
    "functions/_shared/pipe/modules/enrichment/build/cache.mjs": "f0b785317d20026c",
    "functions/_shared/pipe/modules/enrichment/build/index.mjs": "cb0289b8f2142972",
-   "functions/_shared/pipe/modules/enrichment/build/pipeline.mjs": "3e6fe98887039637",
+   "functions/_shared/pipe/modules/enrichment/build/pipeline.mjs": "f45aee82c4733983",
    "functions/_shared/pipe/modules/events/build/events-db.mjs": "edf2fb1ab933b047",
    "functions/_shared/pipe/modules/events/build/events.mjs": "33d1eee2f5607050",
    "functions/_shared/pipe/modules/events/build/index.mjs": "65659212025e895f",
    "functions/_shared/pipe/modules/events/build/steps.mjs": "d1338fdaf5b9777b",
    "functions/_shared/pipe/modules/funnels/build/funnel-io.mjs": "2e64b1e139da2040",
-   "functions/_shared/pipe/modules/funnels/build/funnels.mjs": "d417f38de1c682d3",
+   "functions/_shared/pipe/modules/funnels/build/funnels.mjs": "6a4c407af3632c55",
    "functions/_shared/pipe/modules/funnels/build/index.mjs": "8f19be3bfc72faeb",
    "functions/_shared/pipe/modules/funnels/build/models.mjs": "d36dcfacd5ff4a61",
    "functions/_shared/pipe/modules/funnels/build/models/blasts.mjs": "ba52e7988d3006f6",
    "functions/_shared/pipe/modules/funnels/build/models/funnels.mjs": "078a83f11951fd8e",
    "functions/_shared/pipe/modules/funnels/build/models/policy.mjs": "155984cadab6aa8a",
    "functions/_shared/pipe/modules/funnels/build/steps.mjs": "c514e4b1c4d5fa89",
-   "functions/_shared/pipe/modules/funnels/build/steps/funnels.mjs": "fd47902ec3e321b9",
+   "functions/_shared/pipe/modules/funnels/build/steps/funnels.mjs": "7477760fc0fe3a42",
    "functions/_shared/pipe/modules/funnels/build/steps/run.mjs": "765006d2125f29a3",
    "functions/_shared/pipe/modules/print/build/block.mjs": "72bb2295ce112173",
    "functions/_shared/pipe/modules/print/build/index.mjs": "02da58062053057d",
@@ -228,7 +227,7 @@
    "functions/_shared/pipe/modules/two-factor/build/io.mjs": "b5d69b68c2d51c3d",
    "functions/_shared/pipe/modules/two-factor/build/models.mjs": "7aafd1d4b52a44bc",
    "functions/_shared/pipe/modules/two-factor/build/steps.mjs": "cd08ea07bebc15b8",
-   "functions/_shared/pipe/site.js": "abb54590abf2c311",
+   "functions/_shared/pipe/site.js": "14326fc59ba42a40",
    "functions/_shared/pipe/site/build/admin-models.mts": "076566ed73b52d89",
    "functions/_shared/pipe/site/index.js": "5b4b51b3d4aff789",
    "functions/_shared/pipe/src/lib/agents/loop.js": "694f5cc802b32268",
@@ -236,7 +235,7 @@
    "functions/_shared/pipe/src/lib/chat/markup.js": "deb8637c28062aff",
    "functions/_shared/pipe/src/lib/chat/model.js": "c73835f32e4912ca",
    "functions/_shared/pipe/src/lib/companion-body.js": "919c75cee0cb5474",
-   "functions/_shared/pipe/src/lib/entry.js": "3253b6015ba3ff44",
+   "functions/_shared/pipe/src/lib/entry.js": "7ca9e36aaded3a5a",
    "functions/_shared/pipe/src/lib/forms/api-shape.js": "776d16d3238f04d9",
    "functions/_shared/pipe/src/lib/forms/condition.js": "5c1b54483c70638d",
    "functions/_shared/pipe/src/lib/forms/parse.js": "398521ca4109f55f",
@@ -258,9 +257,9 @@
    "functions/_shared/pipe/supabase/functions/_shared/agents/desk-bot.js": "15535e70b89251af",
    "functions/_shared/pipe/supabase/functions/_shared/agents/tools.js": "6cbe5fb51beaf4cd",
    "functions/_shared/pipe/supabase/functions/_shared/choices.js": "9c9ff224a37aa200",
-   "functions/_shared/pipe/supabase/functions/_shared/database.types.js": "570acc08aadbff1d",
+   "functions/_shared/pipe/supabase/functions/_shared/database.types.js": "bcd33071e612e777",
    "functions/_shared/pipe/supabase/functions/_shared/emails/markdown.js": "c96228beb9d32fa8",
-   "functions/_shared/pipe/supabase/functions/_shared/emails/rules.js": "d7d16a3ff9052dd7",
+   "functions/_shared/pipe/supabase/functions/_shared/emails/rules.js": "a941569db089cdcd",
    "functions/_shared/pipe/supabase/functions/_shared/emails/tags.js": "c470a3dba1a8655f",
    "functions/_shared/pipe/supabase/functions/_shared/inference-meter.mjs": "d621b1e5725bacd3",
    "functions/_shared/pipe/supabase/functions/_shared/payment-provider.mjs": "e9dd9f2e311ded7c",
@@ -276,7 +275,7 @@
    "functions/_shared/pipe/supabase/functions/_shared/variants.js": "0345f9a9885bb849",
    "functions/_shared/pipe/theme-brand.json": "75dd9e0fd2344d7f",
    "functions/_shared/pipe/theme-skills.json": "9865f51e6f4d821c",
-   "functions/_shared/pipe/theme-strings.json": "c2105344ffd7abd4",
+   "functions/_shared/pipe/theme-strings.json": "14b519161155b62f",
    "functions/_shared/pipe/vendor/formsmd/composer.js": "5299ea8525f1d583",
    "functions/_shared/pipe/vendor/formsmd/data-blocks-parse.js": "fa894f37b384f778",
    "functions/_shared/pipe/vendor/formsmd/field-parse.js": "a8ee59db09c632d3",
@@ -369,7 +368,7 @@
    "functions/admin/index.ts": "821890196e52792d",
    "functions/admissions/index.ts": "4ee134f2936a2e39",
    "functions/agent-run/deno.json": "a1aec3a17ed10f8c",
-   "functions/agent-run/index.ts": "6565a90caf25e018",
+   "functions/agent-run/index.ts": "3163a3a3d6f0a548",
    "functions/atproto/index.ts": "29e5faf9671b214c",
    "functions/book-files/deno.json": "5f36b2ea290645ee",
    "functions/book-files/index.ts": "37d48d734d45130c",
@@ -481,10 +480,9 @@
    "schemas/13-search.sql": "a625f24d23ce3523",
    "schemas/14-audience.sql": "60d0f08c67f214b2",
    "schemas/15-library.sql": "8d64902cadcb0c8b",
-   "schemas/20-instrument.sql": "ddd2bedf1fa7257a",
    "schemas/25-forms.sql": "0397c23ea665e4cd",
-   "schemas/26-run-recordings.sql": "adf129b054078416",
-   "schemas/30-analytics.sql": "bba5023a2e0af15e",
+   "schemas/26-run-recordings.sql": "66dbcff5d168f90e",
+   "schemas/30-analytics.sql": "c626c2e007b3cc9a",
    "schemas/40-commerce.sql": "977f2a859ae77873",
    "schemas/41-inventory.sql": "919de5f1b5e69afd",
    "schemas/42-promotions.sql": "15df038bce071839",
@@ -499,14 +497,14 @@
    "schemas/55-sessions.sql": "e5223f5f0d66c917",
    "schemas/56-teams.sql": "9c1d936af2b37a17",
    "schemas/57-providers.sql": "e6a181a89f7ea203",
-   "schemas/60-emails.sql": "b5d28250842f7c70",
+   "schemas/60-emails.sql": "0908c18f9ede227c",
    "schemas/70-support.sql": "666e84a31285af25",
    "schemas/72-tickets.sql": "f2d2dd4f67b6476c",
    "schemas/80-push.sql": "23fff59c4bb4360b",
    "schemas/85-api.sql": "a1500b34921bc7bc",
    "schemas/86-two-factor.sql": "9ad13425ccd1554b",
    "schemas/87-api-rate.sql": "3f9d13c3d6df7dc3",
-   "schemas/90-spaces.sql": "95687bf19a9b3c26",
+   "schemas/90-spaces.sql": "10a5e68ca98df0ec",
    "schemas/91-matrix.sql": "432dcf0434737f1a",
    "schemas/92-encryption.sql": "17096223ed9c76e1",
    "schemas/93-network.sql": "e0b980c21e0b8275",
@@ -524,7 +522,6 @@
    "schemas/glue/bots+store.sql": "5c18a7f3da1f994c",
    "schemas/glue/bots+support.sql": "4c476215d589d888",
    "schemas/glue/coaching+sessions.sql": "d97e19287fe11653",
-   "schemas/glue/core+instrument.sql": "8432db5c25210adf",
    "schemas/glue/core+sessions.sql": "827f126cf510e6a4",
    "schemas/glue/core+spaces.sql": "c6e2432e619d0091",
    "schemas/glue/core+store.sql": "519a00e194171544",
@@ -534,10 +531,8 @@
    "schemas/glue/events+spaces.sql": "7e80a8f80eac3e3c",
    "schemas/glue/forms+sessions.sql": "1f06cd28e0cbb70b",
    "schemas/glue/forms+support.sql": "6f9217e9c420d2b2",
-   "schemas/glue/funnels+instrument.sql": "8e6391ccd1d4d65a",
    "schemas/glue/funnels+sessions.sql": "73e3b69ee118fe47",
    "schemas/glue/funnels+spaces.sql": "b24d984a31b8b194",
-   "schemas/glue/instrument+spaces.sql": "dfcad1dd266d111c",
    "schemas/glue/network+spaces.sql": "87d0251479338936",
    "schemas/glue/push+sessions.sql": "640ea74e0d201604",
    "schemas/glue/push+support.sql": "c2b7e2e0c58ab3f5",
@@ -554,26 +549,26 @@
      "schemas/85-api.sql"
     ],
     "changed": {
-     ".assembled.json": "51fd946ae687ba1a",
+     ".assembled.json": "557d3c8af428531a",
      "config.toml": "f2103043d6f5793e",
      "data.sql": "745d5b6cc66516bf",
-     "functions/_shared/pipe/site.js": "a8e9ebd91a78fddf"
+     "functions/_shared/pipe/site.js": "c75a7b288afddc92"
     },
     "added": {}
    },
    "articles": {
     "gone": [],
     "changed": {
-     ".assembled.json": "3c761c4af58a50c5",
-     "functions/_shared/pipe/site.js": "3fd2269da440e0d6"
+     ".assembled.json": "a1fe5d1789d3860b",
+     "functions/_shared/pipe/site.js": "3efcf41364a53c3f"
     },
     "added": {}
    },
    "books": {
     "gone": [],
     "changed": {
-     ".assembled.json": "5195e9c5844b48f2",
-     "functions/_shared/pipe/site.js": "31f4934d307b8cc0"
+     ".assembled.json": "af97cf221d302d75",
+     "functions/_shared/pipe/site.js": "2e468c6895d6dd0f"
     },
     "added": {}
    },
@@ -597,10 +592,10 @@
      "schemas/glue/bots+support.sql"
     ],
     "changed": {
-     ".assembled.json": "b95c99ffa768c5f5",
+     ".assembled.json": "6fdddd692eb6db99",
      "config.toml": "13d9491a4d4e866d",
      "data.sql": "a36a6334e6d58272",
-     "functions/_shared/pipe/site.js": "0471244bbffe5473"
+     "functions/_shared/pipe/site.js": "077af4f5ca32ef82"
     },
     "added": {}
    },
@@ -612,9 +607,9 @@
      "schemas/glue/coaching+sessions.sql"
     ],
     "changed": {
-     ".assembled.json": "57c4f9b43e832bda",
+     ".assembled.json": "b7dc581a1652c288",
      "data.sql": "4f02bacaeeb1f423",
-     "functions/_shared/pipe/site.js": "7ff1fda89d611812"
+     "functions/_shared/pipe/site.js": "82b1d3830fbfe618"
     },
     "added": {}
    },
@@ -629,9 +624,9 @@
      "schemas/95-copilot.sql"
     ],
     "changed": {
-     ".assembled.json": "96e30d484f6adca9",
+     ".assembled.json": "159c3202d55c34d1",
      "config.toml": "13d9491a4d4e866d",
-     "functions/_shared/pipe/site.js": "660c6391966aad65"
+     "functions/_shared/pipe/site.js": "fed59d1939c3e7ba"
     },
     "added": {}
    },
@@ -645,17 +640,17 @@
      "schemas/glue/courses+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "c0a976113cca92de",
+     ".assembled.json": "feb5b9f1fe497a9c",
      "data.sql": "755d83cf33c768b5",
-     "functions/_shared/pipe/site.js": "4178fb69eef2002f"
+     "functions/_shared/pipe/site.js": "58a9e661bd5c71f3"
     },
     "added": {}
    },
    "docs": {
     "gone": [],
     "changed": {
-     ".assembled.json": "1b7c34fb408381d0",
-     "functions/_shared/pipe/site.js": "edd0b42e8ee4e32a"
+     ".assembled.json": "a273207fd413fc8a",
+     "functions/_shared/pipe/site.js": "a5650fb5fce179f0"
     },
     "added": {}
    },
@@ -664,16 +659,16 @@
      "functions/send-email/index.ts"
     ],
     "changed": {
-     ".assembled.json": "c28d7123c92f06b0",
-     "functions/_shared/pipe/site.js": "be55d2432e6544a7"
+     ".assembled.json": "44a3178728866306",
+     "functions/_shared/pipe/site.js": "11051e9d4cc29b44"
     },
     "added": {}
    },
    "enrichment": {
     "gone": [],
     "changed": {
-     ".assembled.json": "644fa326c0ccdc15",
-     "functions/_shared/pipe/site.js": "6e1a2503b5873df9"
+     ".assembled.json": "e7bfc4a8dfd1bcfa",
+     "functions/_shared/pipe/site.js": "4cb883a6073fa836"
     },
     "added": {}
    },
@@ -685,9 +680,9 @@
      "schemas/glue/events+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "57b7a8be7c79ff21",
+     ".assembled.json": "1daa5f86417120ae",
      "data.sql": "9ffa845993a18169",
-     "functions/_shared/pipe/site.js": "2e2f3df58931a85d"
+     "functions/_shared/pipe/site.js": "e840a98ec8ca4c74"
     },
     "added": {}
    },
@@ -698,21 +693,17 @@
      "functions/forms-api/deno.json",
      "functions/forms-api/index.ts",
      "functions/run-recordings/index.ts",
-     "schemas/20-instrument.sql",
      "schemas/25-forms.sql",
      "schemas/26-run-recordings.sql",
-     "schemas/glue/core+instrument.sql",
      "schemas/glue/courses+forms.sql",
      "schemas/glue/forms+sessions.sql",
-     "schemas/glue/forms+support.sql",
-     "schemas/glue/funnels+instrument.sql",
-     "schemas/glue/instrument+spaces.sql"
+     "schemas/glue/forms+support.sql"
     ],
     "changed": {
-     ".assembled.json": "fbeab54171474868",
+     ".assembled.json": "1676b34fd5ac5980",
      "config.toml": "ea9163f9bdf3c08c",
      "data.sql": "dead0f76afbb0b61",
-     "functions/_shared/pipe/site.js": "14257ecd0f86f2b8"
+     "functions/_shared/pipe/site.js": "35ba02dbfb5229c2"
     },
     "added": {}
    },
@@ -727,28 +718,14 @@
      "functions/funnels-run/deno.json",
      "functions/funnels-run/index.ts",
      "schemas/60-emails.sql",
-     "schemas/glue/funnels+instrument.sql",
      "schemas/glue/funnels+sessions.sql",
      "schemas/glue/funnels+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "ebcf0b25b029740e",
+     ".assembled.json": "3eb95ceae5959e89",
      "config.toml": "305809c2dcb99190",
      "data.sql": "33097ab506c03299",
-     "functions/_shared/pipe/site.js": "2c828c971d6ec618"
-    },
-    "added": {}
-   },
-   "instrument": {
-    "gone": [
-     "schemas/20-instrument.sql",
-     "schemas/glue/core+instrument.sql",
-     "schemas/glue/funnels+instrument.sql",
-     "schemas/glue/instrument+spaces.sql"
-    ],
-    "changed": {
-     ".assembled.json": "bd07706b1529f8d9",
-     "functions/_shared/pipe/site.js": "118097323f5e78e8"
+     "functions/_shared/pipe/site.js": "ff8bed5498ff66ad"
     },
     "added": {}
    },
@@ -764,17 +741,17 @@
      "functions/term-reminders/index.ts"
     ],
     "changed": {
-     ".assembled.json": "4e87a1f7f268bb81",
+     ".assembled.json": "e94d1c01b64be0c3",
      "data.sql": "255b97e5006f0599",
-     "functions/_shared/pipe/site.js": "a2ca2828790dca99"
+     "functions/_shared/pipe/site.js": "fac0afb3108d2e5d"
     },
     "added": {}
    },
    "models": {
     "gone": [],
     "changed": {
-     ".assembled.json": "14ef2d63f62cc2d9",
-     "functions/_shared/pipe/site.js": "7a76c5b02d726785"
+     ".assembled.json": "6ee170ec4ccae690",
+     "functions/_shared/pipe/site.js": "83d4166659d76ebf"
     },
     "added": {}
    },
@@ -785,10 +762,10 @@
      "schemas/glue/network+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "ca10419a891fca69",
+     ".assembled.json": "4d6a4fe0878e936f",
      "config.toml": "47df458ecbcbcfe1",
      "data.sql": "3abad9d8e4f97491",
-     "functions/_shared/pipe/site.js": "97746f45930c5580"
+     "functions/_shared/pipe/site.js": "76c1c5d209b690eb"
     },
     "added": {}
    },
@@ -807,11 +784,11 @@
      "schemas/44-print-jobs.sql"
     ],
     "changed": {
-     ".assembled.json": "636d0db4ace98ade",
+     ".assembled.json": "0307c37301089b42",
      "config.toml": "4d96056ed65731b3",
      "data.sql": "9d5ade03af0f305d",
      "functions/_shared/github.ts": "97cdff6f787a40c0",
-     "functions/_shared/pipe/site.js": "32e293d489cf032d",
+     "functions/_shared/pipe/site.js": "c3886ee09c9625ba",
      "functions/_shared/print/epub.js": "0766f61b4f98a3e9"
     },
     "added": {}
@@ -825,17 +802,17 @@
      "schemas/glue/push+support.sql"
     ],
     "changed": {
-     ".assembled.json": "51e936befc0b9952",
+     ".assembled.json": "4178b4ba68a5ed83",
      "config.toml": "8ea194a3f2810f64",
-     "functions/_shared/pipe/site.js": "3eb227431f480f88"
+     "functions/_shared/pipe/site.js": "769c258f4b6d71cd"
     },
     "added": {}
    },
    "recommendations": {
     "gone": [],
     "changed": {
-     ".assembled.json": "c4f4647350e94d65",
-     "functions/_shared/pipe/site.js": "1c442a74d09914e0"
+     ".assembled.json": "9a88d4fd2a96e6bd",
+     "functions/_shared/pipe/site.js": "06ebc82d21b410cc"
     },
     "added": {}
    },
@@ -868,10 +845,10 @@
      "schemas/glue/sessions+spaces.sql"
     ],
     "changed": {
-     ".assembled.json": "f4d65a4f756810d5",
+     ".assembled.json": "578e107a75fd06a0",
      "config.toml": "7dd7125016185ecf",
      "data.sql": "1ec23ed07c0fa045",
-     "functions/_shared/pipe/site.js": "929dbdb0cf5077ca",
+     "functions/_shared/pipe/site.js": "32d3ee2eec648b5c",
      "seed.sql": "eb1c873824af89b4"
     },
     "added": {}
@@ -896,10 +873,10 @@
      "schemas/glue/bots+social-publishing.sql"
     ],
     "changed": {
-     ".assembled.json": "f26fc6abd559892a",
+     ".assembled.json": "82ef5a17ef1c439f",
      "config.toml": "ee167c189488eedb",
      "data.sql": "4dfae30601328757",
-     "functions/_shared/pipe/site.js": "66c81179ed663120"
+     "functions/_shared/pipe/site.js": "9face00303a42349"
     },
     "added": {}
    },
@@ -908,8 +885,8 @@
      "schemas/92-encryption.sql"
     ],
     "changed": {
-     ".assembled.json": "ef6bf2f6c662f75b",
-     "functions/_shared/pipe/site.js": "35c08e4944ddea73"
+     ".assembled.json": "6c3f5600cbc76950",
+     "functions/_shared/pipe/site.js": "c2c1443d0a59be5d"
     },
     "added": {}
    },
@@ -929,17 +906,16 @@
      "schemas/glue/courses+spaces.sql",
      "schemas/glue/events+spaces.sql",
      "schemas/glue/funnels+spaces.sql",
-     "schemas/glue/instrument+spaces.sql",
      "schemas/glue/network+spaces.sql",
      "schemas/glue/sessions+spaces.sql",
      "schemas/glue/spaces+store.sql",
      "schemas/glue/spaces+support.sql"
     ],
     "changed": {
-     ".assembled.json": "b87a84cfde5c665b",
+     ".assembled.json": "368af625bc5fa8a8",
      "config.toml": "b40e27f468a73070",
      "data.sql": "f1967b335ccb777a",
-     "functions/_shared/pipe/site.js": "54bd40c6f467d536",
+     "functions/_shared/pipe/site.js": "f4237707359c4382",
      "seed.sql": "383c3ee50aadc5b6"
     },
     "added": {}
@@ -947,8 +923,8 @@
    "stockists": {
     "gone": [],
     "changed": {
-     ".assembled.json": "c4ffc2e2fd751c7b",
-     "functions/_shared/pipe/site.js": "dbbc3bd037d785e5"
+     ".assembled.json": "7eaee2b674d99312",
+     "functions/_shared/pipe/site.js": "577f20751ad47561"
     },
     "added": {}
    },
@@ -966,10 +942,10 @@
      "schemas/glue/spaces+store.sql"
     ],
     "changed": {
-     ".assembled.json": "bbd3db88914532d6",
+     ".assembled.json": "09964139dacfc2ec",
      "config.toml": "f2103043d6f5793e",
      "data.sql": "d2cdbf824f196cde",
-     "functions/_shared/pipe/site.js": "db2640bd9068baf9"
+     "functions/_shared/pipe/site.js": "66094ed1b644ea3d"
     },
     "added": {}
    },
@@ -988,10 +964,10 @@
      "schemas/glue/spaces+support.sql"
     ],
     "changed": {
-     ".assembled.json": "6d1c5219a7e14b29",
+     ".assembled.json": "47b73c54cacc4685",
      "config.toml": "5d20d9b812e4e871",
      "data.sql": "a347d974c5da8c44",
-     "functions/_shared/pipe/site.js": "d0883a015d281200"
+     "functions/_shared/pipe/site.js": "a6e76ecc6537d137"
     },
     "added": {}
    },
@@ -1004,8 +980,8 @@
      "functions/tts-speak/openai.ts"
     ],
     "changed": {
-     ".assembled.json": "85bbc6f4a4e5001a",
-     "functions/_shared/pipe/site.js": "ed81f2327fc1200f"
+     ".assembled.json": "1fde43babc8fb81c",
+     "functions/_shared/pipe/site.js": "f491ce5e1cdbd3bb"
     },
     "added": {}
    },
@@ -1016,18 +992,18 @@
      "schemas/86-two-factor.sql"
     ],
     "changed": {
-     ".assembled.json": "c0aa6072e62f2762",
+     ".assembled.json": "eadb5e68af7ddf21",
      "config.toml": "20560cf3f9054682",
      "data.sql": "9ce756ae8953788a",
-     "functions/_shared/pipe/site.js": "af03fc0fa622a8e4"
+     "functions/_shared/pipe/site.js": "0c8004081fee287a"
     },
     "added": {}
    },
    "wiki": {
     "gone": [],
     "changed": {
-     ".assembled.json": "0ec20b3c9032308e",
-     "functions/_shared/pipe/site.js": "df6820c202954fb1"
+     ".assembled.json": "33d4fa71a659a6f6",
+     "functions/_shared/pipe/site.js": "456ccc1fccd06866"
     },
     "added": {}
    }
@@ -1035,7 +1011,7 @@
  },
  "club": {
   "all": {
-   ".assembled.json": "2c10915a274abba0",
+   ".assembled.json": "6fdf7757382dc3ce",
    "config.toml": "82552b2d4f2ea435",
    "data.sql": "835b200c9330c424",
    "functions/_shared/access.ts": "84cb877faa83e179",
@@ -1102,12 +1078,12 @@
    "functions/_shared/content-index.ts": "946490ba71c8a08b",
    "functions/_shared/content-version.ts": "50ef440c15c0c66d",
    "functions/_shared/cors.ts": "430993a46a76a849",
-   "functions/_shared/database.types.ts": "cadd74a1ae9a0605",
+   "functions/_shared/database.types.ts": "1191c03dc46653bc",
    "functions/_shared/doors.ts": "0e13d729984380a4",
    "functions/_shared/email.ts": "131e56966f94be98",
    "functions/_shared/emails/fill.ts": "20db1d01c96f0809",
    "functions/_shared/emails/markdown.ts": "b1bc9c288902911a",
-   "functions/_shared/emails/rules.ts": "8ee7617c048f94e1",
+   "functions/_shared/emails/rules.ts": "9067ba9cefae7bde",
    "functions/_shared/emails/tags.ts": "8aafd65e854fd839",
    "functions/_shared/forms-live.ts": "0991f4833a3ab39a",
    "functions/_shared/forms/score.ts": "3058ec7810513b2e",
@@ -1140,13 +1116,13 @@
    "functions/_shared/payouts.ts": "971b8d6d9e16143b",
    "functions/_shared/permissions.ts": "582e8c59565667d9",
    "functions/_shared/pipe/build/achievements-push.mjs": "ead9e1052eb07fd6",
-   "functions/_shared/pipe/build/admin-pipe.mjs": "14472f1469377e8b",
+   "functions/_shared/pipe/build/admin-pipe.mjs": "bc0d6c43d3632aa9",
    "functions/_shared/pipe/build/admin-schemas.mjs": "ad33df9a57dc712f",
    "functions/_shared/pipe/build/assets.mjs": "b67eb17fd3bfdaf6",
    "functions/_shared/pipe/build/catalog.mjs": "9dfb8985cdc36a12",
    "functions/_shared/pipe/build/comments-push.mjs": "d7dca2cfb99c8c93",
    "functions/_shared/pipe/build/commitments.mjs": "deae5fe0e1fa4f7b",
-   "functions/_shared/pipe/build/companion-io.mjs": "89fcb965189c978c",
+   "functions/_shared/pipe/build/companion-io.mjs": "4c38646dac1ce4e5",
    "functions/_shared/pipe/build/emails-compile.mjs": "bd8a81fc3280ac8b",
    "functions/_shared/pipe/build/fonts.mjs": "e0de8bf6ffb2b386",
    "functions/_shared/pipe/build/form-io.mjs": "1bf9d255d195eea8",
@@ -1162,7 +1138,7 @@
    "functions/_shared/pipe/build/model-io.mjs": "3973d3c2fca2fc1b",
    "functions/_shared/pipe/build/models.mjs": "ce7f67d88984c096",
    "functions/_shared/pipe/build/models/core/agents.mjs": "91442918a1e918b6",
-   "functions/_shared/pipe/build/models/core/collections.mjs": "71eef4479bfeac46",
+   "functions/_shared/pipe/build/models/core/collections.mjs": "18ed0976bf77e628",
    "functions/_shared/pipe/build/models/core/comments.mjs": "bb1c77b81ad2a6a5",
    "functions/_shared/pipe/build/models/core/emails.mjs": "532cc19074c32fd8",
    "functions/_shared/pipe/build/models/core/forms.mjs": "3b922df57fbfac3f",
@@ -1173,23 +1149,22 @@
    "functions/_shared/pipe/build/models/core/strings.mjs": "5622e86f46bb4e57",
    "functions/_shared/pipe/build/models/core/teams.mjs": "729ea378c99f16c7",
    "functions/_shared/pipe/build/models/custom.mjs": "912e51c4b4622942",
-   "functions/_shared/pipe/build/models/index.mjs": "10613b372fa5a316",
+   "functions/_shared/pipe/build/models/index.mjs": "f89318cac76ad2b0",
    "functions/_shared/pipe/build/models/util.mjs": "e990937bea772bb4",
    "functions/_shared/pipe/build/models/yaml-keep.mjs": "042f4d1bd4fe15ba",
    "functions/_shared/pipe/build/modes.mjs": "54b6d183002eeaac",
    "functions/_shared/pipe/build/modules/folders.mjs": "a5942765f39b9315",
    "functions/_shared/pipe/build/modules/in-place.mjs": "eb3c869efb926f5a",
-   "functions/_shared/pipe/build/modules/kit.mjs": "12b251a7f4fd8548",
-   "functions/_shared/pipe/build/modules/manifest.mjs": "8ae5d3f540dee9ac",
+   "functions/_shared/pipe/build/modules/kit.mjs": "07883dd7d54dd98b",
+   "functions/_shared/pipe/build/modules/manifest.mjs": "95aef69d02fd1986",
    "functions/_shared/pipe/build/payment-provider-registry.mjs": "9c1cbbf11243be89",
    "functions/_shared/pipe/build/product-keys.mjs": "3a88a298c026f6f5",
    "functions/_shared/pipe/build/providers-io.mjs": "a951a50850806238",
-   "functions/_shared/pipe/build/quiz-io.mjs": "c38c801657fce605",
    "functions/_shared/pipe/build/runtime-paths.mjs": "c471df47f8699445",
    "functions/_shared/pipe/build/search-db.mjs": "e6084f7857d3ece8",
    "functions/_shared/pipe/build/site-file.mjs": "bf530964133a3b8b",
    "functions/_shared/pipe/build/site-fonts.mjs": "eb9350a09cea43bc",
-   "functions/_shared/pipe/build/site.mjs": "a17304e053ac2030",
+   "functions/_shared/pipe/build/site.mjs": "2c66db5254c2bf0d",
    "functions/_shared/pipe/build/spaces-disk.mjs": "6c6e26a938e731ac",
    "functions/_shared/pipe/build/spaces-io.mjs": "38b346792be54603",
    "functions/_shared/pipe/build/spaces-push.mjs": "6fa17f5645a0cf03",
@@ -1220,20 +1195,20 @@
    "functions/_shared/pipe/modules/courses/build/steps.mjs": "b47878c454b83fa4",
    "functions/_shared/pipe/modules/enrichment/build/cache.mjs": "f0b785317d20026c",
    "functions/_shared/pipe/modules/enrichment/build/index.mjs": "cb0289b8f2142972",
-   "functions/_shared/pipe/modules/enrichment/build/pipeline.mjs": "3e6fe98887039637",
+   "functions/_shared/pipe/modules/enrichment/build/pipeline.mjs": "f45aee82c4733983",
    "functions/_shared/pipe/modules/events/build/events-db.mjs": "edf2fb1ab933b047",
    "functions/_shared/pipe/modules/events/build/events.mjs": "33d1eee2f5607050",
    "functions/_shared/pipe/modules/events/build/index.mjs": "65659212025e895f",
    "functions/_shared/pipe/modules/events/build/steps.mjs": "d1338fdaf5b9777b",
    "functions/_shared/pipe/modules/funnels/build/funnel-io.mjs": "2e64b1e139da2040",
-   "functions/_shared/pipe/modules/funnels/build/funnels.mjs": "d417f38de1c682d3",
+   "functions/_shared/pipe/modules/funnels/build/funnels.mjs": "6a4c407af3632c55",
    "functions/_shared/pipe/modules/funnels/build/index.mjs": "8f19be3bfc72faeb",
    "functions/_shared/pipe/modules/funnels/build/models.mjs": "d36dcfacd5ff4a61",
    "functions/_shared/pipe/modules/funnels/build/models/blasts.mjs": "ba52e7988d3006f6",
    "functions/_shared/pipe/modules/funnels/build/models/funnels.mjs": "078a83f11951fd8e",
    "functions/_shared/pipe/modules/funnels/build/models/policy.mjs": "155984cadab6aa8a",
    "functions/_shared/pipe/modules/funnels/build/steps.mjs": "c514e4b1c4d5fa89",
-   "functions/_shared/pipe/modules/funnels/build/steps/funnels.mjs": "fd47902ec3e321b9",
+   "functions/_shared/pipe/modules/funnels/build/steps/funnels.mjs": "7477760fc0fe3a42",
    "functions/_shared/pipe/modules/funnels/build/steps/run.mjs": "765006d2125f29a3",
    "functions/_shared/pipe/modules/print/build/block.mjs": "72bb2295ce112173",
    "functions/_shared/pipe/modules/print/build/index.mjs": "02da58062053057d",
@@ -1259,14 +1234,14 @@
    "functions/_shared/pipe/modules/two-factor/build/io.mjs": "b5d69b68c2d51c3d",
    "functions/_shared/pipe/modules/two-factor/build/models.mjs": "7aafd1d4b52a44bc",
    "functions/_shared/pipe/modules/two-factor/build/steps.mjs": "cd08ea07bebc15b8",
-   "functions/_shared/pipe/site.js": "7cf9cd3c3dce9d5d",
+   "functions/_shared/pipe/site.js": "6d1e7e56edb510a5",
    "functions/_shared/pipe/site/index.js": "9afa7060d2fb5bb3",
    "functions/_shared/pipe/src/lib/agents/loop.js": "694f5cc802b32268",
    "functions/_shared/pipe/src/lib/articles-path.js": "c6fd55d09aef8b56",
    "functions/_shared/pipe/src/lib/chat/markup.js": "deb8637c28062aff",
    "functions/_shared/pipe/src/lib/chat/model.js": "c73835f32e4912ca",
    "functions/_shared/pipe/src/lib/companion-body.js": "919c75cee0cb5474",
-   "functions/_shared/pipe/src/lib/entry.js": "3253b6015ba3ff44",
+   "functions/_shared/pipe/src/lib/entry.js": "7ca9e36aaded3a5a",
    "functions/_shared/pipe/src/lib/forms/api-shape.js": "776d16d3238f04d9",
    "functions/_shared/pipe/src/lib/forms/condition.js": "5c1b54483c70638d",
    "functions/_shared/pipe/src/lib/forms/parse.js": "398521ca4109f55f",
@@ -1288,9 +1263,9 @@
    "functions/_shared/pipe/supabase/functions/_shared/agents/desk-bot.js": "15535e70b89251af",
    "functions/_shared/pipe/supabase/functions/_shared/agents/tools.js": "6cbe5fb51beaf4cd",
    "functions/_shared/pipe/supabase/functions/_shared/choices.js": "9c9ff224a37aa200",
-   "functions/_shared/pipe/supabase/functions/_shared/database.types.js": "570acc08aadbff1d",
+   "functions/_shared/pipe/supabase/functions/_shared/database.types.js": "bcd33071e612e777",
    "functions/_shared/pipe/supabase/functions/_shared/emails/markdown.js": "c96228beb9d32fa8",
-   "functions/_shared/pipe/supabase/functions/_shared/emails/rules.js": "d7d16a3ff9052dd7",
+   "functions/_shared/pipe/supabase/functions/_shared/emails/rules.js": "a941569db089cdcd",
    "functions/_shared/pipe/supabase/functions/_shared/emails/tags.js": "c470a3dba1a8655f",
    "functions/_shared/pipe/supabase/functions/_shared/inference-meter.mjs": "d621b1e5725bacd3",
    "functions/_shared/pipe/supabase/functions/_shared/payment-provider.mjs": "e9dd9f2e311ded7c",
@@ -1306,7 +1281,7 @@
    "functions/_shared/pipe/supabase/functions/_shared/variants.js": "0345f9a9885bb849",
    "functions/_shared/pipe/theme-brand.json": "75dd9e0fd2344d7f",
    "functions/_shared/pipe/theme-skills.json": "9865f51e6f4d821c",
-   "functions/_shared/pipe/theme-strings.json": "c2105344ffd7abd4",
+   "functions/_shared/pipe/theme-strings.json": "14b519161155b62f",
    "functions/_shared/pipe/vendor/formsmd/composer.js": "5299ea8525f1d583",
    "functions/_shared/pipe/vendor/formsmd/data-blocks-parse.js": "fa894f37b384f778",
    "functions/_shared/pipe/vendor/formsmd/field-parse.js": "a8ee59db09c632d3",
@@ -1439,8 +1414,8 @@
    "schemas/14-audience.sql": "60d0f08c67f214b2",
    "schemas/15-library.sql": "8d64902cadcb0c8b",
    "schemas/25-forms.sql": "0397c23ea665e4cd",
-   "schemas/26-run-recordings.sql": "adf129b054078416",
-   "schemas/30-analytics.sql": "bba5023a2e0af15e",
+   "schemas/26-run-recordings.sql": "66dbcff5d168f90e",
+   "schemas/30-analytics.sql": "c626c2e007b3cc9a",
    "schemas/40-commerce.sql": "977f2a859ae77873",
    "schemas/44-commitments.sql": "91784d572a82112e",
    "schemas/45-repricings.sql": "83dc99e1dbb10aa3",
@@ -1460,8 +1435,8 @@
    "articles": {
     "gone": [],
     "changed": {
-     ".assembled.json": "15e889cca9e5ee01",
-     "functions/_shared/pipe/site.js": "8bd5ca62266946b2"
+     ".assembled.json": "ac498c1b45f7dc73",
+     "functions/_shared/pipe/site.js": "88af955e2f7ad376"
     },
     "added": {}
    },
@@ -1477,10 +1452,10 @@
      "schemas/glue/forms+support.sql"
     ],
     "changed": {
-     ".assembled.json": "e4d7c815723e8b6a",
+     ".assembled.json": "377d40dd875623e8",
      "config.toml": "29e24b660cbc3dd7",
      "data.sql": "dc1e0a820fe69275",
-     "functions/_shared/pipe/site.js": "188634cfb8f6c9cf"
+     "functions/_shared/pipe/site.js": "63941d3840e7f85e"
     },
     "added": {}
    },
@@ -1496,9 +1471,9 @@
      "functions/term-reminders/index.ts"
     ],
     "changed": {
-     ".assembled.json": "1d79fd24b37a1492",
+     ".assembled.json": "f68d6dc59a39a25a",
      "data.sql": "1577db57e3991176",
-     "functions/_shared/pipe/site.js": "e49049770681e501"
+     "functions/_shared/pipe/site.js": "9a723d87583d9567"
     },
     "added": {}
    },
@@ -1514,10 +1489,10 @@
      "schemas/glue/forms+support.sql"
     ],
     "changed": {
-     ".assembled.json": "da54255860f92f29",
+     ".assembled.json": "b52c9f9d7826d081",
      "config.toml": "292aaa496ceb6f2d",
      "data.sql": "1195dd9888cc494d",
-     "functions/_shared/pipe/site.js": "802a795b4cbfdf90"
+     "functions/_shared/pipe/site.js": "cfbb8fda3675aa31"
     },
     "added": {}
    },
@@ -1528,10 +1503,10 @@
      "schemas/86-two-factor.sql"
     ],
     "changed": {
-     ".assembled.json": "b46a68f943ba3520",
+     ".assembled.json": "3976bf0c973d0a22",
      "config.toml": "4b848e73f0d7c2a7",
      "data.sql": "550fe5836b5ce982",
-     "functions/_shared/pipe/site.js": "084d28f2bf86a088"
+     "functions/_shared/pipe/site.js": "57c4e23d94f0765f"
     },
     "added": {}
    }

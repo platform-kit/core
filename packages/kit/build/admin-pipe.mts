@@ -250,7 +250,6 @@ export async function adminRequest(env: any, { method, seg, q, body }: any) {
         for (const name of await store.list('content/sessions')) { const fm = matter(await store.read('content/sessions/' + name + '.md')); if (fm.data.published !== false) out.push({ value: name.replace(/\.md$/, ''), label: fm.data.title || name }) }
         return { status: 200, body: { options: out.sort((a, b) => a.label.localeCompare(b.label)) } }
       }
-      if (key === 'areas') { const { areaListOf } = await import('./quiz-io.mjs'); return { status: 200, body: { options: (await areaListOf(store)).map((a: { key: any; title: any }) => ({ value: a.key, label: a.title })) } } }
       if (key === 'concepts') {
         const { parseStrings } = await import('./strings-admin.mjs')
         const raw = (await store.read('content/app/ui/concepts.md')) || ''

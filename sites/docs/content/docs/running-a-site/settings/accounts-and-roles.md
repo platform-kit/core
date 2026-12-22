@@ -110,7 +110,7 @@ Community access can depend on a person's role or grant in a particular space. A
 
 ## Start over
 
-On a site with a diagnostic, **Start over** at the foot of the Diagnostics page removes the reader's answers and readings, both locally and from their account. It leaves books, personal highlights, and trophies intact.
+A site with a questionnaire of its own may offer a way to start it over; what that removes is the site's to say.
 
 ## The test accounts
 

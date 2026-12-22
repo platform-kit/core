@@ -113,10 +113,10 @@ It is answered signed in, and each person has **one response**.
 
 ## A form somebody pays to answer
 
-Some answers are worth money to have looked at. A coach reading a whole diagnostic — every answer, not the summary — and writing back is a thing a site can sell, and the form is where it is sold.
+Some answers are worth money to have looked at. A coach reading a whole questionnaire — every answer, not the summary — and writing back is a thing a site can sell, and the form is where it is sold.
 
 ```
-#! paid = diagnostic-reading
+#! paid = answers-review
 ```
 
 The form names an **offer by its sku** and says nothing about money: no price, no currency, no Stripe. A thing that is sold is a product file (`kind: form`), and there is one place that is true. Naming one makes the form answerable only by somebody signed in, because somebody has to be charged and told.

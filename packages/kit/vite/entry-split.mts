@@ -47,7 +47,7 @@ export function entrySplit(root: string): Plugin {
       if (id === idOf(MANIFEST)) { for (const n of ['pages', 'models', 'forms']) this.addWatchFile(path.join(velite, n + '.json')); return manifestModule(velite) }
       if (id !== '\0' + LOADERS) return null
       this.addWatchFile(path.join(velite, 'index.js'))
-      /* every file velite and the build's content steps wrote (the teachings index, the bots' lists…), by its name */
+      /* every file velite and the build's content steps wrote (the bots' lists…), by its name */
       const files = (() => { try { return fs.readdirSync(velite).filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5)) } catch { return [] } })()
       return `export default {${files.map((n) => `${JSON.stringify(n)}: () => import(${JSON.stringify('#content/' + n + '.json')}).then((m) => m.default)`).join(', ')}}`
     },

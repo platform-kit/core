@@ -39,7 +39,7 @@ import { createHash } from 'node:crypto'
 import { stripTypeScriptTypes } from 'node:module'
 import { loadSite, deploymentShape, pipeSiteConfigSource, ttsServerOf, ttsAdapterOf } from './site.mjs'
 import { moduleSet } from './steps.mjs'
-import { backendFor, kitBackend } from './modules/backend.mjs'
+import { backendFor, glueOwners, kitBackend, siteHooks } from './modules/backend.mjs'
 import { MODULES as KIT_MODULES } from './modules/kit.mjs'
 import { MODULE_DIRS, KIT_MODULES_DIR, folderBackend, kitEmailDesigns } from './modules/folders.mjs'
 import { assertNoManualCron, cronSql } from './cron.mjs'
@@ -112,26 +112,35 @@ const backend = backendFor(modules, c.modules || {}, KIT)
 plan.set('functions/_shared/tts-config.ts', { from: 'platformkit.config.js', content: Buffer.from(`export default ${JSON.stringify(ttsServerOf(c))}\n`) })
 /* the site's own module folders that are on (src/modules/<key>/), each the site's as db/ is: its schema with the
    site's schema, its functions with the site's functions, its rows and seed after the site's (openspec: modules-as-packages) */
-const siteFolders = [...MODULE_DIRS].filter(([k, d]) => !d.startsWith(KIT_MODULES_DIR) && d.startsWith(path.resolve(ROOT) + path.sep) && backend.on(k)).map(([k, d]) => ({ key: k, ...folderBackend(d, k) }))
+const siteFolders = [...MODULE_DIRS].filter(([k, d]) => !d.startsWith(KIT_MODULES_DIR) && d.startsWith(path.resolve(ROOT) + path.sep) && backend.on(k)).map(([k, d]) => { const b = folderBackend(d, k)
+  /* what a site's module adds for another is there only while that one is on too, as the kit's own glue is */
+  const both = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([n]) => (glueOwners(n) || []).every((x) => backend.on(x))))
+  return { key: k, ...b, glue: both(b.glue), rows: both(b.rows), seed: both(b.seed) } })
 /* the declaration: the kit's schema files by name, the glue under glue/, the site's under site/ */
 const kitSchemas = backend.schema.map((f) => backend.sources.schema[f])
 const kitGlue = backend.glue.map((f) => backend.sources.glue[f])
-const siteSchemas = [...walk(path.resolve(ROOT, D.schemas)).filter((f: string) => f.endsWith('.sql')).sort(), ...siteFolders.flatMap((m) => [...Object.values(m.schema), ...Object.values(m.glue)])]
+/* each under the name it is assembled as: a module's glue is <a>+<b>.sql, whatever its file is called */
+const siteFiles: Array<[string, string]> = [...walk(path.resolve(ROOT, D.schemas)).filter((f: string) => f.endsWith('.sql')).sort().map((f): [string, string] => [path.basename(f), f]), ...siteFolders.flatMap((m) => [...Object.entries(m.schema), ...Object.entries(m.glue)])]
+const siteSchemas = siteFiles.map(([, f]) => f)
 backend.schema.forEach((f, i) => put('schemas/' + f, kitSchemas[i]))
 backend.glue.forEach((f, i) => put('schemas/glue/' + f, kitGlue[i]))
-for (const f of siteSchemas) put('schemas/site/' + path.basename(f), f)
+for (const [n, f] of siteFiles) put('schemas/site/' + n, f)
 /*
  * A SITE'S SCHEMA REDEFINES NO KIT FUNCTION. The site's files load after the kit's, so a function of the same name in
  * both is replaced without a word — whichever loads last wins, and the kit's own callers then run the site's version.
  * When the kit took the member card's three readings in, a site still carrying its own copies would have been exactly
  * that. A function the site needs is named for the site; one the kit has is the kit's.
+ *
+ * The one exception is a SITE HOOK: a function the kit declares for a site to declare again, marked `-- site hook` on
+ * the line above it. It answers nothing until then (openspec: scored-quizzes-belong-to-sites).
  */
 {
   const FN = /create\s+(?:or\s+replace\s+)?function\s+(?:"?public"?\.)?"?([a-z_][a-z0-9_]*)"?\s*\(/gi
   const namesIn = (files: string[]) => { const m = new Map(); for (const f of files) for (const x of fs.readFileSync(f, 'utf8').matchAll(FN)) m.set(x[1].toLowerCase(), f); return m }
   /* every function the kit declares, a module's that is off among them: switched on, it would be replaced */
   const kitFns = namesIn([...new Set([...walk(path.join(KIT, 'schemas')).filter((f: string) => f.endsWith('.sql')), ...Object.values(kitBackend(KIT).sources.schema), ...Object.values(kitBackend(KIT).sources.glue)])])
-  const clash = [...namesIn(siteSchemas)].filter(([n]) => kitFns.has(n))
+  const hooks = siteHooks([...new Set(kitFns.values())].map((f: any) => fs.readFileSync(f, 'utf8')).join('\n'))
+  const clash = [...namesIn(siteSchemas)].filter(([n]) => kitFns.has(n) && !hooks.has(n))
   if (clash.length) {
     console.error('✖ the site\'s schema redefines functions the kit already has — the site\'s file would replace the kit\'s without a word:\n  ' + clash.map(([n, f]) => `public.${n} in ${rel(ROOT, f)} (the kit's is in ${path.basename(kitFns.get(n))})`).join('\n  ') + '\n  Remove the site\'s copy, or give the site\'s function a name of its own.')
     process.exit(1)
@@ -337,7 +346,9 @@ if (c.admin && c.admin.models) {
   for (const [r, abs] of closure(siteBase, [entry], /^(node_modules|packages)\//)) {
     const depth = r.split('/').length - 1
     const up = '../'.repeat(depth + 1)   /* from pipe/site/<r> back to pipe/ */
-    const text = fs.readFileSync(abs, 'utf8').replace(/from 'platformkit\/(build|src)\//g, `from '${up}$1/`).replace(/import\('platformkit\/(build|src)\//g, `import('${up}$1/`)
+    /* a site's TypeScript is stripped as the kit's is, and its imports of it named as the copies are */
+    const raw = fs.readFileSync(abs, 'utf8')
+    const text = jsImports(/\.m?ts$/.test(abs) ? stripTypeScriptTypes(raw, { mode: 'strip' }) : raw).replace(/from 'platformkit\/(build|src)\//g, `from '${up}$1/`).replace(/import\('platformkit\/(build|src)\//g, `import('${up}$1/`)
     plan.set('functions/_shared/pipe/site/' + r, { from: abs, content: Buffer.from(text) })
   }
   plan.set('functions/_shared/pipe/site/index.js', { from: c.admin.models, content: Buffer.from(`export { models } from './${entry}'\n`) })

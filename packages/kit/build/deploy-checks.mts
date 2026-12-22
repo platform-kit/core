@@ -428,8 +428,8 @@ export function checkDeploy(env: any, s: any, modules: any = {}, stepNeeds: Arra
 
   /*
    * A LIVE MODULE WHOSE REQUIREMENT IS OFF. One rule for every coupling, read from the manifests
-   * — the dependent declares what it needs and why, so this does not have to know that the
-   * instrument runs on the forms runner, and a coupling added later is a manifest line rather
+   * — the dependent declares what it needs and why, so this does not have to know that
+   * events live in the community, and a coupling added later is a manifest line rather
    * than another `if` here.
    */
   if (Object.keys(modules).length) {
@@ -932,19 +932,19 @@ if (isMain(import.meta.url)) {
     t('a content store that is neither git nor cloud is refused', wrongs(checkDeploy({ ...base, CONTENT_STORE: 'disk' }, none)).some((w: string) => /CONTENT_STORE/.test(w)))
     t('cloud mode passes with the service key and is noted', (() => { const r = checkDeploy({ ...base, CONTENT_STORE: 'cloud' }, none); return r.ok && r.notes.some((x) => /cloud/.test(x)) })())
     /* the coupling comes from the manifests now, so the case hands in what they say */
-    const COUPLE = [{ module: 'instrument', needs: 'forms', why: 'the instrument runs on the forms runner' }]
-    t('a live module whose requirement is off is refused, naming both', wrongs(checkDeploy(base, none, { instrument: true, forms: false }, [], null, COUPLE)).some((w: string) => /modules\.instrument.*modules\.forms/.test(w)))
-    t('and the refusal says why, from the manifest', wrongs(checkDeploy(base, none, { instrument: true, forms: false }, [], null, COUPLE)).some((w: string) => /runs on the forms runner/.test(w)))
+    const COUPLE = [{ module: 'events', needs: 'spaces', why: 'an event is the community\u2019s' }]
+    t('a live module whose requirement is off is refused, naming both', wrongs(checkDeploy(base, none, { events: true, spaces: false }, [], null, COUPLE)).some((w: string) => /modules\.events.*modules\.spaces/.test(w)))
+    t('and the refusal says why, from the manifest', wrongs(checkDeploy(base, none, { events: true, spaces: false }, [], null, COUPLE)).some((w: string) => /is the community/.test(w)))
     /* and the coupling is REALLY declared — a placeholder here would leave the rule read from
        manifests while nothing checked that any manifest carries one */
     {
       const { MODULES } = await import('./modules/kit.mjs')
       const { readManifests, unmetRequirements } = await import('./modules/manifest.mjs')
       const { modules } = readManifests(MODULES.map((m) => ({ manifest: m, where: 'the kit' })))
-      const real = unmetRequirements(modules, { forms: false })
-      t('the kit\u2019s own manifests declare the instrument\u2019s need for forms', real.some((u) => u.module === 'instrument' && u.needs === 'forms' && u.why))
+      const real = unmetRequirements(modules, { spaces: false })
+      t('the kit\u2019s own manifests declare the events\u2019 need for the community', real.some((u) => u.module === 'events' && u.needs === 'spaces' && u.why))
     }
-    t('forms off with the instrument off is fine', checkDeploy(base, none, { instrument: false, forms: false }, [], null, []).ok)
+    t('the community off with events off is fine', checkDeploy(base, none, { events: false, spaces: false }, [], null, []).ok)
     /* the build steps' needs: a step on asks for its variables, its tools and its packages, naming itself; a step off asks for nothing */
     const spoken = { step: { key: 'tts', title: 'The spoken books' }, env: ['SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL'], tools: ['git-lfs'], packages: ['onnxruntime-node', 'ffmpeg-static'] }
     t('a step on asks for its variable, naming itself', (() => { const r = checkDeploy({ ...base, SUPABASE_SERVICE_ROLE_KEY: '' }, none, {}, [spoken]); return keys(r).includes('SUPABASE_SERVICE_ROLE_KEY') && r.missing.some((m) => m.key === 'SUPABASE_URL' && /spoken books/.test(m.why)) })())

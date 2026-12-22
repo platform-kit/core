@@ -12,9 +12,7 @@
  */
 import { reactive } from 'vue'
 
-/* Is there a usable microphone? The same four checks the instrument's voice
-   makes (engine/voice.js), kept here so the chat does not pull the instrument
-   in: the API, a secure origin, the frame's permission, an input device. */
+/* Is there a usable microphone? Four things: the API, a secure origin, the frame's permission, an input device. */
 export function micUsable() {
   if (!(navigator.mediaDevices && typeof navigator.mediaDevices.enumerateDevices === 'function' && typeof navigator.mediaDevices.getUserMedia === 'function')) return Promise.resolve(false)
   if (window.isSecureContext === false) return Promise.resolve(false)

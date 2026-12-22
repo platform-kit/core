@@ -27,7 +27,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isOn, type Modules, type Switches } from './manifest.mjs'
-import { kitFolderBackend } from './folders.mjs'
+import { kitFolderBackend, MODULE_DIRS, KIT_MODULES_DIR } from './folders.mjs'
 /* the module folders are read when the kit's list is: imported here so the backend never sees a folder module half-loaded */
 import './kit.mjs'
 
@@ -100,7 +100,10 @@ export function ownership(modules: Modules, kit = KIT_SUPABASE): { schema: Map<s
   for (const f of CORE.schema) claim(schema, 'schema file', f, ['core'])
   for (const f of CORE.functions) claim(functions, 'function', f, ['core'])
   for (const [f, owners] of Object.entries(GLUE_FUNCTIONS)) claim(functions, 'function', f, owners)
+  /* a site's own module brings its backend from its own folder, which the site assembles with its own schema: it claims nothing here */
+  const sites = (k: string) => { const d = MODULE_DIRS.get(k); return !!d && !d.startsWith(KIT_MODULES_DIR) }
   for (const m of modules.values()) {
+    if (sites(m.key)) continue
     for (const f of m.owns.schema || []) claim(schema, 'schema file', f, [m.key])
     for (const f of m.owns.functions || []) claim(functions, 'function', f, [m.key])
   }
@@ -154,6 +157,10 @@ export function kitSchemaFiles(kit = KIT_SUPABASE): Array<{ name: string, path: 
   const b = kitBackend(kit)
   return [...b.schema.map((n) => ({ name: n, path: b.sources.schema[n] })), ...b.glue.map((n) => ({ name: 'glue/' + n, path: b.sources.glue[n] }))]
 }
+
+/* the functions a schema leaves for the site to declare again: marked `-- site hook` on the line above
+   (openspec: scored-quizzes-belong-to-sites) */
+export const siteHooks = (sql: string): Set<string> => new Set([...String(sql).matchAll(/^-- site hook\s*\nCREATE OR REPLACE FUNCTION "public"\."([a-z_][a-z0-9_]*)"/gm)].map((m) => m[1]))
 
 /* the tables a schema file declares */
 export const tablesIn = (sql: string): string[] => [...String(sql).matchAll(/CREATE TABLE (?:IF NOT EXISTS )?"?public"?\."?([a-z_][a-z0-9_]*)"?/gi)].map((m) => m[1])

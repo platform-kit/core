@@ -43,7 +43,7 @@ const BOOKS = new Map((fs.existsSync(path.join(ROOT, 'content/books')) ? fs.read
 const IGNORE = new Set(['coverSource'])   /* the build's own note for the adapter */
 let n = 0, bad = 0, seen = 0, stale = 0
 for (const [target, built] of Object.entries(bundle)) {
-  if (['search', 'icons', 'icon-names', 'sales', 'teachings', 'support-prompts', 'models', 'print'].includes(target)) continue
+  if (['search', 'icons', 'icon-names', 'sales', 'support-prompts', 'models', 'print'].includes(target)) continue
   const list = Array.isArray(built) ? built : built && typeof built === 'object' && Object.keys(built).length ? [built] : []
   for (const e of list) {
     let file: string | null | undefined = fileOf(target, e)

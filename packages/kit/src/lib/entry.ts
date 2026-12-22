@@ -9,7 +9,8 @@
  * over the demo's files, field for field.
  *
  *   toEntry(collection, row, ctx) → the entry, or null for a row the site does not carry
- *   ctx: { render(md) → html, toc(md), bundle: { [collection]: the built entries }, models: the model records }
+ *   ctx: { render(md) → html, toc(md), bundle: { [collection]: the built entries }, models: the model records,
+ *          fields: the site's own fields by collection (platformkit.config.js `fields`), kept beside the kit's }
  */
 import { plain, metadata } from './markdown.js'
 import { parseGroups, mergeGroups, stringsHead } from './strings-groups.js'
@@ -30,7 +31,7 @@ const KEYS: any = {
   pages: ['published', 'title', 'route', 'seoTitle', 'description', 'image', 'sections', 'progress', 'footer', 'owner'],
   sessions: ['title', 'sub', 'price', 'url', 'scheduler', 'repeats', 'duration', 'hosts', 'team', 'assign', 'seats', 'buffer', 'schedule', 'interval', 'offset', 'window', 'repeat', 'lengths', 'name', 'confirm', 'form', 'page', 'limits', 'hours', 'notice', 'where', 'link', 'place', 'address', 'phone', 'record', 'requires', 'below', 'sku', 'weekly', 'monthly', 'order', 'published'],
   site: ['name', 'tagline', 'description', 'url', 'image', 'twitter', 'look', 'tokens', 'fonts', 'nav', 'footer'],
-  companions: ['published', 'book', 'insight', 'statement', 'statementArea', 'statementLevel', 'generated', 'quizzed', 'summaryWords', 'gatedFrom'],
+  companions: ['published', 'book', 'insight', 'generated', 'quizzed', 'summaryWords', 'gatedFrom'],
   achievements: ['published', 'title', 'sub', 'icon', 'colour', 'cover', 'canAccess', 'shown', 'order', 'when', 'media'],
   experiments: ['title', 'kind', 'active', 'goal', 'ends', 'winner', 'variants'],
   storefront: ['heroEyebrow', 'heroTitle', 'heroSubtitle', 'heroImage', 'heroTheme', 'heroCta', 'heroHref', 'heroCta2', 'heroHref2', 'collections', 'featured', 'shelves', 'showMembership', 'heroBooks', 'showEditions', 'showCollections', 'showFeatured', 'showOnline', 'shipping', 'rungs'],
@@ -85,7 +86,7 @@ const id = (path: string, dir: string) => String(path || '').replace(/\.md$/, ''
 const coverOf = (d: { cover: string }, was: any) => (!d.cover ? undefined : was.cover && was.coverSource === d.cover ? was.cover : /^(https?:)?\//.test(d.cover) ? { src: d.cover, width: 640, height: 960, aspectRatio: 2 / 3, blurDataURL: '' } : was.cover || null)
 
 export function toEntry(collection: string, row: any, ctx: any) {
-  const d = KEYS[collection] ? pick(row.data || {}, KEYS[collection]) : (row.data || {}), md = row.body || '', path = String(row.path || '').replace(/^content\//, '').replace(/\.md$/, '')
+  const d = KEYS[collection] ? pick(row.data || {}, [...KEYS[collection], ...((ctx.fields && ctx.fields[collection]) || [])]) : (row.data || {}), md = row.body || '', path = String(row.path || '').replace(/^content\//, '').replace(/\.md$/, '')
   const bundle = (c: string) => (ctx.bundle && ctx.bundle[c]) || []
   switch (collection) {
     case 'articles': {

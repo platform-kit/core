@@ -17,8 +17,8 @@ let userId: any = null
 let offCommit: any = null
 let pushTimer: any = null
 let pulling = false
-/* the sign-in pull, so whoever rebuilds state from the merged document (the
-   answer rows in src/lib/records.js) can wait for it; resolved when signed out */
+/* the sign-in pull, so whoever rebuilds state from the merged document (a
+   site's own rows, say) can wait for it; resolved when signed out */
 let pulled = Promise.resolve()
 export function whenPulled() { return pulled }
 

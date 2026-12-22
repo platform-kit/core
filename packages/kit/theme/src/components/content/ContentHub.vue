@@ -8,7 +8,6 @@ import { profileText } from 'platformkit/lib/rank.js'
 import { hubBooksOf, recommendedHubBooks } from '../../lib/content-hub.js'
 import { interests, forgetInterests, seenKey, EMPTY as NO_INTERESTS } from 'platformkit/lib/interests.js'
 import * as siteRecommendations from '#site/recommendations'   /* what the site knows of the reader, or the kit's default (nothing) */
-import { sessionRev, initRecords, hydrate } from 'platformkit/lib/records.js'
 import { isSignedIn, onIdentity } from 'platformkit/lib/auth.js'
 
 const HUB = us('library').hub
@@ -40,20 +39,13 @@ const configuredShelf = typeof siteRecommendations.hubBooks === 'function' ? sit
 const everythingShelf = computed(() => hubBooksOf(bookShelf(), configuredShelf))
 
 /* ---- discovery ---- */
-/* WHAT THIS READER IS, AND IT IS NOT FIXED AT SETUP. A reader who signs in on this page has a
-   profile a moment later than the page had none, so this is read again on every sessionRev — the
-   same revision counter the finding below reads. Called once at setup it froze the page in the
-   state it was built in: the reader signed in, the hub still offered them nothing of their own,
-   and only a reload put it right. */
-const sig = computed(() => { void sessionRev.value; return siteRecommendations.signals() })
-
-/* the engine is loaded here as on the sheet, and the session rebuilt from the account's rows the
-   same way (hydrate), so the lane is right on a page opened before they landed: it is read again on
-   every sessionRev. */
-initRecords()
-/* a reader already signed in when this mounts: initRecords registers for the ARRIVALS, and this is
-   the one that has already happened */
-if (isSignedIn.value) hydrate()
+/* WHAT THIS READER IS, AND IT IS NOT FIXED AT SETUP. A reader who signs in on this page has a profile a moment later
+   than the page had none, so this is read again whenever the site's `revision` moves. Called once at setup it froze the
+   page in the state it was built in: the reader signed in, the hub still offered them nothing of their own, and only a
+   reload put it right. `load` starts whatever the site reads its readers from. */
+const siteRev = siteRecommendations.revision
+const sig = computed(() => { void siteRev.value; return siteRecommendations.signals() })
+siteRecommendations.load()
 
 /*
  * WHETHER THERE IS ANYTHING TO RECOMMEND ON, from either side.
@@ -68,7 +60,7 @@ if (isSignedIn.value) hydrate()
  */
 const mine = ref(NO_INTERESTS)
 const askInterests = async () => { mine.value = await interests() }
-const canRecommend = computed(() => { void sessionRev.value; return !!((sig.value && (sig.value as any).has) || mine.value.has) })
+const canRecommend = computed(() => { void siteRev.value; return !!((sig.value && (sig.value as any).has) || mine.value.has) })
 /*
  * WHETHER THE VIEW IS OFFERED AT ALL. There when there is something in it — and, on a site that can
  * EARN recommendations for somebody who has none, there anyway, because then the empty view is not
@@ -79,8 +71,7 @@ const offerForYou = computed(() => canRecommend.value || siteRecommendations.inv
 
 /* The Everything / Recommended For You toggle is the recommended-vs-fallback
    switch; it governs the books and the article/wiki/doc lanes alike. */
-/* the teachings round comes back asking for Everything (sessionStorage, read once), since its
-   finding lives on that view alone — For You is the diagnostics' recommendations */
+/* a page of the site's own may send somebody back asking for one view (sessionStorage, read once) */
 const askedView = (() => { try { const v = sessionStorage.getItem('dl.hub.view'); sessionStorage.removeItem('dl.hub.view'); return v } catch (e) { return null } })()
 /*
  * RECOMMENDED FOR YOU IS NOT OFFERED UNTIL THERE IS SOMETHING IN IT. Not the view, and not the
@@ -151,7 +142,7 @@ const byKind = (k: string, n: number) => (ranked.value || []).filter((r: any) =>
 /* the books lane is the ranking's own books, given back their shelf record — the cover as Book3D
    wants it, the author, and the reader's progress — since a corpus row carries none of those.
    Finished books drop out while enough unfinished remain, so the lane keeps offering something new. */
-const recBooks = computed(() => { void sessionRev.value
+const recBooks = computed(() => { void siteRev.value
   const by = Object.fromEntries(bookShelf().map((b: any) => [b.slug, b]))
   return recommendedHubBooks(dropFinished(byKind('book', 12).map((r: any) => by[(r as any).id]).filter(Boolean)))
     .map((b: any) => ({ ...b, prog: bookProgress(b.slug) })) })

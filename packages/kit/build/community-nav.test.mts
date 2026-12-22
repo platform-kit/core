@@ -178,7 +178,7 @@ ok('a registered place carries its count', withReg.first.find((x) => x.key === '
 ok('a guest sees only the places registered for everyone', socialPlaces({ network: true, signedIn: false, places: REG }).first.filter((x) => x.place).map((x) => x.key).join() === 'open')
 const CL = [{ key: 'coaching', claims: ['/app/coaching'] }, { key: 'diagnostics', claims: ['/app', '!/app/call', '!/app/voice'] }]
 ok('a claimed address forwards to its place', forwardOf('/app', CL) === '/feed/diagnostics')
-ok('what follows the claim follows it', forwardOf('/app/quiz/teachings', CL) === '/feed/diagnostics/quiz/teachings' && forwardOf('/app/accomplishments/', CL) === '/feed/diagnostics/accomplishments')
+ok('what follows the claim follows it', forwardOf('/app/quiz/first', CL) === '/feed/diagnostics/quiz/first' && forwardOf('/app/accomplishments/', CL) === '/feed/diagnostics/accomplishments')
 ok('the longest claim wins', forwardOf('/app/coaching', CL) === '/feed/coaching')
 ok('an address kept out stays where it is', forwardOf('/app/call/abc', CL) === null && forwardOf('/app/voice/x', CL) === null)
 ok('an address nothing claims gives null', forwardOf('/store', CL) === null && forwardOf('/apple', CL) === null)

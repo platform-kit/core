@@ -300,55 +300,6 @@ begin
 end;
 $$;
 
-CREATE OR REPLACE FUNCTION "public"."admin_find"("days" integer DEFAULT 30) RETURNS "jsonb"
-    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-declare
-  since timestamptz := now() - make_interval(days => greatest(coalesce(days, 30), 1));
-  result jsonb;
-begin
-  if not public.may_see_figures() then
-    raise exception 'admin only' using errcode = '42501';
-  end if;
-
-  select jsonb_build_object(
-    'starts',  (select count(*) from public.events where type = 'find_start'  and occurred_at >= since),
-    'results', (select count(*) from public.events where type = 'find_result' and occurred_at >= since),
-    'opens',   (select count(*) from public.events where type = 'find_open'   and occurred_at >= since),
-    -- sessions that went on to open a book they were given
-    'opened_sessions', (select count(distinct session_id) from public.events where type = 'find_open' and occurred_at >= since),
-    'people',  (select count(distinct coalesce(user_id::text, anon_id::text)) from public.events where type = 'find_result' and occurred_at >= since),
-    -- what they say they are looking for
-    'looking', (
-      select coalesce(jsonb_agg(jsonb_build_object('choice', choice, 'n', n) order by n desc), '[]'::jsonb)
-      from (select coalesce(props ->> 'looking', '') as choice, count(*) as n
-            from public.events where type = 'find_result' and occurred_at >= since group by 1) x),
-    -- speed or depth
-    'pace', (
-      select coalesce(jsonb_agg(jsonb_build_object('choice', choice, 'n', n) order by n desc), '[]'::jsonb)
-      from (select coalesce(props ->> 'pace', '') as choice, count(*) as n
-            from public.events where type = 'find_result' and occurred_at >= since group by 1) x),
-    -- the books recommended, by how often, and how often each was opened from a finding
-    'books', (
-      select coalesce(jsonb_agg(jsonb_build_object('book', r.book, 'recommended', r.recs, 'first', r.firsts, 'opened', coalesce(o.opens, 0)) order by r.recs desc), '[]'::jsonb)
-      from (select b.value #>> '{}' as book, count(*) as recs, count(*) filter (where b.ordinality = 1) as firsts
-            from public.events e, jsonb_array_elements(e.props -> 'books') with ordinality as b
-            where e.type = 'find_result' and e.occurred_at >= since group by 1) r
-      left join (select props ->> 'book' as book, count(*) as opens from public.events where type = 'find_open' and occurred_at >= since group by 1) o on o.book = r.book),
-    -- the words people reach for, sentence by sentence
-    'words', jsonb_build_object('problem', public.find_words('problem', since), 'frustration', public.find_words('frustration', since)),
-    -- the answers themselves, latest first: what people wrote and what they were given
-    'recent', (
-      select coalesce(jsonb_agg(jsonb_build_object(
-          'at', occurred_at, 'user', user_id, 'problem', props ->> 'problem', 'problem_prompt', props ->> 'problem_prompt',
-          'frustration', props ->> 'frustration', 'frustration_prompt', props ->> 'frustration_prompt',
-          'looking', props ->> 'looking', 'looking_text', props ->> 'looking_text', 'pace', props ->> 'pace', 'books', props -> 'books') order by occurred_at desc), '[]'::jsonb)
-      from (select * from public.events where type = 'find_result' and occurred_at >= since order by occurred_at desc limit 100) r)
-  ) into result;
-  return result;
-end;
-$$;
 
 CREATE OR REPLACE FUNCTION "public"."audience_ok"("uid" "uuid", "audience" "text") RETURNS boolean
     LANGUAGE "sql" STABLE
@@ -383,26 +334,14 @@ CREATE OR REPLACE FUNCTION "public"."channel_of"("ref" "text", "utm" "jsonb") RE
   from h
 $$;
 
--- WHAT THE INSTRUMENT'S READINGS ADD TO THE FIGURES — rounds, answers and readers in a window, the tests, the types, a
--- series a day. The readings are the instrument module's, which may be off, so each is declared here answering
--- nothing and again, reading its tables, in the glue the instrument shares with every site (glue/core+instrument.sql)
--- (openspec: module-switch-removes-backend).
-CREATE OR REPLACE FUNCTION "public"."admin_readings"("p_from" timestamp with time zone, "p_to" timestamp with time zone, "p_aud" "text") RETURNS "jsonb"
+-- THE SITE'S OWN DAILY FIGURES, one row a day and key, joined to the dashboard's series: a site declares this again in its
+-- own schema over its own tables, and names each key in its config (analytics.metrics). Until then there are none
+-- (openspec: scored-quizzes-belong-to-sites).
+-- site hook
+CREATE OR REPLACE FUNCTION "public"."site_series"("p_since" "date") RETURNS TABLE("dd" "date", "key" "text", "n" bigint)
     LANGUAGE "sql" STABLE
-    AS $$ select jsonb_build_object('rounds', 0, 'answers', 0, 'readers', 0) $$;
-CREATE OR REPLACE FUNCTION "public"."admin_reading_tests"("p_since" timestamp with time zone) RETURNS "jsonb"
-    LANGUAGE "sql" STABLE
-    AS $$ select '[]'::jsonb $$;
-CREATE OR REPLACE FUNCTION "public"."admin_reading_types"() RETURNS "jsonb"
-    LANGUAGE "sql" STABLE
-    AS $$ select '[]'::jsonb $$;
-CREATE OR REPLACE FUNCTION "public"."admin_readings_daily"("p_since" "date") RETURNS TABLE("dd" "date", "rounds" bigint, "answers" bigint)
-    LANGUAGE "sql" STABLE
-    AS $$ select null::date, 0::bigint, 0::bigint where false $$;
-REVOKE ALL ON FUNCTION "public"."admin_readings"(timestamp with time zone, timestamp with time zone, "text") FROM PUBLIC, "anon", "authenticated";
-REVOKE ALL ON FUNCTION "public"."admin_reading_tests"(timestamp with time zone) FROM PUBLIC, "anon", "authenticated";
-REVOKE ALL ON FUNCTION "public"."admin_reading_types"() FROM PUBLIC, "anon", "authenticated";
-REVOKE ALL ON FUNCTION "public"."admin_readings_daily"("date") FROM PUBLIC, "anon", "authenticated";
+    AS $$ select null::date, null::text, 0::bigint where false $$;
+REVOKE ALL ON FUNCTION "public"."site_series"("date") FROM PUBLIC, "anon", "authenticated";
 
 CREATE OR REPLACE FUNCTION "public"."admin_kpis"("days" integer DEFAULT 30, "audience" "text" DEFAULT 'all'::"text", "tz" "text" DEFAULT 'UTC'::"text", "filters" "jsonb" DEFAULT '{}'::"jsonb", "goals" "jsonb" DEFAULT '[]'::"jsonb") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
@@ -500,9 +439,7 @@ begin
         'signups',       (select count(*) from goal where what = 'signup' and not now_),
         'purchases',     (select count(*) from goal where what = 'purchase' and not now_),
         'revenue',       (select coalesce(sum(amount), 0) from goal where what = 'purchase' and not now_),
-        'subscriptions', (select count(*) from goal where what = 'subscription' and not now_),
-        'rounds',        coalesce((public.admin_readings(before, since, null) ->> 'rounds')::int, 0),
-        'answers',       coalesce((public.admin_readings(before, since, null) ->> 'answers')::int, 0))),
+        'subscriptions', (select count(*) from goal where what = 'subscription' and not now_))),
 
     -- the goals: a count, the window before, and the rate per hundred visitors
     'goals', (
@@ -622,11 +559,6 @@ begin
         'new',     (select count(*) from public.subscriptions where created_at >= since),
         'churned', (select count(*) from public.subscriptions where status = 'canceled' and updated_at >= since),
         'ending',  (select count(*) from public.subscriptions where cancel_at_period_end and status in ('active', 'trialing')))),
-
-    -- ------------------------------------------------------------- diagnostic
-    'diagnostic', public.admin_readings(since, now(), aud),
-    'tests', public.admin_reading_tests(since),
-    'types', public.admin_reading_types(),
 
     -- ------------------------------------------------------------ experiments
     'experiments', public.experiment_results()
@@ -862,12 +794,8 @@ begin
       'signups',         coalesce(pf.n, 0),
       'purchases',       coalesce(pu.n, 0),
       'revenue',         coalesce(pu.rev, 0),
-      'rounds',          coalesce(rs.n, 0),
-      'answers',         coalesce(an.n, 0),
-      'new_members',     coalesce(sb.n, 0),
-      'find_starts',     coalesce(ev.find_starts, 0),
-      'find_results',    coalesce(ev.find_results, 0)
-    ) || coalesce(cg.o, '{}'::jsonb) order by g.dd), '[]'::jsonb)
+      'new_members',     coalesce(sb.n, 0)
+    ) || coalesce(st.o, '{}'::jsonb) || coalesce(cg.o, '{}'::jsonb) order by g.dd), '[]'::jsonb)
   from generate_series(since, now()::date, interval '1 day') as g(dd)
   left join (
     select e.occurred_at::date as dd,
@@ -880,9 +808,7 @@ begin
            count(*) filter (where e.type = 'cta_click') as cta_clicks,
            count(*) filter (where e.type = 'click' and e.props ->> 'kind' = 'add_to_cart') as add_to_cart,
            count(*) filter (where e.type = 'click' and e.props ->> 'kind' in ('checkout', 'buy_now')) as checkouts,
-           count(*) filter (where e.type = 'experiment') as exposures,
-           count(*) filter (where e.type = 'find_start') as find_starts,
-           count(*) filter (where e.type = 'find_result') as find_results
+           count(*) filter (where e.type = 'experiment') as exposures
     from public.events e join public.session_facts(since::timestamptz) sf on sf.session_id = e.session_id
     where e.occurred_at >= since and public.session_ok(sf, coalesce(filters, '{}'::jsonb), aud)
     group by 1) ev on ev.dd = g.dd
@@ -895,8 +821,8 @@ begin
   left join (select created_at::date as dd, count(*) as n from public.profiles where created_at >= since and public.audience_ok(id, aud) group by 1) pf on pf.dd = g.dd
   left join (select created_at::date as dd, count(*) as n, coalesce(sum(amount_total), 0) as rev
              from public.purchases where status = 'paid' and created_at >= since and public.audience_ok(user_id, aud) group by 1) pu on pu.dd = g.dd
-  left join (select r.dd, r.rounds as n from public.admin_readings_daily(since) r) rs on rs.dd = g.dd
-  left join (select r.dd, r.answers as n from public.admin_readings_daily(since) r) an on an.dd = g.dd
+  -- the site's own figures, each a column named by its key
+  left join (select s.dd, jsonb_object_agg(s.key, s.n) as o from public.site_series(since) s group by 1) st on st.dd = g.dd
   left join (select created_at::date as dd, count(*) as n from public.subscriptions where created_at >= since group by 1) sb on sb.dd = g.dd
   into result;
 
@@ -1001,19 +927,6 @@ CREATE OR REPLACE FUNCTION "public"."experiment_variants"("name" "text") RETURNS
       group by 1) x), '[]'::jsonb)
 $$;
 
-CREATE OR REPLACE FUNCTION "public"."find_words"("k" "text", "since" timestamp with time zone, "lim" integer DEFAULT 8) RETURNS "jsonb"
-    LANGUAGE "sql" STABLE SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-  select coalesce(jsonb_agg(jsonb_build_object('word', w, 'n', n) order by n desc, w), '[]'::jsonb)
-  from (
-    select w, count(*) as n
-    from (select lower(regexp_split_to_table(props ->> k, '[^A-Za-z'']+')) as w
-          from public.events where type = 'find_result' and occurred_at >= since) t
-    where length(w) >= 3
-      and w not in ('and','are','but','for','from','has','have','how','into','its','just','not','our','than','that','the','their','them','then','there','these','they','this','too','very','was','what','when','where','which','who','why','will','with','would','you','your','about','all','can','get','got','out','some','being','been','feel','feeling','like','lately','most','much','thing','things','life','instantly','problem','would','could','really','always','never','myself','because','ever','every')
-    group by w order by n desc, w limit lim) x;
-$$;
 
 ALTER TABLE "public"."events" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
     SEQUENCE NAME "public"."events_id_seq"
@@ -1050,9 +963,6 @@ ALTER TABLE "public"."events" ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "events_insert_self" ON "public"."events" FOR INSERT TO "authenticated", "anon" WITH CHECK ((("user_id" IS NULL) OR ("user_id" = "auth"."uid"())));
 
-GRANT ALL ON FUNCTION "public"."admin_find"("days" integer) TO "anon";
-GRANT ALL ON FUNCTION "public"."admin_find"("days" integer) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."admin_find"("days" integer) TO "service_role";
 
 GRANT ALL ON FUNCTION "public"."admin_kpis"("days" integer, "audience" "text", "tz" "text", "filters" "jsonb", "goals" "jsonb") TO "anon";
 GRANT ALL ON FUNCTION "public"."admin_kpis"("days" integer, "audience" "text", "tz" "text", "filters" "jsonb", "goals" "jsonb") TO "authenticated";
@@ -1086,10 +996,6 @@ GRANT ALL ON FUNCTION "public"."experiment_variants"("name" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."experiment_variants"("name" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."experiment_variants"("name" "text") TO "service_role";
 
--- the words people searched for: admin_find (the figures) asks it, as the owner
-REVOKE ALL ON FUNCTION "public"."find_words"("k" "text", "since" timestamp with time zone, "lim" integer) FROM PUBLIC;
-REVOKE ALL ON FUNCTION "public"."find_words"("k" "text", "since" timestamp with time zone, "lim" integer) FROM "anon", "authenticated";
-GRANT ALL ON FUNCTION "public"."find_words"("k" "text", "since" timestamp with time zone, "lim" integer) TO "service_role";
 
 GRANT ALL ON SEQUENCE "public"."events_id_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."events_id_seq" TO "authenticated";

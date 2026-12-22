@@ -5,8 +5,8 @@
  * helpers below.
  *
  * A book's companion: the chapter summaries and essences, the chapter quizzes,
- * the one-line insight shown wherever the book is recommended, and the
- * premise statement the teachings test asks. Compiled by velite from
+ * the one-line insight shown wherever the book is recommended, and any field
+ * of the site's own (platformkit.config.js `fields`). Compiled by velite from
  * content/companions/<slug>.md; looked up here by the book's slug.
  *
  * The compiled companion is the one a guest may read (_shared/gate.js): a locked

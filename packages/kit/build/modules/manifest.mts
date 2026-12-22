@@ -351,7 +351,7 @@ export function readManifest(input: unknown, where = 'a manifest'): { manifest: 
   }
 
   /* a name, or a name with its own reason — the reason belongs to the COUPLING, not to the
-     module: "an answer is written to an account" says why the instrument needs a backend, and
+     module: "an answer is written to an account" says why a survey needs a backend, and
      nothing at all about why it needs forms. */
   const reqs: Array<{ module: string, why: string | null }> = []
   if (m.requires != null) {
@@ -496,7 +496,7 @@ export const isOn = (key: string, modules: Switches = {}): boolean => modules[ke
 /*
  * WHAT IS LIVE, AND WHAT A LIVE MODULE NEEDS THAT IS NOT. The deploy refuses a configuration where
  * something switched on cannot work because something it needs is switched off, and names both —
- * which is the instrument on the forms module's runner, said once instead of as an `if`.
+ * which is a module on another's runner, said once instead of as an `if`.
  */
 export function unmetRequirements(modules: Modules, config: Switches = {}): Array<{ module: string, needs: string, why: string }> {
   const out: Array<{ module: string, needs: string, why: string }> = []

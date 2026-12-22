@@ -13,9 +13,9 @@
    and an email audience said who it reaches in another, so "the coaches" was sayable to one and not
    to the other. "role" and "grant" close that: a role somebody holds on the site, and a capability
    somebody has been granted in a space — the two things the rest of the product already gates on. */
-export const RULE_KEYS = ['inactive', 'signed-up', 'since-purchase', 'since-session', 'subscription', 'interest', 'level', 'answered', 'bought', 'not-bought', 'role', 'grant', 'verified', 'abandoned-checkout', 'abandoned-offer', 'admission', 'session-type', 'exclude']
+export const RULE_KEYS = ['inactive', 'signed-up', 'since-purchase', 'since-session', 'subscription', 'interest', 'bought', 'not-bought', 'role', 'grant', 'verified', 'abandoned-checkout', 'abandoned-offer', 'admission', 'session-type', 'site', 'exclude']
 const SPAN_KEYS = { inactive: 'inactive', 'signed-up': 'signed_up', 'since-purchase': 'since_purchase', 'since-session': 'since_session', 'abandoned-checkout': 'abandoned_checkout' }
-const LIST_KEYS = { subscription: 'subscription', interest: 'interest', level: 'level', bought: 'bought', 'not-bought': 'not_bought', role: 'role', grant: 'grant', 'abandoned-offer': 'abandoned_offer', admission: 'admission', 'session-type': 'session_type' }
+const LIST_KEYS = { subscription: 'subscription', interest: 'interest', bought: 'bought', 'not-bought': 'not_bought', role: 'role', grant: 'grant', 'abandoned-offer': 'abandoned_offer', admission: 'admission', 'session-type': 'session_type' }
 const UNIT: any = { d: 1, w: 7, h: 1 / 24, m: 30 }
 
 /* "3d" → 3, "2w" → 14, "12h" → 0.5; a bare number is days; null when it is not a span */
@@ -51,26 +51,17 @@ export function normalizeRules(audience: any, { skusOf = null as ((slug: any) =>
     if ((k === 'bought' || k === 'not-bought') && skusOf) l = [...new Set(l.flatMap((x) => { const s = skusOf(x); return s && s.length ? s : [x] }))]
     if (l.length) out[key] = l
   }
-  if (Array.isArray(a.answered)) {
-    const l = a.answered.map((r: { item: any; truth: any; charge: any }) => (typeof r === 'string' ? parseAnswered(r) : r && r.item ? { item: String(r.item), ...(r.truth ? { truth: String(r.truth) } : {}), ...(r.charge ? { charge: String(r.charge) } : {}) } : null)).filter(Boolean)
-    if (l.length) out.answered = l
+  /* the site's own rules, each under its key with its value as written: the site's database answers them (site_audience_rule) */
+  if (a.site && typeof a.site === 'object' && !Array.isArray(a.site)) {
+    const own = Object.fromEntries(Object.entries(a.site).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)))
+    if (Object.keys(own).length) out.site = own
   }
   if (a.verified === true || a.verified === false) out.verified = a.verified
   else if (typeof a.verified === 'string' && /^(true|false)$/i.test(a.verified)) out.verified = /^true$/i.test(a.verified)
   return out
 }
-/* "area.da569750 = yes" | "area.da569750 charge" | "area.da569750 = no, clear" */
-function parseAnswered(s: string) {
-  const m = /^\s*([\w-]+\.[\w-]+)\s*(?:=\s*(yes|no|partly))?\s*,?\s*(charge|clear|cognitive|emotional|somatic|behavioral)?\s*$/i.exec(String(s))
-  if (!m) return null
-  const r: any = { item: m[1] }
-  if (m[2]) r.truth = m[2].toLowerCase()
-  if (m[3]) r.charge = m[3].toLowerCase()
-  return r
-}
-
-/* the rules in words, one line per rule — for a card, never for a reader */
-export function describeRules(rules: any): string[] {
+/* the rules in words, one line per rule — for a card, never for a reader; `labels` names a site's own rules by key */
+export function describeRules(rules: any, labels: Record<string, string> = {}): string[] {
   const r = rules || {}
   const out = []
   const spanWords = (what: string, s: any) => s.none ? `never ${what}` : s.min != null && s.max != null ? `${what} ${fmt(s.min)}–${fmt(s.max)} ago` : s.min != null ? `${what} ${fmt(s.min)}+ ago` : `${what} within ${fmt(s.max)}`
@@ -86,14 +77,13 @@ export function describeRules(rules: any): string[] {
   if (r.admission) out.push((r.admission.length === 1 && r.admission[0] === 'none' ? 'never applied' : 'application ' + r.admission.filter((s: string) => s !== 'none').map((s: string) => (s === 'open' ? 'approved, not yet paid' : s === 'applied' ? 'waiting' : s)).join(' or ') + (r.admission.includes('none') ? ', or never applied' : '')) + (r.abandoned_offer && !r.abandoned_checkout ? ' for ' + r.abandoned_offer.join(' or ') : ''))
   if (r.subscription) out.push(r.subscription.map((t: string) => (t === 'none' ? 'no membership' : t === 'any' ? 'any membership' : t)).join(' or '))
   if (r.interest) out.push('interested in ' + r.interest.join(', '))
-  if (r.level) out.push('working at ' + r.level.join(' or '))
-  if (r.answered) out.push(r.answered.map((x: { item: any; truth: string; charge: string }) => `answered ${x.item}${x.truth ? ' = ' + x.truth : ''}${x.charge ? ' (' + x.charge + ')' : ''}`).join('; '))
+  if (r.site) for (const [k, v] of Object.entries(r.site)) out.push(`${(labels[k] || k).toLowerCase()}: ${[v].flat().map((x: any) => (x && typeof x === 'object' ? Object.values(x).filter(Boolean).join(' ') : String(x))).join(' or ')}`)
   if (r.bought) out.push('bought ' + r.bought.join(' or '))
   if (r.not_bought) out.push('never bought ' + r.not_bought.join(', '))
   if (r.role) out.push(r.role.join(' or '))
   if (r.grant) out.push('may ' + r.grant.join(' or '))
   if (r.verified != null) out.push(r.verified ? 'address confirmed' : 'address not confirmed')
-  if (r.exclude) { const ex: string[] = describeRules(r.exclude); if (ex[0] !== 'everyone reachable') out.push('except ' + ex.join(', ')) }
+  if (r.exclude) { const ex: string[] = describeRules(r.exclude, labels); if (ex[0] !== 'everyone reachable') out.push('except ' + ex.join(', ')) }
   return out.length ? out : ['everyone reachable']
 }
 const fmt = (d: any) => (d < 1 ? Math.round(d * 24) + 'h' : d % 7 === 0 && d >= 14 ? d / 7 + 'w' : d + 'd')

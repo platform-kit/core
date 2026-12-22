@@ -54,9 +54,9 @@
       "node": "platformkit/build/site-analytics-node.mjs",
       "default": "platformkit/build/site-analytics-node.mjs"
     },
-    "#site/instrument": {
-      "node": "platformkit/build/site-instrument-node.mjs",
-      "default": "platformkit/build/site-instrument-node.mjs"
+    "#site/audience": {
+      "node": "platformkit/build/site-audience-node.mjs",
+      "default": "platformkit/build/site-audience-node.mjs"
     },
     "#site/recommendations": {
       "node": "platformkit/build/site-recommendations-node.mjs",

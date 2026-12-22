@@ -194,8 +194,19 @@ export function assertAdminCmsShape(site: any, shape: any) {
   }
 }
 
-/* the contracts a site's modules fill (platformkit.config.js instrument.module, recommendations.module): each name with its default as source */
-export const INSTRUMENT = { Instrument: 'null', TYPEN: '{}', DOMAINS: '[]', LEVELS: '{}', CHS: '[]', LV: '[]', LVN: '{}', ARCH: '{}', STATEMENTS: '[]', cellName: "(a, l) => a + ' · ' + l" }
+/* the contracts a site's modules fill (platformkit.config.js funnels.audience.module, recommendations.module): each name with its default as source */
+/* a site's own audience rules (openspec: scored-quizzes-belong-to-sites): `rules`, each { key, label, hint } with `options: () => [[value, name]]`
+   or a `component` of its own, and `interests: () => [[topic, name]]`, the topics an audience may name. The keys are
+   named in the config too (funnels.audience.rules), so a compile under Node can check an audience without the module. */
+export const AUDIENCE = { rules: '[]', interests: '() => []' }
+export const audienceOf = (c: any) => {
+  const a = (c && c.funnels && c.funnels.audience) || {}
+  const rules = (Array.isArray(a.rules) ? a.rules : []).map(String)
+  const odd = rules.filter((k: string) => !/^[a-z][a-z0-9-]*$/.test(k))
+  if (odd.length) throw new Error(`funnels.audience.rules: ${odd.join(', ')} — a rule's key is lowercase words joined by dashes`)
+  if (rules.length && !a.module) throw new Error('funnels.audience: rules need the module that describes them (funnels.audience.module)')
+  return { rules, module: a.module || null }
+}
 /*
  * `invites` is whether the site can EARN recommendations for somebody who has none — a diagnostic
  * to take, a survey, anything that would fill the lane other than waiting for them to read more.
@@ -217,7 +228,10 @@ export const INSTRUMENT = { Instrument: 'null', TYPEN: '{}', DOMAINS: '[]', LEVE
  * because the ranking needed a sentence about the reader and the kit had none to write. It writes
  * its own now (lib/rank.js, profileText), out of the reader's own tags.
  */
-export const RECOMMENDATIONS = { signals: '() => null', readerSignals: '() => null', topicByKey: '() => null', invites: '() => false', hubBooks: '() => null' }
+/* `weights` is the same knowledge as topic slugs, each with a score, for choosing an ad (lib/ads.ts); it may be a promise.
+   `load` starts whatever the site reads its readers from, and `revision` is a ref that moves when that changes, so a
+   page opened before it landed is drawn again. */
+export const RECOMMENDATIONS = { signals: '() => null', weights: '() => ({})', load: '() => {}', revision: '{ value: 0 }', invites: '() => false', hubBooks: '() => null' }
 /* the member card's private-half panels, under Node: none (the card is drawn in a browser). In the app they are the
    kit's Working, Read and Bought where their modules are on, then the site's own (vite's #site/member, src/lib/member-panels.js). */
 export const MEMBER = { panels: '[]' }
@@ -410,7 +424,7 @@ export const networkOf = (c: any) => {
     link: n.link === 'none' ? 'none' : 'always',
   }
 }
-/* RECORDING A RUN (instrument.record; openspec: recorded-rounds): the kinds a reader may choose, none unless said, and
+/* RECORDING A RUN (recording.runs; openspec: recorded-rounds): the kinds a reader may choose, none unless said, and
    how long a recording is kept — { days, afterMembership }, both whole days; keep omitted is until its owner deletes it */
 export const keepOf = (k: any, where: string) => {
   if (k == null) return null
@@ -420,12 +434,23 @@ export const keepOf = (k: any, where: string) => {
   return { days, afterMembership: n(k.afterMembership, 'afterMembership') }
 }
 export const recordOf = (c: any) => {
-  const r = (c.instrument || {}).record
+  const r = (c.recording || {}).runs
   if (!r) return null
   const kinds = (Array.isArray(r.kinds) ? r.kinds : []).map(String)
   const odd = kinds.filter((k: string) => k !== 'voice' && k !== 'video')
-  if (odd.length) throw new Error(`instrument.record.kinds: ${odd.join(', ')} — the kinds are voice and video`)
-  return kinds.length ? { kinds, keep: keepOf(r.keep, 'instrument.record') } : null
+  if (odd.length) throw new Error(`recording.runs.kinds: ${odd.join(', ')} — the kinds are voice and video`)
+  return kinds.length ? { kinds, keep: keepOf(r.keep, 'recording.runs') } : null
+}
+/* A SITE'S OWN FIELDS ON THE KIT'S CONTENT (fields: { companions: ['mood'] }; openspec: scored-quizzes-belong-to-sites):
+   frontmatter names a file of a kit collection may carry beside the kit's, kept by the build and by cloud mode's adapter
+   alike. What each may hold is checked by the site's rules (its collections module) and edited through its models. */
+export function fieldsOf(c: any): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  for (const [k, v] of Object.entries((c && c.fields) || {})) {
+    if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || !/^[A-Za-z][\w-]*$/.test(x))) throw new Error(`fields.${k}: a list of frontmatter names`)
+    out[k] = v as string[]
+  }
+  return out
 }
 /* THE ARTICLES' ADDRESS (articles.path): the segment after /content, 'articles' unless the site names its own —
    one lowercase word, and not another library kind's (openspec: articles-address-segment) */
@@ -480,7 +505,7 @@ export const ttsServerOf = (c: any) => {
   return { provider: { ...p, endpoint, apiKeyEnv } }
 }
 /* what the browser may know: no paths */
-export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), community: communityOf(c), articles: articlesOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c), tts: ttsOf(c), auth: authOf(c), serviceWorker: serviceWorkerOf(c) })
+export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), fields: fieldsOf(c), community: communityOf(c), articles: articlesOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c), tts: ttsOf(c), auth: authOf(c), serviceWorker: serviceWorkerOf(c) })
 /* whether a visitor is asked before an advertising tag loads by their region, or everybody is (openspec: tracking-consent) */
 export const trackingOf = (c: any) => ({ consent: c && c.tracking && c.tracking.consent === 'opt-in' ? 'opt-in' : 'by-region' })
 /* how the community shows in the site's header. A site whose community is the point of it wants the

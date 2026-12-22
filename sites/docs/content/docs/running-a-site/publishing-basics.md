@@ -20,7 +20,7 @@ Use the Published switch to control whether a record is available to visitors. S
 
 Published is on by default. When it is on, the record can appear on its public page and in the listings, search results, sitemap, or generated output provided for that content type. When it is off, the record stays available in the admin but is omitted from public output. A companion is available only when its book is published.
 
-For a site's diagnostic or quiz, turn off the test's Published switch to remove it from the app. Its card and entry point are removed with it. Experiments use a separate **Active** switch: pausing an experiment is not the same as hiding its records; visitors see its first variant while it is paused.
+For a form or quiz, turn off its Published switch to remove it from the site. Its card and entry point are removed with it. Experiments use a separate **Active** switch: pausing an experiment is not the same as hiding its records; visitors see its first variant while it is paused.
 
 ## Title, description, share image
 

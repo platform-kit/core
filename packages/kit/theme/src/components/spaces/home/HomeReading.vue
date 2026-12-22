@@ -1,16 +1,13 @@
 <script setup lang="ts">
 /*
  * HOME'S READING CARD (openspec: community-home): three books. The ones the reader is in the middle of, furthest
- * along first; the slots left go to the site's suggestions for this reader (#site/recommendations signals().prescribed — the
- * diagnostics' books on a site that has them), then to the library's own first books, finished ones dropped. The hub's
+ * along first; the slots left go to the site's suggestions for this reader (#site/recommendations signals().prescribed), then to the library's own first books, finished ones dropped. The hub's
  * ranking is not run here: it loads an embedding model, and a front page should not pay for that.
  */
 import { computed, onMounted } from 'vue'
 import { us, bookShelf, bookProgress, dropFinished } from 'platformkit/lib/content.js'
 import { ROUTES, navigate } from 'platformkit/lib/router.js'
-import { sessionRev, initRecords, hydrate } from 'platformkit/lib/records.js'
-import { isSignedIn } from 'platformkit/lib/auth.js'
-import { signals } from '#site/recommendations'
+import { signals, revision, load } from '#site/recommendations'
 
 const emit = defineEmits(['state'])
 const W = computed(() => us('spaces').home.main)
@@ -20,14 +17,13 @@ const bySlug = computed<any>(() => Object.fromEntries(shelf.value.map((b: any) =
 const library = (ROUTES as any).content ? (ROUTES as any).content + '/books' : '/content/books'
 const hrefOf = (slug: string) => library + '/' + slug
 
-/* the site's knowledge of the reader arrives with their records: read again on each revision */
-initRecords()
-if (isSignedIn.value) hydrate()
+/* the site's knowledge of the reader arrives a moment after the page: read again on each revision */
+load()
 
 /* THE THREE BOOKS: the ones being read, furthest along first; the slots they leave go to the site's suggestions for this
    reader, then to the library's own first books — so the row is always full, and the heading names what leads it */
 const pick = computed(() => {
-  void sessionRev.value
+  void revision.value
   const withProg = (b: any) => ({ ...b, prog: bookProgress(b.slug) })
   const reading = shelf.value.map(withProg).filter((b: any) => b.prog.opened && b.prog.pct < 100).sort((a: any, b: any) => b.prog.pct - a.prog.pct)
   const sig: any = (() => { try { return signals() } catch { return null } })()

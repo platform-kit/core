@@ -33,7 +33,7 @@ await build({
   plugins: [
     /* the site's whole store and its sync stay on the site: the embed keeps a guest's id in plain localStorage (lib/store-light.js) */
     { name: 'embed-light-store', enforce: 'pre', resolveId(id, importer) { if (/(^|\/)lib\/store\.js$/.test(id) || (id === './store.js' && importer && importer.startsWith(KIT_SRC + 'lib/'))) return kitSrc('lib/store-light.js') } },
-    /* The shared diagnostic runner reaches the semantic search embedder, but forms never use it.
+    /* The shared form runner reaches the semantic search embedder, but forms never use it.
        Keep its top-level-await WASM out of this single-file IIFE rather than eagerly shipping it. */
     { name: 'embed-no-semantic-model', enforce: 'pre',
       resolveId(id) { if (id === '@ternlight/base') return '\0embed-no-semantic-model' },

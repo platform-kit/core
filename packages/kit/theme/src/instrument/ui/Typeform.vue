@@ -1,27 +1,24 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
 import { ref, computed, watch, defineAsyncComponent } from 'vue'
-import { VOICE } from 'platformkit/instrument/engine/voice.js'
 import { us } from 'platformkit/lib/strings.js'
 import ChoiceScreen from './screens/ChoiceScreen.vue'
 import InfoScreen from './screens/InfoScreen.vue'
-import LatencyScreen from './screens/LatencyScreen.vue'
-import SpeakScreen from './screens/SpeakScreen.vue'
-import BlankScreen from './screens/BlankScreen.vue'
-import BooksScreen from './screens/BooksScreen.vue'
 import PickScreen from './screens/PickScreen.vue'
 /* a form's slide: its copy and its fields together (the forms module) — its chunk, with the logic engine, is fetched
    the first time a form is shown, so a reading's round and a site with forms off never carry it */
 const FormScreen = defineAsyncComponent(() => import('./screens/form/FormScreen.vue'))
 
 /*
- * The question runner. It knows nothing about areas, types, complexes or scoring —
- * it takes a list of screens and emits answers. That separation is what lets the
- * same component run the statements, the forced-choice pairs and the word list.
+ * The question runner. It takes a list of screens and emits answers, and knows nothing
+ * of what they are for or how they are marked. A host with a kind of screen of its own
+ * hands it over (`kinds`), and its screens then name that kind.
  */
 const props = defineProps({
   screens: { type: Array as PropType<any[]>, required: true },
   title: { type: String, default: '' },
+  /* the host's own screens, by the kind a screen names: { listen: ListenScreen }. Each takes `screen` and emits `answer` */
+  kinds: { type: Object as PropType<Record<string, any>>, default: () => ({}) },
   /* A RUN BEING RECORDED (openspec: recorded-rounds): the recorder its host started (lib/recording.ts createRunRecorder),
      or none. The runner only marks it — each screen as shown and as answered, by the screen's `mark` (a statement shown
      on two screens is one chapter) or else its id — and offers Stop; the host started it and finishes it. */
@@ -31,7 +28,7 @@ const RW = computed(() => ((us('recording').page || {}).main || {}))
 const markOf = (s: any) => (s && (s.mark ?? s.id)) || ''
 const emit = defineEmits(['answer', 'complete', 'label', 'progress'])
 
-const KINDS: any = { choice: ChoiceScreen, info: InfoScreen, latency: LatencyScreen, speak: SpeakScreen, blank: BlankScreen, books: BooksScreen, pick: PickScreen, form: FormScreen }
+const KINDS: any = { choice: ChoiceScreen, info: InfoScreen, pick: PickScreen, form: FormScreen }
 
 const i = ref(0)
 let answers: any = []
@@ -40,16 +37,14 @@ let answers: any = []
    runner reports the round finished before its first question is on screen. */
 watch(() => props.screens, () => { i.value = 0; answers = [] })
 
-/* Some screens only earn their place depending on what came before — a speak
-   screen when the microphone was declined, the second half of a recall pair when
-   the first half was answered correctly. Skipping is resolved here rather than
+/* Some screens only earn their place depending on what came before — a follow-up
+   when the answer before it needs none. Skipping is resolved here rather than
    inside the screen so that nothing mounts only to unmount itself.
 
    A screen can carry skip(), a predicate read at the moment it would be shown,
    which is what lets it depend on an answer given seconds earlier. */
 function skipped(s: { kind: string; skip: () => boolean }) {
   if (!s) return false
-  if (s.kind === 'speak' && VOICE.mode === 'off') return true
   return typeof s.skip === 'function' && s.skip() === true
 }
 function settle(n: number) {
@@ -62,7 +57,7 @@ const current = computed(() => props.screens[settle(i.value)] || null)
 /* when the current screen appeared, so an answer can carry how long it took */
 let shownAt = Date.now()
 watch(current, (s) => { shownAt = Date.now(); if (props.recorder && s) props.recorder.mark(markOf(s), 'shown') }, { immediate: true })
-const component = computed(() => (current.value ? KINDS[current.value.kind] || ChoiceScreen : null))
+const component = computed(() => (current.value ? props.kinds[current.value.kind] || KINDS[current.value.kind] || ChoiceScreen : null))
 
 function report() {
   const at = settle(i.value)

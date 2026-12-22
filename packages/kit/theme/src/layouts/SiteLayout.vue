@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { moduleOn } from 'platformkit/lib/modules.js'
-import { ROUTES, STORE_ON, DOCS_ONLY, ACCOUNTS_ON, isPageRoute, appPath, QUIZ_PATH, APP_BASE } from '../router.js'
+import { ROUTES, STORE_ON, DOCS_ONLY, ACCOUNTS_ON, isPageRoute, appPath } from '../router.js'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { t, us } from 'platformkit/lib/content.js'
 import { set as store } from 'platformkit/lib/store.js'
@@ -69,10 +69,9 @@ const menuNeeded = computed(() => fit.value === 'menu' || LINKS.value.length > s
 /* the stylesheet's own floor: below it the links are hidden by CSS and the burger is drawn by CSS,
    so the modal must hold all of them however the measuring came out */
 const narrow = ref(false)
-/* the call to action: where it goes signed out and in, and its two labels' keys; the theme's default is the instrument
-   where there is one, and none on a site with nothing that needs an account (a docs site has no "start here") */
+/* the call to action: where it goes signed out and in, and its two labels; the site's own or none */
 const NAV_CTA = ALL_LINKS.find((l: any) => l.cta) || null
-const CTA = NAV_CTA || SITE_CTA || (moduleOn('instrument') ? { href: QUIZ_PATH, hrefIn: APP_BASE, key: 'cta', keyIn: 'cta-in', prefix: ROUTES.diagnostics } : null)
+const CTA = NAV_CTA || SITE_CTA || null
 const ctaHref = computed(() => CTA && ((isSignedIn.value && CTA.hrefIn) || CTA.href))
 /* a site's own item says its label; one of the theme's names a string key */
 const ctaLabel = computed(() => {

@@ -21,7 +21,7 @@ import { us } from './strings.js'
 
 export type RecordKind = 'voice' | 'video'
 export type Keep = { days: number, afterMembership: number | null } | null
-export interface RecordPlan { kind: RecordKind, source: 'instrument' | 'form', ref: string, responseId?: string | null, staffRead?: boolean, keep?: Keep }
+export interface RecordPlan { kind: RecordKind, /* 'form', or a site's own word for the rounds it runs */ source: string, ref: string, responseId?: string | null, staffRead?: boolean, keep?: Keep }
 export interface Mark { id: string, shown_ms: number | null, answered_ms: number | null }
 
 const BUCKET = 'run-recordings'

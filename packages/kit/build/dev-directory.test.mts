@@ -87,7 +87,6 @@ try {
         sessions: false,
         coaching: false,
         support: false,
-        instrument: false,
         recommendations: false,
       },
     })

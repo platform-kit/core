@@ -12,7 +12,7 @@ export default {
   modules: {
     articles: false, books: false, wiki: false, docs: true,
     store: false, print: false, memberships: false, sessions: false, coaching: false, support: false,
-    funnels: false, emails: false, forms: false, instrument: false, recommendations: false,
+    funnels: false, emails: false, forms: false, recommendations: false,
     translation: false, tts: false, enrichment: false, push: false, models: false, spaces: false, 'space-encryption': false, copilot: false,
     'social-publishing': false,
     /* these three were on by omission — a module absent from this list is ON — which is how a site

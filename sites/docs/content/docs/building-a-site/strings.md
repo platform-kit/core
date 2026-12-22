@@ -58,6 +58,6 @@ Build scripts should use `uiScope(scope)` from `strings-io.mjs` rather than read
 3. Bind the component to the field with the UI strings helper. Remove any hardcoded copy.
 4. Build and render the affected page to check that the field resolves and fits the interface.
 
-When a term must be worded consistently across multiple surfaces, keep its canonical wording in one content record and have each surface read from that record. For example, the instrument's level labels are records in the site's `glossary` scope and are read by its taxonomy module.
+When a term must be worded consistently across multiple surfaces, keep its canonical wording in one content record and have each surface read from that record. For example, a site's level names can be records in its own `glossary` scope, read by the module that lists them.
 
 `strings-io.mjs` merges site values over theme defaults, and `strings.test.mts` checks that merge. It also fails a site field equal to the theme's default (naming the file and the key), and a default group that no kit file reads — a group counts as read where a file naming its scope also names the group, so it catches a site's words left in the theme, though not every one. The theme's defaults are the kit's own words: wording only a site's code reads belongs in that site's files. Standard UI-string files under `content/app` are not formatted with Prettier because formatting can change their group/key/field structure.

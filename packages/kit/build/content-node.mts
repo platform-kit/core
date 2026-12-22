@@ -38,9 +38,4 @@ export const site = load('site.json', {})
 /* the community surface's own settings — a singleton like the site's, and empty where a site has
    written none, which is how every field falls through to the kit's own */
 export const community = load('community.json', {})
-/* the instrument's collections are a site's own (velite.site.js): a site without them gets nothing here */
-export const personality = load('personality.json')
-export const blockages = load('blockages.json')
-export const diagnostics = load('diagnostics.json')
-export const results = load('results.json')
 export const ui = load('ui.json')

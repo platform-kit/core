@@ -79,21 +79,6 @@
 .qhexb{font:inherit;font-size:12px;font-weight:600;color:var(--qink3);background:transparent;
   border:1px solid var(--qhair);border-radius:999px;padding:4px 12px;cursor:pointer}
 .qhexb.on{color:var(--qflip,#FBFDF4);background:var(--qink2);border-color:var(--qink2)}
-.spk{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:26px}
-.spkdot{position:relative;width:84px;height:84px;display:grid;place-items:center}
-.spkdot::after{content:"";position:relative;width:15px;height:15px;border-radius:50%;
-  background:var(--qink3);transition:background .25s,transform .25s}
-.spkdot.live::after{background:#B3382E;transform:scale(1.15)}
-.spkdot.done::after{background:#2C7A2B}
-.spkring{position:absolute;inset:0;border-radius:50%;background:var(--qink);opacity:.07;
-  transition:transform .09s linear}
-.spkdot.live .spkring{background:#B3382E;opacity:.16}
-.spkstate{font-size:15px;color:var(--qink2);text-align:center;max-width:34ch;line-height:1.5}
-.spktx{font-family:var(--m,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:13.5px;color:var(--qink3);text-align:center;
-  min-height:19px;max-width:44ch;line-height:1.45}
-.spkskip{background:none;border:0;font:inherit;font-size:13.5px;color:var(--qink3);
-  text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px}
-.spkskip:hover{color:var(--qink2)}
 .qhextab{overflow-x:auto;margin-top:4px}
 .qhextab table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:340px}
 .qhextab th{text-align:right;font-family:var(--m,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:10px;letter-spacing:.11em;
@@ -145,7 +130,6 @@ svg.qpickable .qwedge:focus-visible .qhit{stroke:var(--qink);stroke-width:1.5px}
 .qz .qoptn{font-family:var(--m,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:11px;
   color:var(--qink3);white-space:nowrap;align-self:flex-start}
 .qz .qhint{margin-top:16px}
-.qz .qword{font-size:clamp(38px,7vw,60px);font-weight:700;letter-spacing:-.04em;margin:10px 0 14px}
 .qz .qwordin{display:block;font-family:var(--f,"Bitter",Georgia,serif);font-size:19px;padding:11px 16px;
   border-radius:10px;border:1.5px solid var(--qhair);background:#FFFFFF66;color:var(--qink);
   margin-top:6px;width:260px;position:static;opacity:1}
@@ -297,18 +281,3 @@ svg.qpickable .qwedge:focus-visible .qhit{stroke:var(--qink);stroke-width:1.5px}
     linear-gradient(148deg,#0A1424 0%,#0C1A30 32%,#123056 78%,#0E274A 100%);
 }}
 .qz{ --qflip:#FFF6D6 }
-
-/* ---- the close of the teachings round: the books to read, each a way in ---- */
-.qbk-list{display:grid;gap:12px;margin:0 0 22px}
-.qbk{display:grid;grid-template-columns:22px 64px minmax(0,1fr) 24px;gap:16px;align-items:center;padding:14px 16px;border:1px solid var(--qhair);border-radius:14px;background:var(--qcard);color:var(--qink);text-decoration:none;transition:border-color .15s,transform .15s,box-shadow .15s}
-.qbk:hover{border-color:var(--qink3);transform:translateY(-1px);box-shadow:0 10px 30px -18px #0000004d}
-.qbk-n{font-family:var(--m,ui-monospace,Menlo,monospace);font-size:12px;color:var(--qink3);text-align:center}
-.qbk-cover{display:block;width:64px;height:92px;border-radius:5px;overflow:hidden;background-size:cover;box-shadow:0 4px 12px #00000040}
-.qbk-cover img{width:100%;height:100%;object-fit:cover;display:block}
-.qbk-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
-.qbk-title{font-family:var(--fd);font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
-.qbk-author{font-style:normal;font-size:12.5px;color:var(--qink3)}
-.qbk-insight{font-size:14px;line-height:1.45;color:var(--qink2);margin-top:4px}
-.qbk-go{font-size:18px;color:var(--qink3);text-align:right}
-.qbk:hover .qbk-go{color:var(--qink)}
-@media (max-width:560px){.qbk{grid-template-columns:52px minmax(0,1fr);gap:12px}.qbk-n,.qbk-go{display:none}.qbk-cover{width:52px;height:76px}}

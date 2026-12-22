@@ -29,6 +29,7 @@ import { occurrences } from '@pk/core/recurrence.js'
 import { ask, providersFrom, priceOf } from '@pk/core/agents/provider.ts'
 import { pipeline, Paused, runCache } from '@pk/core/pipe/modules/enrichment/build/index.mjs'
 import { rowsStore } from '@pk/core/pipe/build/store/rows.mjs'
+import { models as SITE_MODELS } from '@pk/core/pipe/site/index.js'
 import { runLlm } from '@pk/bots/llm.ts'
 import BRIEFS from '@pk/core/pipe/enrichment-briefs.json' with { type: 'json' }
 import { BUILTINS, toolsFor, callHttp } from '@pk/core/agents/tools.ts'
@@ -271,6 +272,7 @@ async function jobStep(run: any) {
   const cache = runCache(admin, run.id)
   const { enrich } = pipeline({
     briefs: BRIEFS, llm, log,
+    own: ((SITE_MODELS as any[]).find((m) => m.extends === 'companions' && m.enrich) || {}).enrich || null,
     write: true, review: false,
     force: !!opts.force, writeModel: opts.writeModel || '', stage: opts.stage || 'all',
     chapters: Array.isArray(opts.chapters) ? opts.chapters : [],

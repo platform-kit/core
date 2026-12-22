@@ -9,7 +9,7 @@ const ok = (name: string, cond: boolean, detail?: string|undefined) => { if (con
 console.log('\nINTERRUPT\n')
 
 /* --- where nothing may appear --- */
-for (const p of ['/admin', '/admin/support', '/app', '/app/chat', '/app/quiz/teachings', '/spaces', '/spaces/the-team/general',
+for (const p of ['/admin', '/admin/support', '/app', '/app/chat', '/app/quiz/first', '/spaces', '/spaces/the-team/general',
   '/feed', '/feed/notifications', '/p/example',
   '/__preview', '/__share/default', '/api', '/form/a-form', '/to/a-form', '/book/one-to-one', '/cart/c/abc',
   '/checkout/hyperswitch', '/support']) {

@@ -251,7 +251,7 @@ CREATE OR REPLACE FUNCTION "public"."email_audience"("rules" "jsonb") RETURNS TA
   select p.id, p.email, p.display_name,
     greatest(p.updated_at, p.created_at,
       coalesce((select max(e.occurred_at) from public.events e where e.user_id = p.id), p.created_at),
-      coalesce(public.email_last_answer(p.id), p.created_at)) as last_active
+      coalesce(public.site_last_active(p.id), p.created_at)) as last_active
   from public.profiles p
   where p.email is not null and p.email <> '' and p.email_opt_out_at is null
     and public.email_audience_match(p.id, rules)
@@ -265,37 +265,34 @@ CREATE OR REPLACE FUNCTION "public"."email_audience_count"("rules" "jsonb") RETU
 $$;
 
 -- WHAT AN AUDIENCE ASKS OF OTHER MODULES. Most of a rule is the account, the ledger and the events, which every site
--- has; four of its conditions are another module's — the last session (sessions), the readings and what they say
--- (instrument), the capabilities granted (spaces). Each is a function declared here answering nothing, so a rule naming
--- one matches nobody, and declared again reading the table in the glue the two modules share (glue/funnels+sessions.sql,
--- glue/funnels+instrument.sql, glue/funnels+spaces.sql), which is there only while both are on
--- (openspec: module-switch-removes-backend).
+-- has; two of its conditions are another module's — the last session (sessions) and the capabilities granted (spaces).
+-- Each is a function declared here answering nothing, so a rule naming one matches nobody, and declared again reading the
+-- table in the glue the two modules share (glue/funnels+sessions.sql, glue/funnels+spaces.sql), which is there only while
+-- both are on (openspec: module-switch-removes-backend). Two more are the SITE's to answer, each marked as a site hook: a
+-- site declares it again in its own schema, and until then it answers nothing (openspec: scored-quizzes-belong-to-sites).
 -- an audience's last session of the given types (null: any type); was (uuid) before session-type
 -- (openspec: funnel-session-types), and the old signature is dropped so one-argument calls stay unambiguous
 DROP FUNCTION IF EXISTS "public"."email_last_session"("uuid");
 CREATE OR REPLACE FUNCTION "public"."email_last_session"("p_user" "uuid", "p_types" "text"[]) RETURNS timestamp with time zone
     LANGUAGE "sql" STABLE
     AS $$ select null::timestamptz $$;
-CREATE OR REPLACE FUNCTION "public"."email_last_answer"("p_user" "uuid") RETURNS timestamp with time zone
+-- activity only the site can see, counted with the rest in "last active"
+-- site hook
+CREATE OR REPLACE FUNCTION "public"."site_last_active"("p_user" "uuid") RETURNS timestamp with time zone
     LANGUAGE "sql" STABLE
     AS $$ select null::timestamptz $$;
-CREATE OR REPLACE FUNCTION "public"."email_working"("p_user" "uuid") RETURNS "text"
-    LANGUAGE "sql" STABLE
-    AS $$ select null::text $$;
-CREATE OR REPLACE FUNCTION "public"."email_interest_read"("p_user" "uuid", "p_topic" "text") RETURNS boolean
-    LANGUAGE "sql" STABLE
-    AS $$ select false $$;
-CREATE OR REPLACE FUNCTION "public"."email_answered"("p_user" "uuid", "p_rule" "jsonb") RETURNS boolean
+-- does this person match the site's own rule? `p_key` is a rule the audience names under `site:`, with its value as
+-- written; 'interest' asks about one topic
+-- site hook
+CREATE OR REPLACE FUNCTION "public"."site_audience_rule"("p_user" "uuid", "p_key" "text", "p_value" "jsonb") RETURNS boolean
     LANGUAGE "sql" STABLE
     AS $$ select false $$;
 CREATE OR REPLACE FUNCTION "public"."email_granted"("p_user" "uuid", "p_caps" "jsonb") RETURNS boolean
     LANGUAGE "sql" STABLE
     AS $$ select false $$;
 REVOKE ALL ON FUNCTION "public"."email_last_session"("uuid", "text"[]) FROM PUBLIC, "anon", "authenticated";
-REVOKE ALL ON FUNCTION "public"."email_last_answer"("uuid") FROM PUBLIC, "anon", "authenticated";
-REVOKE ALL ON FUNCTION "public"."email_working"("uuid") FROM PUBLIC, "anon", "authenticated";
-REVOKE ALL ON FUNCTION "public"."email_interest_read"("uuid", "text") FROM PUBLIC, "anon", "authenticated";
-REVOKE ALL ON FUNCTION "public"."email_answered"("uuid", "jsonb") FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "public"."site_last_active"("uuid") FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "public"."site_audience_rule"("uuid", "text", "jsonb") FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "public"."email_granted"("uuid", "jsonb") FROM PUBLIC, "anon", "authenticated";
 
 CREATE OR REPLACE FUNCTION "public"."email_audience_match"("uid" "uuid", "rules" "jsonb") RETURNS boolean
@@ -306,10 +303,9 @@ CREATE OR REPLACE FUNCTION "public"."email_audience_match"("uid" "uuid", "rules"
     select p.id, p.created_at, p.email_verified_at, case when coalesce(array_length(p.roles, 1), 0) > 0 then p.roles when p.role is not null and p.role <> 'user' then array[p.role] else array[]::text[] end as roles,
       greatest(p.updated_at, p.created_at,
         coalesce((select max(e.occurred_at) from public.events e where e.user_id = p.id), p.created_at),
-        coalesce(public.email_last_answer(p.id), p.created_at)) as last_active,
+        coalesce(public.site_last_active(p.id), p.created_at)) as last_active,
       (select max(pu.created_at) from public.purchases pu where pu.user_id = p.id and pu.status = 'paid') as last_purchase,
       public.email_last_session(p.id, case when rules ? 'session_type' then array(select jsonb_array_elements_text(rules->'session_type')) end) as last_session,
-      public.email_working(p.id) as working,
       (select array_agg(distinct en.tier) from public.entitlements en where en.user_id = p.id and en.kind = 'class' and en.key = 'subscribed' and en.active and (en.expires_at is null or en.expires_at > now())) as tiers
     from public.profiles p where p.id = uid
   )
@@ -364,11 +360,11 @@ CREATE OR REPLACE FUNCTION "public"."email_audience_match"("uid" "uuid", "rules"
     and (rules->'interest' is null or exists (
       select 1 from jsonb_array_elements_text(rules->'interest') t(v)
       where exists (select 1 from public.events e where e.user_id = b.id and e.topic_slugs @> array[t.v])
-         or public.email_interest_read(b.id, t.v)))
-    and (rules->'level' is null or b.working is not null and b.working = any(array(select jsonb_array_elements_text(rules->'level'))))
-    and (rules->'answered' is null or not exists (
-      select 1 from jsonb_array_elements(rules->'answered') r
-      where not public.email_answered(b.id, r)))
+         or public.site_audience_rule(b.id, 'interest', to_jsonb(t.v))))
+    /* the site's own rules, each answered by the site (site_audience_rule); one the site does not answer matches nobody */
+    and (rules->'site' is null or jsonb_typeof(rules->'site') <> 'object' or not exists (
+      select 1 from jsonb_each(rules->'site') r
+      where public.site_audience_rule(b.id, r.key, r.value) is not true))
     and (rules->'bought' is null or exists (
       select 1 from public.purchases pu where pu.user_id = b.id and pu.status = 'paid' and pu.sku = any(array(select jsonb_array_elements_text(rules->'bought')))))
     and (rules->'not_bought' is null or not exists (

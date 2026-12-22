@@ -35,7 +35,7 @@ src/looks/<name>.css           the palette(s)
 src/components/landing/        the site's own sections and skins (optional)
 src/components/<Name>.vue      overrides (optional)
 src/admin/                     registered admin sections (optional)
-src/instrument/                a site's readings (optional)
+src/modules/<key>/          a site's own modules: manifest, schema, functions (optional)
 content/
   site.md                      the site record
   strings/<lang>/site.md       the nav and the CTA
@@ -81,7 +81,6 @@ vite/index.mjs                 the Vite plugin (+ tailwind.config.js)
 src/lib/                       the libraries: content, auth, router, strings, commerce, shipping, chat, support, desk (staff inbox adapters), forms (parse, logic, screens, validate, markdown, condition, api), tts, speech, print-offers, experiments, analytics, look, seo, push, records, markdown (the one document renderer), strings-groups and search-rows (the grammars the build and the browser share), entry and content-live (cloud mode's adapter and live layer)…
 src/sdk/                       the analytics core the site and the drop-in share (core: the fingerprint id, the session, the queue; posthog: PostHog's surface over it; entry: the script's root)
 vendor/formsmd/                the separable parts of forms.md (Apache-2.0; NOTICE), with their tests
-src/instrument/                the runner's mechanics: the session, the timing, the voice
 build/                         every script: assemble, plan, destructive, cron reconciliation, dev, dev-directory, dev-stop, dev-workspace, deploy, deploy-checks, test, velite, strings-io, content-rules, functions-data (the thirteen JSON files the functions import, made before they are served) (whether a record’s fields make sense together, thrown from velite’s prepare so an incoherent declaration fails the build), catalog, emails, funnels, funnel-io, forms, form-io, form-embed, analytics-sdk, analytics-config, rewrites (the host's rewrite rules from deploy/_redirects → dist/_redirects and the nginx template), content-json (the content index for the content API), models, model-io, steps (the runner; steps/ the kit's nineteen records), companion-io, quiz-io, print/*, tts/*, enrich, llm, briefs, voice, prerender, share-images, phone-probe, sales, embed-content, admin-server, admin-pipe (the admin's requests as one function, shared with the admin Edge Function), admin-schemas, store/ (the content store: git.mjs the checkout, rows.mjs the database), content-export (cloud mode's rows out as files), assets (an address resolved to its file), migrate-assets (pictures beside records moved into the library, once), site, theme, content-node, site-*-node, and the tests
 supabase/
   schemas/NN-<module>.sql      the declared schema
@@ -101,7 +100,7 @@ src/App.vue, router.js         the shell, and the page the page table chooses
 src/layouts/SiteLayout.vue     the header, the footer, the veils
 src/pages/                     Landing, Content, Store, Diagnostics, Call, Admin (the one desk: the CMS, or the live views in production), ApiReference (/api: Scalar over the OpenAPI document), Book (/book/<slug>: the booker on its own page, for cal.com's embed), Preview, Share
 src/components/                everything else: content/, landing/ (+ skins), admin/, chat/, support/, store…
-src/instrument/ui/             the runner's screens, the results shell and its pages
+src/instrument/ui/             the form runner and its screens, the /app shell and its pages
 src/content/ui/<scope>.md      the default strings
 src/looks/design.css           the one design
 src/looks/default.css          the theme's own palette, worn by a site that registers none

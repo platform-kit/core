@@ -60,7 +60,6 @@ export default {
     funnels: true,
     emails: true,
     forms: false,
-    instrument: false,
     recommendations: false,
     translation: false,
     tts: false,

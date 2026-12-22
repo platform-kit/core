@@ -7,18 +7,17 @@
  * ad earns a score from three signals, most specific first:
  *
  *   • the page they're on now (its canonical topics)             +5 per hit
- *   • what their results say — readerSignals() mapped to slugs:
- *       exact life-area × stage cell 4, same area other stages 3,
- *       personality type 2, a charged complex/wound 2
+ *   • what the site knows of them — weights() of its recommendations
+ *       module, topic slugs each with a score                  as given
  *   • what they've been reading — a rolling tally of topic slugs  up to +3
  *
  * so "7 of the 10 pieces you opened were about power" outranks a single visit,
- * and a reader whose results name a wound outranks one who merely browsed it.
+ * and a reader the site knows cares about a topic outranks one who merely browsed it.
  * Ties break on the ad's priority. Frequency lives in the local store: a
  * full modal at most once an hour, and each ad honours its own cooldown
  * after being shown or dismissed.
  *
- * The reader-profile module drags the diagnostic engine with it, which App.vue
+ * The site's module may bring its own engine with it, which App.vue
  * keeps out of the main bundle on purpose — so it is imported lazily, only when
  * an ad is actually being chosen.
  */
@@ -31,7 +30,6 @@ import { ROUTES, STORE_ON } from './router.js'
 const HIST_KEY = 'dl.viewhist.v1'
 const CTA_KEY = 'dl.cta.v1'
 const MODAL_EVERY_MS = 60 * 60 * 1000
-const STAGES = ['circumstance', 'relationship', 'insight']
 
 const read = (k: string, d: any) => { try { const r = storeGet(k); return r ? JSON.parse(r) : d } catch (e) { return d } }
 const save = (k: string, v: any) => storeSet(k, JSON.stringify(v))
@@ -46,20 +44,12 @@ export function recordView(topics: any) {
 }
 export const viewTally = () => read(HIST_KEY, { n: 0, t: {} })
 
-/* ---- what the results say, as weighted slugs ---- */
-async function signalSlugs() {
-  const w: Record<string, number> = {}
+/* ---- what the site knows of the reader, as weighted slugs ---- */
+async function signalSlugs(): Promise<Record<string, number>> {
   try {
-    const { readerSignals, topicByKey } = await import('#site/recommendations')   /* the site's scorer, or the kit's defaults (nothing) */
-    const sig = readerSignals()
-    if (!sig || !sig.has) return w
-    const put = (t: { slug: string }|null, score: number) => { if (t && t.slug) w[t.slug] = Math.max(w[t.slug] || 0, score) }
-    if (sig.area && sig.stage) put(topicByKey('cell', sig.area + ':' + sig.stage), 4)
-    if (sig.area) for (const st of STAGES) put(topicByKey('cell', sig.area + ':' + st), 3)
-    if (sig.type) put(topicByKey('type', String(sig.type)), 2)
-    for (const c of sig.complexes || []) put(topicByKey('complex', c), 2)
-  } catch (e) { /* no results, or the engine failed to load — browse signals still apply */ }
-  return w
+    const { weights } = await import('#site/recommendations')   /* the site's scorer, or the kit's default (nothing) */
+    return (await weights()) || {}
+  } catch (e) { return {} /* it failed to load — browse signals still apply */ }
 }
 
 /* ---- frequency ---- */

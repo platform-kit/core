@@ -1355,7 +1355,7 @@ CREATE OR REPLACE FUNCTION "public"."may_see_member"("p_user" "uuid") RETURNS bo
   select p_user is not null and (p_user = auth.uid() or public.is_staff());
 $$;
 
--- THE PRIVATE HALF OF A MEMBER'S CARD: what somebody has read, where the instrument placed them, what they have bought.
+-- THE PRIVATE HALF OF A MEMBER'S CARD: what somebody has read and what they have bought.
 -- Each asks may_see_member first (that person, or staff), and a refusal is the same shape as nothing to show, so a peer
 -- learns nothing from the difference. The theme draws one panel for each, where its module is on.
 
@@ -1378,13 +1378,6 @@ CREATE OR REPLACE FUNCTION "public"."member_read"("p_user" "uuid", "p_lim" integ
   ), '[]'::jsonb) end
 $$;
 
--- Where they are working: what the instrument's sheet placed them at, as their own browser wrote it to signals — the
--- level, what is secure, the areas taken. A reading of their own result, never a second scoring of it.
--- answers null::jsonb here; glue/instrument+spaces.sql declares it again, there while both modules are on
-CREATE OR REPLACE FUNCTION "public"."member_working"("p_user" "uuid") RETURNS "jsonb"
-    LANGUAGE "sql" STABLE
-    AS $$ select null::jsonb $$;
-
 -- What they have bought: their paid purchases, newest first, from the one source the admin reads too.
 CREATE OR REPLACE FUNCTION "public"."member_bought"("p_user" "uuid", "p_lim" integer DEFAULT 8) RETURNS "jsonb"
     LANGUAGE "sql" STABLE SECURITY DEFINER
@@ -1397,9 +1390,6 @@ $$;
 REVOKE ALL ON FUNCTION "public"."member_read"("uuid", integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."member_read"("uuid", integer) FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."member_read"("uuid", integer) TO "authenticated", "service_role";
-REVOKE ALL ON FUNCTION "public"."member_working"("uuid") FROM PUBLIC;
-REVOKE ALL ON FUNCTION "public"."member_working"("uuid") FROM "anon", "authenticated";
-GRANT EXECUTE ON FUNCTION "public"."member_working"("uuid") TO "authenticated", "service_role";
 REVOKE ALL ON FUNCTION "public"."member_bought"("uuid", integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."member_bought"("uuid", integer) FROM "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."member_bought"("uuid", integer) TO "authenticated", "service_role";

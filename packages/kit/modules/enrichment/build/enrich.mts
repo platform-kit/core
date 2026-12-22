@@ -32,6 +32,7 @@ import * as llm from '../../../build/llm.mjs'
 import { costLine } from '../../../build/llm.mjs'
 import { pipeline } from './pipeline.mjs'
 import { loadSite } from '../../../build/site.mjs'
+import { registry, byKey } from '../../../build/models/index.mjs'
 import { fileCache } from './cache.mjs'
 import { asStore } from '../../../build/store/index.mjs'
 
@@ -61,7 +62,8 @@ const slugs = ALL ? await asStore(ROOT).list(BOOKS) : wantedBooks
  * where the site is, which briefs it writes in. Everything below the stages is in ./enrich/pipeline.mjs,
  * which knows none of it — see the note at the top of that file for why the two are apart.
  */
-const { enrich } = pipeline({ briefs, llm, log: (...a: any[]) => console.log(...a),
+const OWN = (byKey(await registry(ROOT, { site: SITE }), 'companions') || {}).enrich || null
+const { enrich } = pipeline({ briefs, llm, own: OWN, log: (...a: any[]) => console.log(...a),
   force: FORCE, writeModel: WRITE_MODEL, maxSpend: MAX_SPEND, stage: STAGE, chapters: wantedChapters, write: WRITE_OUT, review: REVIEW_ON })
 
 /* the cache is a FILE here and the agent run's own state in the cloud (./cache.mts).
@@ -74,9 +76,9 @@ const esc = (s: string | number) => String(s || '').replace(/[&<>]/g, (c) => ({ 
 function reviewPage(reports: any[]) {
   return `<!doctype html><meta charset="utf-8"><title>Enrichment review</title>
 <style>body{font:16px/1.5 Georgia,serif;max-width:860px;margin:40px auto;padding:0 20px;color:#1a1408;background:#fbfaf3}h1{font-size:28px;margin:48px 0 8px}h1 small{font:13px monospace;color:#777;margin-left:10px}h2{font-size:20px;margin:36px 0 8px;border-top:1px solid #e6e2d6;padding-top:18px}.meta{background:#f1eee2;padding:12px 16px;border-radius:8px}.ess{padding-left:18px}.quiz li{margin:10px 0}.quiz ul{list-style:none;padding-left:14px}.right{color:#0a7d4b;font-weight:600}.why{color:#666;font-size:14px}.bad{color:#b00}mark{background:#ffe9a8}</style>
-<p>Generated ${new Date().toISOString()} with ${esc(llm.MODEL)} · read before trusting it; edit in the admin under Companions.</p>` + reports.map((r: { title: any; author: any; slug: any; data: { insight: any; statement: any; statementArea: any; statementLevel: any }; failed: any[]; ordered: any; notes: { [x: string]: any } }) => `
+<p>Generated ${new Date().toISOString()} with ${esc(llm.MODEL)} · read before trusting it; edit in the admin under Companions.</p>` + reports.map((r: { title: any; author: any; slug: any; data: { insight: any; [own: string]: any }; failed: any[]; ordered: any; notes: { [x: string]: any } }) => `
 <section><h1>${esc(r.title)} <small>${esc(r.author)} · ${esc(r.slug)}</small></h1>
-${r.data ? `<div class="meta"><p><b>Insight</b> ${esc(r.data.insight)}</p><p><b>Statement</b> ${esc(r.data.statement)} <code>${esc(r.data.statementArea)} ${esc(r.data.statementLevel)}</code></p></div>` : ''}
+${r.data ? `<div class="meta"><p><b>Insight</b> ${esc(r.data.insight)}</p>${((OWN && OWN.fields) || []).map((k: string) => `<p><b>${esc(k)}</b> ${esc(r.data[k])}</p>`).join('')}</div>` : ''}
 ${r.failed.length ? `<p class="bad">Failed: ${esc(r.failed.join(', '))}</p>` : ''}
 ${(r.ordered || []).map((c: { title: string|number; summaryMd: any; essence: any[]; quiz: any[] }) => `<article><h2>${esc(c.title)}</h2>${r.notes && r.notes[c.title] ? `<p class="bad">${esc(r.notes[c.title])}</p>` : ''}<div>${esc(c.summaryMd).replace(/==([^=]+)==\{[a-z]+\}/g, '<mark>$1</mark>').replace(/\n\n/g, '</p><p>')}</div><ul class="ess">${c.essence.map((e) => `<li>${esc(e)}</li>`).join('')}</ul><ol class="quiz">${c.quiz.map((q: { q: any; options: any[]; answer: any; why: any }) => `<li><p>${esc(q.q)}</p><ul>${q.options.map((o, j) => `<li class="${j === q.answer ? 'right' : ''}">${esc(o)}</li>`).join('')}</ul>${q.why ? `<p class="why">${esc(q.why)}</p>` : ''}</li>`).join('')}</ol></article>`).join('')}
 </section>`).join('')

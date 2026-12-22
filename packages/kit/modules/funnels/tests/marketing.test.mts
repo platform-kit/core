@@ -100,6 +100,18 @@ t('exclude is the same rules read the other way, and cannot hold another', async
   await compileFunnels({ write: false, only: { kind: 'funnel', name: 'x', data: { audience: { exclude: { role: ['admin'], exclude: {}, nonsense: 1 } } }, steps }, faults })
   assert.ok(faults.some((f) => f.includes('cannot hold another exclude')) && faults.some((f) => f.includes('exclude rule "nonsense"')), faults.join(' | '))
 })
+t('a site rule is kept under site:, described by its label, and refused where the site does not declare it', async () => {
+  assert.deepEqual(normalizeRules({ site: { 'plan-tier': ['gold'], empty: [] } }).site, { 'plan-tier': ['gold'] })
+  assert.ok(describeRules(normalizeRules({ site: { 'plan-tier': ['gold'] } }), { 'plan-tier': 'Plan tier' }).includes('plan tier: gold'))
+  const { compileFunnels } = await import('../build/funnels.mjs')
+  const steps = [{ id: '8a089f23-4566-49ba-9c84-cc81cd81e019', title: 'One', after: '0d', subject: 'One', body: 'One.' }]
+  const ok: string[] = []
+  await compileFunnels({ write: false, only: { kind: 'funnel', name: 'x', data: { audience: { site: { 'plan-tier': ['gold'] } } }, steps }, faults: ok, siteRules: ['plan-tier'] })
+  assert.deepEqual(ok, [])
+  const bad: string[] = []
+  await compileFunnels({ write: false, only: { kind: 'funnel', name: 'x', data: { audience: { site: { colour: ['red'] } } }, steps }, faults: bad, siteRules: ['plan-tier'] })
+  assert.ok(bad.some((f) => f.includes('site rule "colour"')), bad.join(' | '))
+})
 t('admission none reads back as never applied', () => {
   assert.deepEqual(normalizeRules({ admission: ['none'] }), { admission: ['none'] })
   assert.deepEqual(describeRules(normalizeRules({ admission: ['none'] })), ['never applied'])

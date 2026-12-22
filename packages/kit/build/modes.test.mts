@@ -126,7 +126,7 @@ const artefactsOf = (mod: unknown) => Object.entries(FEEDS).filter(([k]) => modu
  * same category error the docs check had.
  *
  * And the regex over-ran. `[\s\S]*?` to the next `\n  }` swallowed whatever object came after the
- * switches, so `choice` — a key inside an instrument's round settings — was reported as a module
+ * switches, so a key inside a module's own settings was reported as a module
  * nobody had answered for. A scrape that can invent a module is not a forcing function.
  *
  * A module declares itself. The kit's are build/modules/kit.mts, and every one of them must be in

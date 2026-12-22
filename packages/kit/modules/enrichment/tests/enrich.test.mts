@@ -160,18 +160,18 @@ A first chapter, with enough words in it to be worth a summary and a line or two
 A second chapter, also with words, so that the run has more than one call to make and can go over.
 `
 /* the least each stage's schema will accept, keyed by the label the pipeline asks under */
-const REPLIES = (area: string) => ({
-  understand: { thesis: 'The thesis of this book, stated at length.', premises: ['A premise of it.'], kind: 'teaching', stage: 'L1', chapters: [{ title: 'One', adds: 'a first thing', role: 'teaching' }, { title: 'Two', adds: 'a second thing', role: 'teaching' }] },
+const REPLIES = () => ({
+  understand: { thesis: 'The thesis of this book, stated at length.', premises: ['A premise of it.'], kind: 'teaching', chapters: [{ title: 'One', adds: 'a first thing', role: 'teaching' }, { title: 'Two', adds: 'a second thing', role: 'teaching' }] },
   /* 280 to 480 words, no headings, no list, and nothing that refers to itself — the stage has
      its own mechanical checks past the schema, and this is the least that passes them */
   introduce: { introduction: 'A plain sentence about a book and about its teaching. '.repeat(40) },
   extract: { chapters: [{ title: 'One', ideas: [{ idea: 'an idea worth keeping', anchor: 'A first chapter', keep: true }] }, { title: 'Two', ideas: [{ idea: 'another idea to keep', anchor: 'A second chapter', keep: true }] }] },
   write: { chapters: [{ title: 'One', summary: 'A summary of the first chapter, long enough to pass.', essence: ['an essence line'], quiz: [] }, { title: 'Two', summary: 'A summary of the second chapter, long enough to pass.', essence: ['another essence line'], quiz: [] }] },
   audit: { chapters: [{ title: 'One', missing: [], wrong: [] }, { title: 'Two', missing: [], wrong: [] }] },
-  lines: { insight: 'An insight about the book, of a workable length.', statement: 'A statement in the first person.', statementArea: area, statementLevel: 'L1' },
+  lines: { insight: 'An insight about the book, of a workable length.', mood: 'calm' },
 })
 
-/* a store of strings: the book, the one area the schemas need, and whatever the run writes back */
+/* a store of strings: the book, and whatever the run writes back */
 function memStore(files: any) {
   const m = new Map(Object.entries(files))
   return { kind: 'rows', root: '',
@@ -201,12 +201,11 @@ function fakeLlm({ asked = 'asked-model', answers = 'answering-model', perCall =
 }
 
 const BRIEFS = { UNDERSTAND: 'u', INTRODUCE: 'i', EXTRACT: 'x', WRITE: 'w', AUDIT: 'a', BOOK_LINES: 'b' }
-const area = 'testArea'
-const files = () => ({ 'content/books/short.md': BOOK, [`content/app/tests/diagnostics/${area}.md`]: `---\narea: ${area}\ntitle: An area\n---\n` })
+const files = () => ({ 'content/books/short.md': BOOK })
 
 await ok('the companion records the model that ANSWERED, not the one asked for', async () => {
   const store = memStore(files())
-  const llm = fakeLlm({ replies: REPLIES(area) })
+  const llm = fakeLlm({ replies: REPLIES() })
   const { enrich } = pipeline({ briefs: BRIEFS, llm, write: true, maxSpend: 100 })
   await enrich('short', { store, cache: fileCache('short', { root, fs, path }) })
   const written = String(store.files.get('content/companions/short.md'))
@@ -221,34 +220,27 @@ await ok('a book cannot spend more than its budget', async () => {
      exactly ON the number and even the old guard stayed inside it — the check passed without the
      fix, which is a check that was never made. At three tenths, three calls leave $0.90 spent and
      a guard that asks only whether the budget has GONE allows a fourth, which is $1.20. */
-  const llm = fakeLlm({ perCall: 0.3, replies: REPLIES(area) })
+  const llm = fakeLlm({ perCall: 0.3, replies: REPLIES() })
   const { enrich } = pipeline({ briefs: BRIEFS, llm, write: true, maxSpend: 1 })
   try { await enrich('short', { store, cache: fileCache('budget', { root, fs, path }) }) } catch { /* a refusal is a fine outcome; going over is not */ }
   assert.ok(llm.spentUsd() <= 1, `spent ${llm.spentUsd().toFixed(2)} of a $1.00 budget`)
 })
 
-/* ---- a shape nothing can satisfy ---- */
-/*
- * The last stage of every cloud enrichment failed for every book, twice, and the message was
- * "Invalid option: expected one of " with nothing after it. The area enum was built from
- * `readdirSync('content/app/tests/diagnostics')`, which returns [] where there is no such directory
- * and says nothing — and in an Edge Function there is no content on disk. `z.enum([])` is a schema
- * NOTHING can satisfy, so no model and no retry could ever have passed it.
- *
- * Two things are held here: the areas come from the store like everything else the pipeline reads,
- * and a list that is empty never becomes an enum.
- */
-await ok('an empty list of areas never becomes an enum', async () => {
-  const { z } = await import('zod')
-  /* the shape the pipeline builds, both ways round */
-  const mk = (keys: any) => z.object({ statementArea: keys.length ? z.enum(keys) : z.string().min(1) })
-  assert.equal(mk([]).safeParse({ statementArea: 'anything' }).success, true, 'no areas: any word is allowed, because asking for one of nothing has no answer')
-  assert.equal(mk(['wellbeing']).safeParse({ statementArea: 'wellbeing' }).success, true)
-  assert.equal(mk(['wellbeing']).safeParse({ statementArea: 'nonsense' }).success, false, 'with areas, the enum still bites')
-  /* and the schema that caused it is gone: nothing in the pipeline reads the filesystem for them */
-  const src = (await import('node:fs')).readFileSync(new URL('../build/pipeline.mts', import.meta.url), 'utf8')
-  assert.ok(!/z\.enum\(AREAS\.list\)/.test(src), 'the enum is not built from a directory read')
-  assert.ok(/areaKeysFrom\(store\)/.test(src), 'the areas come from the store')
+/* ---- a site's own fields ---- */
+await ok('without fields of the site\u2019s own, a companion carries the insight and nothing it was not asked for', async () => {
+  const store = memStore(files())
+  await pipeline({ briefs: BRIEFS, llm: fakeLlm({ replies: REPLIES() }), write: true, maxSpend: 100 }).enrich('short', { store, cache: fileCache('plain', { root, fs, path }) })
+  const written = String(store.files.get('content/companions/short.md'))
+  assert.match(written, /insight: '?An insight/); assert.ok(!/mood/.test(written))
+})
+await ok('a site\u2019s own fields are asked for with its shape and what it says about them, through the store', async () => {
+  const store = memStore({ ...files(), 'content/moods.md': 'calm' })
+  const llm = fakeLlm({ replies: REPLIES() }), prompts: string[] = []
+  const ask = llm.complete; (llm as any).complete = async (q: any) => { prompts.push(String(q.user)); return ask.call(llm, q) }
+  const own = { fields: ['mood'], shape: async (z: any, st: any) => ({ mood: z.enum([await st.read('content/moods.md')]) }), about: async (st: any) => 'The moods: ' + await st.read('content/moods.md') }
+  await pipeline({ briefs: BRIEFS, llm, own, write: true, maxSpend: 100 }).enrich('short', { store, cache: fileCache('own', { root, fs, path }) })
+  assert.match(String(store.files.get('content/companions/short.md')), /mood: calm/)
+  assert.ok(prompts.some((p) => p.includes('The moods: calm')), 'the site\u2019s words reach the model')
 })
 
 /*

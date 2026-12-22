@@ -6,9 +6,7 @@ sources:
   [
     packages/kit/build/velite.mts,
     packages/kit/modules/funnels/build/funnel-io.mts,
-    packages/kit/build/quiz-io.mts,
     packages/kit/build/models/core/agents.mts,
-    packages/kit/build/statement-keys.mts,
     packages/kit/build/docs-check.mts,
     packages/kit/theme/src/pages/AdminPage.vue,
     packages/kit/theme/src/lib/media-track.ts,
@@ -142,7 +140,7 @@ The body is the text, split into chapters at `# ` headings, with `==marks=={colo
 
 ## Companions — `content/companions/*.md`
 
-`book` (slug, required), `insight` (one or two lines), `statement` + `statementArea` + `statementLevel` (a premise, optional), `generated` (_build_: model, date, per-chapter hashes). The body: `# Chapter title` per chapter, each with `## Summary`, `## Essence` (a `- ` list) and `## Quiz` (numbered questions, four `- [ ]` options, one `- [x]`, an optional `> why`).
+`book` (slug, required), `insight` (one or two lines), any fields the site adds (`fields.companions`), `generated` (_build_: model, date, per-chapter hashes). The body: `# Chapter title` per chapter, each with `## Summary`, `## Essence` (a `- ` list) and `## Quiz` (numbered questions, four `- [ ]` options, one `- [x]`, an optional `> why`).
 
 ## Ads — `content/ads/*.md`
 
@@ -392,11 +390,3 @@ A forms.md document, no frontmatter of the kit's own: its `#! key = value` lines
 ## UI strings — `content/app/ui/<scope>.md`
 
 `scope` in the frontmatter; the body as `## group` / `### key` / `field: value`.
-
-## Tests (a site with an instrument) — `content/app/tests/**`
-
-A diagnostic: `area`, `title`, `order`, `published`, `timing`, `display { truth, mode }`, `round { per, order, choice, fast }`, `blank { skip, place, per }`, `levels` (a record keyed by level id, each with a `name` and an optional `plain` — the words THIS area uses for the three levels, where the glossary's own are not right for it), `spec` (kept verbatim), `movements` (block YAML), and the body's `## <movement>` / `### tier n` / `- (R) (B) (!) (D) statement {#key}`. Each statement key keeps saved answers attached to that statement if its wording or position changes. For a hand-written file, `node build/statement-keys.mjs` adds missing keys; `--dry` previews the change, while `--all` deliberately replaces every key and makes existing answers stop matching.
-
-The personality test: `kind`, `title`, `intro { headline, body }`, `prompt` (the one line asked above every pair) and the body's `## <n> <Name>` + `- statement`.
-
-The word test: `kind`, `title`, `timing`, `voice`, `intro { headline, headlineNoMic, body, bodyMic, bodyTail }` — two headlines and two bodies because the screen says something different where there is a microphone and where there is not — then a record per round of the test, each a `label` and a `prompt`: `recall` (say the word that comes), `again` (the same words a second time) and `lookback` (what the reader makes of it afterwards, which also carries its `options`). The body is `## words` + `- word | orig: X | why: Y`.

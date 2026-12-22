@@ -74,7 +74,7 @@ async function writer() {
  * publish) with no collector, a compile that found faults throws, so the row the functions read keeps the last good
  * artefact rather than taking a broken one — the build refuses the same faults by its exit code.
  */
-export async function compileFunnels({ check = false, store, offers = null, designs = null, write = true, only = null, faults = null }: any = {}) {
+export async function compileFunnels({ check = false, store, offers = null, designs = null, write = true, only = null, faults = null, siteRules = null }: any = {}) {
   const at = store || ROOT
   const skusOf = skusOfFn(offers)
   const compiledDesigns = designsOf(designs)
@@ -88,12 +88,20 @@ export async function compileFunnels({ check = false, store, offers = null, desi
   /* a session type nobody declared would be a rule matching nobody, silently. Where the caller's store
      lists no sessions at all, the check is skipped rather than failed, as the designs' is above. */
   const sessionTypes = (await sessionNames(at)).map((n: string) => n.replace(/\.md$/, ''))
+  /* the site's own rules (`site:`), against the ones its config names (funnels.audience.rules) — where the caller knows them */
+  const ownRules = (own: any, where: string) => {
+    if (own == null) return
+    if (typeof own !== 'object' || Array.isArray(own)) return err(`${where}: site is a set of the site's own rules, not "${own}"`)
+    if (siteRules) for (const k of Object.keys(own)) if (!siteRules.includes(k)) err(`${where}: site rule "${k}" is not one the site declares (funnels.audience.rules)${siteRules.length ? ' — ' + siteRules.join(', ') : ''}`)
+  }
   const rulesOf = (audience: any, where: string) => {
+    ownRules((audience || {}).site, where)
     for (const k of Object.keys(audience || {})) if (!RULE_KEYS.includes(k)) err(`${where}: audience rule "${k}" is not one of ${RULE_KEYS.join(', ')}`)
     /* the excepted: the same rules, checked the same way, and no exclude inside it (openspec: funnel-audience-exclude) */
     const ex = (audience || {}).exclude
     if (ex != null && (typeof ex !== 'object' || Array.isArray(ex))) err(`${where}: exclude is a set of audience rules, not "${ex}"`)
     else if (ex) for (const k of Object.keys(ex)) { if (k === 'exclude') err(`${where}: an exclude cannot hold another exclude`); else if (!RULE_KEYS.includes(k)) err(`${where}: exclude rule "${k}" is not one of ${RULE_KEYS.filter((x) => x !== 'exclude').join(', ')}`) }
+    if (ex && typeof ex === 'object' && !Array.isArray(ex)) ownRules(ex.site, `${where} (exclude)`)
     for (const t of sessionTypes.length ? normalizeRules({ 'session-type': (audience || {})['session-type'] }).session_type || [] : []) if (!sessionTypes.includes(t)) err(`${where}: session-type "${t}" is not a session (content/sessions/${t}.md)`)
     return normalizeRules(audience, { skusOf })
   }

@@ -26,7 +26,7 @@ reviewed: 2026-12-17
 PlatformKit sites use three packages. Before changing code, identify which package owns the behavior:
 
 - **Kit** (`platformkit`): shared libraries, build pipeline, database declarations and functions, CLI, and deployment tools.
-- **Theme** (`platformkit/theme`): pages, components, layouts, styles, instrument screens, and default interface text.
+- **Theme** (`platformkit/theme`): pages, components, layouts, styles, the form runner's screens, and default interface text.
 - **Site** (for example, `sites/demo`): `platformkit.config.js`, content, site-specific code and styles, database declarations, and tests.
 
 Change a site's behavior through its config, content, or registered code. If a feature requires changing shared kit or theme behavior, make that change in the corresponding package rather than copying or patching the package inside a site.

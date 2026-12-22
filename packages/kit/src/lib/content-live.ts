@@ -20,6 +20,7 @@
  */
 const CLOUD = import.meta.env.CONTENT_STORE === 'cloud'
 import { shallowRef } from 'vue'
+import site from '#site'
 /* every collection, each imported by name only when rows are to be put in place, and each the same module the app
    imports, so it is changed where the app reads it (vite/entry-split.mts). Holding #content whole would put every
    collection in the chunk the app starts with (openspec: page-delivery). */
@@ -87,7 +88,7 @@ async function putRows(rows: any[]) {
 /* the rows into the bundle: only the collections the bundle carries move; a collection with no row at all is left as built */
 export function apply(rows: string|any[], { renderer, toEntry, targetOf, searchRows }: { renderer: ({ highlight }?: any) => { parse(md: any): any; toc(md: {}|null): any[] }; toEntry: (collection: any,row: any,ctx: any) => any; targetOf: (row: any) => any; searchRows: ({ articles,wiki,docs,books,products,pages }: { articles?: never[]|undefined; wiki?: never[]|undefined; docs?: never[]|undefined; books?: never[]|undefined; products?: never[]|undefined; pages?: never[]|undefined }) => any }) {
   const R = renderer()
-  const ctx = { render: (md: any) => R.parse(md), toc: (md: {}|null) => R.toc(md), bundle: CONTENT, models: CONTENT.models }
+  const ctx = { render: (md: any) => R.parse(md), toc: (md: {}|null) => R.toc(md), bundle: CONTENT, models: CONTENT.models, fields: (site as any).fields || {} }
   /* collection → its rows, as the bundle holds them */
   const by: Record<string, any[]> = {}
   for (const row of rows) {
@@ -181,7 +182,7 @@ export async function previewEntry(col: any, name: any, { data, content }: any) 
   const { renderer } = await import('./markdown.js')
   const { toEntry, pathOf } = await import('./entry.js')
   const R = renderer()
-  const ctx = { render: (md: any) => R.parse(md), toc: (md: {}|null) => R.toc(md), bundle: CONTENT, models: CONTENT.models }
+  const ctx = { render: (md: any) => R.parse(md), toc: (md: {}|null) => R.toc(md), bundle: CONTENT, models: CONTENT.models, fields: (site as any).fields || {} }
   const path = pathOf(col, name || 'preview')
   const entry = toEntry(col, { path, collection: col, slug: name || 'preview', data: data || {}, body: content || '', text: content || '' }, ctx)
   return entry ? { entry } : { issues: [{ path: '', message: 'nothing to preview' }] }

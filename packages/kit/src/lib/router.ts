@@ -112,7 +112,7 @@ const entryRoute = (p: string) => { if (!MODELS_ON || !p.startsWith(ROUTES.entri
 export const KINDS_ON: any = { articles: moduleOn('articles'), books: moduleOn('books'), wiki: moduleOn('wiki'), docs: moduleOn('docs') }
 /* Accounts matter only where a module reads them — buying, membership, sessions, the chats, the desk, a
    reading. With none of those on, the header offers no sign-in and no call to action of its own. */
-export const ACCOUNTS_ON = anyModuleOn(['store', 'memberships', 'sessions', 'coaching', 'support', 'instrument', 'recommendations', 'network', 'courses'])
+export const ACCOUNTS_ON = anyModuleOn(['store', 'memberships', 'sessions', 'coaching', 'support', 'recommendations', 'network', 'courses'])
 /* the social network: a page per person, follows, a timeline (lib/network) */
 export const NETWORK_ON = moduleOn('network')
 /* A site configured down to the docs alone — no other kind of content, nothing that needs an account — is a

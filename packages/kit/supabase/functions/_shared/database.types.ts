@@ -270,42 +270,6 @@ export type Database = {
           },
         ]
       }
-      answers: {
-        Row: {
-          answered_at: string
-          created_at: string
-          id: number
-          item_id: string
-          latency_ms: number | null
-          test: string
-          updated_at: string
-          user_id: string
-          value: Json
-        }
-        Insert: {
-          answered_at: string
-          created_at?: string
-          id?: never
-          item_id: string
-          latency_ms?: number | null
-          test: string
-          updated_at?: string
-          user_id: string
-          value: Json
-        }
-        Update: {
-          answered_at?: string
-          created_at?: string
-          id?: never
-          item_id?: string
-          latency_ms?: number | null
-          test?: string
-          updated_at?: string
-          user_id?: string
-          value?: Json
-        }
-        Relationships: []
-      }
       api_keys: {
         Row: {
           created_at: string
@@ -4546,36 +4510,6 @@ export type Database = {
           },
         ]
       }
-      results: {
-        Row: {
-          answered: number
-          computed_at: string
-          engine_version: string
-          id: number
-          payload: Json
-          test: string
-          user_id: string
-        }
-        Insert: {
-          answered?: number
-          computed_at?: string
-          engine_version: string
-          id?: never
-          payload: Json
-          test: string
-          user_id: string
-        }
-        Update: {
-          answered?: number
-          computed_at?: string
-          engine_version?: string
-          id?: never
-          payload?: Json
-          test?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       return_items: {
         Row: {
           id: string
@@ -4803,33 +4737,6 @@ export type Database = {
           booking_uid?: string
           hours?: number
           sent_at?: string
-        }
-        Relationships: []
-      }
-      signals: {
-        Row: {
-          areas: string[]
-          secured: string | null
-          types: Json | null
-          updated_at: string
-          user_id: string
-          working: string | null
-        }
-        Insert: {
-          areas?: string[]
-          secured?: string | null
-          types?: Json | null
-          updated_at?: string
-          user_id: string
-          working?: string | null
-        }
-        Update: {
-          areas?: string[]
-          secured?: string | null
-          types?: Json | null
-          updated_at?: string
-          user_id?: string
-          working?: string | null
         }
         Relationships: []
       }
@@ -8399,7 +8306,6 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_find: { Args: { days?: number | null }; Returns: Json }
       admin_forms: { Args: { days?: number | null }; Returns: Json }
       admin_funnel: {
         Args: {
@@ -8444,20 +8350,6 @@ export type Database = {
           tz?: string | null
         }
         Returns: Json
-      }
-      admin_reading_tests: { Args: { p_since: string | null }; Returns: Json }
-      admin_reading_types: { Args: never; Returns: Json }
-      admin_readings: {
-        Args: { p_aud: string | null; p_from: string | null; p_to: string | null }
-        Returns: Json
-      }
-      admin_readings_daily: {
-        Args: { p_since: string | null }
-        Returns: {
-          answers: number
-          dd: string
-          rounds: number
-        }[]
       }
       admin_retention: {
         Args: { audience?: string | null; filters?: Json | null; weeks?: number | null }
@@ -9135,10 +9027,6 @@ export type Database = {
       course_workbooks_shared: { Args: never; Returns: Json }
       courses_list: { Args: never; Returns: Json }
       cover_choices: { Args: never; Returns: Json }
-      email_answered: {
-        Args: { p_rule: Json | null; p_user: string | null }
-        Returns: boolean
-      }
       email_audience: {
         Args: { rules: Json | null }
         Returns: {
@@ -9172,17 +9060,11 @@ export type Database = {
           url: string
         }[]
       }
-      email_interest_read: {
-        Args: { p_topic: string | null; p_user: string | null }
-        Returns: boolean
-      }
-      email_last_answer: { Args: { p_user: string | null }; Returns: string }
       email_last_session: {
         Args: { p_types: string[] | null; p_user: string | null }
         Returns: string
       }
       email_stats: { Args: never; Returns: Json }
-      email_working: { Args: { p_user: string | null }; Returns: string }
       event_for_me: { Args: { p_audience: Json | null }; Returns: boolean }
       event_occurrence_set: {
         Args: { p_cancelled?: boolean | null; p_note?: string | null; p_occurrence: string | null }
@@ -9215,10 +9097,6 @@ export type Database = {
       experiment_results: { Args: never; Returns: Json }
       experiment_state: { Args: { name: string | null }; Returns: Json }
       experiment_variants: { Args: { name: string | null }; Returns: Json }
-      find_words: {
-        Args: { k: string | null; lim?: number | null; since: string | null }
-        Returns: Json
-      }
       form_shared_with_me: {
         Args: { p_form: string | null; p_user: string | null }
         Returns: boolean
@@ -9287,7 +9165,6 @@ export type Database = {
       member_bought: { Args: { p_lim?: number | null; p_user: string | null }; Returns: Json }
       member_courses: { Args: { p_user: string | null }; Returns: Json }
       member_read: { Args: { p_lim?: number | null; p_user: string | null }; Returns: Json }
-      member_working: { Args: { p_user: string | null }; Returns: Json }
       message_channel: { Args: { p_message: string | null }; Returns: string }
       my_admissions: {
         Args: never
@@ -9732,6 +9609,19 @@ export type Database = {
       signal_visible: {
         Args: { p_surface: string | null; p_target: string | null }
         Returns: boolean
+      }
+      site_audience_rule: {
+        Args: { p_key: string | null; p_user: string | null; p_value: Json | null }
+        Returns: boolean
+      }
+      site_last_active: { Args: { p_user: string | null }; Returns: string }
+      site_series: {
+        Args: { p_since: string | null }
+        Returns: {
+          dd: string
+          key: string
+          n: number
+        }[]
       }
       social_account_visible: {
         Args: { p_account_id: string | null }

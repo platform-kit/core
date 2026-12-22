@@ -58,13 +58,12 @@ export type LoosePurchase = Pick<Row<'purchases'>, 'id' | 'sku' | 'variant' | 't
 }
 export type AdminOrders = { orders: AdminOrder[]; loose: LoosePurchase[] }
 
-/* admin_series (30-analytics.sql): one row a day, oldest first, with a count for each goal asked for under its key */
+/* admin_series (30-analytics.sql): one row a day, oldest first, with a count for each goal asked for, and for each figure of the site's own (site_series), under its key */
 export type SeriesDay = {
   day: string
   visitors: number; pageviews: number; sessions: number; users: number; content_views: number
   cta_impressions: number; cta_clicks: number; add_to_cart: number; checkouts: number; exposures: number
-  signups: number; purchases: number; revenue: number; rounds: number; answers: number; new_members: number
-  find_starts: number; find_results: number
+  signups: number; purchases: number; revenue: number; new_members: number
   [goal: string]: number | string
 }
 

@@ -1,8 +1,8 @@
 /*
  * The PlatformKit demo, as a site — Northlight Press, a small press for short practical books: every module
  * the kit ships, sample content for each, and no code of its own — the theme's defaults for the strings and
- * the sections, one palette of its own (the North look). The instrument is off (it needs a site's own
- * readings), so /app is the shell: accomplishments, coaching, chat.
+ * the sections, one palette of its own (the North look). /app is the theme.s
+ * shell: accomplishments, coaching, chat.
  */
 import type { SiteConfig } from 'platformkit/config.mjs'
 export default {
@@ -20,7 +20,7 @@ export default {
        deployment shapes (build/modules/kit.mjs), so switching it on would be a claim the code
        cannot honour. */
     store: true, print: true, memberships: true, sessions: true, coaching: true, support: true,
-    funnels: true, emails: true, forms: true, instrument: true, recommendations: true,
+    funnels: true, emails: true, forms: true, recommendations: true,
     tts: true, enrichment: true, push: true, models: true, spaces: true, 'social-publishing': true, courses: true,
     translation: false,
   },

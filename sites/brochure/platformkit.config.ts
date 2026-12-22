@@ -26,7 +26,7 @@ export default {
     articles: true, wiki: true, books: false, docs: false,
     /* and nothing that is a row */
     store: false, print: false, memberships: false, sessions: false, coaching: false, support: false,
-    funnels: false, emails: false, forms: false, instrument: false, recommendations: false,
+    funnels: false, emails: false, forms: false, recommendations: false,
     translation: false, tts: false, enrichment: false, push: false, models: false, spaces: false, 'space-encryption': false,
     events: false, bots: false, api: false, network: false, courses: false,
     'social-publishing': false, copilot: false,

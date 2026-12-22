@@ -194,8 +194,8 @@ export const COLLECTIONS: any = {
     }),
   },
 
-  /* a book's companion — summaries, essences, quizzes, the insight and the
-     premise statement. The body is edited by chapter like the book itself. */
+  /* a book's companion — summaries, essences, quizzes and the
+     insight. The body is edited by chapter like the book itself. */
   companions: {
     name: 'Companions', dir: 'content/companions', body: true, title: 'book',
     assets: { dir: 'content/uploads/companions' },   /* where an upload for a record lands; the field holds its address */
@@ -204,14 +204,6 @@ export const COLLECTIONS: any = {
       published: z.boolean().meta({ label: 'Published', grid: true, help: 'off = kept in the backend, but not live' }).optional(),
       book: z.string().min(1).meta({ label: 'Book', grid: true, widget: 'select', options: 'books', help: 'the book this companion belongs to' }),
       insight: z.string().min(1).meta({ label: 'Insight', widget: 'text', grid: true, help: 'one or two lines: what the reader can do or see on the far side of the book — shown wherever it is recommended' }),
-      /* the premise: one sentence, asked in the teachings (books) test and nowhere else. Its
-         area and level are for that test alone — the area is the switch (the sentence is asked
-         only while that diagnostic area is published) and the level is kept with the answer;
-         neither has anything to do with where the book is recommended (that is the book's
-         own `topics`, set in Recommendations) */
-      statement: z.string().min(1).meta({ label: 'Premise', widget: 'text', help: 'one sentence, first person, present tense, that someone who has integrated the book can say without flinching — asked in the teachings quiz; a flinch recommends the book, none means it is already theirs' }),
-      statementArea: z.string().min(1).meta({ label: 'Premise area', grid: true, widget: 'select', options: 'areas', help: 'teachings quiz only: the premise is asked while this diagnostic area is published. Where the book is recommended is set in Recommendations, not here' }),
-      statementLevel: z.enum(['L1', 'L2', 'L3']).meta({ label: 'Premise level', grid: true, help: 'teachings quiz only: how far along the path the sentence sits — L1 material fact · L2 between selves · L3 Spirit' }),
       /* `generated` (model, date, per-chapter hashes) is not modelled: it rides through untouched */
     }),
   },
@@ -874,7 +866,7 @@ export const COLLECTIONS: any = {
         if (on('docs')) add('/content/docs', 'Docs', 'The site')
         if (on('store')) { add('/store', 'Store', 'The site'); add('/store/collections', 'Collections', 'The site') }
         if (on('spaces')) add('/community', 'Community', 'The site')
-        if (on('instrument')) add('/app', 'The app', 'The site')
+        if (on('sessions') || on('coaching')) add('/app', 'The app', 'The site')
         /* the site's own landing pages, by their route — read through the store, which is what a
            model option is handed; cloud mode answers the rows the same way */
         try {
@@ -1095,30 +1087,7 @@ COLLECTIONS.companions.checks = [async (rec: any, ctx: any) => {
   if (!issues.length) rec.content = matter(serialiseCompanion({ data: {}, chapters: parsed.chapters })).content
   return issues
 },
-/*
- * THE PREMISE'S AREA, CHECKED THROUGH THE STORE so that it is checked in both modes.
- *
- * The field offers its choices from `options: 'areas'`, which the pipe answers with
- * areaListOf(store) — but offering a list is not validating against one, and what validated was the
- * sync areaKeys(), which walks the diagnostics directory with readdirSync. In an Edge Function that
- * returns [] and the check passed anything: a companion could name an area no topic declares, its
- * premise would simply never be asked, and nothing anywhere would say why. It was the one entry in
- * FS_DEBT.
- *
- * areaKeys stays sync because zod schemas are built from it and a schema cannot await. A check can,
- * so the validation lives here rather than the list being made async underneath the schemas.
- */
-async (rec: any, ctx: any) => {
-  const area = String((rec.data || {}).statementArea || '').trim()
-  if (!area) return []
-  const { areaListOf } = await import('../../quiz-io.mjs')
-  const areas = await areaListOf(ctx && ctx.store ? ctx.store : undefined)
-  /* a site with no diagnostics at all has nothing to check against, and "not one of none" would be
-     a worse thing to say to somebody than nothing */
-  if (!areas.length) return []
-  if (areas.some((a2: { key: string }) => a2.key === area)) return []
-  return [{ path: 'statementArea', message: '"' + area + '" is not an area any topic declares — ' + areas.map((a2: any) => a2.key).join(', ') }]
-}]
+]
 /* a page's sections, against the schemas that drew the builder's forms (the theme's, the site's merged) */
 COLLECTIONS.pages.prepare = (rec: any) => { rec.data.sections = dropNulls(rec.data.sections); return rec }
 /* a booking type's scheduler as the build infers it when the file leaves it out (cal.com with a cal.com url, else this site),

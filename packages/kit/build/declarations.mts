@@ -79,10 +79,6 @@ export const STATE = {
   /* cloud mode's own store — the projection of content/, and the drafts on it */
   content: 'cloud mode holds every content file as a row: the projection of the repository, not a second source',
   content_drafts: 'a draft nobody has published',
-  /* the instrument */
-  answers: 'what somebody answered',
-  results: 'what that came to',
-  signals: 'what it says about them',
   /* forms */
   form_responses: 'somebody filled it in',
   form_answers: 'what they put',
