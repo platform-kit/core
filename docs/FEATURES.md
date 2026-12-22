@@ -174,7 +174,6 @@ A feature listed here is available to a site, not switched on everywhere. A site
 
 - A content library with a lane for each content type, and a book filter by theme.
 - A "For You" view of personal recommendations, shown only when there is something to recommend.
-- "Find your book": a reader describes their problem in their own words and gets three matching books.
 - Articles, wiki and docs pages can carry featured audio or video, a single track or a playlist, including YouTube and Vimeo.
 - Gate audio and standard video tracks with a configurable preview duration; fade audio into the gate, stop playback when the boundary is reached or sought past, and show the limit on the video timeline. Adjust audio volume with the player's vertical popover control.
 - Access rules decide who sees what, by visitor class: guest, signed-in reader, buyer or member.
@@ -254,7 +253,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 - Accounts appear only when a module that uses them is on.
 - An account page: display name, private first and last name, a short bio, a username, and a switch to make the reader's page public.
 - A face drawn in one of several styles (every part and colour adjustable, or "Surprise me") or an uploaded picture, used across the site.
-- A reader's place, highlights, quiz results and assessment answers follow them across devices; a guest's progress joins their account when they sign in.
+- A reader's place, highlights and quiz results follow them across devices; a guest's progress joins their account when they sign in.
 
 ### Public profiles
 
@@ -287,15 +286,13 @@ A feature listed here is available to a site, not switched on everywhere. A site
 ### Recommendations (`recommendations`)
 
 - A personal "For You" shelf based on what the reader has read and bought; already-read pieces and finished books drop out.
-- Without any reading history, the shelf invites the reader to start reading or take the site's assessment.
-- Recommendation panels on a site's assessment results.
+- Without any reading history, the shelf invites the reader to start reading.
+- A site can weigh the recommendations with what it knows about the reader.
 
-### The reader's app and assessments (`instrument`)
+### The reader's app
 
 - A personal app area with tabs: the site's own, plus accomplishments, coaching or sessions, and chat, each shown only when its module is on.
-- Run a site's own assessments, with screens such as choice, choice with "other", information, a timed one-word answer, a spoken sentence, and a book recommendation to close.
-- Save answers to the reader's account, optionally only once their address is confirmed.
-- PlatformKit runs the assessments; the questions, scoring and meaning belong to the site.
+- A site can wrap the app's results sheet in its own component (`app.shell`), such as its own questionnaire with its own scoring.
 
 ## Selling
 
