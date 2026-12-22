@@ -1,7 +1,7 @@
 # payment-plans Specification
 
 ## Purpose
-TBD - created by archiving change payment-plans. Update Purpose after archive.
+How an offer is sold in payments or for a fixed term instead of one price or an open-ended subscription: what each plan or term costs, what a buyer has paid and owes, and what happens when a term ends or a payment is missed.
 
 ## Requirements
 
