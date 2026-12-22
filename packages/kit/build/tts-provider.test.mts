@@ -90,3 +90,24 @@ test("the allow-list carries an item's own provider voices, and none where it na
   assert.equal(lists.articles.site.voices, undefined)
   assert.equal(lists.articles.site.parts.length, 1)
 })
+
+test("a book's allow-list holds every page it can be read in, as the reader cuts it, and no other words", async () => {
+  const { bookChapters, chapterSpeech } = await import('../src/lib/speech.js')
+  const { recordingParts, partKey } = await import('../modules/tts/build/index.mjs')
+  const raw = '# One\n\nThe first chapter.\n\n# Two\n\nThe second chapter.'
+  const lists = await allowListsOf({
+    books: [{ slug: 'b', raw, introduction: 'The thesis.' }, { slug: 'withheld', raw, fullText: false }, { slug: 'off', raw, published: false }],
+    companions: [{ book: 'b', chapters: [{ title: 'One', summaryMd: 'In short, one.' }] }, { book: 'withheld', chapters: [{ title: 'Two', summaryMd: 'In short, two.' }] }],
+  })
+  const keysOf = async (t: string) => Promise.all(recordingParts(t).map(partKey))
+  const [one, two] = bookChapters(raw)
+  const expected = [
+    ...await keysOf(chapterSpeech({ intro: true, md: 'The thesis.' })),
+    ...await keysOf(chapterSpeech(one)), ...await keysOf(chapterSpeech(one, 'In short, one.')), ...await keysOf(chapterSpeech(two)),
+  ]
+  assert.deepEqual(lists.books.b.parts, [...new Set(expected)])
+  /* the text withheld: only its summaries; unpublished: nothing */
+  assert.deepEqual(lists.books.withheld.parts, await keysOf(chapterSpeech(two, 'In short, two.')))
+  assert.equal(lists.books.off, undefined)
+  assert.ok(!lists.books.b.parts.includes((await keysOf('Words the book does not hold.'))[0]))
+})

@@ -15,11 +15,12 @@
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { speakable } from '../src/lib/speech.js'
+import { speakable, bookChapters, chapterSpeech } from '../src/lib/speech.js'
 import { recordingParts, allowedPath, partKey, itemVoices, voiceEntries } from '../modules/tts/build/index.mjs'
 
 export const ALLOWED_FILE = '.velite/tts-allowed.json'
-/* the collections read aloud with the provider, as the folder tts-speak keeps them under */
+/* the collections read aloud with the provider as one text each, as the folder tts-speak keeps them under; books are
+   read a page at a time, below */
 const KINDS: Record<string, string> = { articles: 'articles' }
 
 export type AllowList = { parts: string[], voices?: string[] }
@@ -38,6 +39,29 @@ export async function allowListsOf(collections: Record<string, any>): Promise<Al
       const voices: string[] = voiceEntries(itemVoices(item.tts, 'provider')?.voices).map((e) => e.id)
       ;(out[kind] ||= {})[slug] = { parts: await Promise.all(parts.map(partKey)), ...(voices.length ? { voices: [...new Set(voices)] } : {}) }
     }
+  }
+  /* a book: every page it can be read in, as the reader reads it (lib/speech.ts chapterSpeech): the introduction, each
+     chapter's text (not where the text is withheld) and each chapter's summary from its companion. One list for the
+     whole book, its parts in reading order, each key once */
+  const companions = new Map((collections.companions || []).map((c: any) => [String(c.book), c]))
+  for (const book of collections.books || []) {
+    if (!book || book.published === false) continue
+    const slug = String(book.slug || book.id || '')
+    if (!slug) continue
+    const chapters: any[] = bookChapters(String(book.raw || book.body || '').replace(/^---[\s\S]*?\n---\n?/, ''))
+    const summaries = new Map(((companions.get(slug) as any)?.chapters || []).map((c: any) => [String(c.title), String(c.summaryMd || '')]))
+    const texts: string[] = []
+    if (book.introduction) texts.push(chapterSpeech({ intro: true, md: String(book.introduction).trim() }))
+    for (const c of chapters) {
+      if (book.fullText !== false) texts.push(chapterSpeech(c))
+      const summary = summaries.get(String(c.title))
+      if (summary) texts.push(chapterSpeech(c, String(summary)))
+    }
+    const keys: string[] = []
+    for (const t of texts) for (const part of recordingParts(t)) keys.push(await partKey(part))
+    if (!keys.length) continue
+    const voices: string[] = voiceEntries(itemVoices(book.tts, 'provider')?.voices).map((e) => e.id)
+    ;(out.books ||= {})[slug] = { parts: [...new Set(keys)], ...(voices.length ? { voices: [...new Set(voices)] } : {}) }
   }
   return out
 }
