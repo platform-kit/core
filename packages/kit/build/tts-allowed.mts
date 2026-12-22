@@ -11,12 +11,13 @@
  * written to from a dev server. Each list replaces the one before, so an edited item's old parts stop being allowed.
  *
  * Where an item names its own provider voices, the list carries them too, and the function allows only those for it;
- * where it names none, the site's (lib/voices.ts, itemVoices).
+ * where it names none, the site's (lib/voices.ts, itemVoices). An item that turns the provider off (tts.services) has
+ * no list, so the function refuses it.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { speakable, bookChapters, chapterSpeech } from '../src/lib/speech.js'
-import { recordingParts, allowedPath, partKey, itemVoices, voiceEntries } from '../modules/tts/build/index.mjs'
+import { recordingParts, allowedPath, partKey, itemVoices, voiceEntries, itemServicesOf } from '../modules/tts/build/index.mjs'
 
 export const ALLOWED_FILE = '.velite/tts-allowed.json'
 /* the collections read aloud with the provider as one text each, as the folder tts-speak keeps them under; books are
@@ -32,7 +33,7 @@ export async function allowListsOf(collections: Record<string, any>): Promise<Al
   const out: AllowLists = {}
   for (const [collection, kind] of Object.entries(KINDS)) {
     for (const item of collections[collection] || []) {
-      if (!item || !item.tts || item.published === false) continue
+      if (!item || !item.tts || item.published === false || itemServicesOf(item.tts).provider === false) continue
       const slug = String(item.id || item.slug || '')
       const parts = recordingParts(speakable(String(item.body || '')))
       if (!slug || !parts.length) continue
@@ -45,7 +46,7 @@ export async function allowListsOf(collections: Record<string, any>): Promise<Al
      whole book, its parts in reading order, each key once */
   const companions = new Map((collections.companions || []).map((c: any) => [String(c.book), c]))
   for (const book of collections.books || []) {
-    if (!book || book.published === false) continue
+    if (!book || book.published === false || itemServicesOf(book.tts).provider === false) continue
     const slug = String(book.slug || book.id || '')
     if (!slug) continue
     const chapters: any[] = bookChapters(String(book.raw || book.body || '').replace(/^---[\s\S]*?\n---\n?/, ''))

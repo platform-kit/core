@@ -1556,7 +1556,7 @@ export async function kitConfig(): Promise<any> {
          only when it changes, so saving an article does not reload the dev server's pages */
       const { writeFileSync, mkdirSync } = await import('node:fs')
       const usedFile = resolve(process.cwd(), '.velite', ENGINES_USED_FILE)
-      const used = JSON.stringify({ used: enginesUsed(collections, c?.tts?.browser?.engine, engines), clips: voiceClips(c?.tts, collections) })
+      const used = JSON.stringify({ used: enginesUsed(collections, c?.tts?.browser?.engine, engines, c?.tts?.browser?.enabled !== false), clips: voiceClips(c?.tts, collections) })
       if (!existsSync(usedFile) || readFileSync(usedFile, 'utf8') !== used) { mkdirSync(dirname(usedFile), { recursive: true }); writeFileSync(usedFile, used) }
     }
     const bySlug = new Map((collections.books || []).map((b: any) => [b.slug || b.id, b]))

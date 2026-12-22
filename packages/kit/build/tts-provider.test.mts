@@ -111,3 +111,10 @@ test("a book's allow-list holds every page it can be read in, as the reader cuts
   assert.equal(lists.books.off, undefined)
   assert.ok(!lists.books.b.parts.includes((await keysOf('Words the book does not hold.'))[0]))
 })
+
+test('an item that turns the provider off has no allow-list', async () => {
+  const lists = await allowListsOf({ articles: [{ id: 'off', tts: { services: { provider: false } }, body: 'Words.' }, { id: 'on', tts: true, body: 'Words.' }], books: [{ slug: 'quiet', raw: '# One\n\nText.', tts: { services: { provider: false } } }] })
+  assert.equal(lists.articles.off, undefined)
+  assert.ok(lists.articles.on)
+  assert.equal(lists.books?.quiet, undefined)
+})

@@ -21,11 +21,12 @@ import { computed, reactive, ref, watch } from 'vue'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { isSignedIn } from 'platformkit/lib/auth.js'
 import site from '#site'
-import { ttsSupported, loadJoin, OWN_ENGINE, browserChoiceFor, voiceListFor, itemVoices, recordingParts, timelineOf, fileName, partKey, providerPath, type VoiceEntry } from 'platformkit/modules/tts/index.js'
+import { ttsSupported, loadJoin, OWN_ENGINE, browserChoiceFor, servicesFor, voiceListFor, itemVoices, recordingParts, timelineOf, fileName, partKey, providerPath, type VoiceEntry } from 'platformkit/modules/tts/index.js'
 
 const FAILED_KEY = 'pk-tts-provider-failed'
 const VOICE_KEY = 'pk-tts-voice'
 const OWN_CHOSEN_KEY = 'pk-tts-own-chosen'
+const ENGINE_KEY = 'pk-tts-engine'
 const HOUR = 3600 * 1000
 /* each in-browser engine's choice apart: the kit's under the key it always had */
 export const voiceKeyOf = (key: string) => (key === OWN_ENGINE ? 'pk-tts-browser-voice' : 'pk-tts-voice-' + key)
@@ -61,25 +62,43 @@ export function useReadAloud(o: ReadAloudOptions) {
   const refused = ref(false)       /* this text only: the function would not speak its words */
   const ownChosen = ref(false)     /* the reader chose an engine voice while the provider serves them */
   function providerDown() { providerOut.value = true; store(FAILED_KEY, String(Date.now())) }
-  const providerServes = computed(() => !!provider.value && (!provider.value.authenticatedOnly || isSignedIn.value) && !providerOut.value && !refused.value)
+  /* the services on for this item: the site's switches and the item's own (lib/engines.ts servicesFor) */
+  const services = computed(() => servicesFor(siteTts, o.settings()))
+  const providerServes = computed(() => !!provider.value && services.value.provider && (!provider.value.authenticatedOnly || isSignedIn.value) && !providerOut.value && !refused.value)
   const useProvider = computed(() => providerServes.value && !(ownChosen.value && canSpeak))
 
   /* ---- the voices ---- */
   const providerChoice = computed(() => (provider.value
     ? voiceListFor({ voices: provider.value.voices || [], defaultVoice: provider.value.defaultVoice || '', entries: provider.value.entries || [] }, itemVoices(o.settings(), 'provider'))
     : { voices: [] as string[], defaultVoice: '', entries: [] as VoiceEntry[] }))
-  const browserChoice = computed(() => browserChoiceFor(siteTts, itemVoices(o.settings(), 'browser'), o.engineDown() || {}))
+  /* each engine on for the item and able to run here, with its voices: the item's own list for the engine it names */
+  const itemBrowser = () => itemVoices(o.settings(), 'browser')
+  const choiceFor = (k: string) => { const ib = itemBrowser(); return browserChoiceFor(siteTts, ib && (!ib.engine || ib.engine === k) ? { ...ib, engine: k } : { engine: k }, o.engineDown() || {}) }
+  const engineChoices = computed(() => {
+    const out: ReturnType<typeof choiceFor>[] = []
+    for (const k of services.value.engines.length ? services.value.engines : [OWN_ENGINE]) {
+      const c = choiceFor(k)
+      if (!out.some((x) => x.engine === c.engine)) out.push(c)
+    }
+    return out
+  })
+  /* the engine that reads: the reader's choice where it is on for this item, else the first */
+  const chosenEngine = ref('')
+  const browserChoice = computed(() => engineChoices.value.find((c) => c.engine === chosenEngine.value) || engineChoices.value[0])
+  const engineVoices = computed(() => engineChoices.value.flatMap((c) => c.voices))
+  const engineEntries = computed(() => engineChoices.value.flatMap((c) => c.entries))
   const entryOf = (id: string) => browserChoice.value.entries.find((e) => e.id === id) || { id }
   const voice = ref('')   /* the provider's */
   const ownVoice = ref(remembered(voiceKeyOf(browserChoice.value.engine), browserChoice.value))   /* the engine's */
   const bothLists = computed(() => providerServes.value && canSpeak)
   const voices = computed(() => {
-    const pv = providerChoice.value.voices, bv = browserChoice.value.voices
+    const pv = providerChoice.value.voices, bv = canSpeak ? engineVoices.value : browserChoice.value.voices
     return bothLists.value ? [...pv, ...bv.filter((v) => !pv.includes(v))] : useProvider.value ? pv : bv
   })
-  const entries = computed(() => (bothLists.value
-    ? [...providerChoice.value.entries, ...browserChoice.value.entries]
-    : useProvider.value ? providerChoice.value.entries : browserChoice.value.entries))
+  const entries = computed(() => {
+    const be = canSpeak ? engineEntries.value : browserChoice.value.entries
+    return bothLists.value ? [...providerChoice.value.entries, ...be] : useProvider.value ? providerChoice.value.entries : be
+  })
   const shownVoice = computed(() => (useProvider.value ? voice.value : ownVoice.value))
 
   /* ---- the provider's recording of the text now read ---- */
@@ -175,7 +194,16 @@ export function useReadAloud(o: ReadAloudOptions) {
       void findProvider()
       return
     }
-    if (!browserChoice.value.voices.includes(next)) return
+    /* another engine's voice: that engine reads, in it (the caller switches its recording when the engine changes) */
+    const owner = engineChoices.value.find((c) => c.voices.includes(next))
+    if (!owner) return
+    if (owner.engine !== browserChoice.value.engine) {
+      store(voiceKeyOf(owner.engine), next)
+      chosenEngine.value = owner.engine
+      store(ENGINE_KEY, owner.engine)
+      if (useProvider.value) { ownChosen.value = true; store(OWN_CHOSEN_KEY, '1') }
+      return
+    }
     if (useProvider.value) {
       /* from the provider to an engine voice: the voice first, so the engine starts in it */
       ownVoice.value = next
@@ -197,12 +225,13 @@ export function useReadAloud(o: ReadAloudOptions) {
   function start() {
     providerOut.value = Date.now() - Number(stored(FAILED_KEY) || 0) < HOUR
     ownChosen.value = stored(OWN_CHOSEN_KEY) === '1'
+    chosenEngine.value = stored(ENGINE_KEY)
     unwatch ||= watch(() => [o.slug(), o.text()] as const, () => { refused.value = false; if (useProvider.value) void findProvider() })
   }
   function stop() { turn++; makingFrom = -1; dropWhole(); if (unwatch) { unwatch(); unwatch = null } }
 
   return {
-    canSpeak, provider, providerServes, useProvider, bothLists,
+    canSpeak, provider, services, providerServes, useProvider, bothLists,
     providerChoice, browserChoice, entryOf, voice, ownVoice, voices, entries, shownVoice,
     findProvider, makeProviderFrom, providerFirst, continueProvider, providerTimeline, providerBusy,
     chooseVoice, start, stop,

@@ -9,7 +9,7 @@ export { talkPieces, stepsFor, openingCut, TALK, FIRST_WORDS, PACK, recordingPar
 export { OWN_VOICES, OWN_DEFAULT, OWN_ENTRIES, voiceListFor, itemVoices, voiceEntry, voiceEntries } from './lib/voices.js'
 export type { VoiceEntry, VoiceGender } from './lib/voices.js'
 /* the in-browser engines: which reads an item, and what a site's engine module implements (lib/engines.ts) */
-export { OWN_ENGINE, browserChoiceFor } from './lib/engines.js'
+export { OWN_ENGINE, browserChoiceFor, servicesFor } from './lib/engines.js'
 export type { SpeechEngine, EngineFactory, EngineContext, EngineInfo, BrowserChoice } from './lib/engines.js'
 export { timelineOf, nameRecordings } from './lib/parts.js'
 /* the provider's recordings' names, the same the speech function and the build give them */

@@ -237,3 +237,35 @@ test('every build step asks for the database address by the name a deploy sets',
   assert.ok(STEPS.some((s: any) => s.key === 'tts-engine-models'))
   assert.deepEqual(STEPS.filter((s: any) => s.needs?.env?.includes('SUPABASE_URL')).map((s: any) => s.key), [])
 })
+
+/* ─── services on for the whole site, or for one item ─── */
+import { servicesFor } from '../lib/engines.ts'
+const svcEngines = enginesOf({
+  pocket: { module: './p.ts', voices: [{ id: 'anna' }] },
+  other: { module: './o.ts', voices: [{ id: 'bo' }], enabled: true },
+}).engines
+const svc = (over: Record<string, unknown> = {}) => ({ provider: { enabled: true }, engines: svcEngines, browser: { engine: OWN_ENGINE }, ...over }) as any
+
+test('the services an item has: the site switches, then the item turns them on or off for itself', () => {
+  /* nothing set on the item: the provider, the site's default (here the kit's) first, then the engines on site-wide */
+  assert.deepEqual(servicesFor(svc(), true), { provider: true, engines: [OWN_ENGINE, 'other'] })
+  /* an engine off site-wide, on for one item; the provider off for it */
+  assert.deepEqual(servicesFor(svc(), { services: { pocket: true, provider: false } }), { provider: false, engines: [OWN_ENGINE, 'pocket', 'other'] })
+  /* an engine on site-wide, off for one item; the kit's off for it */
+  assert.deepEqual(servicesFor(svc(), { services: { other: false, [OWN_ENGINE]: false } }), { provider: true, engines: [] })
+  /* the engine an item names reads first; the site's default before its others */
+  assert.deepEqual(servicesFor(svc({ browser: { engine: 'pocket' } }), { browser: { engine: 'other' } }), { provider: true, engines: ['other', 'pocket', OWN_ENGINE] })
+  /* the kit's own off site-wide; no provider at all */
+  assert.deepEqual(servicesFor(svc({ provider: undefined, browser: { engine: OWN_ENGINE, enabled: false } }), true), { provider: false, engines: ['other'] })
+})
+
+test("an item's services are checked: a service the site does not have, or not a switch, is refused", () => {
+  assert.deepEqual(itemSpeechFaults({ services: { pocket: true, provider: false } }, svcEngines, 'articles/a'), [])
+  assert.match(itemSpeechFaults({ services: { kyoto: true } }, svcEngines, 'articles/a')[0], /tts\.services\.kyoto is not a service/)
+  assert.match(itemSpeechFaults({ services: { pocket: 'yes' } }, svcEngines, 'articles/a')[0], /true or false/)
+  assert.throws(() => enginesOf({ x: { module: './x.ts', voices: [{ id: 'v' }], enabled: 'on' } }), /enabled: true or false/)
+})
+
+test('the warm-up fetches the engine each item is read in first, not every engine on for it', () => {
+  assert.deepEqual(enginesUsed({ articles: [{ tts: { services: { pocket: true } } }, { tts: { browser: { engine: 'pocket' } } }], books: [{}] }, OWN_ENGINE, svcEngines), [OWN_ENGINE, 'pocket'].sort())
+})
