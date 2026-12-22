@@ -294,7 +294,10 @@ export function createPaymentProvider(
         paymentIntentId: intent.id,
         status: paymentIntentStatus(intent.status, intent.last_payment_error),
         ...(typeof intent.client_secret === 'string' ? { clientSecret: intent.client_secret } : {}),
-        ...(identifier(intent.payment_method) ? { paymentMethodId: identifier(intent.payment_method)! } : {}),
+        /* an off-session charge refused for authentication keeps its card only on the error: the page confirms with it */
+        ...((identifier(intent.payment_method) ?? identifier((intent.last_payment_error as any)?.payment_method))
+          ? { paymentMethodId: (identifier(intent.payment_method) ?? identifier((intent.last_payment_error as any)?.payment_method))! }
+          : {}),
       }
     },
     /* Stripe's own subscription on a saved card, its first invoice paid now or not at all

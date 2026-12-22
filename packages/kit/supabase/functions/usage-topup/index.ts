@@ -252,6 +252,8 @@ serve(async (req: Request) => {
           provider: provider.id,
           client_secret: intent.clientSecret,
           publishable_key: publishableKey,
+          /* Stripe.js confirms a refused off-session charge only when told its card again */
+          ...(provider.id === 'stripe' && intent.paymentMethodId ? { payment_method: intent.paymentMethodId } : {}),
           ...(provider.id === 'hyperswitch'
             ? {
               api_base_url: Deno.env.get('HYPERSWITCH_BASE_URL'),

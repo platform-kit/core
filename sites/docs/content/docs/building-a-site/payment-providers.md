@@ -69,6 +69,7 @@ sources:
     packages/kit/build/stripe-testmode.integration.test.ts,
     packages/kit/build/stripe-usage-recovery.integration.mts,
     packages/kit/build/stripe-usage-recovery.integration.test.ts,
+    packages/kit/build/stripe-usage-panel.integration.mts,
     packages/kit/build/stripe-3ds-complete.mts,
     packages/kit/build/usage.test.mts,
     packages/kit/supabase/functions/payment-provider-webhook,
@@ -294,6 +295,12 @@ private file:
 
 ```sh
 node packages/kit/build/stripe-usage-recovery.integration.mts /path/to/private-stripe-test.env
+```
+
+The usage page's own step, Stripe.js confirming that charge in the browser, has a run of its own. It needs the test-mode publishable key as well (`STRIPE_PUBLISHABLE_KEY`). The page names the card the charge was refused on: Stripe keeps it only on the refusal, and Stripe.js refuses to confirm without it (`payment_intent_incompatible_payment_method`). The run checks both: with the card, Stripe.js shows the bank's 3-D Secure page; without it, the confirmation is refused.
+
+```sh
+node packages/kit/build/stripe-usage-panel.integration.mts /path/to/private-stripe-test.env
 ```
 
 Both runners, and the adapter contracts `platformkit test` runs in Deno, start Deno with `--node-modules-dir=false`, so the `npm:` imports come from Deno's own cache under Deno 1 and Deno 2 alike (Deno 2 otherwise looks for them in the package's `node_modules`), and the runners with `--no-lock`, so nothing is written into the checkout. The browser step that completes a 3-D Secure challenge is handed the browser's location (`PLAYWRIGHT_BROWSERS_PATH`, `PLAYWRIGHT_CHROMIUM_PATH`).

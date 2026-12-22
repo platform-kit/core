@@ -14,6 +14,7 @@
 - [ ] 2.3 Connect Deno payment functions directly to the selected processor through Prism-generated requests using site-validated offer amounts, provider-scoped references, and stable idempotency keys; verify focused checkout tests reject client-supplied prices and require no gateway URL or Node process.
 - [ ] 2.4 Implement Prism webhook verification inside the Edge Function against the original body and normalize only verified events into the existing durable inbox; verify offline webhook tests cover invalid signatures, replay, event deduplication, and zero writes on rejection.
 - [ ] 2.5 Keep subscription, tax, catalog, portal, and payout features disabled unless a connector has a complete verified flow, including secure payout enrollment; verify capability tests prove unsupported operations make no provider request or ledger claim.
+- [ ] 2.6 A payment-plan term bought and renewed through the Prism provider, as on Stripe test mode (moved from `payment-plans` 5.1, which named the local Hyperswitch this change removes).
 
 ## 3. Retire the built-in Hyperswitch path safely
 

@@ -369,6 +369,7 @@ async function confirmIncrementalPayment() {
     const { action } = active
     if (action.provider === 'stripe') {
       const result = await active.stripe.confirmCardPayment(action.client_secret, {
+        ...(typeof action.payment_method === 'string' ? { payment_method: action.payment_method } : {}),
         return_url: window.location.href,
       })
       if (result.error) throw result.error
