@@ -97,7 +97,8 @@ for (const e of ['member@example.com', 'member2@example.com', 'free@example.com'
 const coach = ids['coach@example.com']
 const AMS = 'Europe/Amsterdam'
 const HOURS = { name: 'Working hours', is_default: true, timezone: AMS, weekly: { 1: [['09:00', '12:00']], 2: [['09:00', '12:00']], 3: [['09:00', '12:00']], 4: [['09:00', '12:00']], 5: [['09:00', '12:00']] }, buffer_before: 0, buffer_after: 0, notice_hours: 24, max_per_day: 0 }
-const saved = { hours: (await admin.from('provider_schedules').select('*').eq('user_id', coach).maybeSingle()).data, overrides: (await admin.from('provider_overrides').select('*').eq('user_id', coach)).data || [] }
+/* every set of the coach's hours (a provider may have several), put back as they were at the end */
+const saved = { hours: (await admin.from('provider_schedules').select('*').eq('user_id', coach)).data || [], overrides: (await admin.from('provider_overrides').select('*').eq('user_id', coach)).data || [] }
 const grant = async (email: any, tier: any) => { await admin.from('entitlements').insert({ user_id: ids[email], kind: 'class', key: 'subscribed', source: 'grant', source_id: 'probe-schedapi', tier, active: true, expires_at: new Date(Date.now() + 864e5).toISOString() }) }
 async function sweep() {
   const { data: mine } = await admin.from('bookings').select('uid').or("payload->>notes.eq.probe-schedapi,payload->metadata->>probe.eq.schedapi")
@@ -350,7 +351,8 @@ try {
   })
 } finally {
   await sweep()
-  if (saved.hours) await admin.from('provider_schedules').upsert(saved.hours); else await admin.from('provider_schedules').delete().eq('user_id', coach)
+  await admin.from('provider_overrides').delete().eq('user_id', coach)
+  await admin.from('provider_schedules').delete().eq('user_id', coach); if (saved.hours.length) await admin.from('provider_schedules').insert(saved.hours)
   await admin.from('provider_overrides').delete().eq('user_id', coach); if (saved.overrides.length) await admin.from('provider_overrides').insert(saved.overrides)
   const hashes = []; for (const k of madeKeys) hashes.push(await sha256(k))
   if (hashes.length) await admin.from('api_keys').delete().in('hash', hashes)

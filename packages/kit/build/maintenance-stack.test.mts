@@ -71,25 +71,29 @@ try {
   else {
     const browser = await launch()
     try {
-      const ctx = await browserContext(browser, { viewport: { width: 1280, height: 900 } })
-      const page = await ctx.newPage()
-      const since = new Date().toISOString()
-      await page.goto(S.app.replace(/\/$/, '') + '/to/newsletter', { waitUntil: 'domcontentloaded' })
-      await page.getByRole('button', { name: /subscribe/i }).first().click({ timeout: WAIT })
-      const email = `maintenance-${Date.now()}@example.com`
-      await page.locator('input[type=email]').first().fill(email, { timeout: WAIT })
-      await pause(); await wait(KEEP)
-      await page.locator('input[type=email]').first().press('Enter')
-      const told = await page.getByText('Updating the site').first().waitFor({ timeout: 30_000 }).then(() => true, () => false)
-      ok('the toast says the site is updating', told, await page.locator('body').innerText().catch(() => ''))
-      await end()
-      const done = await page.getByText(/You.re on the list/).first().waitFor({ timeout: 90_000 }).then(() => true, () => false)
-      ok('the form goes through when the pause ends, and the visitor sees its ending', done, await page.locator('body').innerText().catch(() => ''))
-      const gone = await page.getByText('Updating the site').first().waitFor({ state: 'hidden', timeout: 10_000 }).then(() => true, () => false)
-      ok('… and the toast is gone', gone)
-      const { data: rows } = await db.from('form_responses').select('id, completed_at').eq('form', 'newsletter').gte('started_at', since).not('completed_at', 'is', null)
-      ok('the form was sent once', (rows || []).length === 1, rows)
-      await ctx.close()
+      /* the visitor's form is the demo's newsletter form: a site without one has no form to send during the pause */
+      if (none.status === 404 && none.data?.code === 'form') notHere("a visitor's form during the pause", 'the site has no newsletter form')
+      else {
+        const ctx = await browserContext(browser, { viewport: { width: 1280, height: 900 } })
+        const page = await ctx.newPage()
+        const since = new Date().toISOString()
+        await page.goto(S.app.replace(/\/$/, '') + '/to/newsletter', { waitUntil: 'domcontentloaded' })
+        await page.getByRole('button', { name: /subscribe/i }).first().click({ timeout: WAIT })
+        const email = `maintenance-${Date.now()}@example.com`
+        await page.locator('input[type=email]').first().fill(email, { timeout: WAIT })
+        await pause(); await wait(KEEP)
+        await page.locator('input[type=email]').first().press('Enter')
+        const told = await page.getByText('Updating the site').first().waitFor({ timeout: 30_000 }).then(() => true, () => false)
+        ok('the toast says the site is updating', told, await page.locator('body').innerText().catch(() => ''))
+        await end()
+        const done = await page.getByText(/You.re on the list/).first().waitFor({ timeout: 90_000 }).then(() => true, () => false)
+        ok('the form goes through when the pause ends, and the visitor sees its ending', done, await page.locator('body').innerText().catch(() => ''))
+        const gone = await page.getByText('Updating the site').first().waitFor({ state: 'hidden', timeout: 10_000 }).then(() => true, () => false)
+        ok('… and the toast is gone', gone)
+        const { data: rows } = await db.from('form_responses').select('id, completed_at').eq('form', 'newsletter').gte('started_at', since).not('completed_at', 'is', null)
+        ok('the form was sent once', (rows || []).length === 1, rows)
+        await ctx.close()
+      }
 
       /* ---- the reload offer, on the site built and served as files ---- */
       const site = process.cwd(), dist = path.join(site, 'dist')

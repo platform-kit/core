@@ -154,7 +154,20 @@ const BUILT_COLLECTIONS: Record<string, string> = typeof __PK_CONTENT_COLLECTION
 const signedIn = async () => { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)) } catch { return false } }
 let snapshotBefore = ''
 const snapshot = () => { try { return JSON.stringify(Object.keys(CONTENT).filter((k) => k !== 'default').map((k) => (CONTENT as any)[k])) } catch { return '' } }
-export async function refresh(opts: { timeout?: number } = {}) {
+/* the one refresh of this page view, so a page that found nothing waits on it rather than asking again */
+let refreshing: Promise<{ held: number } | null> | null = null
+export function refresh(opts: { timeout?: number } = {}) { return (refreshing ||= refreshNow(opts)) }
+/* A PAGE THAT FOUND NOTHING (a form, a record or an address the build did not have) takes the live rows at once: nothing on
+   it can change under the reader, and a record published since the build — a form written through the API a moment ago — is
+   then shown at its own address on the first visit, not only on the next page. */
+/* `holds` says which row would be the missing thing: rows that hold nothing for this page are left for the next page, as ever */
+/* raised when such a page put rows in place: the app resolves its address again (App.vue), as an ordinary swap need not */
+export const found = shallowRef(0)
+export async function showMissing(holds: (row: any) => boolean) {
+  if (!CLOUD || typeof window === 'undefined') return
+  try { await refresh(); if (!heldRows || !heldRows.some(holds)) return; const was = revision.value; await applyHeld(); if (revision.value !== was) found.value++ } catch { /* the page as built */ }
+}
+async function refreshNow(opts: { timeout?: number } = {}) {
   if (!CLOUD) return null
   /* the content as built is the content now: one small answer, and no rows (_shared/content-version.ts). A signed-in
      administrator is sent every row, drafts too, for the preview, and always loads them. */

@@ -30,7 +30,7 @@
  */
 import { execSync } from 'node:child_process'
 import { launch, context as browserContext, WAIT, fillHeld } from './browser.mjs'
-import { statusOf, leave, stackOf } from './test-stack.mjs'
+import { statusOf, leave, stackOf, served } from './test-stack.mjs'
 import { totp } from '../modules/two-factor/tests/totp.mjs'
 
 let pass = 0, fail = 0
@@ -131,6 +131,11 @@ const PEOPLE = [
     does: { at: '/admin/support', find: '.su-list', least: 1, what: 'the desk, like anybody on it' },
     why: 'an administrator reaches every section' },
 ]
+/* Notifications is the push module's section: a site with push off has none, so nobody reaches it there */
+if (!served('push')) {
+  SECTIONS.splice(SECTIONS.indexOf('/admin/notifications'), 1)
+  for (const p of PEOPLE as any[]) { p.sees = p.sees.filter((s: string) => s !== 'Notifications'); if (p.does?.at === '/admin/notifications') delete p.does }
+}
 
 for (const p of PEOPLE) {
   const { ctx, page, errs, seen } = await open()

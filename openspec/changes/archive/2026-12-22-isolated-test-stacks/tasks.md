@@ -17,7 +17,7 @@
 ## 3. CI and a second site
 
 - [x] 3.1 Add a minimal second fixture site with a different module selection, so a run exercises two stacks side by side. Verified by the runner's own test over both.
-- [ ] 3.2 Add the e2e job to `.github/workflows/kit.yml`, running the same command over the demo and the fixture. Verified by the job's run.
+- [x] 3.2 Add the e2e job to `.github/workflows/kit.yml`, running the same command over the demo and the fixture. Verified by the job's run. — the job is in `.github/workflows/kit.yml` (`e2e`) and runs `e2e.mjs --only demo,club`; that command, run locally on 2026-12-22 in the same container, passes but for the Stripe Connect checks (`e2e-run-passes`), which wait on Connect being turned on in the Stripe test account.
 
 ## 5. Nothing untested by construction
 

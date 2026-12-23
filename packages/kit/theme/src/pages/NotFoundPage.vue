@@ -5,13 +5,17 @@
  * search engines not to index it, so a wrong address never stands in the index as a copy of another page. Words from
  * the `pages` scope (`not-found`); a site replaces the whole page by name (`overrides: { NotFoundPage: … }`).
  */
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
+import { showMissing } from 'platformkit/lib/content-live.js'
 import { us } from 'platformkit/lib/content.js'
 import { setHead } from 'platformkit/lib/seo.js'
 import { ROUTES } from 'platformkit/lib/router.js'
 import SiteLayout from '../layouts/SiteLayout.vue'
 
 const W = computed(() => ((us('pages')['not-found'] || {}).main || {}))
+/* an address published since the build is drawn in this page's place on the first visit (lib/content-live.ts) */
+const here = () => location.pathname.replace(/\/+$/, '') || '/'
+onMounted(() => { showMissing((r) => /^content\/pages\//.test(r.path || '') && ((r.data && r.data.route) || '/' + r.slug) === here()) })
 setHead({ title: W.value.title || 'This is not the page you’re looking for.', description: '', noindex: true })
 </script>
 

@@ -256,9 +256,10 @@ export const bots = {
     extends: z.string().meta({ label: 'Starts from', help: 'the kit\'s own desk bot ("desk"): its conduct and tools first, this one\'s words after' }).optional(),
   }),
   options: {
-    surfaces: async ({ root, theme }: any) => {
-      const words = await uiScope('spaces', root || process.cwd(), { theme })
-      const labels = words.bots?.surfaces || {}
+    /* the labels through the store the admin runs on (in cloud mode no checkout is there to read), the values alone when there are none */
+    surfaces: async ({ root, theme, store }: any) => {
+      let labels: Record<string, string> = {}
+      try { labels = (await uiScope('spaces', store || root || process.cwd(), theme ? { theme } : {})).bots?.surfaces || {} } catch { /* no strings to read */ }
       return ['spaces', 'support', 'coaching', 'social'].map((value) => ({ value, label: labels[value] || value }))
     },
     /* WHO A BOT, A SKILL OR A TOOL IS FOR: the classes anybody may be in, and then this site's own

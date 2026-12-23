@@ -111,6 +111,7 @@ function toggleFS() { fsPref.value = !fsPref.value; try { localStorage.setItem('
 
 /* the one client for the content pipe: every read and write of a file goes through it */
 import pipe from '../lib/admin/api.js'
+import { railOpen } from '../lib/admin/rail-open.js'
 const API = '/__admin'
 /* the enrichment runs (the Books grid's scripts) are the dev server's own endpoint, beside the pipe — a machine's work, none of it in cloud mode */
 async function api(path: any, opts?: any) {
@@ -428,7 +429,10 @@ const navGroups = computed(() => {
 /* the rail starts folded on a narrow window (a phone) unless this browser has chosen otherwise */
 const slim = ref((() => { try { const v = localStorage.getItem('dl.admin.rail'); return v ? v === 'slim' : matchMedia('(max-width: 760px)').matches } catch (e) { return false } })())
 watch(slim, (v) => { try { localStorage.setItem('dl.admin.rail', v ? 'slim' : 'wide') } catch (e) { /* private mode */ } })
-const openSec = ref('')
+/* kept by a module, not the page: the app draws the admin again when live content is put in place (lib/content-live.ts) */
+const openSec = railOpen
+/* drawn again in place (the address is still the admin's), the group stays; left for another page, the next visit starts fresh */
+onBeforeUnmount(() => { if (typeof location === 'undefined' || !location.pathname.startsWith(ROUTES.admin)) railOpen.value = '' })
 const secOf = (v: any) => { const g = navGroups.value.find((x) => x.items.includes(railKey(v))); return g ? g.key : '' }
 /*
  * WHETHER THE PAGE SHOWING IS PART OF A SET, handed down rather than asked for. Every page draws
@@ -446,7 +450,9 @@ provide('adminTabs', computed(() => {
   const set = railKey(view.value)
   return { tabs: t, on: view.value, label: tabLabel, count: navCount, pick, title: SETWORDS[set] || navLabel(set), lead: SETLEADS[set] || '' }
 }))
-watch([() => railKey(view.value), navGroups], ([k], [was]) => { if (k !== was || !openSec.value) openSec.value = secOf(view.value) }, { immediate: true })
+/* the group of the screen shown opens with it; the first screen /admin lands on is no move of the person's, so a group they
+   opened while it loaded stays open (in cloud mode that screen comes a moment after the rail is usable) */
+watch([() => railKey(view.value), navGroups], ([k], [was]) => { if ((k !== was && was) || !openSec.value) openSec.value = secOf(view.value) }, { immediate: true })
 const isOpen = (sec: any) => openSec.value === sec
 const toggleSec = (sec: any) => { openSec.value = isOpen(sec) ? '' : sec }
 const navLabel = (k: any) => VIEWS[k] || (collections.value[k] && collections.value[k].label) || k

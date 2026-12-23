@@ -353,7 +353,8 @@ if (E2E) {
     process.stdout.write(out)
     /* a check that could not run is not a check that passed */
     /* the one accepted stand-down is a fact about the site (test-stack.mjs notHere: 'not on this site'); everything else that did not run is a failure */
-    const skipped = out.split('\n').filter((l) => !/not on this site/i.test(l) && /\b(skipped|NOT covered|NOT RUN|not looked at|not served|is not up|could not run)\b/i.test(l))
+    /* node:test's own summary ("# skipped 0") counts only when it counts something */
+    const skipped = out.split('\n').filter((l) => !/not on this site/i.test(l) && !/^#\s*skipped\s+0\s*$/.test(l.trim()) && /\b(skipped|NOT covered|NOT RUN|not looked at|not served|is not up|could not run)\b/i.test(l))
     if (r.status !== 0) { failed.push(label); console.log(`✗ ${label} failed`) }
     else if (skipped.length) { failed.push(label); console.log(`✗ ${label} could not run in full — ${skipped.slice(0, 3).map((l) => l.trim()).join(' | ').slice(0, 300)}`) }
   }

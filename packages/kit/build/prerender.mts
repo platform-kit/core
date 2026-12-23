@@ -78,6 +78,9 @@ async function serverRenderer() {
   const { createServer } = await import('vite')
   const vite = await createServer({
     mode: 'production', root: process.cwd(), appType: 'custom', logLevel: 'error',
+    /* its own dependency cache: the dev server's (node_modules/.vite) is optimised for development, and a build run beside
+       it would rewrite it under the running server, whose pages then answer 504 Outdated Optimize Dep */
+    cacheDir: path.join(process.cwd(), 'node_modules', '.vite-prerender'),
     server: { middlewareMode: true, hmr: false, ws: false }, ssr: { noExternal: ['platformkit'] },
   })
   const mod: any = await vite.ssrLoadModule('platformkit/theme/entry-server.ts')

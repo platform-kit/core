@@ -361,20 +361,24 @@ try {
       const bad = await get('/forms/' + probe, { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, { method: 'PUT', body: JSON.stringify({ title: 'x', fields: [{ ref: 'pay', type: 'payment', title: 'Pay' }] }) }); assert.equal(bad.status, 400); assert.match(bad.body.description, /payment/)
       const badLogic = await get('/forms/' + probe, { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, { method: 'PUT', body: JSON.stringify({ title: 'x', fields: [{ ref: 'a', type: 'short_text', title: 'A' }, { ref: 'b', type: 'short_text', title: 'B' }, { ref: 'c', type: 'short_text', title: 'C' }], logic: [{ type: 'field', ref: 'a', actions: [{ action: 'jump', details: { to: { type: 'field', value: 'c' } }, condition: { op: 'begins_with', vars: [{ type: 'field', value: 'a' }, { type: 'constant', value: 'x' }] } }] }] }) }); assert.equal(badLogic.status, 400); assert.match(badLogic.body.description, /begins_with/)
       const still = await client.forms.get({ uid: probe }); assert.equal(still.title, 'Probe ' + probe + ' patched', 'a refused write changes nothing')
-      /* the runner shows it, live from the rows */
+      /* the runner shows it, live from the rows, as the next page drawn */
       const appUrl = (stackOf()?.app || '').replace(/\/+$/, '')
       let up = false; try { up = (await fetch(appUrl + '/to/' + probe, { signal: AbortSignal.timeout(3000) })).ok } catch { /* down */ }
       if (up) {
-        try {
-          const { chromium } = await import('playwright')
-          const shell = path.join(process.env.HOME || '', 'Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell')
-          const b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || (fs.existsSync(shell) ? shell : undefined) })
+        /* a browser that cannot start is said; a page that does not show the form fails */
+        let chromium: any = null, b: any = null
+        try { ({ chromium } = await import('playwright')); const shell = path.join(process.env.HOME || '', 'Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell'); b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || (fs.existsSync(shell) ? shell : undefined) }) }
+        catch (e: any) { note('no browser — the runner\'s page is not looked at: ' + String(e.message).split('\n')[0]) }
+        if (b) {
           try {
+            /* opened at its own address, as a visitor with the link does: a form published since the build shows on the first
+               visit (openspec: page-delivery, a page that found nothing takes the live content at once) */
             const p = await b.newPage(); await p.goto(appUrl + '/to/' + probe, { waitUntil: 'networkidle', timeout: 30000 })
-            await p.waitForFunction(() => document.body.innerText.includes('Welcome') && document.body.innerText.includes('Begin'), null, { timeout: 20000 })
+            const shown = await p.waitForFunction(() => document.body.innerText.includes('Welcome') && document.body.innerText.includes('Begin'), null, { timeout: 20000 }).then(() => true, () => false)
+            assert.ok(shown, 'the runner shows the form the API wrote — it showed: ' + (await p.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300))
             note('the runner shows the form the API wrote')
           } finally { await b.close() }
-        } catch (e: any) { note('no browser — the runner\'s page is not looked at: ' + String(e.message).split('\n')[0]) }
+        }
       } else note('the dev server is not up at ' + appUrl + ' — the runner\'s page is checked by hand')
       /* deleted */
       await client.forms.delete({ uid: probe })

@@ -136,7 +136,16 @@ function trackedUnder(root: any, dirs: string[]) {
   try {
     const { execFileSync } = require('node:child_process')
     return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...dirs], { cwd: root }).toString('utf8').split('\0').filter(Boolean)
-  } catch { return [] }   /* no git here: nothing seeded */
+  } catch {
+    /* no git here: the end-to-end image keeps the list git gave when it was built (docker/e2e.Dockerfile), relative to its root */
+    const list = process.env.PLATFORMKIT_CHECKOUT_FILES
+    if (!list || !fs.existsSync(list)) return []   /* no list either: nothing seeded */
+    const base = path.relative(path.dirname(list), path.resolve(root))
+    const under = (f: string) => dirs.some((d) => f === d || f.startsWith(d + '/'))
+    return fs.readFileSync(list, 'utf8').split('\0').filter(Boolean)
+      .map((f) => (base ? (f.startsWith(base + '/') ? f.slice(base.length + 1) : '') : f))
+      .filter((f) => f && under(f))
+  }
 }
 
 /* a file's row keys: the frontmatter and the body, the collection and slug of its path, whether it is published */

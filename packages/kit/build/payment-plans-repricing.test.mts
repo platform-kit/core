@@ -8,6 +8,7 @@
  * change. A member already on the new price is left alone, and one whose subscription is ending has a notice
  * already sent withdrawn. Run again, the job tells and moves nobody twice. Everything made is removed afterwards.
  */
+import fs from 'node:fs'
 import pg from 'pg'
 import { requireStack, skip, notHere } from './test-stack.mjs'
 import { STRIPE_API_VERSION } from './stripe-version.mjs'
@@ -22,6 +23,9 @@ const client = new pg.Client({ connectionString: S.db })
 try { await client.connect() } catch (e: any) { skip('payment-plans-repricing', 'the stack\'s database does not answer (' + e.message.slice(0, 60) + ')') }
 const q = (sql: string, args: any[] = []) => client.query(sql, args).then((r: { rows: any }) => r.rows)
 if (!(await q(`select 1 from pg_proc where proname = 'run_repricings'`)).length) { notHere('payment-plans-repricing', 'the memberships module is off'); await client.end(); process.exit(0) }
+/* the offer this checks (the demo's Member, moved to its new price): a site without it has no price change to check */
+const OFFER_FILE = 'content/store/products/member-monthly.md'
+if (!fs.existsSync(OFFER_FILE) || !/^existing:\s*move\s*$/m.test(fs.readFileSync(OFFER_FILE, 'utf8'))) { notHere('payment-plans-repricing', 'the site has no offer that moves its members to a new price'); await client.end(); process.exit(0) }
 const fnUrl = (S.functions || `${S.api}/functions/v1`).replace(/\/$/, '')
 const run = async () => { const r = await fetch(`${fnUrl}/repricings`, { method: 'POST', headers: { authorization: 'Bearer ' + S.service, 'content-type': 'application/json' }, body: '{}' }); return { status: r.status, body: await r.json().catch(() => ({})) } }
 const stripe = async (method: string, p: string, form: Record<string, string> = {}) => (await fetch('https://api.stripe.com/v1/' + p, {

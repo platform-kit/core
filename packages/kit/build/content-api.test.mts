@@ -25,6 +25,8 @@ import { leave, notHere } from './test-stack.mjs'
 const note = (m: string) => console.log('content-api: ' + m)
 if (process.env.CONTENT_API_TEST === '0') { note('skipped (CONTENT_API_TEST=0)'); process.exit(0) }
 const ROOT = process.cwd()
+/* the mode the functions run in: the end-to-end run sets CONTENT_STORE for them and for this test; a dev run writes it to .env.dev */
+const CLOUD_STORE = (process.env.CONTENT_STORE || (fs.existsSync(path.join(ROOT, '.env.dev')) ? (fs.readFileSync(path.join(ROOT, '.env.dev'), 'utf8').match(/^CONTENT_STORE=(\w+)/m) || [])[1] : '')) === 'cloud'
 let pass = 0, fail = 0
 const ok = async (name: string, fn: any) => { try { await fn(); pass++ } catch (e: any) { fail++; console.log('  FAIL ' + name + '\n    ' + (e && e.message ? e.message.split('\n').join('\n    ') : e)) } }
 const c = await loadSite(ROOT)
@@ -323,7 +325,7 @@ try {
     assert.ok(extra.every((x) => /^https?:\/\//i.test(fileUrl(x))), 'anything beyond the library is a url somewhere else: ' + extra.map((x) => fileUrl(x) || JSON.stringify(x.fields).slice(0, 120)).join(', '))
     const again = await client.sync({ nextSyncToken: s.nextSyncToken }); assert.equal(again.entries.length + again.assets.length + again.deletedEntries.length, 0)
     /* the functions serve the rows in cloud mode (npm run dev wrote CONTENT_STORE=cloud into .env.dev): the repository's deletions are the file index's alone */
-    const cloud = fs.existsSync(path.join(ROOT, '.env.dev')) && /^CONTENT_STORE=cloud/m.test(fs.readFileSync(path.join(ROOT, '.env.dev'), 'utf8'))
+    const cloud = CLOUD_STORE
     if (cloud) note('the functions run in cloud mode — the repository\'s deletions are not theirs; DeletedEntry is checked in git mode')
     else if (index.deleted.length) { const old = btoa(JSON.stringify({ t: new Date(new Date(index.deleted[0].at).getTime() - 1000).toISOString(), type: 'all', ct: null })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); const r = (await get(`/spaces/${index.space}/environments/master/sync?sync_token=${old}`, { Authorization: 'Bearer ' + delivery })).body; assert.ok(r.items.some((i: { sys: { type: string; id: string } }) => i.sys.type === 'DeletedEntry' && i.sys.id === entryId(index.types.find((t: any) => t._model === index.deleted[0].model).sys.id, index.deleted[0].path)), 'the deletion synced') }
     else note('no deletion in this site\'s history — DeletedEntry is checked on the demo')
@@ -360,7 +362,7 @@ try {
     const notMod = await fetch(u + '?w=400&h=300&fit=fill&f=top&fm=webp&q=70', { headers: { 'If-None-Match': String(cached.headers.get('etag')) } }); assert.equal(notMod.status, 304)
   })
   /* ---- (4) the Management API: contentful-management pointed at the site ---- */
-  const cloudMode = fs.existsSync(path.join(ROOT, '.env.dev')) && /^CONTENT_STORE=cloud/m.test(fs.readFileSync(path.join(ROOT, '.env.dev'), 'utf8'))
+  const cloudMode = CLOUD_STORE
   const mgmt = await makeKey('management')
   const cm = await import('contentful-management'); const CM = cm.createClient || cm.default.createClient
   const cma = CM({ accessToken: mgmt, host, hostUpload: host, basePath: '/functions/v1/content', insecure: url.startsWith('http:'), retryOnError: false })
@@ -393,7 +395,8 @@ try {
     const ID = `${TYPE.sys.id}.${probe}`
     let entry = null, asset = null, cleanup: any = []
     const env = await (await cma.getSpace(index.space)).getEnvironment('master')
-    const site = await (async () => { try { const raw = fs.readFileSync(path.join(ROOT, '.env.dev'), 'utf8'); const m = /^APP_URL=(.+)$/m.exec(raw); return m ? m[1].trim() : null } catch { return null } })()
+    /* the run's own app first (the end-to-end run serves one on its own port); the dev stack's address otherwise */
+    const site = process.env.PLATFORMKIT_TEST_APP_URL?.replace(/\/+$/, '') || await (async () => { try { const raw = fs.readFileSync(path.join(ROOT, '.env.dev'), 'utf8'); const m = /^APP_URL=(.+)$/m.exec(raw); return m ? m[1].trim() : null } catch { return null } })()
     try {
       await ok('the life of an entry: created unpublished (preview sees it, delivery does not), updated with its version, a stale version refused (409), published and read by delivery and on the site\'s page, unpublished, deleted', async () => {
         const fields = { [titleField]: { 'en-US': 'Probe ' + probe }, ...(TYPE.fields.some((f: { id: string }) => f.id === 'line') ? { line: { 'en-US': 'Made through the Management API.' } } : {}), ...(model.body ? { bodyMarkdown: { 'en-US': 'A **line** of body.\n\nAnd a second paragraph.' } } : {}) }

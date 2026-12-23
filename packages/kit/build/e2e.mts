@@ -340,7 +340,8 @@ async function runSite(site: any, reserved: any) {
       const b = spawnSync(process.execPath, [path.join(HERE, sdk)], { cwd: site.directory, env: { ...process.env, ...parseEnv(base), ...stackEnv, PLATFORMKIT_DIST: dist }, encoding: 'utf8' })
       if (b.status !== 0) throw new Error(`${sdk} would not build:\n` + ((b.stdout || '') + (b.stderr || '')).trim().split('\n').slice(-8).join('\n'))
     }
-    background('app', 'npx', ['vite', '--port', String(appPort), '--strictPort'], { cwd: site.directory, env: { ...process.env, ...stackEnv, PLATFORMKIT_DIST: dist }, log: logs })
+    /* the app in the content mode its functions run in: a cloud site's pages read the rows live, as they do on its host */
+    background('app', 'npx', ['vite', '--port', String(appPort), '--strictPort'], { cwd: site.directory, env: { ...process.env, ...stackEnv, CONTENT_STORE: contentStore, PLATFORMKIT_DIST: dist }, log: logs })
     await waitFor('the app', async () => (await answers(appUrl)) > 0, 180)
     say(name, `up — API ${st.API_URL} · app ${appUrl} · mail ${mail}`)
 

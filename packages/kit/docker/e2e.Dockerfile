@@ -27,6 +27,9 @@ COPY --from=denoland/deno:bin-2.5.6 /deno /usr/local/bin/deno
 ENV HUSKY=0 PLATFORMKIT_E2E_IN_CONTAINER=1
 WORKDIR /work
 COPY . .
+# the image has no .git: the files it was built from are git's list, kept for what reads the checkout's files (build/content-export.mts)
+RUN find . -mindepth 1 \( -type f -o -type l \) -printf '%P\0' > /work/.checkout-files
+ENV PLATFORMKIT_CHECKOUT_FILES=/work/.checkout-files
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 # a fetched site is not a workspace and has no lockfile of its own: what it needs beyond the workspace's install
 RUN --mount=type=cache,target=/root/.npm node --import ./node_modules/platformkit/build/workspace-ts.mjs node_modules/platformkit/build/e2e-container.mjs --install-fetched

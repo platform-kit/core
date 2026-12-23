@@ -437,6 +437,27 @@ function velite(c: any): Plugin {
        over with a clean .velite, which drops the post-steps' files; when its index is written again
        and the search index is gone, the post-steps run again */
     configureServer(server: any) {
+      /* THE COVERS, READ FROM THE DISK IN DEV. A build run beside the dev server (`platformkit build`) cleans
+         public/static and writes it again; vite's own set of public files loses them on the way, and every cover
+         then answers 404 until the server restarts. A file that is in public/static is served from there, as it is now. */
+      const STATIC = path.join(c.root, 'public', 'static')
+      const TYPES: Record<string, string> = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.avif': 'image/avif', '.json': 'application/json', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.pdf': 'application/pdf' }
+      server.middlewares.use((req: any, res: any, next: any) => {
+        const url = (req.url || '').split('?')[0]
+        if (!url.startsWith('/static/') || (req.method !== 'GET' && req.method !== 'HEAD')) return next()
+        let file: string
+        try { file = path.join(STATIC, decodeURIComponent(url.slice('/static/'.length))) } catch { return next() }
+        if (!file.startsWith(STATIC + path.sep)) return next()
+        let st: any
+        try { st = fs.statSync(file) } catch { return next() }
+        if (!st.isFile()) return next()
+        res.statusCode = 200
+        res.setHeader('content-type', TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream')
+        res.setHeader('content-length', String(st.size))
+        res.setHeader('cache-control', 'no-cache')
+        if (req.method === 'HEAD') return res.end()
+        fs.createReadStream(file).pipe(res)
+      })
       server.middlewares.use(async (req: any, res: any, next: any) => {
         if ((req.url || '').split('?')[0] !== '/__platformkit/site-meta') return next()
         if (req.method !== 'GET') {
@@ -557,6 +578,8 @@ function velite(c: any): Plugin {
 export const ENGINE_FILES = '/_tts/'
 /* the voice picker's country flags (theme VoicePicker.vue): one small module per country, each fetched only when a voice
    that names that country is shown (country-flag-icons, MIT) */
+/* dependencies the theme imports only lazily: vite's optimizer would discover them on first use */
+const LATE_DEPS = ['rrweb', 'rrweb-player']
 const FLAGS_DIR = path.join(path.dirname(createRequire(import.meta.url).resolve('country-flag-icons/package.json')), 'string', '3x2')
 function engineFiles(c: any): Plugin {
   let outDir = 'dist'
@@ -900,7 +923,9 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
          * `application/wasm`. A deep import of the file instead is refused: the package's exports
          * map has only one entry.
          */
-        optimizeDeps: { esbuildOptions: { target: 'esnext' }, exclude: ['onnxruntime-web', '@matrix-org/matrix-sdk-crypto-wasm', '@myriaddreamin/typst-ts-web-compiler'] },
+        /* the packages only a lazy import reaches (the bug report's recorder, the replay's player) are bundled at start:
+           found mid-session, vite bundles its dependencies again and every open page's modules answer 504 until a reload */
+        optimizeDeps: { include: LATE_DEPS.map((d) => { try { createRequire(path.join(c.root, 'package.json')).resolve(d); return d } catch { return 'platformkit > ' + d } }), esbuildOptions: { target: 'esnext' }, exclude: ['onnxruntime-web', '@matrix-org/matrix-sdk-crypto-wasm', '@myriaddreamin/typst-ts-web-compiler'] },
         /* the in-browser voice runs in a module worker whose runtime is a dynamic import */
         worker: { format: 'es' },
         /* IN_BROWSER_TTS, LOCKDOWN_MODE and CONTENT_STORE are the client flags read by name */

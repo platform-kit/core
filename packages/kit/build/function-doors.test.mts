@@ -14,7 +14,12 @@ import type { Database } from '../supabase/functions/_shared/database.types.js'
 const S: any = requireStack('function-doors')
 let pass = 0, fail = 0
 /* every check names its function first: one the site does not serve (its module is off) is not this site's to check */
-const KIT_FUNCTIONS = new Set(fs.readdirSync(new URL('../supabase/functions/', import.meta.url)).filter((d) => !d.startsWith('_')))
+/* the kit's own functions and every module's (modules/<m>/functions/<fn>) */
+const MODULES = new URL('../modules/', import.meta.url)
+const KIT_FUNCTIONS = new Set([
+  ...fs.readdirSync(new URL('../supabase/functions/', import.meta.url)),
+  ...fs.readdirSync(MODULES).flatMap((m) => { const dir = new URL(`${m}/functions/`, MODULES); return fs.existsSync(dir) ? fs.readdirSync(dir) : [] }),
+].filter((d) => !d.startsWith('_')))
 const ok = (msg: string, cond: unknown, detail: unknown = '') => { const fn = msg.split(' ')[0]; if (KIT_FUNCTIONS.has(fn) && !served(fn)) { notHere(msg, 'its module is off'); return } if (cond) pass++; else { fail++; console.log('  FAIL  ' + msg + (detail ? ' — ' + String(detail).slice(0, 240) : '')) } }
 const O = { auth: { persistSession: false, autoRefreshToken: false } }
 const tokenOf = async (email: string) => { const c = createClient<Database>(S.api, S.anon, O); const { data } = await c.auth.signInWithPassword({ email, password: 'password123' }); return data?.session?.access_token || null }

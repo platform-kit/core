@@ -97,7 +97,7 @@ try {
     const v = await visitor('America/Los_Angeles')
     await open(v.page, '/')
     ok('America/Los_Angeles: no banner', !(await banner(v.page).isVisible()))
-    const link = v.page.locator('a[href="/privacy-choices"]').first()
+    const link = v.page.locator('a[href="/privacy-choices"], a[href="/privacy-choices/"]').first()
     ok('the footer carries "Do not share my personal information"', (await link.count()) > 0 && /Do not share my personal information/.test(await link.innerText()), await link.count())
     ok('the Pixel loads for them', v.meta.some((u) => /fbevents\.js/.test(u)), v.meta)
     await open(v.page, '/privacy-choices')
@@ -131,7 +131,7 @@ try {
     await db.from('social_tracking_settings').update({ token_secret_id: null }).eq('id', true)
     const v = await visitor('Europe/Berlin')
     await open(v.page, '/')
-    ok('with tracking not set up: no banner, no footer link, no request', !(await banner(v.page).isVisible()) && (await v.page.locator('a[href="/privacy-choices"]').count()) === 0 && v.meta.length === 0, v.meta)
+    ok('with tracking not set up: no banner, no footer link, no request', !(await banner(v.page).isVisible()) && (await v.page.locator('a[href="/privacy-choices"], a[href="/privacy-choices/"]').count()) === 0 && v.meta.length === 0, v.meta)
     await v.ctx.close()
   }
 } finally {

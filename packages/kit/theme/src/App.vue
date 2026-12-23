@@ -48,7 +48,7 @@ import ConsentBanner from './components/ConsentBanner.vue'
 import { TwoFactorGate } from 'platformkit/modules/two-factor/index.js'
 import { pageview } from 'platformkit/lib/analytics.js'
 /* content published since the build, put in place when the next page is drawn (lib/content-live.ts) */
-import { revision as contentRevision, applyHeld as applyHeldContent } from 'platformkit/lib/content-live.js'
+import { revision as contentRevision, applyHeld as applyHeldContent, found as contentFound } from 'platformkit/lib/content-live.js'
 import { pageAt, propsOf } from 'platformkit/lib/pages.js'
 /* every page this site shows: core's and each enabled module's, in the order they are tried (openspec: modules-as-packages).
    A page whose module is off is not in the table, so its chunk is never fetched. */
@@ -59,6 +59,7 @@ import { loadPageData } from 'platformkit/lib/content-query.js'
 /* the page this address shows, what it is given, and when it is mounted afresh: a page keyed by the route at every
    address, any other once per place in the table, as each branch of a v-if chain was */
 const wanted = computed(() => {
+  void contentFound.value   /* a page that found nothing put live rows in place: the address may now have a page (lib/content-live.ts showMissing) */
   const p = pageAt(PAGES, route.value, { CMS, DEV })
   if (!p) return null
   if (p.name === 'site-route') { const r = siteRouteOf(route.value); return { component: r.component, props: propsOf(p, route.value), key: r.path } }
@@ -72,6 +73,8 @@ const wanted = computed(() => {
  * top while that takes longer than a moment, so the press is seen to have registered.
  */
 const shown = shallowRef<any>(null)
+/* the address the page on screen was drawn for */
+let shownAt = ''
 const loading = ref(false)
 let slow: any = null
 /* the FIRST page is drawn at once, here and on the server alike: the server renders it whole (entry-server.ts) and the
@@ -84,7 +87,10 @@ const barAfter = () => { if (!slow && !loading.value) slow = setTimeout(() => { 
 const barDone = () => { clearTimeout(slow); slow = null; loading.value = false }
 function onPagePending() { suspending = true; barAfter() }
 watch(wanted, async (next) => {
-  if (first) { first = false; shown.value = next; return }
+  if (first) { first = false; shownAt = route.value; shown.value = next; return }
+  /* the same address resolved again to the same page (a not-found page's live rows held nothing for it): the page stays as it is */
+  if (next && shown.value && route.value === shownAt && next.key === shown.value.key && next.component === shown.value.component) return
+  shownAt = route.value
   barDone(); barAfter()
   /* content published since the build, put in place before this page is drawn and never under the one on screen */
   try { await applyHeldContent() } catch { /* the page as built */ }

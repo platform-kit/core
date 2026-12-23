@@ -83,7 +83,7 @@ try {
   assert.equal(supported.status, 200, JSON.stringify(supported))
   assert.deepEqual(
     supported.providers.map((provider: { id: any }) => provider.id).sort(),
-    ['bluesky', 'instagram', 'linkedin', 'reddit', 'threads', 'tiktok', 'x', 'youtube'],
+    ['bluesky', 'instagram', 'instagram-business', 'linkedin', 'reddit', 'threads', 'tiktok', 'x', 'youtube'],
     'the served Supabase Edge Functions load each direct Social SDK adapter',
   )
 
