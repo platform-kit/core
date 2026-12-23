@@ -315,7 +315,9 @@ watch(() => list.value.map((s) => s.src || (s.live ? LIVE + s.live : '')).join('
   /* playing, and the part under the playhead has no file now (another voice was chosen): wait there for it */
   if (s && !s.src && playing.value && !waiting.value && liveAt !== i) void load(i, offset, true)
   else if (s && s.src && s.src !== activeSrc && (playing.value || waiting.value)) void load(i, offset, true)
-  else if (s && s.src !== activeSrc && !playing.value && !loading && liveAt !== i) { cur.value = i; activeSrc = ''; if (active) { active.removeAttribute('src'); active.load() } }
+  /* not playing: the element lets go of the file it had, and a failure that file had goes with it (a ready-made file
+     missing from the store, replaced by a service's parts once the reader's sign-in is known) */
+  else if (s && s.src !== activeSrc && !playing.value && !loading && liveAt !== i) { cur.value = i; activeSrc = ''; failed.value = false; if (active) { active.removeAttribute('src'); active.load() } }
   ahead()
   void decodeMissing()
   draw()
