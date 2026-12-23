@@ -26,6 +26,7 @@
 import { MESH_MAX } from '../supabase/functions/_shared/video/mesh.js'
 import { FEATURES } from './modes.mjs'
 import { MODULES } from './modules/kit.mjs'
+import { readServices } from '../modules/tts/build/index.mjs'
 import { readManifests, type Module, type Modules, type PaymentProviderRegistration } from './modules/manifest.mjs'
 
 /* the kit's own, resolved once. A site's own modules are passed in (see the change's task 4.1);
@@ -256,11 +257,15 @@ export function checkDeploy(env: any, s: any, modules: any = {}, stepNeeds: Arra
     }
     if (anyAsking(manifests, modules, 'VAPID_PRIVATE_KEY')) for (const [k, why] of [['VAPID_PRIVATE_KEY', "web push to the staff — the admin's Notifications page and the desk's alerts (node build/vapid.mjs prints a pair)"], ['VITE_VAPID_PUBLIC_KEY', "the pair's public half, for the browser"], ['VAPID_SUBJECT', 'a mailto: for the push services']]) need(k, why)
   }
-  /* read-aloud's speech provider: without its key the tts-speak function refuses and the reader's own browser speaks, so
-     it is asked for and never refused */
-  if (backend && mod('tts') && site && site.tts && site.tts.provider && site.tts.provider.enabled) {
-    const key = site.tts.provider.apiKeyEnv || 'OPENAI_API_KEY'
-    if (!has(env, key)) ask(key, "the speech provider's key (tts.provider) — unset, read-aloud offers only the voices that run in the reader's browser")
+  /* read-aloud's cloud services: without a service's key the tts-speak function refuses it and the next service reads,
+     so each is asked for and never refused */
+  if (backend && mod('tts') && site && site.tts) {
+    let clouds: Record<string, Record<string, any>> = {}
+    try { clouds = readServices(site.tts).clouds } catch { /* the build refuses the settings, naming what is wrong */ }
+    for (const [name, cloud] of Object.entries(clouds)) {
+      const key = String(cloud.apiKeyEnv || 'OPENAI_API_KEY')
+      if (!has(env, key)) ask(key, `the key of the read-aloud service ${name} — unset, read-aloud offers only the voices of its other services`)
+    }
   }
   /* the site's own address is not a backend setting: the sitemap and every absolute link need it
      whether or not there is a database behind the page */

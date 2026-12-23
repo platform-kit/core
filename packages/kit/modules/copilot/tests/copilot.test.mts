@@ -345,6 +345,47 @@ const slow = (parts: string[], each = 5) => new ReadableStream({
   ok('upstream error bodies cannot disclose the server credential',
     failed.status === 502 && !(await failed.text()).includes(secret))
 
+  /* the same voice reached as OpenAI's Realtime API (@pk/core/speech.ts): a session, never a paid call here */
+  const session = (answer: (m: any, emit: (e: any) => void) => void) => {
+    const seen: any = { sent: [] }
+    const connect = (url: string, protocols: string[]) => {
+      seen.url = url; seen.protocols = protocols
+      const s: any = { onmessage: null, onerror: null, onclose: null, onopen: null, close() {}, send(d: string) { const m = JSON.parse(d); seen.sent.push(m); queueMicrotask(() => answer(m, emit)) } }
+      const emit = (e: any) => s.onmessage?.({ data: JSON.stringify(e) })
+      queueMicrotask(() => emit({ type: 'session.created' }))
+      return s
+    }
+    return { seen, connect }
+  }
+  const live = session((m, emit) => {
+    if (m.type !== 'response.create') return
+    emit({ type: 'response.output_audio.delta', delta: Buffer.from('pcm-1').toString('base64') })
+    emit({ type: 'response.output_audio.delta', delta: Buffer.from('pcm-2').toString('base64') })
+    emit({ type: 'response.done', response: { status: 'completed' } })
+  })
+  const realtime = createSpeechHandler({
+    service: S, url: 'https://speech.example/v1', key: secret, model: 'rt-model', voice: 'voice-default', api: 'realtime', connect: live.connect, cors, json,
+    open: (token: any, service: any) => open(token, service, now),
+  })
+  const heard = await realtime(request({ text: 'Say hello' }))
+  ok('a realtime service is heard as PCM at its rate, the words read in the voice', heard.status === 200 &&
+    heard.headers.get('x-audio-format') === 'pcm' && heard.headers.get('x-audio-rate') === '24000' &&
+    new TextDecoder().decode(new Uint8Array(await heard.arrayBuffer())) === 'pcm-1pcm-2' &&
+    live.seen.url === 'wss://speech.example/v1/realtime?model=rt-model' &&
+    live.seen.sent[0].session.audio.output.voice === 'voice-default' && live.seen.sent[1].item.content[0].text === 'Say hello')
+  const deaf = session((m, emit) => { if (m.type === 'response.create') emit({ type: 'error', error: { code: 'invalid_api_key', message: secret } }) })
+  const refusedLive = await createSpeechHandler({
+    service: S, url: 'https://speech.example/v1', key: secret, model: 'rt-model', api: 'realtime', connect: deaf.connect, cors, json,
+    open: (token: any, service: any) => open(token, service, now),
+  })(request({ text: 'Say hello' }))
+  ok('a realtime session refused before any audio is a refusal, and says nothing of the credential',
+    refusedLive.status === 502 && !(await refusedLive.text()).includes(secret))
+  const noModel = await createSpeechHandler({
+    service: S, url: 'https://speech.example/v1', key: secret, api: 'realtime', cors, json,
+    open: (token: any, service: any) => open(token, service, now),
+  })(request({ text: 'Say hello' }))
+  ok('a realtime service with no model named is not configured: the page speaks for itself', noModel.status === 503)
+
   if (SITE.modules.copilot !== false) {
     const src = fs.readFileSync(path.resolve(process.cwd(), 'supabase/functions/copilot-speak/index.ts'), 'utf8')
     ok('the deployed edge entry supplies its server-side key and endpoint to the handler',

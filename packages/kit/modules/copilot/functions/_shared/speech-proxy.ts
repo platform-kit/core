@@ -1,5 +1,6 @@
 import { open as openGrant } from './grant.ts'
 import { unitsForCost } from '@pk/core/usage-stripe.mts'
+import { speechCall, realtimeSpeech, REALTIME_RATE } from '@pk/core/speech.ts'
 
 const MICROS = 1_000_000n
 
@@ -77,8 +78,12 @@ export function createSpeechHandler({
   service,
   url,
   key,
-  model = 'tts-1',
+  model = '',
   voice = 'alloy',
+  /* how the service is reached (@pk/core/speech.ts): speech, an /audio/speech endpoint (the default), or realtime,
+     OpenAI's Realtime API, which streams PCM only */
+  api = 'speech',
+  connect = undefined,
   cors,
   json,
   fetchImpl = fetch,
@@ -88,7 +93,7 @@ export function createSpeechHandler({
   onUsageError = (error: any) => console.error('copilot speech usage could not be recorded', error),
 }: any) {
   const base = String(url || '').replace(/\/$/, '')
-  const endpoint = /\/audio\/speech$/.test(base) ? base : `${base}/audio/speech`
+  const realtime = api === 'realtime'
 
   return async (req: any) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -98,7 +103,7 @@ export function createSpeechHandler({
     const grant = await open(bearer, service)
     if (grant.error) return json({ error: `grant ${grant.error}` }, 401)
 
-    if (!base || !key) {
+    if (!base || !key || (realtime && !model)) {
       return json({
         error: 'no-endpoint',
         say: 'this deployment names no speech endpoint; the page speaks for itself',
@@ -134,21 +139,17 @@ export function createSpeechHandler({
       if (!authorization?.admitted) return json({ error: authorization?.reason || 'usage balance exhausted' }, 402)
     }
 
-    const format = grant.usage?.offer_key ? 'pcm' : String(body.format || 'pcm')
+    const format = grant.usage?.offer_key || realtime ? 'pcm' : String(body.format || 'pcm')
     let upstream
     try {
-      upstream = await fetchImpl(endpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-        body: JSON.stringify({
-          model: body.model || model,
-          voice: body.voice || voice,
-          input: text.slice(0, 4000),
-          response_format: format,
-          stream_format: 'audio',
-        }),
-      })
+      upstream = realtime
+        ? await realtimeUpstream({ endpoint: base, apiKey: key, model: body.model || model, voice: body.voice || voice, text: text.slice(0, 4000), connect })
+        : await speechCall({ endpoint: base, apiKey: key, model: body.model || model, voice: body.voice || voice, input: text.slice(0, 4000), format, stream: true, fetch: fetchImpl })
     } catch (error: any) {
+      if (error?.status) {
+        if (authorization?.admitted) await authorization.release()
+        return json({ error: 'endpoint refused', status: error.status }, 502)
+      }
       if (authorization?.admitted) await authorization.release()
       return json({
         error: 'endpoint unreachable',
@@ -253,4 +254,20 @@ export function createSpeechHandler({
       },
     })
   }
+}
+
+/* the Realtime API's audio as the speech endpoint's would come: a response whose body is the PCM, once its first
+   bytes have arrived, so a session refused before any audio is a refusal like the endpoint's, not a broken stream */
+async function realtimeUpstream(o: { endpoint: string, apiKey: string, model: string, voice: string, text: string, connect?: any }) {
+  const reader = realtimeSpeech(o).getReader()
+  const first = await reader.read()
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) { if (first.value?.byteLength) controller.enqueue(first.value); if (first.done) controller.close() },
+    async pull(controller) {
+      if (first.done) return
+      try { const { done, value } = await reader.read(); if (done) controller.close(); else if (value) controller.enqueue(value) } catch (e) { controller.error(e) }
+    },
+    cancel(reason) { return reader.cancel(reason) },
+  })
+  return new Response(body, { headers: { 'content-type': 'audio/pcm', 'x-audio-rate': String(REALTIME_RATE) } })
 }

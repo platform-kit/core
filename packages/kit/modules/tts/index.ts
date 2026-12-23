@@ -8,12 +8,15 @@ export { chunkText } from './lib/chunk.js'
 export { talkPieces, stepsFor, openingCut, TALK, FIRST_WORDS, PACK, recordingParts } from './lib/chunks.js'
 export { OWN_VOICES, OWN_DEFAULT, OWN_ENTRIES, voiceListFor, itemVoices, voiceEntry, voiceEntries } from './lib/voices.js'
 export type { VoiceEntry, VoiceGender } from './lib/voices.js'
-/* the in-browser engines: which reads an item, and what a site's engine module implements (lib/engines.ts) */
-export { OWN_ENGINE, browserChoiceFor, servicesFor } from './lib/engines.js'
-export type { SpeechEngine, EngineFactory, EngineContext, EngineInfo, BrowserChoice } from './lib/engines.js'
+/* the read-aloud services: which are on for an item and the voices each offers (lib/services.ts), and what a site's
+   engine module implements (lib/engines.ts) */
+export { OWN_ENGINE } from './lib/engines.js'
+export { servicesFor, serviceChoice, voiceKey, splitVoiceKey } from './lib/services.js'
+export type { Service, PublicTts, CloudApi } from './lib/services.js'
+export type { SpeechEngine, EngineFactory, EngineContext, EngineInfo } from './lib/engines.js'
 export { timelineOf, nameRecordings } from './lib/parts.js'
 /* the provider's recordings' names, the same the speech function and the build give them */
-export { fileName, partKey, providerPath } from './functions/tts-speak/names.js'
+export { fileName, partKey, providerPath, voiceFolder } from './functions/tts-speak/names.js'
 export const loadAudiobook = () => import('./lib/audiobook.js')
 /* a recording's parts joined into one file (mediabunny), fetched only when the last part is made */
 export const loadJoin = () => import('./lib/join.js')

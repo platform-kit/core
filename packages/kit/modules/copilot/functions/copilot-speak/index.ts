@@ -1,8 +1,10 @@
 /*
  * THE VOICE A SITE NAMED, AND THE KEY THAT NEVER LEAVES.
  *
- * A site may be heard in a voice better than the kit's own by naming an OpenAI-shaped
- * /v1/audio/speech. That endpoint needs a credential, and the only reason this function exists is
+ * A site may be heard in a voice better than the kit's own by naming a speech service: an OpenAI-shaped
+ * /v1/audio/speech (COPILOT_TTS_API=speech, the default), or OpenAI's Realtime API (COPILOT_TTS_API=realtime), where its
+ * newer speech models run. The model is the deployment's (COPILOT_TTS_MODEL); one set up before it had to be named,
+ * reached as speech, keeps the model it had. That endpoint needs a credential, and the only reason this function exists is
  * that the credential must not be in the browser: the site names the endpoint, the platform calls
  * it. Without that this would be a url in the config and no function at all.
  *
@@ -28,7 +30,8 @@ import { serve } from '@pk/core/serve.ts'   /* every function starts through ser
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 const TTS_URL = (Deno.env.get('COPILOT_TTS_URL') ?? '').replace(/\/$/, '')
 const TTS_KEY = Deno.env.get('COPILOT_TTS_KEY') ?? ''
-const TTS_MODEL = Deno.env.get('COPILOT_TTS_MODEL') || 'tts-1'
+const TTS_API = Deno.env.get('COPILOT_TTS_API') === 'realtime' ? 'realtime' : 'speech'
+const TTS_MODEL = Deno.env.get('COPILOT_TTS_MODEL') || (TTS_API === 'speech' ? 'tts-1' : '')
 const TTS_VOICE = Deno.env.get('COPILOT_TTS_VOICE') || 'alloy'
 
 serve(createSpeechHandler({
@@ -36,6 +39,7 @@ serve(createSpeechHandler({
   url: TTS_URL,
   key: TTS_KEY,
   model: TTS_MODEL,
+  api: TTS_API,
   voice: TTS_VOICE,
   cors,
   json,

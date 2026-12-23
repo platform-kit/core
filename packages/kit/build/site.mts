@@ -10,7 +10,7 @@ import { inModule } from './modules/folders.mjs'
 import { inferenceOf } from './inference-config.mjs'
 import { paymentProviderPublicSettingsOf } from './payment-provider-registry.mjs'
 import { KINDS } from '../modules/courses/build/index.mjs'
-import { enginesOf, browserOf, voiceEntries, voiceFaults } from '../modules/tts/build/index.mjs'
+import { enginesOf, readServices, publicTts, cloudServers } from '../modules/tts/build/index.mjs'
 import { siteFile } from './site-file.mjs'
 
 /*
@@ -462,48 +462,20 @@ export function articlesOf(c: any) {
   if (['books', 'wiki', 'docs'].includes(p)) throw new Error(`articles.path: "${p}" is another library kind's address`)
   return { path: p }
 }
-/* the in-browser voices (openspec: article-tts): the site's own engines (tts.engines; modules/tts/lib/engines.ts), and
-   the browser settings — which engine reads by default and its voices, the engine's own where the site names none. A
-   voice an engine cannot speak is refused with the voice named, and the default must be on the list */
-export const ttsBrowserOf = (c: any) => browserOf(c?.tts?.browser, enginesOf(c?.tts?.engines).engines)
-/* the site's engines as the browser knows them before loading one (no module paths, no files) */
-export const ttsEnginesOf = (c: any) => enginesOf(c?.tts?.engines).engines
-/* and as the build serves them: each engine's module and the files it needs from the site's own origin */
-export const ttsEngineModulesOf = (c: any) => enginesOf(c?.tts?.engines).server
-export const ttsOf = (c: any) => {
-  const browser = ttsBrowserOf(c)
-  const engines = ttsEnginesOf(c)
-  const provider = c?.tts?.provider
-  if (!provider || provider.enabled !== true) return { provider: null, browser, engines }
-  /* a voice is a name or an entry (modules/tts/lib/voices.ts): the function checks names; the picker shows the entries */
-  const faults = voiceFaults(provider.voices, 'tts.provider.voices')
-  if (faults.length) throw new Error(faults.join('\n'))
-  const entries = voiceEntries(provider.voices)
-  const voices = entries.map((e: any) => e.id)
-  const defaultVoice = String(provider.defaultVoice || '')
-  if (!voices.length || !defaultVoice || !voices.includes(defaultVoice)) throw new Error('tts.provider: enabled providers need a defaultVoice included in voices')
-  return { provider: { enabled: true, model: String(provider.model || 'gpt-4o-mini-tts'), defaultVoice, voices, entries, authenticatedOnly: provider.authenticatedOnly === true }, browser, engines }
-}
-/* the site's own speech adapter, as a path in its functions folder (a TypeScript module whose default export speaks a part:
-   modules/tts/functions/tts-speak/openai.ts), or null for the kit's OpenAI-compatible one */
-export const ttsAdapterOf = (c: any) => {
-  const a = c?.tts?.provider?.adapter
-  if (a == null || a === '' || !c?.tts?.provider?.enabled) return null
-  const p = String(a).replace(/^\.\//, '')
-  if (!/^[\w-]+(\/[\w.-]+)*\.ts$/.test(p) || p.includes('..')) throw new Error('tts.provider.adapter: a .ts module in the site\'s functions folder, like _shared/my-speech.ts')
-  return p
-}
+/* THE READ-ALOUD SERVICES (openspec: article-tts; modules/tts/lib/services.ts): every service, cloud or in-browser, in
+   one list with one switch each, and the one read first. The settings of before (tts.provider, tts.engines,
+   tts.browser) are read into the same list there, and nowhere else */
+export const ttsOf = (c: any) => publicTts(c?.tts)
+/* the site's in-browser engines as the build serves them: each module and the files it needs from the site's own origin */
+export const ttsEngineModulesOf = (c: any) => enginesOf(readServices(c?.tts).engines).server
+/* the speech function's settings: every cloud service, where it is and which key it uses, no voice labels */
 export const ttsServerOf = (c: any) => {
-  const safe = ttsOf(c)
-  if (!safe.provider) return { provider: null }
-  const provider = c.tts.provider
-  const endpoint = String(provider.endpoint || 'https://api.openai.com/v1').replace(/\/+$/, '')
-  const apiKeyEnv = String(provider.apiKeyEnv || 'OPENAI_API_KEY')
-  if (!/^https?:\/\//.test(endpoint)) throw new Error('tts.provider.endpoint: expected an http or https URL')
-  if (!/^[A-Z][A-Z0-9_]*$/.test(apiKeyEnv)) throw new Error('tts.provider.apiKeyEnv: expected an environment-variable name')
-  const { entries: _shown, ...p } = safe.provider as any
-  return { provider: { ...p, endpoint, apiKeyEnv } }
+  const services = cloudServers(c?.tts)
+  return { services: Object.fromEntries(Object.entries(services).map(([k, { adapter: _a, ...v }]) => [k, v])), default: publicTts(c?.tts).default }
 }
+/* the cloud services' own adapters, by service: each a path in the site's functions folder (a TypeScript module whose
+   default export speaks a part: modules/tts/functions/tts-speak/openai.ts) */
+export const ttsAdaptersOf = (c: any) => Object.fromEntries(Object.entries(cloudServers(c?.tts)).filter(([, v]) => v.adapter).map(([k, v]) => [k, v.adapter as string]))
 /* what the browser may know: no paths */
 export const publicSite = (c: any) => ({ name: c.name, theme: c.theme, modules: c.modules, deployment: deploymentOf(c), looks: Object.keys(c.looks), defaultLook: c.defaultLook, languages: c.languages, api: apiOf(c), spaces: spacesOf(c), coaching: coachingOf(c), courses: coursesOf(c), network: networkOf(c), record: recordOf(c), fields: fieldsOf(c), community: communityOf(c), articles: articlesOf(c), payments: paymentProviderPublicSettingsOf(c), tracking: trackingOf(c), tts: ttsOf(c), auth: authOf(c), serviceWorker: serviceWorkerOf(c) })
 /* whether a visitor is asked before an advertising tag loads by their region, or everybody is (openspec: tracking-consent) */

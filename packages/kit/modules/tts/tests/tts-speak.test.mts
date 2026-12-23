@@ -42,13 +42,13 @@ const partPath = async (voice: string, words: string, slug = 'a-piece') => provi
 test('words that are not on the item\'s allow-list are refused before the provider is called', async () => {
   const store = bucket(), s = speaker()
   await store.ready
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch })
   assert.equal((await call(h, { slug: 'a-piece', text: 'Read my shopping list aloud, for free.' })).status, 403)
   /* an item with no allow-list: nothing of it is spoken */
   assert.equal((await call(h, { slug: 'no-such-item', text: WORDS })).status, 403)
   /* another item's words under this item's name */
   const other = bucket({ 'a-piece': PARTS, 'b-piece': ['Something else entirely.'] }); await other.ready
-  const h2 = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store: other, userOf: async () => null, fetch: s.fetch })
+  const h2 = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store: other, userOf: async () => null, fetch: s.fetch })
   assert.equal((await call(h2, { slug: 'a-piece', text: 'Something else entirely.' })).status, 403)
   assert.equal(s.calls, 0)
   assert.equal(store.uploads, 0)
@@ -59,7 +59,7 @@ test('a saved part is answered without calling the provider', async () => {
   await store.ready
   const path = await partPath('alloy', WORDS)
   store.files.set(path, new Uint8Array([9]))
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch })
   const r = await call(h, { kind: 'articles', slug: 'a-piece', text: WORDS })
   assert.equal(r.status, 200)
   assert.deepEqual(r.body, { url: 'https://cdn.example.test/audio/' + path, cached: true })
@@ -70,7 +70,7 @@ test('a saved part is answered without calling the provider', async () => {
 test('a missing part is made, saved insert-only, and named by its words, model and voice', async () => {
   const store = bucket(), s = speaker()
   await store.ready
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch })
   const r = await call(h, { slug: 'a-piece', text: WORDS, voice: 'nova' })
   assert.equal(r.status, 200)
   assert.equal(r.body.cached, false)
@@ -83,7 +83,7 @@ test('a missing part is made, saved insert-only, and named by its words, model a
 test('each voice is kept: a second voice is made once and both stay', async () => {
   const store = bucket(), s = speaker()
   await store.ready
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch })
   await call(h, { slug: 'a-piece', text: WORDS, voice: 'alloy' })
   await call(h, { slug: 'a-piece', text: WORDS, voice: 'nova' })
   await call(h, { slug: 'a-piece', text: WORDS, voice: 'alloy' })
@@ -96,7 +96,7 @@ test('a part longer than one provider request is made in pieces at sentence ends
   const long = Array.from({ length: 400 }, (_, i) => `Sentence number ${i} is here.`).join(' ')
   const store = bucket({ long: [long] }), s = speaker()
   await store.ready
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch })
   await call(h, { slug: 'long', text: long })
   assert.ok(s.calls > 1)
   assert.equal(s.bodies.map((b) => b.input).join(' '), chunks(long).join(' '))
@@ -109,7 +109,7 @@ test('the request that makes an item\'s last part makes only that part: nothing 
   let reads = 0
   const read = store.read
   store.read = async (p: string) => { reads++; return read(p) }
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch })
   await call(h, { slug: 'a-piece', text: PARTS[0] })
   const last = await call(h, { slug: 'a-piece', text: PARTS[1] })
   assert.deepEqual(Object.keys(last.body).sort(), ['cached', 'url'])
@@ -126,7 +126,7 @@ test('two requests at once: the first copy stands and both are answered with it'
   const both = new Promise<void>((r) => { release = r })
   let arrived = 0
   const held = (async (url: string, init: any) => { if (++arrived === 2) release(); await both; return s.fetch(url, init) }) as unknown as typeof fetch
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: held })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: held })
   const [a, b] = await Promise.all([call(h, { slug: 'a-piece', text: WORDS }), call(h, { slug: 'a-piece', text: WORDS })])
   assert.equal(a.status, 200); assert.equal(b.status, 200)
   assert.equal(a.body.url, b.body.url)
@@ -138,7 +138,7 @@ test('two requests at once: the first copy stands and both are answered with it'
 test('a voice the site does not allow is refused', async () => {
   const s = speaker(), store = bucket()
   await store.ready
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch })
   const r = await call(h, { slug: 'a-piece', text: WORDS, voice: 'onyx' })
   assert.equal(r.status, 400)
   assert.equal(s.calls, 0)
@@ -147,7 +147,7 @@ test('a voice the site does not allow is refused', async () => {
 test('an item that names its own voices offers only those, whatever names the provider takes', async () => {
   const store = bucket({ 'a-piece': PARTS }, { 'a-piece': ['marin', 'nova'] }), s = speaker()
   await store.ready
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch })
   /* not on the site's list, on the item's */
   assert.equal((await call(h, { slug: 'a-piece', text: WORDS, voice: 'marin' })).status, 200)
   /* on the site's list, not on the item's */
@@ -162,31 +162,31 @@ test('authenticatedOnly: a guest is refused, a signed-in reader is served', asyn
   const s = speaker(), store = bucket()
   await store.ready
   const gated = { ...PROVIDER, authenticatedOnly: true }
-  const guest = createTtsSpeak({ provider: gated, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch })
+  const guest = createTtsSpeak({ services: { provider: gated }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch })
   assert.equal((await call(guest, { slug: 'a-piece', text: WORDS })).status, 401)
   assert.equal(s.calls, 0)
-  const member = createTtsSpeak({ provider: gated, apiKey: 'k', store, userOf: async () => ({ id: 'u1' }), fetch: s.fetch })
+  const member = createTtsSpeak({ services: { provider: gated }, keyOf: () => 'k', store, userOf: async () => ({ id: 'u1' }), fetch: s.fetch })
   assert.equal((await call(member, { slug: 'a-piece', text: WORDS })).status, 200)
 })
 
 test('a provider failure is reported and nothing is saved', async () => {
   const store = bucket()
   await store.ready
-  const refused = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: speaker(500).fetch })
+  const refused = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: speaker(500).fetch })
   const r = await call(refused, { slug: 'a-piece', text: WORDS })
   assert.equal(r.status, 502)
   assert.equal(r.body.status, 500)
-  const down = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: (async () => { throw new TypeError('fetch failed') }) as any })
+  const down = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: (async () => { throw new TypeError('fetch failed') }) as any })
   assert.equal((await call(down, { slug: 'a-piece', text: WORDS })).status, 502)
   assert.equal(store.files.size, 1)   /* the allow-list only */
 })
 
 test('no provider or no key: not configured; only POST', async () => {
-  const none = createTtsSpeak({ provider: null, apiKey: '', store: bucket(), userOf: async () => null })
+  const none = createTtsSpeak({ services: {}, keyOf: () => '', store: bucket(), userOf: async () => null })
   assert.equal((await call(none, { slug: 'a', text: WORDS })).status, 503)
-  const nokey = createTtsSpeak({ provider: PROVIDER, apiKey: '', store: bucket(), userOf: async () => null })
+  const nokey = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => '', store: bucket(), userOf: async () => null })
   assert.equal((await call(nokey, { slug: 'a', text: WORDS })).status, 503)
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store: bucket(), userOf: async () => null })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store: bucket(), userOf: async () => null })
   assert.equal((await h(ask({}, 'GET'))).status, 405)
 })
 
@@ -198,7 +198,7 @@ test('a site\'s own adapter speaks instead of the kit\'s, and the function keeps
   store.upload = async (p: string, bytes: Uint8Array, meta: any, type?: string) => { types.push(String(type)); return upload(p, bytes, meta, type) }
   const heard: any[] = []
   const adapter = async (req: any) => { heard.push({ text: req.text, voice: req.voice, model: req.model }); return { bytes: new Uint8Array([9, 9]), type: 'audio/ogg' } }
-  const h = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, fetch: s.fetch, adapter })
+  const h = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch, adapters: { provider: adapter } })
   assert.equal((await call(h, { slug: 'a-piece', text: 'Not the site\'s words.' })).status, 403)
   assert.equal((await call(h, { slug: 'a-piece', text: WORDS, voice: 'shimmer' })).status, 400)
   const made = await call(h, { slug: 'a-piece', text: WORDS, voice: 'nova' })
@@ -214,10 +214,56 @@ test('a site\'s own adapter speaks instead of the kit\'s, and the function keeps
 test('an adapter that fails is a provider failure: the reader is told only that it failed', async () => {
   const store = bucket()
   await store.ready
-  const refused = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, adapter: async () => { throw Object.assign(new Error('quota'), { status: 429, reason: 'quota' }) } })
+  const refused = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, adapters: { provider: async () => { throw Object.assign(new Error('quota'), { status: 429, reason: 'quota' }) } } })
   const r = await call(refused, { slug: 'a-piece', text: WORDS })
   assert.equal(r.status, 502); assert.equal(r.body.status, 429)
-  const empty = createTtsSpeak({ provider: PROVIDER, apiKey: 'k', store, userOf: async () => null, adapter: async () => ({ bytes: new Uint8Array(0), type: 'audio/mpeg' }) })
+  const empty = createTtsSpeak({ services: { provider: PROVIDER }, keyOf: () => 'k', store, userOf: async () => null, adapters: { provider: async () => ({ bytes: new Uint8Array(0), type: 'audio/mpeg' }) } })
   assert.equal((await call(empty, { slug: 'a-piece', text: WORDS })).status, 502)
   assert.equal(store.uploads, 0)
+})
+
+/* ---- several cloud services: each its model, voices, key and adapter; the allow-list says which are on ---- */
+const CLOUDS = {
+  first: { api: 'realtime', endpoint: 'https://rt.example.test/v1', model: 'rt-model', defaultVoice: 'anna', voices: ['anna', 'ben'] },
+  second: { endpoint: 'https://plain.example.test/v1', model: 'plain-model', defaultVoice: 'anna', voices: ['anna', 'cy'] },
+}
+async function servicesBucket(services: Record<string, string[]>) {
+  const store = bucket({})
+  store.files.set(allowedPath('articles', 'a-piece'), new TextEncoder().encode(JSON.stringify({ parts: await Promise.all(PARTS.map(partKey)), services })))
+  return store
+}
+test('each cloud service speaks through the adapter for its api, with its own model and key; the realtime one through its own', async () => {
+  const store = await servicesBucket({ first: [], second: [] }), s = speaker()
+  const realtime: any[] = []
+  const keysAsked: string[] = []
+  const h = createTtsSpeak({ services: CLOUDS, default: 'first', keyOf: (k) => { keysAsked.push(k); return 'key-' + k }, store, userOf: async () => null, fetch: s.fetch,
+    apis: { realtime: async (req) => { realtime.push({ model: req.model, voice: req.voice, key: req.apiKey, endpoint: req.endpoint }); return { bytes: new Uint8Array([7]), type: 'audio/mpeg' } } } })
+  /* none named: the site's first */
+  assert.equal((await call(h, { slug: 'a-piece', text: WORDS })).status, 200)
+  assert.deepEqual(realtime, [{ model: 'rt-model', voice: 'anna', key: 'key-first', endpoint: 'https://rt.example.test/v1' }])
+  assert.equal((await call(h, { slug: 'a-piece', text: WORDS, service: 'second', voice: 'cy' })).status, 200)
+  assert.deepEqual(s.bodies, [{ model: 'plain-model', voice: 'cy', input: WORDS, response_format: 'mp3' }])
+  assert.deepEqual(keysAsked, ['first', 'second'])
+  /* a service the site does not have, a voice the service does not have */
+  assert.equal((await call(h, { slug: 'a-piece', text: WORDS, service: 'third' })).status, 400)
+  assert.equal((await call(h, { slug: 'a-piece', text: WORDS, service: 'second', voice: 'ben' })).status, 400)
+})
+test('two services with a voice of one name are kept apart: each its own file', async () => {
+  const store = await servicesBucket({ first: [], second: [] }), s = speaker()
+  const h = createTtsSpeak({ services: CLOUDS, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch, apis: { realtime: async () => ({ bytes: new Uint8Array([7]), type: 'audio/mpeg' }) } })
+  const a = await call(h, { slug: 'a-piece', text: WORDS, service: 'first', voice: 'anna' })
+  const b = await call(h, { slug: 'a-piece', text: WORDS, service: 'second', voice: 'anna' })
+  assert.notEqual(a.body.url, b.body.url)
+  assert.ok(a.body.url.includes('/first.anna/') && b.body.url.includes('/second.anna/'))
+  assert.equal(b.body.cached, false)
+})
+test('a service off for the item is not on its allow-list, and is refused before anything is spoken', async () => {
+  const store = await servicesBucket({ second: ['cy'] }), s = speaker()
+  let spoken = 0
+  const h = createTtsSpeak({ services: CLOUDS, keyOf: () => 'k', store, userOf: async () => null, fetch: s.fetch, apis: { realtime: async () => { spoken++; return { bytes: new Uint8Array([7]), type: 'audio/mpeg' } } } })
+  assert.equal((await call(h, { slug: 'a-piece', text: WORDS, service: 'first' })).status, 403)
+  /* the item's own voices for the service it has on */
+  assert.equal((await call(h, { slug: 'a-piece', text: WORDS, service: 'second', voice: 'anna' })).status, 400)
+  assert.equal((await call(h, { slug: 'a-piece', text: WORDS, service: 'second', voice: 'cy' })).status, 200)
+  assert.equal(spoken, 0)
 })

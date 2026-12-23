@@ -37,7 +37,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
 import { stripTypeScriptTypes } from 'node:module'
-import { loadSite, deploymentShape, pipeSiteConfigSource, ttsServerOf, ttsAdapterOf } from './site.mjs'
+import { loadSite, deploymentShape, pipeSiteConfigSource, ttsServerOf, ttsAdaptersOf } from './site.mjs'
 import { moduleSet } from './steps.mjs'
 import { backendFor, glueOwners, kitBackend, siteHooks } from './modules/backend.mjs'
 import { MODULES as KIT_MODULES } from './modules/kit.mjs'
@@ -186,12 +186,14 @@ for (const name of backend.functions) {
 for (const [key, src] of Object.entries(backend.shared)) for (const f of walk(src)) if (!emitted(f)) put('functions/_shared/' + key + '/' + rel(src, f), f)
 const siteFn = path.resolve(ROOT, D.functions)
 for (const f of walk(siteFn)) { const r = rel(siteFn, f); if (path.basename(r) === '.gitkeep') continue; put('functions/' + r, f) }
-/* THE SITE'S SPEECH ADAPTER (tts.provider.adapter; modules/tts/functions/tts-speak/openai.ts): a module in the site's
-   functions folder, which tts-speak imports as @pk/core/tts-adapter.ts; none, and the kit's OpenAI-compatible one speaks */
+/* THE CLOUD SERVICES' OWN SPEECH ADAPTERS (tts.services.<key>.adapter, or tts.provider.adapter;
+   modules/tts/functions/tts-speak/openai.ts): modules in the site's functions folder, which tts-speak imports by service
+   as @pk/core/tts-adapters.ts. A service with none speaks through the kit's adapter for its api */
 {
-  const named = ttsAdapterOf(c)
-  if (named && !plan.has('functions/' + named)) throw new Error(`assemble: tts.provider.adapter ${named} is not in the site's functions folder (${D.functions}/${named})`)
-  plan.set('functions/_shared/tts-adapter.ts', { from: 'platformkit.config.js', content: Buffer.from(named ? `export { default } from './${path.posix.relative('_shared', named)}'\n` : 'export default null\n') })
+  const named = Object.entries(ttsAdaptersOf(c))
+  for (const [key, file] of named) if (!plan.has('functions/' + file)) throw new Error(`assemble: the speech adapter of ${key}, ${file}, is not in the site's functions folder (${D.functions}/${file})`)
+  const lines = named.map(([, file], i) => `import a${i} from './${path.posix.relative('_shared', file)}'\n`).join('')
+  plan.set('functions/_shared/tts-adapters.ts', { from: 'platformkit.config.js', content: Buffer.from(`${lines}export default { ${named.map(([key], i) => `${JSON.stringify(key)}: a${i}`).join(', ')} }\n`) })
 }
 for (const m of siteFolders) {
   for (const [name, src] of Object.entries(m.functions)) for (const f of walk(src)) put('functions/' + name + '/' + rel(src, f), f)

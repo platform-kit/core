@@ -7,9 +7,10 @@ export const OWN_DEFAULT = 'M5'
  * the name the picker shows (label), who to credit for it (credit, shown faintly after the name), a recorded clip to
  * clone it from (sample, an http(s) URL to a wav or mp3, for an engine that clones), and what the picker marks it with
  * (gender, country — a two-letter code, or a part of a country, like GB-SCT). Everything but the id is optional, and a plain name is an entry with only one.
+ * In the picker a voice's id is its service and its name together (lib/services.ts voiceKey), and `name` is its own name.
  */
 export type VoiceGender = 'female' | 'male' | 'neutral'
-export type VoiceEntry = { id: string, label?: string, credit?: string, sample?: string, gender?: VoiceGender, country?: string }
+export type VoiceEntry = { id: string, label?: string, credit?: string, sample?: string, gender?: VoiceGender, country?: string, name?: string }
 export type VoiceInput = string | VoiceEntry
 
 const GENDERS: VoiceGender[] = ['female', 'male', 'neutral']

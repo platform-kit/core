@@ -1,20 +1,17 @@
 /*
- * THE KIT'S SPEECH ADAPTER: any OpenAI-compatible /audio/speech endpoint (openspec: article-tts). An adapter has one
+ * THE KIT'S SPEECH ADAPTERS (openspec: article-tts), one for each way a cloud service is reached (its `api`): `speech`,
+ * any OpenAI-compatible /audio/speech endpoint, and `realtime`, OpenAI's Realtime API (realtime.ts). An adapter has one
  * job — speak one part's words in a voice and answer the audio's bytes and type — and everything around it is the
- * function's (handler.ts): sign-in, the allow-list, the voices, caching, failure reporting. A site with another API
- * names its own adapter (tts.provider.adapter, a module in the site's functions folder) with the same shape.
+ * function's (handler.ts): sign-in, the allow-list, the voices, caching, failure reporting. A service with another API
+ * names its own adapter (tts.services.<key>.adapter, a module in the site's functions folder) with the same shape.
  */
+import { SpeechRefused, speechCall, refusalOf } from '@pk/core/speech.ts'
+export { SpeechRefused }
 
 /* what an adapter is handed, and what it answers or throws */
-export type SpeechRequest = { text: string, voice: string, model: string, endpoint: string, apiKey: string, fetch: typeof fetch }
+export type SpeechRequest = { text: string, voice: string, model: string, endpoint: string, apiKey: string, fetch: typeof fetch, api?: string, connect?: unknown }
 export type SpeechAudio = { bytes: Uint8Array, type: string }
 export type SpeechAdapter = (req: SpeechRequest) => Promise<SpeechAudio>
-/* the provider said no (quota, rate limit, a bad voice): its status and its own reason, for the function's log */
-export class SpeechRefused extends Error {
-  status: number
-  reason: string
-  constructor(status: number, reason: string) { super(`tts provider refused (${status}): ${reason}`); this.status = status; this.reason = reason }
-}
 
 /* pieces under the provider's input limit, cut at sentence ends; a sentence longer than the limit is cut inside it */
 export function chunks(text: string, max = 3800) {
@@ -36,15 +33,8 @@ export const openaiSpeech: SpeechAdapter = async ({ text, voice, model, endpoint
   const pieces: Uint8Array[] = []
   let size = 0
   for (const input of chunks(text)) {
-    const response = await doFetch(`${endpoint}/audio/speech`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ model, voice, input, response_format: 'mp3' }),
-    })
-    if (!response.ok) {
-      const reason = await response.json().then((b: any) => String(b?.error?.message || b?.error || ''), () => '').catch(() => '')
-      throw new SpeechRefused(response.status, reason)
-    }
+    const response = await speechCall({ endpoint, apiKey, model, voice, input, format: 'mp3', fetch: doFetch })
+    if (!response.ok) throw await refusalOf(response)
     const bytes = new Uint8Array(await response.arrayBuffer())
     pieces.push(bytes); size += bytes.byteLength
   }

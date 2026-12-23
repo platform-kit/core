@@ -78,9 +78,11 @@ declare module '*/strings.json'
 declare module '@pk/core/agents/loop.js'
 declare module '@pk/core/agents/model.js'
 declare module '@pk/core/analytics.json'
-/* the speech function's settings, assembled from the site's tts.provider (build/site.mts ttsServerOf) */
-declare module '@pk/core/tts-config.ts' { const config: { provider: { enabled: true, model: string, defaultVoice: string, voices: string[], authenticatedOnly: boolean, endpoint: string, apiKeyEnv: string } | null }; export default config }
-declare module '@pk/core/tts-adapter.ts' { const adapter: ((req: { text: string, voice: string, model: string, endpoint: string, apiKey: string, fetch: typeof fetch }) => Promise<{ bytes: Uint8Array, type: string }>) | null; export default adapter }
+/* the speech function's settings, assembled from the site's cloud read-aloud services (build/site.mts ttsServerOf) */
+declare module '@pk/core/tts-config.ts' { const config: { services: Record<string, { key: string, api: string, model: string, defaultVoice: string, voices: string[], authenticatedOnly: boolean, enabled: boolean, endpoint: string, apiKeyEnv: string }>, default: string }; export default config }
+/* the services' own adapters, by service (build/assemble.mts) */
+declare module '@pk/core/tts-adapters.ts' { const adapters: Record<string, (req: { text: string, voice: string, model: string, endpoint: string, apiKey: string, fetch: typeof fetch, api?: string }) => Promise<{ bytes: Uint8Array, type: string }>>; export default adapters }
+declare module 'npm:@breezystack/lamejs@1.2.7' { export { Mp3Encoder } from '@breezystack/lamejs' }
 declare module '@pk/core/bots.json'
 declare module '@pk/core/commands.json'
 declare module '@pk/core/emails/strings.json'

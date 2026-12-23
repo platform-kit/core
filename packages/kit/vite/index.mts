@@ -673,13 +673,14 @@ function heatmapsDev(c: any): Plugin {
  * READ-ALOUD'S ALLOW-LIST ON THE DEV SERVER (openspec: article-tts). The speech function records only the parts the
  * content build listed (build/tts-allowed.mts); the content build writes the list each time it runs, and this sends it
  * to the local stack's bucket then, so an edited article can be read aloud as soon as it is saved. A remote stack is
- * never written to from a dev server. On for a site with a speech provider.
+ * never written to from a dev server. On for a site with a cloud read-aloud service.
  */
 function ttsAllowedDev(c: any): Plugin {
   return {
     name: 'platformkit-tts-allowed-dev', apply: 'serve' as const,
     async configureServer(server: any) {
-      if (!(c.tts && c.tts.provider)) return
+      const { cloudServers } = await import('../modules/tts/build/index.mjs')
+      if (!Object.keys(cloudServers(c.tts)).length) return
       const { uploadAllowLists, ALLOWED_FILE } = await import('../build/tts-allowed.mjs')
       const { supabaseUrl, serviceKey, isLocalSupabaseUrl } = await import('../build/supabase-env.mjs')
       const url = supabaseUrl()

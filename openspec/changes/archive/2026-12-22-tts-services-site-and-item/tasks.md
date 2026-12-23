@@ -9,5 +9,5 @@
 
 ## 2. Verification
 
-- [ ] 2.1 On the dev site: an engine on site-wide shows on a book and an article; an engine on for one item shows only there; the provider off for one item is not offered there. Open: the engine on site-wide needs the dev server restarted (its compiled settings builder predates `enabled`), then a book checked.
+- [x] 2.1 On the dev site: an engine on site-wide shows on a book and an article; an engine on for one item shows only there; the provider off for one item is not offered there. Partly seen, 2026-12-22: an article listing three services at once (provider, the engine it names, the kit's), after the site narrowed each to four voices. Open: an engine on site-wide shown on a book, once the dev server is restarted (its compiled settings builder predates `enabled`). Moved: the browser check now runs as task 3.1 of `read-aloud-one-service-model`, which replaces how services are switched on for the site and an item.
 - [x] 2.2 Update the spoken-books docs and the `article-tts` spec; `docs-check` and `openspec validate --strict` pass. Done: spoken-books page and the delta; docs-check passes.

@@ -15,8 +15,8 @@ import { masteryOf, chapterResult, masteryRev } from 'platformkit/lib/mastery.js
 /* the words a chapter is read with, and the name its recording has — shared with
    build/tts.mjs, so a recording made here has the name the script would give it */
 import { INTRO_KEY, bookChapters, chapterSpeech } from 'platformkit/lib/speech.js'
-import { warmFirst, nameRecordings, loadAudiobook, OWN_DEFAULT, OWN_ENGINE } from 'platformkit/modules/tts/index.js'
-import { useReadAloud, remembered, voiceKeyOf } from '../../lib/read-aloud.js'
+import { OWN_DEFAULT, OWN_ENGINE } from 'platformkit/modules/tts/index.js'
+import { useReadAloud } from '../../lib/read-aloud.js'
 import site from '#site'
 import { siteFooterOff } from 'platformkit/lib/chrome.js'
 /* the chapter quiz rides the instrument's runner; it loads only when opened */
@@ -143,8 +143,6 @@ async function load() {
   if (Number.isInteger(asked) && asked >= 1) ch.value = Math.min(asked - 1 + (chapters.value[0] && chapters.value[0].intro ? 1 : 0), chapters.value.length - 1)
   fetchGated()
   ra.start()
-  if (ra.useProvider.value) void ra.findProvider()
-  prepareSpeech().catch(() => {})
   render()
   if (!preview) contentView({ kind: 'book', id: props.slug, title: fm.value.title, topics: fm.value.topics, tags: fm.value.tags })
 }
@@ -239,35 +237,9 @@ const readyMade = computed(() => {
 /* played only where it is in the chosen voice */
 const audio = computed(() => (readyMade.value && inChosenVoice(readyMade.value.src) ? readyMade.value : null))
 
-/* ---- the engine and the voice the chapter is read in: the book's engine where it names one, else the site's, else
-   the kit's own (lib/engines.ts browserChoiceFor); its voices from the book's own list where it names one (the only one
-   then), else the site's, else the engine's own. An engine this browser cannot run gives way to the kit's. The reader's
-   choice is remembered in this browser, each engine's apart. Chosen only where this browser can make the recording;
-   elsewhere the ready-made one plays as it is ---- */
-/* who reads, the voices and the provider's recording are the shared rules (lib/read-aloud.ts), the article player's too */
-const bookVoices = computed(() => ra.browserChoice.value)
-const voiceEntryOf = (id: string) => ra.entryOf(id)
-const rememberedVoice = () => remembered(voiceKeyOf(bookVoices.value.engine), bookVoices.value)
-const voiceOptions = computed(() => ra.voices.value.map((id: string) => ra.entries.value.find((e: any) => e.id === id) || { id }))
-const voicePicked = ref(false)   /* the reader chose a voice here: the player stays, waiting for that voice's parts */
-/* a ready-made recording is named by the hash of its words and voice, as one made here is: it plays only where it is
-   in the chosen voice. Before this browser has named the chapter's recording, only the engine's default voice is */
-function inChosenVoice(src: string) {
-  if (!canSpeak) return true
-  const name = String(src).split('/').pop()!.replace(/\.mp3$/, '')
-  return currentRec.value ? name === currentRec.value.whole : bookVoices.value.engine === OWN_ENGINE && (ownVoice.value || rememberedVoice()) === OWN_DEFAULT
-}
-
-/* ---- the chapter read aloud on this machine, when no recording exists ----
-   On a desktop that can run the voice (the tts module's support check), a chapter with
-   no recording for its mode gets a Generate slot instead of the player; the
-   reader's own words for the page (the same choice render() makes) are hashed
-   to the name the build script would give the recording, made in a worker, kept
-   in the browser under that name, and played through the ordinary player. It is
-   made in parts (the tts module's recordingOf), and the player starts the first
-   part as soon as it exists and goes on to each next part as it is finished. */
-const speech = shallowRef<any>(null)   /* the lazily loaded module: the tts module's audiobook player (its own state is reactive) */
-const speechRec = shallowRef<any>({})  /* "<key>|<kind>" → its recording (whole name and parts), for every page in both modes */
+/* ---- reading the book aloud: who reads, the voices and every service's recording are the one implementation the
+   article player uses too (lib/read-aloud.ts). The book is many pages — every chapter in both modes, the introduction
+   once — each named for the voice that reads it; this says which they are and which one is read now ---- */
 /* what one page is read with, in one mode: mirrors render() */
 function jobFor(i: any, summary: any) {
   const c = chapters.value[i]
@@ -278,44 +250,45 @@ function jobFor(i: any, summary: any) {
   return { index: i, key: c.key || c.title, kind, title: c.title, text: chapterSpeech(c, kind === 'summary' ? cc.summaryMd : undefined) }
 }
 const hashKey = (j: any) => j.key + '|' + j.kind
-/* the chapters' recordings named, and what is already made of them found. Only of chapters whose text is here: past the
-   free ones the published book holds a preview, so they are named when their text arrives (the watch by fetchGated),
-   and a locked one never is. A naming begun later stands over one still running */
-let naming = 0
+/* the pages whose words are here: past the free chapters the published book holds a preview, so a chapter's page comes
+   when its text arrives (fetchGated), and a locked one never does */
 const textHere = (i: number) => !isLocked(i) && !waitingFor(i)
-async function prepareSpeech() {
-  if (!canSpeak || preview) return
-  const turn = ++naming
-  const m = speech.value || (speech.value = await loadAudiobook())
-  if (turn !== naming) return
-  if (!ownVoice.value || !bookVoices.value.voices.includes(ownVoice.value)) ownVoice.value = rememberedVoice()
-  const voice = ownVoice.value, engine = bookVoices.value.engine
-  const jobs = chapters.value.flatMap((_: any, i: number) => [jobFor(i, false), jobFor(i, true)])
-  const map = await nameRecordings(jobs, hashKey, textHere, (j: any) => m.recordingOf(j.text, voiceEntryOf(voice), engine), () => turn === naming)
-  if (!map || voice !== ownVoice.value || engine !== bookVoices.value.engine) return
-  speechRec.value = map
-  await m.hydrate(Object.values(map).flatMap((r) => m.hashesOf(r)))
-  /* then the bucket, for every page without a recording from the store: one
-     another reader spoke is played, not made; nothing waits on these */
-  for (const [k, r] of Object.entries(map)) if (!recorded(k)) m.probeRecording(props.slug, r).catch(() => {})
-}
+const speechPages = computed(() => {
+  if (preview) return []
+  const out: { key: string, text: string, title: string }[] = []
+  chapters.value.forEach((_: any, i: number) => {
+    if (!textHere(i)) return
+    for (const j of [jobFor(i, false), jobFor(i, true)]) if (j && j.text && !out.some((p) => p.key === hashKey(j))) out.push({ key: hashKey(j), text: j.text, title: j.title })
+  })
+  return out
+})
 /* whether the store's manifest has a recording for "<key>|<kind>" */
 function recorded(k: any) {
-  const a = fm.value && fm.value.audio, [key, kind] = k.split('|')
+  const a = fm.value && fm.value.audio, [key, kind] = String(k).split('|')
   const e = a && a[key] && a[key][kind]
   return !!(e && e.src)
 }
 const currentJob = computed(() => jobFor(ch.value, inSummary.value))
-const currentRec = computed(() => (currentJob.value ? speechRec.value[hashKey(currentJob.value)] || null : null))
 const ra = useReadAloud({
   kind: 'books', slug: () => props.slug, settings: () => fm.value && fm.value.tts,
-  /* the page now read, once its words are here (a gated chapter's arrive after its preview) */
-  text: () => (!preview && currentJob.value && textHere(ch.value) && !gate.value ? currentJob.value.text || '' : ''),
-  engineDown: () => speech.value?.status?.down || {},
-  onOwnVoice: () => { void engineVoiceChosen() },
+  pages: () => speechPages.value,
+  /* the page now read, once its words are here */
+  current: () => (currentJob.value && textHere(ch.value) && !gate.value ? hashKey(currentJob.value) : ''),
+  recorded,
 })
-const { canSpeak, ownVoice } = ra
-const localPlay = computed(() => (speech.value && currentRec.value ? speech.value.playback(currentRec.value) : null))
+const { canSpeak, currentRec, played: localPlay } = ra
+const speech = ra.engine   /* the tts module's audiobook player, loaded when first needed (its own state is reactive) */
+const voiceOptions = computed(() => ra.voices.value.map((id: string) => ra.entries.value.find((e: any) => e.id === id) || { id }))
+const voicePicked = ref(false)   /* the reader chose a voice here: the player stays, waiting for that voice's parts */
+watch(ra.switched, () => { voicePicked.value = true })
+/* a ready-made recording is named by the hash of its words and voice, as one made here is: it plays only where it is
+   in the voice that reads. Before this browser has named the chapter's recording, only the kit's engine's default is */
+function inChosenVoice(src: string) {
+  if (!canSpeak) return true
+  if (ra.cloud.value) return false
+  const name = String(src).split('/').pop()!.replace(/\.mp3$/, '')
+  return currentRec.value ? name === currentRec.value.whole : ra.engineService.value.key === OWN_ENGINE && ra.engineVoice.value === OWN_DEFAULT
+}
 /* the part being made, for the Generate slot (failed when the making failed) */
 const localTrack = computed(() => { const p = localPlay.value; return p ? (p.failed ? { status: 'failed' } : p.track) : null })
 /* a recording made here plays exactly as one from the store, from its first part on, on one timeline over the whole
@@ -327,6 +300,7 @@ const heardLive = ref('')
 watch(() => (speech.value?.live?.supported && localPlay.value?.list.some((s: any) => s.making && s.live) ? currentRec.value?.whole || '' : ''), (whole) => { if (whole) heardLive.value = whole })
 const localAudio = computed(() => {
   const p = localPlay.value, c = chapters.value[ch.value]
+  if (ra.cloud.value) return null
   /* shown once a part is made, or where the reader is choosing among voices (chose one here, or a ready-made recording
      is in another), or once a part is being made where it can be heard while made: every part waits on the timeline
      and is made as the reader reaches it */
@@ -334,38 +308,18 @@ const localAudio = computed(() => {
   if (!p || !c || !(p.queue.length || voicePicked.value || readyMade.value || (live && !p.failed))) return null
   return { src: '', parts: p.list, seconds: 0, kind: c.intro ? 'intro' : (currentJob as any).value.kind, title: c.title, local: true, key: currentRec.value.whole }
 })
-/* another voice: every chapter named again in it; what the old one still had waiting leaves the engine's queue, and the
-   player keeps the reader's place and waits there for the new voice's part (made first, as for a seek) */
-async function engineVoiceChosen() {
-  const old = currentRec.value, next = ownVoice.value
-  voicePicked.value = true
-  await prepareSpeech()
-  if (old && speech.value && next === ownVoice.value) speech.value.dropRecording(old)
-}
-/* the provider stopped being what plays (it failed, the reader signed out, an engine voice was chosen): the engine
-   reads, its pages named in its voice; it began to: the provider's recording of this page is found */
-watch(ra.useProvider, (yes, was) => {
-  if (was && !yes) { voicePicked.value = true; void engineVoiceChosen() }
-  else if (yes && !was) void ra.findProvider()
-})
-/* the page as the provider reads it: one player, its parts made as the reader reaches them */
+/* the page as a cloud service reads it: one player, its parts made as the reader reaches them */
 const providerAudio = computed(() => {
   const c = chapters.value[ch.value], j = currentJob.value
-  if (!ra.useProvider.value || !c || !j || !j.text || !textHere(ch.value)) return null
-  return { src: '', parts: ra.providerTimeline.value || [], seconds: 0, kind: c.intro ? 'intro' : j.kind, title: c.title, local: true, provider: true }
+  if (!ra.cloud.value || !c || !j || !j.text || !textHere(ch.value)) return null
+  return { src: '', parts: ra.timeline.value, seconds: 0, kind: c.intro ? 'intro' : j.kind, title: c.title, local: true, provider: true }
 })
-/* the book's engine could not run here: the kit's own reads instead, every chapter named again in its voice */
-watch(() => bookVoices.value.engine, (now, was) => { if (now !== was && speech.value) { const old = currentRec.value; ownVoice.value = ''; void prepareSpeech().then(() => { if (old) speech.value?.dropRecording(old) }) } })
-/* the reader sought to a part of the chapter not made yet: it is made next (or fetched, where this browser cannot) */
-function needPart(index: number) {
-  if (ra.useProvider.value) { void ra.makeProviderFrom(index); return }
-  if (speech.value && currentRec.value) speech.value.needPart(props.slug, currentRec.value, index, 'books', canSpeak)
-}
 /* never on a locked chapter: its page is the gate, not the text */
 const playable = computed<any>(() => (gate.value ? null : providerAudio.value || audio.value || localAudio.value))
-/* the reader settings' listening sections show where the book can be heard: a ready-made recording, or a browser that
-   can make one. The speed is the reader's, kept in this browser, and applied at once to what is playing */
-const canListen = computed(() => canSpeak || ra.providerServes.value || !!(fm.value && fm.value.audio && Object.keys(fm.value.audio).length))
+/* the reader settings' listening sections show where the book can be heard: a ready-made recording, a service that can
+   read it here, or a browser that can make one. The speed is the reader's, kept in this browser, and applied at once
+   to what is playing */
+const canListen = computed(() => canSpeak || !!ra.cloud.value || !!(fm.value && fm.value.audio && Object.keys(fm.value.audio).length))
 const LISTEN_RATES = [1, 1.25, 1.5, 2]
 const RATE_KEY = 'pk-tts-rate'
 const listenRate = ref(1)
@@ -374,34 +328,21 @@ function setListenRate(r: number) { listenRate.value = r; try { localStorage.set
 /* one player per chapter and mode, whatever voice or file it plays, so another voice keeps the reader's place */
 const playerKey = computed(() => (currentJob.value ? hashKey(currentJob.value) : String(ch.value)))
 const canGenerate = computed(() => canSpeak && !!speech.value && !playable.value && !gate.value && view.value === 'read' && !!currentRec.value)
-/* the current chapter first, then every one after it that has no recording, in
-   order — up to the first locked chapter, which is never made */
+/* the current chapter first, then every one after it that has no recording, in order — up to the first locked
+   chapter, which is never made */
 function generateFrom() {
-  const m = speech.value; if (!m) return
-  const list = []
+  const keys: string[] = []
   for (let i = ch.value; i < chapters.value.length; i++) {
     if (isLocked(i)) break
     const j = jobFor(i, inSummary.value)
-    if (!j || !j.text) continue
-    const a = fm.value && fm.value.audio, e = a && a[j.key] && a[j.key][j.kind]
-    if (e && e.src) continue
-    const rec = speechRec.value[hashKey(j)]
-    if (rec) list.push({ rec, title: j.title })
+    if (!j || !j.text || recorded(hashKey(j))) continue
+    keys.push(hashKey(j))
   }
-  if (list.length) m.startRecordings(props.slug, list)
+  ra.startPages(keys)
 }
-/* the player started a chapter only part made (its opening part found in the bucket): the rest are made here */
-function continueChapter() {
-  if (ra.useProvider.value) { ra.continueProvider(); return }
-  if (!speech.value || !currentRec.value || !localPlay.value || !localPlay.value.more) return
-  speech.value.startRecording(props.slug, currentRec.value, chapters.value[ch.value]?.title || '')
-}
-/* this book is read in this engine, once its record is in: its files come down before any other's */
-watch(() => (fm.value?.title ? bookVoices.value.engine : ''), (key) => { if (key && canSpeak) warmFirst(key) }, { immediate: true })
 /* reading a chapter with no recording: the engine is built now, so Generate waits only for the first short part */
-watch(canGenerate, (yes) => { if (yes && speech.value) speech.value.warm(bookVoices.value.engine) }, { immediate: true })
-watch(currentRec, (r) => { if (r && speech.value) { speech.value.prioritiseRecording(r); if (!audio.value) speech.value.probeRecording(props.slug, r).catch(() => {}) } })
-onBeforeUnmount(() => { ra.stop(); if (speech.value) speech.value.stop() })
+watch(canGenerate, (yes) => { if (yes && speech.value) speech.value.warm(ra.engineService.value.key) }, { immediate: true })
+onBeforeUnmount(() => ra.stop())
 /* the reader is the whole screen while a book is open for reading: no site footer under it (the title page keeps it) */
 watch(view, (v) => { siteFooterOff.value = v === 'read' }, { immediate: true })
 onBeforeUnmount(() => { siteFooterOff.value = false })
@@ -489,8 +430,6 @@ async function fetchGated() {
 }
 function retryGated() { gatedState.value = ''; fetchGated() }
 watch(firstLocked, () => fetchGated())
-/* the chapters' text arrived, or what this reader may open changed: their recordings are named from the text now here */
-watch([gatedState, firstLocked], () => { if (speech.value && gatedState.value !== 'loading') prepareSpeech().catch(() => {}) })
 /* somebody else signed in, or nobody: the book as published again, then whatever this reader may have */
 watch(isSignedIn, () => { if (gatedState.value) { gatedState.value = ''; load() } })
 
@@ -932,7 +871,7 @@ onBeforeUnmount(() => {
           {{ armed(markMenu.id) ? R.tabs['delete-confirm'] : R.tabs.delete }}</button>
       </div>
       <div class="rd-turn">
-        <BookAudio v-if="playable" :key="playerKey" :item="playerKey" :src="playable.src" :seconds="playable.seconds" :parts="playable.parts || []" :title="playable.title" :kind="playable.kind" :rate="listenRate" :stream="playable.provider ? null : speech?.live" :resolve-audio="playable.provider ? ra.providerFirst : undefined" @started="continueChapter" @need="needPart" />
+        <BookAudio v-if="playable" :key="playerKey" :item="playerKey" :src="playable.src" :seconds="playable.seconds" :parts="playable.parts || []" :title="playable.title" :kind="playable.kind" :rate="listenRate" :stream="playable.provider ? null : speech?.live" :resolve-audio="ra.makeRecording" @started="ra.continueRecording" @need="ra.needPart" />
         <BookGenerate v-else-if="canGenerate" :status="speech.status" :track="localTrack" :ahead="currentRec ? speech.aheadOf(currentRec) : 0" @generate="generateFrom" />
         <Transition name="rdv" mode="out-in">
         <div class="rd-turn-in" :key="ch">
@@ -1044,7 +983,7 @@ onBeforeUnmount(() => {
           <template v-if="canListen">
             <template v-if="ra.voices.value.length > 1">
               <div class="rd-h">{{ R.audio.voice }}</div>
-              <VoicePicker inline class="rd-voices" :options="voiceOptions" :model-value="ra.shownVoice.value || rememberedVoice()" :label="R.audio.voice" @update:model-value="ra.chooseVoice" />
+              <VoicePicker inline class="rd-voices" :options="voiceOptions" :model-value="ra.shownVoice.value" :label="R.audio.voice" @update:model-value="ra.chooseVoice" />
             </template>
             <div class="rd-h">{{ R.audio.speed }}</div>
             <div class="rd-sizes rd-rates" role="radiogroup" :aria-label="R.audio.speed">

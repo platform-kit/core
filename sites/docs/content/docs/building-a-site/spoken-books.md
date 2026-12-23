@@ -20,9 +20,11 @@ sources:
     packages/kit/build/site.mts,
     packages/kit/build/tts-allowed.mts,
     packages/kit/theme/src/lib/read-aloud.ts,
+    packages/kit/supabase/functions/_shared/speech.ts,
+    packages/kit/build/assemble.mts,
     packages/kit/supabase/schemas/15-library.sql,
   ]
-reviewed: 2026-12-18
+reviewed: 2026-12-22
 ---
 
 ## The step
@@ -98,7 +100,7 @@ The words are cut into parts (`recordingParts`, `lib/chunks.ts`: a short opening
 
 ### Voices
 
-Each voice has its own list and starting voice (`voiceListFor`, `itemVoices`, `modules/tts/lib/voices.ts`). The in-browser engine ships ten voices, `F1`–`F5` and `M1`–`M5`, labelled Female 1–5 and Male 1–5 from the strings (`reader.audio.voice-female`, `voice-male`); a site may narrow them and pick its default under `tts.browser`, and a name the engine does not speak is refused when the site is read (`ttsBrowserOf`). The provider's are the site's `tts.provider.voices`.
+Each voice has its own list and starting voice (`voiceListFor`, `itemVoices`, `modules/tts/lib/voices.ts`). The in-browser engine ships ten voices, `F1`–`F5` and `M1`–`M5`, labelled Female 1–5 and Male 1–5 from the strings (`reader.audio.voice-female`, `voice-male`); a site may narrow them and pick its default under `tts.services.supertonic` (or, as before, `tts.browser`), and a name the engine does not speak is refused when the site is read (`publicTts`). A cloud service's are its own `voices`.
 
 An article or a book names its own, for either voice:
 
@@ -110,29 +112,49 @@ tts:
 
 An item's list is the only one offered and allowed for it, whatever the site's holds; with none, the site's; with none there either, the engine's ten. The starting voice is the item's where it is on the list, else the site's default, else the list's first. An article's plain `tts.voice` and `tts.voices` are the provider's, as before.
 
-**Articles and books follow one set of rules** (`useReadAloud`, `theme/src/lib/read-aloud.ts`): who reads, which voices are offered, and the provider's recording, part by part, of the text now read. The article player (`ArticleTTS.vue`) and the e-book reader (`BookReader.vue`) both use it and keep only their own in-browser engine's recording (one text for an article, a page at a time for a book). A book page the provider reads is kept under `provider/books/<slug>/<voice>/`.
-
-**Each service is on for the whole site or for one item** (`servicesFor`, `modules/tts/lib/engines.ts`). The provider is on where the site has one; a site engine where it says `enabled: true` under `tts.engines.<key>`, or is the site's default (`tts.browser.engine`); the kit's own engine unless `tts.browser.enabled` is `false`. An article or a book turns any of them on or off for itself under `tts.services`, by key:
-
-```yaml
-tts:
-  services: { pocket: true, provider: false }
-```
-
-An engine an item names under `tts.browser.engine` is on for it and its first. The picker lists the voices of every service on for the item that serves this reader and runs in this browser: the provider's, then the engines' in that order (the item's named engine, the site's default, the site's others as it lists them, the kit's last), each credited. Choosing an engine's voice makes that engine read, remembered as `pk-tts-engine`. An item with the provider off has no allow-list, and a service name the site does not have is refused when the content is built (`itemSpeechFaults`). The warm-up fetches the engine each item is read in first (`enginesUsed`); another engine on for an item comes down when a reader chooses one of its voices.
-
-Where the provider serves the reader and this browser can run the in-browser engine, the player lists the provider's voices and then the engine's in one list (`bothLists`); choosing an engine voice reads the article in it, remembered as `pk-tts-own-chosen` until a provider voice is chosen. Otherwise the player offers the list for the voice that is playing, when it holds more than one, in the settings panel opened from the button above volume (`AudioPlayerCard.vue`, `VoicePicker.vue`; in a book, in the reader's settings; more than five voices scroll in a list five rows tall): the provider's while the provider plays (not for a reader it does not serve, not once it has failed), the engine's while the engine plays on a browser that can run it. Each choice is remembered in the browser, apart (`pk-tts-voice`, `pk-tts-browser-voice`). A recording is named by its voice as well as its words (`hashInput` with the voice), so every voice is kept apart in the browser and the bucket, and the default voice keeps the names recordings had before. Choosing another voice while listening keeps the place: the old voice's waiting parts leave the queue (`dropRecording`), the part under the playhead is made in the new voice first, as for a seek, and playback goes on from there. A book's ready-made recording plays only where its file's name is the chosen voice's. The `models` bucket mirrors all ten voices' files as the fallback to Hugging Face (`modules/tts/build/setup.mts`).
-
-The operating system's voice is never used. A browser that cannot run the kit's engine (`ttsSupported()`: a desktop with a fine pointer, 900px or wider) and has no recording to play shows no player. A provider's refusal (out of credits, rate-limited) goes to the function's log only; the reader is never shown it.
-
-### Site engines
-
-A site can add in-browser engines of its own beside the kit's (`supertonic`), and name which one reads by default and for each article or book:
+**One list of services** (`modules/tts/lib/services.ts`). Every read-aloud service, cloud or in-browser, is an entry under `tts.services`: its `kind` (`cloud`, a speech API the site has a key for, or `browser`, an engine in the reader's browser), its voices, and one switch for the whole site, `enabled`, on unless it says `false`. The kit's own engine is the service `supertonic`, on unless switched off. A site may have several cloud services. `tts.default` names the one read first; it turns nothing on.
 
 ```js
 tts: {
-  engines: {
+  default: 'openai',
+  services: {
+    openai: { kind: 'cloud', api: 'realtime', model: 'a-model', voices: [...], defaultVoice: 'marin', credit: 'OpenAI' },
+    other:  { kind: 'cloud', api: 'speech', endpoint: 'https://speech.example.com/v1', apiKeyEnv: 'OTHER_KEY', model: 'm', voices: [...], enabled: false },
+    pocket: { kind: 'browser', module: './src/tts/pocket.ts', voices: [...] },
+    supertonic: { voices: ['M5', 'M1', 'F1', 'F2'], defaultVoice: 'M5' },
+  },
+},
+```
+
+The settings of before keep working, read into the same list by `readServices` and nowhere else: `tts.provider` is the cloud service `provider` (read first), `tts.engines` the browser ones (each on where it said `enabled: true` or was `tts.browser.engine`), and `tts.browser` the kit engine's switch and the site's voices for the engine it named. `publicTts` gives the browser each service's kind, switch, voices and, for a cloud one, its model and api, never its address or its key's name; `cloudServers` gives the speech function every cloud service, on or off site-wide, with both.
+
+**On for the site, on or off for one item** (`servicesFor`). An article or a book turns any service on or off for itself under `tts.services`, names the one it is read in first under `tts.default` (on for it, whatever the site says), and names its own voices for any service under that service's key, as `tts.provider` and `tts.browser` always were:
+
+```yaml
+tts:
+  services: { pocket: true, other: false }
+  default: pocket
+  openai: { voice: cedar, voices: [cedar, marin] }
+```
+
+In order: the item's own first, the site's default, then the site's order; an engine an item names under `tts.browser.engine` reads before the site's engines and after its cloud services. A service, a switch or a voice the site does not have is refused when the content is built (`itemServiceFaults`). The warm-up fetches the engine each item is read in first (`enginesUsed`); another comes down when a reader chooses one of its voices.
+
+**One implementation** (`useReadAloud`, `theme/src/lib/read-aloud.ts`). The article player (`ArticleTTS.vue`) and the e-book reader (`BookReader.vue`) say only which pages they have (an article one, a book every page in both modes), which is read now, and show the player. Who reads, the voices, a cloud service's recording part by part, and an engine's recording of every page are all there, once. A cloud service can be used where this browser reaches the site's backend (signed in, where it is `authenticatedOnly`) and until it fails (remembered for an hour, per service); an engine where this browser can run it. The reader is the service of the voice chosen, where it can be used, else the first that can; where none can (a phone), the first engine, which plays what is already made. A refusal of the item's words moves to the next service for that text.
+
+**A voice belongs to its service.** Two services may both have a voice called `anna`, and a site does not choose a provider's names, so inside the kit a voice is its service and its name together (`voiceKey`): in the picker, the remembered choice (`pk-tts-service`, and each service's voice apart: `pk-tts-voice-<service>`, the kit engine's `pk-tts-browser-voice`, the old provider's `pk-tts-voice`), the allow-list and the speech function. The reader sees the voice's name and its service's credit. A cloud recording is kept under `provider/<kind>/<slug>/<service>.<voice>/`, the old `provider` service's under `<voice>/` as before, so nothing made is lost. Choosing another voice while listening keeps the place: the old voice's waiting parts leave the queue (`dropRecording`), the part under the playhead is made in the new voice first, as for a seek, and playback goes on from there. A book's ready-made recording plays only where its file's name is the engine voice's. The voice list is in the player's settings panel (`AudioPlayerCard.vue`, `VoicePicker.vue`; in a book, in the reader's settings; more than five voices scroll in a list five rows tall). The `models` bucket mirrors all ten kit voices' files as the fallback to Hugging Face (`modules/tts/build/setup.mts`).
+
+The operating system's voice is never used. A browser that cannot run the kit's engine (`ttsSupported()`: a desktop with a fine pointer, 900px or wider) and has no recording to play shows no player. A service's refusal (out of credits, rate-limited) goes to the function's log only; the reader is never shown it. An engine that is not supported or fails to load gives way to the next service on the list, with nothing shown to the reader.
+
+### Site engines
+
+A site can add in-browser engines of its own beside the kit's (`supertonic`), each a service of `kind: 'browser'` (or, as before, an entry under `tts.engines`), and name which one reads by default and for each article or book:
+
+```js
+tts: {
+  default: 'cloner',                  // the site's first; unset, a cloud service, else the kit's own
+  services: {
     cloner: {
+      kind: 'browser',
       module: './src/tts/cloner.ts',   // the site's module; its default export makes the engine
       label: 'Cloner',
       credit: 'Example Labs',         // shown after each voice's name as "by Example Labs", small and faint
@@ -144,7 +166,6 @@ tts: {
       },
     },
   },
-  browser: { engine: 'cloner' },      // the site's default; unset, the kit's own
 },
 ```
 
@@ -175,30 +196,29 @@ A voice in any list is a name or an entry: `id`, and optionally `label`, `credit
 
 An item that names its engine is read by it wherever the provider does not serve the reader (a guest of a signed-in-only provider, a provider that failed); where the provider serves them it reads first, and the engine is the fallback. Where the engine is not supported, fails to load or has no voice to offer, the kit's own engine reads the item with its own voices, with nothing shown to the reader (`browserChoiceFor`). The voice list lives in the player's settings panel, so a fallback changes nothing the reader sees.
 
-### The provider
+### Cloud services
 
-A site may name one OpenAI-compatible speech provider in `platformkit.config.js`:
+A cloud service is reached one of two ways, its `api`, and its model is always the site's setting, never the kit's (`supabase/functions/_shared/speech.ts`):
+
+- `speech` (the default): an OpenAI-shaped `POST {endpoint}/audio/speech`, the words in and an MP3 out. Most speech providers offer this shape, so it stays as it was (`openaiSpeech`, `functions/tts-speak/openai.ts`).
+- `realtime`: OpenAI's Realtime API, where its newer speech models run. The function opens a websocket session at `{endpoint}/realtime?model=…`, tells it to read the words as written (`READ_AS_WRITTEN`; the API has no setting for this, so it is an instruction, checked against the live service), sends the words, and collects the raw PCM it streams back (16-bit, mono, 24 kHz), then keeps it as an MP3 like every other part (`realtimeAdapter`, `functions/tts-speak/realtime.ts`), so the player joins it with the rest.
 
 ```js
-tts: {
-  provider: {
-    enabled: true,
-    endpoint: 'https://api.openai.com/v1',   // the default
-    apiKeyEnv: 'OPENAI_API_KEY',            // the secret's name, never the secret; the default
-    model: 'gpt-4o-mini-tts',               // the default
-    defaultVoice: 'alloy',                  // must be one of voices
-    voices: ['alloy', 'nova', 'shimmer'],
-    authenticatedOnly: true,                // only signed-in readers cause provider usage
-  },
-  browser: {                                // the in-browser engine; unset, all ten voices, starting in M5
-    voices: ['F2', 'M1', 'M5'],
-    defaultVoice: 'M5',
-  },
+openai: {
+  kind: 'cloud',
+  api: 'realtime',                          // or 'speech', the default
+  model: 'a-model',                         // the site's to name; required
+  endpoint: 'https://api.openai.com/v1',    // the default
+  apiKeyEnv: 'OPENAI_API_KEY',              // the secret's name, never the secret; the default
+  defaultVoice: 'marin',                    // must be one of voices
+  voices: [{ id: 'marin', gender: 'female', country: 'US' }, 'cedar'],
+  credit: 'OpenAI',                         // shown after each voice's name
+  authenticatedOnly: true,                  // only signed-in readers cause usage
 },
 ```
 
-`ttsOf` (`build/site.mts`) checks it when the site is read and gives the browser the model and voices only; `ttsServerOf` gives the function the address and the key's name as well, assembled into `functions/_shared/tts-config.ts`. The key itself is a function secret. A provider that does not speak OpenAI's request can be reached through an adapter in the site's functions folder, `tts.provider.adapter: '_shared/my-speech.ts'`, whose default export is a `SpeechAdapter` (`functions/tts-speak/openai.ts`): given the text, voice, model, endpoint and key, it returns the audio's bytes and type, which the function stores as given. `build/tts-provider.test.mts` and `modules/tts/tests/tts-speak.test.mts` pin both, against a stub provider.
+A `provider` configured before the model had to be named keeps `gpt-4o-mini-tts`. `ttsServerOf` (`build/site.mts`) assembles every cloud service into `functions/_shared/tts-config.ts`; the keys themselves are function secrets, one per service. A service that speaks neither shape names an adapter in the site's functions folder, `adapter: '_shared/my-speech.ts'`, whose default export is a `SpeechAdapter` (given the text, voice, model, endpoint and key, it returns the audio's bytes and type, which the function stores as given); the assembly gathers them by service into `functions/_shared/tts-adapters.ts`. `build/tts-provider.test.mts`, `modules/tts/tests/services.test.mts`, `tts-speak.test.mts` and `realtime.test.mts` pin it all, against stand-ins, never a paid call. The copilot's voice reaches a service the same two ways (`COPILOT_TTS_API`; [bots](/content/docs/building-a-site/bots)).
 
 ### Only the site's own words
 
-`tts-speak` records nothing but what the site published. The content build (`build/velite.mts`, before the gate takes members-only text out) writes `.velite/tts-allowed.json` through `build/tts-allowed.mts`: for every article with read-aloud on, the keys of its parts, in order, and for every published book, the keys of every page it can be read in (the introduction, each chapter's text where it is published, each chapter's summary from its companion, cut as the reader cuts them: `chapterSpeech`) — hashes of the words, never the words, so a members-only article's text does not reach the public bucket. A deploy sends each list to `audio/allowed/<kind>/<slug>.json` after the heatmaps' page copies, and the dev server does the same to the local stack whenever the content is built again; a remote stack is never written to from a dev server. Each list replaces the one before. The function refuses (403), before calling the provider, a part not on its item's list and an item with no list, and refuses a voice the item does not offer (400): its own provider voices, which its list carries where it names them, else the site's. Every part is made once per voice and then served from the bucket, so what the provider can be made to spend is the site's own text times its voices. Browsers cannot write the lists: the bucket's insert policy admits only `books/` and `articles/` recordings.
+`tts-speak` records nothing but what the site published. The content build (`build/velite.mts`, before the gate takes members-only text out) writes `.velite/tts-allowed.json` through `build/tts-allowed.mts`: for every article with read-aloud on, the keys of its parts, in order, and for every published book, the keys of every page it can be read in (the introduction, each chapter's text where it is published, each chapter's summary from its companion, cut as the reader cuts them: `chapterSpeech`) — hashes of the words, never the words, so a members-only article's text does not reach the public bucket. A deploy sends each list to `audio/allowed/<kind>/<slug>.json` after the heatmaps' page copies, and the dev server does the same to the local stack whenever the content is built again; a remote stack is never written to from a dev server. Each list replaces the one before. The function refuses (403), before calling the provider, a part not on its item's list and an item with no list, refuses a cloud service not on for the item (403: its list names each one on for it), and refuses a voice the item does not offer (400): its own voices for that service, which its list carries where it names them, else the service's. Every part is made once per voice and then served from the bucket, so what the provider can be made to spend is the site's own text times its voices. Browsers cannot write the lists: the bucket's insert policy admits only `books/` and `articles/` recordings.

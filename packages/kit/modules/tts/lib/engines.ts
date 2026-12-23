@@ -2,8 +2,8 @@
  * IN-BROWSER SPEECH ENGINES (openspec: article-tts). The kit's own engine (Supertonic, the books' voice) is one; a site
  * registers its own in platformkit.config.js under tts.engines — a key, the module that implements it, and what the
  * player needs before the module is ever loaded: its voices and default, a credit, whether it clones a voice from a
- * clip, and any files it needs served from the site's own origin. Which engine reads an item is the item's
- * (tts.browser.engine), else the site's (tts.browser.engine), else the kit's own.
+ * clip, and any files it needs served from the site's own origin. Which service reads an item, and which voices it
+ * offers, is lib/services.ts: an engine is one service among the others.
  *
  * Pure: the build validates with it and the browser chooses with it.
  *
@@ -23,7 +23,7 @@
  * into the browser's cache before anyone presses play (lib/support.ts warmSpeech): the kit's own through lib/weights.ts,
  * a site's through its prefetch(), which fetches and caches and builds nothing.
  */
-import { OWN_VOICES, OWN_DEFAULT, OWN_ENTRIES, voiceEntries, voiceFaults, voiceListFor, type VoiceEntry } from './voices.js'
+import { OWN_DEFAULT, OWN_ENTRIES, voiceEntries, voiceFaults, type VoiceEntry } from './voices.js'
 
 export const OWN_ENGINE = 'supertonic'
 
@@ -64,63 +64,6 @@ export const OWN_INFO: EngineInfo = { key: OWN_ENGINE, clones: false, voices: OW
 
 /* which voices an engine can speak: its own list, and — where it clones — any voice with a clip */
 export const speaksWith = (info: EngineInfo) => (e: VoiceEntry) => info.voices.some((v) => v.id === e.id) || (info.clones && !!e.sample)
-
-/* the site's tts settings, as published (#site tts), reduced to what the browser chooses from */
-type PublicTts = { provider?: unknown, browser?: { engine?: string, voices?: string[], defaultVoice?: string, entries?: VoiceEntry[], enabled?: boolean }, engines?: Record<string, EngineInfo> } | null | undefined
-
-/*
- * THE SERVICES ON FOR AN ITEM (openspec: article-tts, services on for the site or for one item). Each service has a
- * switch for the whole site: the provider is on where the site has one; a site engine where it says enabled: true or is
- * the site's default (tts.browser.engine); the kit's own unless tts.browser.enabled is false. An item turns any of them
- * on or off for itself under tts.services ({ provider: false, <engine>: true }); an engine it names under
- * tts.browser.engine is on for it and its first. In order: the item's named engine, the site's default, the site's
- * other engines as it lists them, the kit's own last.
- */
-export type ItemServices = { provider: boolean, engines: string[] }
-export function itemServicesOf(tts: unknown): Record<string, boolean> {
-  const t = tts && typeof tts === 'object' ? (tts as Record<string, any>).services : null
-  if (!t || typeof t !== 'object' || Array.isArray(t)) return {}
-  return Object.fromEntries(Object.entries(t).filter(([, v]) => typeof v === 'boolean')) as Record<string, boolean>
-}
-export function servicesFor(tts: PublicTts, itemTts: unknown): ItemServices {
-  const engines = tts?.engines || {}
-  const own = itemServicesOf(itemTts)
-  const named = itemVoicesEngine(itemTts)
-  const siteDefault = tts?.browser?.engine || OWN_ENGINE
-  const siteOn = (k: string) => (k === OWN_ENGINE ? tts?.browser?.enabled !== false : !!engines[k]?.enabled || siteDefault === k)
-  const order = [named, siteDefault, ...Object.keys(engines), OWN_ENGINE].filter((k, i, a) => k && a.indexOf(k) === i && (k === OWN_ENGINE || engines[k]))
-  const on = order.filter((k) => (k === named ? own[k] !== false : own[k] ?? siteOn(k)))
-  return { provider: !!tts?.provider && own.provider !== false, engines: on }
-}
-const itemVoicesEngine = (tts: unknown) => {
-  const b = tts && typeof tts === 'object' ? (tts as Record<string, any>).browser : null
-  return b && typeof b === 'object' && b.engine ? String(b.engine) : ''
-}
-
-/*
- * THE IN-BROWSER VOICE FOR AN ITEM: which engine, and its voices. The item's engine where it names a registered one,
- * else the site's, else the kit's own; `down` names engines this browser could not run, which give way to the kit's.
- * The voices: the item's own list where it names one; else the site's list where the engine is the site's default one;
- * else the engine's own. Every entry carries the engine's credit unless it names its own.
- */
-export type BrowserChoice = { engine: string, voices: string[], defaultVoice: string, entries: VoiceEntry[], info: EngineInfo }
-export function browserChoiceFor(tts: PublicTts, item: { engine?: string, voice?: string, voices?: unknown[] } | null, down: Record<string, boolean> = {}): BrowserChoice {
-  const engines = tts?.engines || {}
-  const named = item?.engine || tts?.browser?.engine || OWN_ENGINE
-  const key = named !== OWN_ENGINE && engines[named] && !down[named] ? named : OWN_ENGINE
-  const info = key === OWN_ENGINE ? OWN_INFO : engines[key]
-  const siteDefaultEngine = (tts?.browser?.engine || OWN_ENGINE) === key
-  const base = siteDefaultEngine && tts?.browser?.entries?.length
-    ? { voices: tts.browser.entries.map((e) => e.id), defaultVoice: tts.browser.defaultVoice || info.defaultVoice, entries: tts.browser.entries }
-    : { voices: info.voices.map((e) => e.id), defaultVoice: info.defaultVoice, entries: info.voices }
-  /* an item that names another engine than the one that reads it (it could not run here) keeps its voices to itself */
-  const mine = item && (!item.engine || item.engine === key) ? item : null
-  const choice = voiceListFor(base, mine, key === OWN_ENGINE ? OWN_VOICES : speaksWith(info))
-  /* an engine left with no voice to speak in (one that only clones, for an item that gives it no clip) is no choice */
-  if (!choice.voices.length && key !== OWN_ENGINE) return browserChoiceFor(tts, item, { ...down, [key]: true })
-  const entries = choice.entries.map((e) => (info.credit && !e.credit ? { ...e, credit: info.credit } : e))
-  return { engine: key, voices: choice.voices, defaultVoice: choice.defaultVoice, entries, info }
-}
 
 /*
  * THE BUILD'S CHECKS. The site's engines, and its browser settings: each engine a key of letters, digits and dashes, a
@@ -183,21 +126,6 @@ export function enginesOf(raw: unknown): { engines: Record<string, EngineInfo>, 
   }
   return { engines, server }
 }
-export function browserOf(raw: unknown, engines: Record<string, EngineInfo>) {
-  const b = (raw && typeof raw === 'object' ? raw : {}) as Record<string, any>
-  const engine = b.engine ? String(b.engine) : OWN_ENGINE
-  if (engine !== OWN_ENGINE && !engines[engine]) throw new Error(`tts.browser.engine: ${engine} is not one of tts.engines (${Object.keys(engines).join(', ') || 'none registered'}) or ${OWN_ENGINE}`)
-  const info = engine === OWN_ENGINE ? OWN_INFO : engines[engine]
-  const faults = [...voiceFaults(b.voices, 'tts.browser.voices'), ...cannotSpeak(b.voices, info, 'tts.browser.voices')]
-  if (faults.length) throw new Error(faults.join('\n'))
-  const named = voiceEntries(b.voices)
-  const entries = named.length ? named.map((e) => ({ ...(info.voices.find((v) => v.id === e.id) || {}), ...e })) : info.voices
-  const voices = entries.map((e) => e.id)
-  const defaultVoice = b.defaultVoice ? String(b.defaultVoice) : voices.includes(info.defaultVoice) ? info.defaultVoice : voices[0]
-  if (!voices.includes(defaultVoice)) throw new Error('tts.browser.defaultVoice: expected one of tts.browser.voices')
-  if (b.enabled != null && typeof b.enabled !== 'boolean') throw new Error('tts.browser.enabled: true or false (the kit engine, on for the whole site)')
-  return { engine, voices, defaultVoice, entries, ...(b.enabled === false ? { enabled: false } : {}) }
-}
 /* the voices of a list an engine cannot speak, each named */
 export function cannotSpeak(list: unknown, info: EngineInfo, where: string): string[] {
   const out: string[] = []
@@ -208,27 +136,13 @@ export function cannotSpeak(list: unknown, info: EngineInfo, where: string): str
   return out
 }
 /*
- * THE ENGINES THE SITE'S CONTENT USES, for the warm-up: each book's (any book can be read aloud), and each article's
- * with read-aloud on — its own engine where it names a registered one, else the site's. Written by the content build
- * (.velite/tts-engines.json) and read by the browser's warm-up, which fetches only these engines' files.
- */
-export const ENGINES_USED_FILE = 'tts-engines.json'
-export function enginesUsed(content: { books?: any[], articles?: any[] }, siteEngine: string = OWN_ENGINE, engines: Record<string, EngineInfo> = {}, ownEnabled = true): string[] {
-  /* the engine each item read aloud is read in first (servicesFor): the warm-up fetches those; another engine on for
-     an item comes down when a reader chooses one of its voices */
-  const tts: PublicTts = { browser: { engine: siteEngine === OWN_ENGINE || engines[siteEngine] ? siteEngine : OWN_ENGINE, ...(ownEnabled ? {} : { enabled: false }) }, engines }
-  const used = new Set<string>()
-  for (const b of content.books || []) if (b) used.add(servicesFor(tts, b.tts).engines[0] || OWN_ENGINE)
-  for (const a of content.articles || []) if (a && a.tts) used.add(servicesFor(tts, a.tts).engines[0] || OWN_ENGINE)
-  return [...used].sort()
-}
-/*
  * THE VOICE CLIPS, copied to the site's own storage like the model files: every clip the site can be read in (the site's
  * voice list, each engine's own voices, and the voices its content names), written by the content build beside the
  * engines used. Each is kept in the models bucket at clips/<a hash of its address>, its extension kept. The browser
  * asks the clip's own address first and the copy only when that fails (clipSources); the copy is the clip byte for
  * byte, so a voice's recordings, named by the clip's content hash, are the same whichever answered.
  */
+export const ENGINES_USED_FILE = 'tts-engines.json'
 const CLIP_EXT = /\.(wav|mp3|ogg|oga|opus|flac|m4a|aac|webm)$/i
 export function clipPath(url: string) {
   let ext = ''
@@ -240,30 +154,4 @@ export function clipSources(url: string, supabaseUrl: string) {
   const site = String(supabaseUrl || '').replace(/\/+$/, '')
   return [url, ...(/^https?:\/\//.test(site) ? [`${site}/storage/v1/object/public/models/${clipPath(url)}`] : [])]
 }
-export function voiceClips(tts: any, content: { books?: any[], articles?: any[] } = {}): string[] {
-  const out = new Set<string>()
-  const add = (list: unknown) => { for (const e of voiceEntries(list)) if (e.sample) out.add(e.sample) }
-  add(tts?.browser?.voices)
-  for (const e of Object.values(tts?.engines || {})) add((e as any)?.voices)
-  for (const items of [content.books || [], content.articles || []]) {
-    for (const item of items) { const b = item?.tts?.browser; if (b && typeof b === 'object') add(b.voices) }
-  }
-  return [...out].sort()
-}
-/* an item's in-browser settings against the site's engines: the engine registered, every voice one it can speak */
-export function itemSpeechFaults(tts: unknown, engines: Record<string, EngineInfo>, where: string): string[] {
-  /* the services it turns on or off: each one the site has, each a true or false */
-  const raw = tts && typeof tts === 'object' ? (tts as Record<string, any>).services : null
-  if (raw != null) {
-    if (typeof raw !== 'object' || Array.isArray(raw)) return [`${where}: tts.services is { <service>: true | false }`]
-    const known = ['provider', OWN_ENGINE, ...Object.keys(engines)]
-    const bad = Object.entries(raw).flatMap(([k, v]) => (!known.includes(k) ? [`${where}: tts.services.${k} is not a service of this site (${known.join(', ')})`] : typeof v !== 'boolean' ? [`${where}: tts.services.${k} is true or false`] : []))
-    if (bad.length) return bad
-  }
-  const b = tts && typeof tts === 'object' ? (tts as Record<string, any>).browser : null
-  if (!b || typeof b !== 'object') return []
-  const key = b.engine ? String(b.engine) : OWN_ENGINE
-  if (key !== OWN_ENGINE && !engines[key]) return [`${where}: tts.browser.engine ${key} is not one of the site's engines (tts.engines) or ${OWN_ENGINE}`]
-  const info = key === OWN_ENGINE ? OWN_INFO : engines[key]
-  return [...voiceFaults(b.voices, `${where}: tts.browser.voices`), ...cannotSpeak(b.voices, info, `${where}: tts.browser.voices`)]
-}
+

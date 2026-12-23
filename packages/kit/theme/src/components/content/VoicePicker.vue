@@ -33,12 +33,14 @@ const props = withDefaults(defineProps<{ options: VoiceEntry[], modelValue: stri
 const emit = defineEmits<{ 'update:modelValue': [id: string] }>()
 const A = (us('library').reader || {}).audio || {}
 
-/* a voice's name: its own label; the kit's engine's F1–F5 / M1–M5 by the strings' plain labels; else its id, capitalised */
+/* a voice's name: its own label; the kit's engine's F1–F5 / M1–M5 by the strings' plain labels; else its own name
+   (the id, where the id is not its service and its name together), capitalised */
 function nameOf(e: VoiceEntry) {
   if (e.label) return e.label
-  const own = /^([FM])([0-9]+)$/.exec(e.id)
+  const id = e.name || e.id
+  const own = /^([FM])([0-9]+)$/.exec(id)
   const label = own ? A[own[1] === 'F' ? 'voice-female' : 'voice-male'] : ''
-  return label ? String(label).replace('{n}', own![2]) : e.id.charAt(0).toUpperCase() + e.id.slice(1)
+  return label ? String(label).replace('{n}', own![2]) : id.charAt(0).toUpperCase() + id.slice(1)
 }
 const by = (e: VoiceEntry) => (e.credit ? String(A['voice-by'] || 'by {credit}').replace('{credit}', e.credit) : '')
 /* the parts of a country without a code of their own in the browser's region names */

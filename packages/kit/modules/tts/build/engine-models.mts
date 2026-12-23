@@ -22,7 +22,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { enginesOf, clipPath, voiceClips, ENGINES_USED_FILE, type EngineServer } from '../lib/engines.js'
+import { enginesOf, clipPath, ENGINES_USED_FILE, type EngineServer } from '../lib/engines.js'
+import { readServices, voiceClips } from '../lib/services.js'
 
 const typeOf = (f: string) => (f.endsWith('.json') ? 'application/json' : 'application/octet-stream')
 type Go = typeof fetch
@@ -71,7 +72,7 @@ export async function mirrorEngineModels(o: { url: string, key: string, engines:
 }
 
 /* the site's engines that list model files */
-export const enginesWithModels = (site: any) => Object.fromEntries(Object.entries(enginesOf(site?.tts?.engines).server).filter(([, e]) => e.models))
+export const enginesWithModels = (site: any) => Object.fromEntries(Object.entries(enginesOf(readServices(site?.tts).engines).server).filter(([, e]) => e.models))
 
 /* the voice clips into the bucket, each once (lib/engines.ts clipPath) */
 export async function mirrorVoiceClips(o: { url: string, key: string, clips: string[], fetch?: typeof fetch, log?: (m: string) => void, limit?: number }) {

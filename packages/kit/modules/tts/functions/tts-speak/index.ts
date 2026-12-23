@@ -1,22 +1,26 @@
 /*
- * tts-speak (openspec: article-tts): one part of an article's or book's words as a shared MP3 from the site's speech
- * provider. The logic is handler.ts; here it meets the audio bucket, the signed-in user and the provider key (which
- * never leaves this function). The reader's player joins the parts.
+ * tts-speak (openspec: article-tts): one part of an article's or book's words as a shared MP3 from one of the site's
+ * cloud read-aloud services. The logic is handler.ts; here it meets the audio bucket, the signed-in user and each
+ * service's key (which never leaves this function). The reader's player joins the parts.
  */
 import { admin, cors, getUser, preflight } from '@pk/core/lib.ts'
 import { serve } from '@pk/core/serve.ts'
 import config from '@pk/core/tts-config.ts'
-/* the site's own speech adapter (tts.provider.adapter), or null for the kit's OpenAI-compatible one (openai.ts) */
-import adapter from '@pk/core/tts-adapter.ts'
+/* the services' own speech adapters, by service (tts.services.<key>.adapter); a service with none speaks through the
+   kit's adapter for its api */
+import adapters from '@pk/core/tts-adapters.ts'
 import { createTtsSpeak } from './handler.ts'
+import { realtimeAdapter } from './realtime.ts'
 
 const BUCKET = 'audio'
-const provider = config.provider
+const services = config.services || {}
 
 const handle = createTtsSpeak({
-  provider,
-  adapter,
-  apiKey: provider ? Deno.env.get(provider.apiKeyEnv) || '' : '',
+  services,
+  default: config.default,
+  keyOf: (key) => Deno.env.get(services[key]?.apiKeyEnv || '') || '',
+  apis: { realtime: realtimeAdapter },
+  adapters,
   userOf: (req) => getUser(req),
   headers: cors,
   store: {

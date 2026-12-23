@@ -584,7 +584,11 @@ an abandoned answer that keeps arriving is still being paid for and still arrivi
 one starts.
 
 The settings are `COPILOT_TTS_URL` (the base, or the speech path outright — both are ordinary
-things to paste), `COPILOT_TTS_KEY`, and optionally `COPILOT_TTS_MODEL` and `COPILOT_TTS_VOICE`. A
+things to paste), `COPILOT_TTS_KEY`, and optionally `COPILOT_TTS_API`, `COPILOT_TTS_MODEL` and
+`COPILOT_TTS_VOICE`. `COPILOT_TTS_API` is `speech` (an `/audio/speech` endpoint, the default, which
+most speech providers offer) or `realtime` (OpenAI's Realtime API, where its newer speech models run;
+it streams PCM and needs `COPILOT_TTS_MODEL`). The model is never the kit's choice: a deployment set
+up before it had to be named, reached as `speech`, keeps `tts-1`. A
 deployment that names none gets a plain `no-endpoint` and the page speaks for itself: the fallback
 is the designed path, not a rescue.
 

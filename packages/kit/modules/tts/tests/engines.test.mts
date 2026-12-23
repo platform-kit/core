@@ -7,7 +7,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { voiceEntry, voiceEntries, voiceFaults, OWN_VOICES } from '../lib/voices.ts'
-import { enginesOf, browserOf, browserChoiceFor, itemSpeechFaults, OWN_ENGINE, enginesUsed, modelSources, modelsFolder, voiceClips, clipPath, clipSources } from '../lib/engines.ts'
+import { enginesOf, OWN_ENGINE, modelSources, modelsFolder, clipPath, clipSources } from '../lib/engines.ts'
+import { voiceClips } from '../lib/services.ts'
 import { mirrorEngineModels, mirrorVoiceClips, clipsOf } from '../build/engine-models.mts'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -46,48 +47,6 @@ test('a site registers engines: a key, a module, voices with the default on the 
   assert.throws(() => enginesOf({ x: { ...CLONER, files: ['../secrets'] } }), /files/)
 })
 
-test('the site\'s browser settings name a registered engine, in voices it can speak', () => {
-  const { engines } = enginesOf({ cloner: CLONER, fixed: FIXED })
-  assert.deepEqual(browserOf({}, engines).voices, OWN_VOICES)
-  assert.equal(browserOf({ engine: 'fixed' }, engines).defaultVoice, 'bo')
-  assert.throws(() => browserOf({ engine: 'nope' }, engines), /nope is not one of tts.engines/)
-  assert.throws(() => browserOf({ voices: [{ id: 'mine', sample: CLIP }] }, engines), /mine has a sample, and supertonic does not clone/)
-  assert.throws(() => browserOf({ engine: 'fixed', voices: ['cy'] }, engines), /fixed has no voice cy/)
-  assert.deepEqual(browserOf({ engine: 'cloner', voices: [{ id: 'mine', sample: CLIP }] }, engines).voices, ['mine'])
-})
-
-test('which engine reads an item: the item\'s, else the site\'s, else the kit\'s; the kit\'s where that one cannot run', () => {
-  const { engines } = enginesOf({ cloner: CLONER, fixed: FIXED })
-  const tts = { browser: browserOf({}, engines), engines }
-  assert.equal(browserChoiceFor(tts, null).engine, OWN_ENGINE)
-  const fixed = browserChoiceFor(tts, { engine: 'fixed' })
-  assert.deepEqual([fixed.engine, fixed.voices, fixed.defaultVoice], ['fixed', ['ada', 'bo'], 'bo'])
-  /* the item's own clones, credited with the engine's credit unless they name their own */
-  const clones = browserChoiceFor(tts, { engine: 'cloner', voice: 'two', voices: [{ id: 'one', sample: CLIP, gender: 'female' }, { id: 'two', sample: CLIP, credit: 'Someone' }] })
-  assert.deepEqual([clones.engine, clones.voices, clones.defaultVoice], ['cloner', ['one', 'two'], 'two'])
-  assert.deepEqual(clones.entries.map((e) => e.credit), ['Maker', 'Someone'])
-  /* could not run here: the kit's own, in the kit's voices — the item's clones are not offered to an engine that cannot clone */
-  const down = browserChoiceFor(tts, { engine: 'cloner', voices: [{ id: 'one', sample: CLIP }] }, { cloner: true })
-  assert.deepEqual([down.engine, down.voices], [OWN_ENGINE, OWN_VOICES])
-  /* an engine that only clones, given no clip, is no choice */
-  assert.equal(browserChoiceFor(tts, { engine: 'cloner' }).engine, OWN_ENGINE)
-  /* an unregistered engine is not chosen */
-  assert.equal(browserChoiceFor(tts, { engine: 'gone' }).engine, OWN_ENGINE)
-  /* the site's default engine, with the site's list */
-  const siteFixed = { browser: browserOf({ engine: 'fixed', voices: ['ada'] }, engines), engines }
-  assert.deepEqual(browserChoiceFor(siteFixed, null).voices, ['ada'])
-  assert.deepEqual(browserChoiceFor(siteFixed, null).entries, [{ id: 'ada', gender: 'female', country: 'GB' }])
-})
-
-test('an item\'s in-browser voice is checked at build against the site\'s engines, naming the item and the voice', () => {
-  const { engines } = enginesOf({ cloner: CLONER, fixed: FIXED })
-  assert.deepEqual(itemSpeechFaults(true, engines, 'articles/a'), [])
-  assert.deepEqual(itemSpeechFaults({ browser: { engine: 'cloner', voices: [{ id: 'one', sample: CLIP }] } }, engines, 'articles/a'), [])
-  assert.match(itemSpeechFaults({ browser: { engine: 'gone' } }, engines, 'articles/a')[0], /articles\/a: tts.browser.engine gone/)
-  assert.match(itemSpeechFaults({ browser: { voices: [{ id: 'one', sample: CLIP }] } }, engines, 'books/b')[0], /books\/b: .*one has a sample, and supertonic does not clone/)
-  assert.match(itemSpeechFaults({ browser: { engine: 'cloner', voices: ['plain'] } }, engines, 'articles/a')[0], /cloner has no voice plain \(give it a sample/)
-})
-
 const MODELS = { base: 'https://models.example.test/repo/resolve/abc123/onnx/', files: ['bundle.json', 'main.onnx'] }
 
 test('an engine may list its model files: checked, and given a folder of the site\'s copy named for the address', () => {
@@ -113,17 +72,6 @@ test('model files are fetched from the origin first, then from the site\'s copy 
   const m = { ...MODELS, folder: modelsFolder('cloner', MODELS.base) }
   assert.deepEqual(modelSources(m, 'https://stack.example.test/'), [MODELS.base, `https://stack.example.test/storage/v1/object/public/models/${m.folder}/`])
   assert.deepEqual(modelSources(m, ''), [MODELS.base])
-})
-
-test('the engines the content uses: every book\'s, and each read-aloud article\'s own or else the site\'s', () => {
-  const { engines } = enginesOf({ cloner: CLONER, fixed: FIXED })
-  assert.deepEqual(enginesUsed({ books: [{ slug: 'b' }], articles: [{ tts: true }, { tts: false }] }, OWN_ENGINE, engines), [OWN_ENGINE])
-  assert.deepEqual(enginesUsed({ books: [], articles: [{ tts: { browser: { engine: 'cloner' } } }] }, OWN_ENGINE, engines), ['cloner'])
-  assert.deepEqual(enginesUsed({ books: [{ tts: { browser: { engine: 'fixed' } } }], articles: [{ tts: true }] }, 'cloner', engines), ['cloner', 'fixed'])
-  /* an article without read-aloud uses nothing; a site with no content uses nothing */
-  assert.deepEqual(enginesUsed({ articles: [{ title: 'quiet' }] }, 'cloner', engines), [])
-  /* an engine nobody registered is the site's */
-  assert.deepEqual(enginesUsed({ articles: [{ tts: { browser: { engine: 'gone' } } }] }, 'cloner', engines), ['cloner'])
 })
 
 test('the deploy copies each model file once, insert-only, from the origin to the site\'s models bucket', async () => {
@@ -194,7 +142,7 @@ test('a voice clip\'s copy is named by its address, keeps its extension, and is 
 
 test('the clips the site can be read in: the site\'s list, each engine\'s voices and the content\'s, each once', () => {
   const sam = 'https://clips.example.test/voices/sam.wav', ivy = 'https://clips.example.test/voices/ivy.wav'
-  const tts = { browser: { engine: 'cloner', voices: [{ id: 'anna', sample: CLIP_URL }] }, engines: { cloner: { voices: [{ id: 'anna', sample: CLIP_URL }, { id: 'sam', sample: sam }] }, fixed: { voices: ['one'] } } }
+  const tts = { browser: { engine: 'cloner', voices: [{ id: 'anna', sample: CLIP_URL }] }, engines: { cloner: { module: './c.ts', clones: true, voices: [{ id: 'anna', sample: CLIP_URL }, { id: 'sam', sample: sam }] }, fixed: { module: './f.ts', voices: ['one'] } } }
   const content = { books: [{ tts: { browser: { voices: [{ id: 'ivy', sample: ivy }] } } }], articles: [{ tts: true }, { tts: { browser: { voices: ['anna'] } } }] }
   assert.deepEqual(voiceClips(tts, content), [CLIP_URL, ivy, sam].sort())
   assert.deepEqual(voiceClips(undefined, {}), [])
@@ -236,36 +184,4 @@ test('every build step asks for the database address by the name a deploy sets',
   const { STEPS } = await import('../../../build/steps/index.mts')
   assert.ok(STEPS.some((s: any) => s.key === 'tts-engine-models'))
   assert.deepEqual(STEPS.filter((s: any) => s.needs?.env?.includes('SUPABASE_URL')).map((s: any) => s.key), [])
-})
-
-/* ─── services on for the whole site, or for one item ─── */
-import { servicesFor } from '../lib/engines.ts'
-const svcEngines = enginesOf({
-  pocket: { module: './p.ts', voices: [{ id: 'anna' }] },
-  other: { module: './o.ts', voices: [{ id: 'bo' }], enabled: true },
-}).engines
-const svc = (over: Record<string, unknown> = {}) => ({ provider: { enabled: true }, engines: svcEngines, browser: { engine: OWN_ENGINE }, ...over }) as any
-
-test('the services an item has: the site switches, then the item turns them on or off for itself', () => {
-  /* nothing set on the item: the provider, the site's default (here the kit's) first, then the engines on site-wide */
-  assert.deepEqual(servicesFor(svc(), true), { provider: true, engines: [OWN_ENGINE, 'other'] })
-  /* an engine off site-wide, on for one item; the provider off for it */
-  assert.deepEqual(servicesFor(svc(), { services: { pocket: true, provider: false } }), { provider: false, engines: [OWN_ENGINE, 'pocket', 'other'] })
-  /* an engine on site-wide, off for one item; the kit's off for it */
-  assert.deepEqual(servicesFor(svc(), { services: { other: false, [OWN_ENGINE]: false } }), { provider: true, engines: [] })
-  /* the engine an item names reads first; the site's default before its others */
-  assert.deepEqual(servicesFor(svc({ browser: { engine: 'pocket' } }), { browser: { engine: 'other' } }), { provider: true, engines: ['other', 'pocket', OWN_ENGINE] })
-  /* the kit's own off site-wide; no provider at all */
-  assert.deepEqual(servicesFor(svc({ provider: undefined, browser: { engine: OWN_ENGINE, enabled: false } }), true), { provider: false, engines: ['other'] })
-})
-
-test("an item's services are checked: a service the site does not have, or not a switch, is refused", () => {
-  assert.deepEqual(itemSpeechFaults({ services: { pocket: true, provider: false } }, svcEngines, 'articles/a'), [])
-  assert.match(itemSpeechFaults({ services: { kyoto: true } }, svcEngines, 'articles/a')[0], /tts\.services\.kyoto is not a service/)
-  assert.match(itemSpeechFaults({ services: { pocket: 'yes' } }, svcEngines, 'articles/a')[0], /true or false/)
-  assert.throws(() => enginesOf({ x: { module: './x.ts', voices: [{ id: 'v' }], enabled: 'on' } }), /enabled: true or false/)
-})
-
-test('the warm-up fetches the engine each item is read in first, not every engine on for it', () => {
-  assert.deepEqual(enginesUsed({ articles: [{ tts: { services: { pocket: true } } }, { tts: { browser: { engine: 'pocket' } } }], books: [{}] }, OWN_ENGINE, svcEngines), [OWN_ENGINE, 'pocket'].sort())
 })

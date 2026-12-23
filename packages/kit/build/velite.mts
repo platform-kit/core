@@ -69,7 +69,13 @@ const TTS_VOICE = s.union([s.string(), s.object({
   gender: s.enum(['female', 'male', 'neutral']).optional(), country: s.string().regex(/^[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?$/).optional(),
 })])
 const TTS_LIST = s.object({ voice: s.string().optional(), voices: s.array(TTS_VOICE).optional() })
-const TTS_VOICES = s.object({ voice: s.string().optional(), voices: s.array(TTS_VOICE).optional(), provider: TTS_LIST.optional(), browser: TTS_LIST.extend({ engine: s.string().optional() }).optional() })
+/* and the services (modules/tts/lib/services.ts): which it turns on or off for itself, the one it is read in first,
+   and its own voices for any service, under that service's key, as tts.provider and tts.browser are */
+const TTS_VOICES = s.object({
+  voice: s.string().optional(), voices: s.array(TTS_VOICE).optional(),
+  provider: TTS_LIST.optional(), browser: TTS_LIST.extend({ engine: s.string().optional() }).optional(),
+  services: s.record(s.string(), s.boolean()).optional(), default: s.string().optional(),
+}).catchall(TTS_LIST)
 
 /* a cover by address, sized to the object the components render (a wiki page's, a doc's — as a book's) */
 const withCover = (then: any) => async (data: any) => {
@@ -1541,22 +1547,23 @@ export async function kitConfig(): Promise<any> {
     /* the speech function's allow-list, from the whole text before the gate takes any of it (build/tts-allowed.mts) */
     {
       const { allowListsOf, writeAllowLists } = await import('./tts-allowed.mjs')
-      await writeAllowLists(process.cwd(), await allowListsOf(collections))
+      const { ttsOf } = await import('./site.mjs')
+      await writeAllowLists(process.cwd(), await allowListsOf(collections, ttsOf(c)))
     }
     /* an item's in-browser voice: the engine one the site registered, every voice one that engine can speak (a clip only
        for an engine that clones; modules/tts/lib/engines.ts). Refused here, naming the item and the voice */
     {
-      const { itemSpeechFaults, enginesUsed, voiceClips, ENGINES_USED_FILE } = await import('../modules/tts/build/index.mjs')
-      const { ttsEnginesOf } = await import('./site.mjs')
-      const engines = ttsEnginesOf(c)
-      const faults = ['articles', 'books'].flatMap((k) => (collections[k] || []).flatMap((e: any) => (e && e.tts ? itemSpeechFaults(e.tts, engines, `${k}/${e.slug || e.id}`) : [])))
+      const { itemServiceFaults, enginesUsed, voiceClips, ENGINES_USED_FILE } = await import('../modules/tts/build/index.mjs')
+      const { ttsOf } = await import('./site.mjs')
+      const tts = ttsOf(c)
+      const faults = ['articles', 'books'].flatMap((k) => (collections[k] || []).flatMap((e: any) => (e && e.tts ? itemServiceFaults(e.tts, tts, `${k}/${e.slug || e.id}`) : [])))
       if (faults.length) throw new Error(faults.join('\n'))
       /* the engines the content uses, for the browser's warm-up (#content/tts-engines.json, lib/support.ts), and the voice
          clips the site can be read in, for the copy in the site's storage (modules/tts/build/engine-models.mts); written
          only when it changes, so saving an article does not reload the dev server's pages */
       const { writeFileSync, mkdirSync } = await import('node:fs')
       const usedFile = resolve(process.cwd(), '.velite', ENGINES_USED_FILE)
-      const used = JSON.stringify({ used: enginesUsed(collections, c?.tts?.browser?.engine, engines, c?.tts?.browser?.enabled !== false), clips: voiceClips(c?.tts, collections) })
+      const used = JSON.stringify({ used: enginesUsed(collections, tts), clips: voiceClips(c?.tts, collections) })
       if (!existsSync(usedFile) || readFileSync(usedFile, 'utf8') !== used) { mkdirSync(dirname(usedFile), { recursive: true }); writeFileSync(usedFile, used) }
     }
     const bySlug = new Map((collections.books || []).map((b: any) => [b.slug || b.id, b]))

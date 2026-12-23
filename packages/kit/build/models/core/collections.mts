@@ -82,7 +82,11 @@ const TTS_VOICES = z.object({
   voices: z.array(VOICE).optional(),
   provider: VOICE_LIST.optional(),
   browser: VOICE_LIST.extend({ engine: z.string().optional() }).optional(),
-})
+  /* the services it turns on or off for itself, and the one it is read in first (modules/tts/lib/services.ts); its own
+     voices for any service sit under that service's key, as provider and browser do */
+  services: z.record(z.string(), z.boolean()).optional(),
+  default: z.string().optional(),
+}).catchall(VOICE_LIST)
 
 const COMMENTS = z.any().meta({
   label: 'Comments', widget: 'group', kind: 'group',   /* the kind is what carries `fields` to the client (admin-schemas.mjs); widget alone drops them */

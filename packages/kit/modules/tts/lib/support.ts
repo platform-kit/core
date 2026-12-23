@@ -16,7 +16,8 @@ import { moduleOn } from 'platformkit/lib/modules.js'
 import { ROUTES, isPageRoute } from 'platformkit/lib/router.js'
 
 import site from '#site'
-import { OWN_ENGINE, browserChoiceFor } from './engines.js'
+import { OWN_ENGINE } from './engines.js'
+import { servicesFor } from './services.js'
 import { warmOrder } from './warmer.js'
 import { warmer } from './warming.js'
 /* the engines the content uses (modules/tts/lib/engines.ts enginesUsed); absent before the content is built, when the
@@ -64,7 +65,7 @@ let warmed = false
 async function warmEngines() {
   const load = Object.values(USED)[0]
   const used: string[] = load ? ((await load().catch(() => null))?.used || []) : [OWN_ENGINE]
-  warmer.begin(warmOrder(used, browserChoiceFor((site as any)?.tts, null).engine, OWN_ENGINE, moduleOn('copilot') || moduleOn('bots')))
+  warmer.begin(warmOrder(used, servicesFor((site as any)?.tts, null).find((s) => s.kind === 'browser')?.key || OWN_ENGINE, OWN_ENGINE, moduleOn('copilot') || moduleOn('bots')))
 }
 /* the page showing is read in this engine: its files come before any other's, whether the warm-up has begun or not */
 export function warmFirst(engine: string) { if (ttsSupported()) warmer.want(engine) }

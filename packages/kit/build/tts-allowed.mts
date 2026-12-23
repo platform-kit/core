@@ -10,35 +10,41 @@
  * the dev server to the local stack's whenever the content is built again (vite/index.mts); a remote stack is never
  * written to from a dev server. Each list replaces the one before, so an edited item's old parts stop being allowed.
  *
- * Where an item names its own provider voices, the list carries them too, and the function allows only those for it;
- * where it names none, the site's (lib/voices.ts, itemVoices). An item that turns the provider off (tts.services) has
- * no list, so the function refuses it.
+ * The list names every cloud service on for the item (lib/services.ts servicesFor), each with the item's own voices for
+ * it where it names them (the function allows only those then) or none (the service's). A service off for the item is
+ * not on it, so the function refuses it; an item with no cloud service on has no list.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { speakable, bookChapters, chapterSpeech } from '../src/lib/speech.js'
-import { recordingParts, allowedPath, partKey, itemVoices, voiceEntries, itemServicesOf } from '../modules/tts/build/index.mjs'
+import { recordingParts, allowedPath, partKey, voiceEntries, servicesFor, itemVoicesFor, type PublicTts } from '../modules/tts/build/index.mjs'
 
 export const ALLOWED_FILE = '.velite/tts-allowed.json'
 /* the collections read aloud with the provider as one text each, as the folder tts-speak keeps them under; books are
    read a page at a time, below */
 const KINDS: Record<string, string> = { articles: 'articles' }
 
-export type AllowList = { parts: string[], voices?: string[] }
+export type AllowList = { parts: string[], services: Record<string, string[]> }
 export type AllowLists = Record<string, Record<string, AllowList>>
 
-/* collection → slug → its parts' keys (and its own provider voices, where it names them), for every item with
-   read-aloud on and words to read */
-export async function allowListsOf(collections: Record<string, any>): Promise<AllowLists> {
+/* collection → slug → its parts' keys and the cloud services on for it, for every item with read-aloud on, words to
+   read and a cloud service to read them */
+export async function allowListsOf(collections: Record<string, any>, tts: PublicTts): Promise<AllowLists> {
   const out: AllowLists = {}
+  const cloudsFor = (itemTts: unknown) => {
+    const on = servicesFor(tts, itemTts)
+    const clouds = on.filter((s) => s.kind === 'cloud')
+    return clouds.length ? Object.fromEntries(clouds.map((s) => [s.key, [...new Set(voiceEntries(itemVoicesFor(itemTts, s, tts.services)?.voices).map((e) => e.id))]])) : null
+  }
   for (const [collection, kind] of Object.entries(KINDS)) {
     for (const item of collections[collection] || []) {
-      if (!item || !item.tts || item.published === false || itemServicesOf(item.tts).provider === false) continue
+      if (!item || !item.tts || item.published === false) continue
+      const services = cloudsFor(item.tts)
+      if (!services) continue
       const slug = String(item.id || item.slug || '')
       const parts = recordingParts(speakable(String(item.body || '')))
       if (!slug || !parts.length) continue
-      const voices: string[] = voiceEntries(itemVoices(item.tts, 'provider')?.voices).map((e) => e.id)
-      ;(out[kind] ||= {})[slug] = { parts: await Promise.all(parts.map(partKey)), ...(voices.length ? { voices: [...new Set(voices)] } : {}) }
+      ;(out[kind] ||= {})[slug] = { parts: await Promise.all(parts.map(partKey)), services }
     }
   }
   /* a book: every page it can be read in, as the reader reads it (lib/speech.ts chapterSpeech): the introduction, each
@@ -46,7 +52,9 @@ export async function allowListsOf(collections: Record<string, any>): Promise<Al
      whole book, its parts in reading order, each key once */
   const companions = new Map((collections.companions || []).map((c: any) => [String(c.book), c]))
   for (const book of collections.books || []) {
-    if (!book || book.published === false || itemServicesOf(book.tts).provider === false) continue
+    if (!book || book.published === false) continue
+    const services = cloudsFor(book.tts)
+    if (!services) continue
     const slug = String(book.slug || book.id || '')
     if (!slug) continue
     const chapters: any[] = bookChapters(String(book.raw || book.body || '').replace(/^---[\s\S]*?\n---\n?/, ''))
@@ -61,8 +69,7 @@ export async function allowListsOf(collections: Record<string, any>): Promise<Al
     const keys: string[] = []
     for (const t of texts) for (const part of recordingParts(t)) keys.push(await partKey(part))
     if (!keys.length) continue
-    const voices: string[] = voiceEntries(itemVoices(book.tts, 'provider')?.voices).map((e) => e.id)
-    ;(out.books ||= {})[slug] = { parts: [...new Set(keys)], ...(voices.length ? { voices: [...new Set(voices)] } : {}) }
+    ;(out.books ||= {})[slug] = { parts: [...new Set(keys)], services }
   }
   return out
 }

@@ -629,7 +629,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 
 - Play recorded chapter audio where it exists, with a waveform to drag through and 1×, 1.25× and 1.5× speeds.
 - Summaries and introductions are read aloud too.
-- Articles can be read aloud: by the site's speech provider where one is set, otherwise in the reader's browser; a reader never sees a provider error.
+- Articles and books are read aloud through one player, by any of the site's services: cloud services (an `/audio/speech` endpoint or a realtime model, the model a setting) and in-browser engines, each on for the whole site or for one item; a reader never sees a service error.
 - A long chapter or article plays from its first part while the rest is still being made.
 - Generate missing chapters in the reader's browser, in order from the current chapter, showing download and progress; a chapter made by one signed-in reader is shared with the next.
 - Recordings can be prepared ahead of time; the site can turn in-browser generation off.
