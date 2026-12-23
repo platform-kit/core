@@ -19,7 +19,7 @@ import { OWN_DEFAULT, OWN_ENGINE } from 'platformkit/modules/tts/index.js'
 import { useReadAloud } from '../../lib/read-aloud.js'
 import site from '#site'
 import { siteFooterOff } from 'platformkit/lib/chrome.js'
-/* the chapter quiz rides the instrument's runner; it loads only when opened */
+/* the chapter quiz rides the form runner; it loads only when opened */
 const BookQuiz = defineAsyncComponent(() => import('./BookQuiz.vue'))
 /* the player loads its waveform library only when a chapter has a file to play */
 const BookAudio = defineAsyncComponent(() => import('./BookAudio.vue'))

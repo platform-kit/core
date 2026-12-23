@@ -109,7 +109,7 @@ const owed: any = (c: any) => { if (!props.coach) return null; const d = dueOf(c
 
 <style scoped>
 /* every inbox's list (work-ui.css): the toolbar, then the rows; the values fall back where the
-   inbox's own (--ib-*) are not set, as on the results sheet's chat */
+   inbox's own (--ib-*) are not set, as on the member area's chat */
 .cl { --cl-soft: var(--ib-soft, color-mix(in srgb, var(--ink) 66%, var(--paper)));
   display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 0; background: var(--ib-list, var(--chat-side, #faf9f5)); font-variant-numeric: tabular-nums }
 .cl-head { display: flex; align-items: center; gap: 8px; height: var(--ib-bar, 56px); box-sizing: border-box; padding: 0 12px 0 var(--ib-x, 16px);

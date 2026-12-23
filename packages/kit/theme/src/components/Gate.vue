@@ -2,7 +2,7 @@
 import type { PropType } from 'vue'
 /*
  * The paywall / sign-in gate, one component for every locked surface:
- *   kind='results'  the full diagnostic results — login is all it asks; or,
+ *   kind='results'  a reader's own results — login is all it asks; or,
  *                   signed in with the address not yet confirmed
  *                   (required='verified'), the confirmation link again
  *   kind='book'     a chapter past the free allotment
@@ -112,6 +112,6 @@ function openAuth() { if ((window as any).DLauth) (window as any).DLauth.open() 
 .gate-alt { font-size: 13.5px; color: var(--accent2); text-decoration: none }
 .gate-alt:hover { text-decoration: underline; text-underline-offset: 3px }
 .gate-note { font-family: var(--m); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3) }
-/* inside the results sheet the card sits on the sheet's own palette */
+/* inside the member area the card sits on its own palette */
 .gate-results .gate-card { background: var(--qcard, var(--card)); border-color: var(--qhair, var(--hair)) }
 </style>

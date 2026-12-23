@@ -1,6 +1,6 @@
 /*
  * A handful of routes, so a router library would be most of a dependency for none
- * of its features. / is the product page, /app is the instrument, /content the
+ * of its features. / is the product page, /app is the member area, /content the
  * library. An address no page claims draws the not-found page.
  *
  * A route is written without a trailing slash ('/pricing'); the address it is shown at, linked by and shared as ends
@@ -19,7 +19,7 @@ import { routes as SITE_ROUTES } from '#site/routes'   /* the site's own pages (
 const COMMUNITY_PATH = (site && site.community && site.community.path) || '/feed'
 export const ROUTES = {
   home: '/',
-  diagnostics: '/app',
+  app: '/app',
   content: '/content',
   admin: '/admin',
   preview: '/__preview',   /* dev only: the page inside the admin's live-preview frame */
@@ -68,7 +68,7 @@ export const ROUTES = {
   /* THE SOCIAL NETWORK: /feed the timeline, /feed/notifications what happened to the reader,
      /feed/post/<id> a thread (the network module). Not /home: the root is home, and a site's own
      landing page may already claim the word. The base is the site's to name (community.path) —
-     /feed fits an activity feed, not a community with a coach, a diagnostic and a desk in it — and
+     /feed fits an activity feed, not a community with a coach, a quiz and a desk in it — and
      an old /feed address forwards to it. */
   feed: COMMUNITY_PATH,
   /* "Do not share my personal information": stop or start sharing with advertising partners (openspec: tracking-consent) */
@@ -76,7 +76,7 @@ export const ROUTES = {
   entries: '/c',           /* a content model's pages: /c/<key> the index, /c/<key>/<slug> an entry (the models module) — one prefix, so no key can meet a fixed route */
 }
 export const INTERRUPT_ROUTES = [ROUTES.feed, ROUTES.spaces, ROUTES.people]
-const LEGACY_USAGE_PATH = ROUTES.diagnostics + '/usage'
+const LEGACY_USAGE_PATH = ROUTES.app + '/usage'
 const isLegacyUsagePath = (pathname: string) =>
   (pathname || '').replace(/\/+$/, '') === LEGACY_USAGE_PATH
 
@@ -129,9 +129,9 @@ export const siteRouteOf = (p: string) => SITE_ROUTES.find((r: { path: string; p
 /* THE ADDRESSES COMMUNITY PLACES HAVE CLAIMED: the kit's Coaching (where coaching lives in the
    community, /app/coaching) and every place a site registered (community.places claims) */
 const CLAIMS = [
-  ...(((site && site.coaching) || {}).where === 'spaces' ? [{ key: 'coaching', claims: [ROUTES.diagnostics + '/coaching'] }] : []),
+  ...(((site && site.coaching) || {}).where === 'spaces' ? [{ key: 'coaching', claims: [ROUTES.app + '/coaching'] }] : []),
   /* in the social layout the coaching conversation is Coaching Chat in the Inbox: the chat's old address, an email's link, opens it */
-  ...(((site && site.coaching) || {}).where === 'spaces' && ((site && site.community) || {}).layout === 'social' ? [{ key: 'coaching-chat', claims: [ROUTES.diagnostics + '/chat'] }] : []),
+  ...(((site && site.coaching) || {}).where === 'spaces' && ((site && site.community) || {}).layout === 'social' ? [{ key: 'coaching-chat', claims: [ROUTES.app + '/chat'] }] : []),
   ...(SITE_PLACES || []),
 ]
 /* THE COURSES: their own pages at /courses always (the library, a course, a lesson, a certificate), and the same in the
@@ -139,8 +139,8 @@ const CLAIMS = [
 export const COURSES_PLACE_BASE = COMMUNITY_PATH + '/courses'
 export const coursesRoute = (p: string) => moduleOn('courses') && (p === ROUTES.courses || p.startsWith(ROUTES.courses + '/') || p.startsWith(ROUTES.certificates + '/'))
 /* the app area once carried the reader's courses; that address is the library now, ahead of any place claiming /app */
-const appCourses = (p: string) => (moduleOn('courses') ? libraryOf(p, ROUTES.diagnostics, ROUTES.courses) : null)
-const KNOWN = [ROUTES.home, ROUTES.diagnostics, ROUTES.admin]
+const appCourses = (p: string) => (moduleOn('courses') ? libraryOf(p, ROUTES.app, ROUTES.courses) : null)
+const KNOWN = [ROUTES.home, ROUTES.app, ROUTES.admin]
   .concat(DOCS_ONLY ? [ROUTES.docs] : [ROUTES.content])
   .concat([ROUTES.hyperswitchCheckout, ROUTES.billing, ROUTES.privacyChoices])
   .concat(STORE_ON ? [ROUTES.store] : [])
@@ -159,9 +159,8 @@ function normalise(pathname: string) {
   /* an address a community place has claimed lives there now (community.places claims) */
   const moved = NETWORK_ON ? forwardOf(p, CLAIMS, ROUTES.feed) : null
   if (moved) p = moved
-  if (p === '/diagnostics') p = ROUTES.diagnostics /* the old address still works */
   if (p === LEGACY_USAGE_PATH) p = ROUTES.billing
-  if (p === ROUTES.diagnostics + '/billing') p = ROUTES.billing
+  if (p === ROUTES.app + '/billing') p = ROUTES.billing
   if (DOCS_ONLY) {
     /* the library's address for the docs still works, as an alias; the hub and the other kinds go to the docs */
     if (p === ROUTES.content + '/docs' || p.startsWith(ROUTES.content + '/docs/')) p = ROUTES.docs + p.slice((ROUTES.content + '/docs').length)
@@ -172,8 +171,8 @@ function normalise(pathname: string) {
     const kind = p.split('/')[2] && kindOfSegment(p.split('/')[2])   /* the articles answer at the segment the site names */
     return kind && kind in KINDS_ON && !KINDS_ON[kind] ? ROUTES.content : p
   }
-  /* the app carries the open page of the results sheet (/app/diagnostics) */
-  if (p === ROUTES.diagnostics || p.startsWith(ROUTES.diagnostics + '/')) return p
+  /* the member area carries its open tab in the address (/app/coaching) */
+  if (p === ROUTES.app || p.startsWith(ROUTES.app + '/')) return p
   if (p === ROUTES.hyperswitchCheckout) return p
   if (p === ROUTES.checkout || p.startsWith(ROUTES.checkout + '/')) return p
   /* an offer's application (openspec: applications-and-intro-calls) */
@@ -233,7 +232,7 @@ export function appLink(a: HTMLAnchorElement): string | null {
   if (!href || href[0] !== '/') return null          /* anchors and absolute urls pass through */
   if (a.origin !== location.origin) return null
   const target = normalise(a.pathname)
-  if (KNOWN.indexOf(target) < 0 && !target.startsWith(ROUTES.content) && !coursesRoute(target) && !target.startsWith(ROUTES.diagnostics + '/') && !(NETWORK_ON && (target === ROUTES.feed || target.startsWith(ROUTES.feed + '/'))) &&
+  if (KNOWN.indexOf(target) < 0 && !target.startsWith(ROUTES.content) && !coursesRoute(target) && !target.startsWith(ROUTES.app + '/') && !(NETWORK_ON && (target === ROUTES.feed || target.startsWith(ROUTES.feed + '/'))) &&
       !target.startsWith(ROUTES.admin) && !target.startsWith(ROUTES.checkout) && !target.startsWith(ROUTES.apply + '/') && !(STORE_ON && target.startsWith(ROUTES.store)) && !(FORMS_ON && (target.startsWith(ROUTES.form + '/') || target.startsWith(ROUTES.to + '/'))) && !(SESSIONS_ON && target.startsWith(ROUTES.book + '/')) && !(STORE_ON && target.startsWith(ROUTES.cart + '/c/')) && !(moduleOn('support') && target === ROUTES.support) && !entryRoute(target) && !PAGE_ROUTES.has(target) && !siteRouteOf(target)) return null
   return target
 }
@@ -270,27 +269,21 @@ export function replace(path: string) {
   current.value = next
 }
 
-/* The results sheet's pages, by their structural key, as they appear in the
-   address: /app/<slug>. These are addresses, not labels — the words a reader
-   sees on the tabs live in content/app/results.md. */
-export const APP_PAGES: any = { sum: 'overview', pairs: 'personality', areas: 'results', words: 'blockages', books: 'recommendations', trophies: 'accomplishments', coaching: 'coaching', chat: 'chat' }
+/* The member area's tabs, by their key, as they appear in the address: /app/<slug>. The kit's own
+   are here; a site's tab adds its own with its `slug` (theme components/app/tabs.ts). These are
+   addresses, not labels. */
+export const APP_PAGES: any = { trophies: 'accomplishments', coaching: 'coaching', chat: 'chat' }
 /* WHERE THE APP'S PAGES LIVE: /app, unless a community place has claimed it — then the place's own
-   address, so the sheet, a round and its tabs read and write addresses there and the instrument
-   needs to know nothing about it. A video call and a voice
-   session stay at /app (ROUTES.diagnostics) whatever claims the rest. */
-export const APP_BASE = (NETWORK_ON && forwardOf(ROUTES.diagnostics, CLAIMS, ROUTES.feed)) || ROUTES.diagnostics
-/* a page's former slug, still read so a link made before the rename lands on it */
-const APP_PAGES_FORMER: any = { diagnostics: 'areas' }
+   address, so the member area and its tabs read and write addresses there. A video call and a voice
+   session stay at /app (ROUTES.app) whatever claims the rest. */
+export const APP_BASE = (NETWORK_ON && forwardOf(ROUTES.app, CLAIMS, ROUTES.feed)) || ROUTES.app
 export const appPath = (key: string|number) => APP_BASE + '/' + (APP_PAGES[key] || '')
-/* the address that means "start a round": the instrument begins one on arrival
-   (the header's Take the quiz), and the sheet makes the address its first page's */
-export const QUIZ_PATH = APP_BASE + '/quiz'
 /* the page key an /app address names, or null for a bare /app or an unknown slug;
    a page may carry more after its slug (/app/chat/<conversation id>) */
 export function appPageOf(path: any) {
   const m = new RegExp('^' + APP_BASE + '/([a-z-]+)(?:/.*)?$').exec(path || '')
   if (!m) return null
-  return Object.keys(APP_PAGES).find((k) => APP_PAGES[k] === m[1]) || APP_PAGES_FORMER[m[1]] || null
+  return Object.keys(APP_PAGES).find((k) => APP_PAGES[k] === m[1]) || null
 }
 
 if (typeof window !== 'undefined') {

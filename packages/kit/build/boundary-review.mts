@@ -105,7 +105,7 @@ ${profiles.map((p, i) => `--- site ${i + 1}\n${p}`).join('\n')}
 
 Refuse the commit (verdict "site") if any part of the change does one of these:
 1. Brings a fetched site's content, offers, product names, people, teachers, books, quotes, wording, tone, branding or subject matter into the kit, in any file: code, tests, fixtures, seeds, sample data, docs, specs, comments. Sample data in the kit must be neutral and invented, unrelated to any fetched site's subject.
-2. Justifies or describes kit work by a particular site's need, in a spec, doc, task list, comment or name ("so the site can sell its coaching", "for the community's diagnostics").
+2. Justifies or describes kit work by a particular site's need, in a spec, doc, task list, comment or name ("so the site can sell its coaching", "for the community's quiz").
 3. Adds a capability that only a fetched site would want: shaped around one site's offering or vocabulary rather than what any site built on PlatformKit needs, or a new export whose only caller is in a fetched site (evidence below). A framework feature is fine when any site could reasonably use it and it is described in the framework's own terms.
 
 Do not refuse generic framework work just because a fetched site will also use it. Judge the change, not the people. Be specific: name the file and what must move to the site or be made neutral.

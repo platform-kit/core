@@ -5,13 +5,13 @@
  * already has styles. Preflight is Tailwind's reset: it strips margins off every
  * heading and paragraph, unstyles every button and list, and sets a global
  * border-box. Dropping it into this app would have flattened the landing page and
- * the whole instrument in one go. See corePlugins in tailwind.config.js.
+ * the whole member area in one go. See corePlugins in tailwind.config.js.
  *
  * So this file adds utilities and nothing else. Nothing that already exists moves.
  *
  * WHERE THE UTILITIES END UP. They are generated into the entry stylesheet, not
  * into the chunk of whatever component used them — so a class written inside the
- * instrument compiles into index-*.css rather than Instrument-*.css.
+ * member area compiles into index-*.css rather than a chunk of its own.
  * Worth knowing before concluding a utility did not compile.
  *
  * ONE THING TO KNOW WHEN USING IT. A Vue scoped style compiles to `.foo[data-v-x]`,

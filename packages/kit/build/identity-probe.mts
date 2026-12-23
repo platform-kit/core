@@ -74,14 +74,14 @@ const fresh = async () => (await browserContext(browser, { viewport: { width: 12
  * SIGN IN ON THE PAGE AS IT IS.
  *
  * A route may send the browser somewhere else as it settles — `/app` lands a guest on
- * `/app/diagnostics` — and a modal opened before that happens is closed by the navigation, which
+ * `/app/<first tab>` — and a modal opened before that happens is closed by the navigation, which
  * looks exactly like a sign-in that did not work. So the address is allowed to stop moving first,
  * and the modal is opened again if it went.
  */
 /*
  * THE ADDRESS HAS STOPPED MOVING — after three unchanged samples, not one. A redirect that has not
  * fired yet looks exactly like an address that will not move, so the first version returned before
- * `/app` had become `/app/diagnostics`, the modal opened, and the navigation closed it under the
+ * `/app` had become `/app/<first tab>`, the modal opened, and the navigation closed it under the
  * probe's hands. It read as a sign-in that silently failed.
  */
 async function settled(page: { url: () => any; waitForTimeout: (arg0: number) => any }) {

@@ -81,21 +81,21 @@ export function readTokens({ design, looks }: any) {
        * WHERE THIS COLOUR APPLIES, which an owner needs to know before changing it.
        *
        * A look states some tokens site-wide and dresses particular surfaces with others: the
-       * landing (.lproot), the instrument (.qz), the reader's page. The same name can mean two
+       * landing (.lproot), the form runner (.qz), the reader's page. The same name can mean two
        * things in two places — --ink is one colour on the site and another on the landing — so a
        * form that showed one row called "ink" would be lying about one of them.
        */
       const after = sel.replace(/^[^\s]+\s*/, '').trim()
       /* THE SURFACE, not the selector. A look dresses a thing and then dresses a variation of it
          (.qz then .qz .qzread; the reader then its night scheme), and an owner does not think in
-         those terms: they think "the diagnostic", "the reader". So a compound falls back to the
+         those terms: they think "the quiz", "the reader". So a compound falls back to the
          first class in it, and a variation of a surface is that surface. */
       const first = after.replace(/[>+~]/g, ' ').trim().split(/\s+/)[0] || ''
       const scope = !after ? 'site'
         : after.includes('lproot') || first.startsWith('#lp') ? 'landing'
         : (first.match(/[.#]?([a-z0-9-]+)/i) || [])[1] || 'other'
       /* THE KEY CARRIES THE EXACT SELECTOR, not the friendly scope. The scope is for the form —
-         somebody thinks "the diagnostic", not ".qz .qzread" — but a look dresses a surface and
+         somebody thinks "the quiz", not ".qz .qzread" — but a look dresses a surface and
          then a variation of it, and an override written against the base would apply to both.
          With the selector in the key nothing merges, and the runtime needs no lookup table: it
          splits on the last space and has the selector the look itself used. */

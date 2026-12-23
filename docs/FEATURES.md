@@ -292,7 +292,7 @@ A feature listed here is available to a site, not switched on everywhere. A site
 ### The reader's app
 
 - A personal app area with tabs: the site's own, plus accomplishments, coaching or sessions, and chat, each shown only when its module is on.
-- A site can wrap the app's results sheet in its own component (`app.shell`), such as its own questionnaire with its own scoring.
+- A site can wrap the member area's tabs in its own component (`app.shell`).
 
 ## Selling
 

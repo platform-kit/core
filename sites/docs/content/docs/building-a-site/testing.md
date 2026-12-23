@@ -151,7 +151,7 @@ palette: `offPalette is not defined` fired on the first keystroke, the page look
 suite was green, and the site's search had been dead for weeks.
 
 `build/interaction.test.mts` is the browser that USES the site. One real interaction per surface — ⌘K and
-a typed word, a guest's line sent and shown in the thread, a diagnostic screen answered, the bag
+a typed word, a guest's line sent and shown in the thread, the bag
 opened — with the console and page errors watched throughout, and each act in its own context so a
 modal one act leaves open cannot fail the next.
 

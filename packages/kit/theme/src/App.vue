@@ -110,7 +110,7 @@ import { site as SITE_RAW } from '#content'
 const SITE_NAME = ((Array.isArray(SITE_RAW) ? SITE_RAW[0] : SITE_RAW) || {}).name || 'Site'
 const TITLES = {
   [ROUTES.home]: SITE_NAME,
-  [ROUTES.diagnostics]: SITE_NAME + ' — the app',
+  [ROUTES.app]: SITE_NAME + ' — the app',
   [ROUTES.content]: SITE_NAME + ' — content',
   [ROUTES.admin]: SITE_NAME + ' — admin',
   [ROUTES.store]: SITE_NAME + ' — store',

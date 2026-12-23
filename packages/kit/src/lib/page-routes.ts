@@ -18,7 +18,7 @@ const at = (route: string, base: string) => route === base || route.startsWith(b
 /* core */
 export const docsRoot: PageTest = (r) => !!DOCS_ONLY && r === ROUTES.home && !isPageRoute(ROUTES.home)
 export const home: PageTest = (r) => r === ROUTES.home
-export const app: PageTest = (r) => at(r, ROUTES.diagnostics)
+export const app: PageTest = (r) => at(r, ROUTES.app)
 export const content: PageTest = (r) => at(r, ROUTES.content)
 export const docs: PageTest = (r) => !!DOCS_ONLY && at(r, ROUTES.docs)
 export const preview: PageTest = (r, ctx) => ctx.CMS && r === ROUTES.preview
@@ -37,10 +37,10 @@ export const siteRoute: PageTest = (r) => !!siteRouteOf(r)
 export const anywhere: PageTest = () => true
 
 /* sessions */
-export const call: PageTest = (r) => r.startsWith(ROUTES.diagnostics + '/call/')
+export const call: PageTest = (r) => r.startsWith(ROUTES.app + '/call/')
 export const book: PageTest = (r) => r.startsWith(ROUTES.book + '/')
 /* bots */
-export const voice: PageTest = (r) => r.startsWith(ROUTES.diagnostics + '/voice/')
+export const voice: PageTest = (r) => r.startsWith(ROUTES.app + '/voice/')
 /* store */
 export const store: PageTest = (r) => at(r, ROUTES.store)
 export const cartHandoff: PageTest = (r) => r.startsWith(ROUTES.cart + '/c/')

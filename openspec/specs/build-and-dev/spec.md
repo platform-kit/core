@@ -41,7 +41,7 @@ Verified by: `build/unpublished.test.mts` — `publicRoutes()` asked in a child 
 
 ### Requirement: `npm test` holds every rule
 
-`npm test` SHALL run, in order: product keys, the catalog, the emails, the funnels, the audience rules, the word test, the charts, the results sheet, the copy, the mechanism, the bank lint, the complexes, tailwind, the companions, the speech names, the chat model, the support grammar, the deploy checks, and `openspec validate --all --strict`. Three results-sheet cases fail under node for want of WebCrypto in loro and the bank lint reports content findings — both known, neither a regression.
+`npm test` SHALL run the kit's own checks, then each test the site lists in `build.tests`, the deploy checks, and `openspec validate --all --strict`. A known failure SHALL be named where it is listed, never pass in silence.
 
 It SHALL additionally run the three deployment shapes as **distinct lanes**, so that a shape is exercised rather than assumed:
 

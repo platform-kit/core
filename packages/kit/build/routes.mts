@@ -2,7 +2,7 @@
  * Every public address the site has, from the compiled content: the landing
  * pages, the library and each piece in it, the store and each product and
  * collection. The prerender walks this list and the sitemap is written from it.
- * The instrument (/app), the admin and the dev-only pages are not here.
+ * The member area (/app), the admin and the dev-only pages are not here.
  */
 import { pages, articles, wiki, docs, books, products, collections, storefront, forms, models, entriesOf } from './content-node.mjs'
 import { printOffer, PAGE_ID } from '../src/lib/print-offers.js'

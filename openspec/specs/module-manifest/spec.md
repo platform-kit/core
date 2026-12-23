@@ -107,8 +107,7 @@ database check that unrelated scheduled jobs remain.
 - **WHEN** a module is switched off while a module whose manifest names it as needed is still on
 - **THEN** the deploy is refused, naming both modules and what to do about it
 
-Verified by: `build/deploy-checks.mjs --test`; today's one real coupling (the instrument on the
-forms module's runner) expressed as a manifest line rather than as a rule written into the check
+Verified by: `build/deploy-checks.mjs --test`
 
 ### Requirement: A site or a theme may add a module
 

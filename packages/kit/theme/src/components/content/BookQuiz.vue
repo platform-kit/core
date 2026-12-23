@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import type { PropType } from 'vue'
 /*
- * A chapter's quiz, run by the same Typeform runner as the diagnostic: an intro
+ * A chapter's quiz, run by the same runner as the forms: an intro
  * screen, one choice screen per question (options shuffled once), and a result
  * screen that scores it, records the attempt for the book's trophy, and offers
- * the next chapter or another go. Number keys answer, as in the instrument.
+ * the next chapter or another go. Number keys answer, as in the forms.
  * Loaded on demand from the reader, so a book page never pays for it until a
  * quiz is opened.
  */
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import Typeform from '../../instrument/ui/Typeform.vue'
-import '../../instrument/ui/instrument.css'
+import Typeform from '../forms/runner/Typeform.vue'
+import '../forms/runner/runner.css'
 import { us } from 'platformkit/lib/content.js'
 import { recordAttempt, passMark } from 'platformkit/lib/mastery.js'
 import Trophy from '../Trophy.vue'
@@ -54,7 +54,7 @@ function onComplete() {
 const round = ref(0)
 function again() { for (const q of questions) q.order = shuffled(q.options); answers.value = {}; result.value = null; round.value++ }
 
-/* the number keys, as the instrument's shell forwards them */
+/* the number keys, as a form's runner takes them */
 function onKey(e: any) {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const t = e.target

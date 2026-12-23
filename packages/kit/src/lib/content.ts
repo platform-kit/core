@@ -50,7 +50,7 @@ const translate = (key: string, options?: any): any => {
 }
 
 /* app-UI strings (content/app/ui/*.md) — re-exported so the content-library
-   components read their labels from the same place the instrument does */
+   components read their labels from the same place the form runner does */
 import { us, ug } from './strings.js'
 export { us, ug }
 

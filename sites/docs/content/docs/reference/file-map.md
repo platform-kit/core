@@ -98,9 +98,11 @@ src/main.js                    the entry: the forward, the theme, cloud mode's c
 src/app.js                     the app: the css, the look, the session, the mount
 src/App.vue, router.js         the shell, and the page the page table chooses
 src/layouts/SiteLayout.vue     the header, the footer, the veils
-src/pages/                     Landing, Content, Store, Diagnostics, Call, Admin (the one desk: the CMS, or the live views in production), ApiReference (/api: Scalar over the OpenAPI document), Book (/book/<slug>: the booker on its own page, for cal.com's embed), Preview, Share
+src/pages/                     Landing, Content, Store, App (/app, the member area), Call, Admin (the one desk: the CMS, or the live views in production), ApiReference (/api: Scalar over the OpenAPI document), Book (/book/<slug>: the booker on its own page, for cal.com's embed), Preview, Share
 src/components/                everything else: content/, landing/ (+ skins), admin/, chat/, support/, store…
-src/instrument/ui/             the form runner and its screens, the /app shell and its pages
+src/components/forms/runner/   the form runner and its screens
+src/components/app/            the /app shell and its tabs
+src/components/coaching/       the coaching, booking and provider panels
 src/content/ui/<scope>.md      the default strings
 src/looks/design.css           the one design
 src/looks/default.css          the theme's own palette, worn by a site that registers none

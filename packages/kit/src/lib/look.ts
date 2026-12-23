@@ -45,7 +45,7 @@ export function applyLook(name: string) {
  * obviously yes.
  *
  * It is written as a STYLESHEET and not as inline properties on the root, because most of a look's
- * colours are not site-wide: they dress the landing, the instrument, the reader's page. An inline
+ * colours are not site-wide: they dress the landing, the member area, the reader's page. An inline
  * property on <html> cannot reach a token declared under .lproot, so half the form would have
  * silently done nothing. Each override rebuilds the look's own selector exactly and is injected
  * last, which wins by order rather than by out-specifying anything — the same way a look wins over

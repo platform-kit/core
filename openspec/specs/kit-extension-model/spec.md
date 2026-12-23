@@ -36,10 +36,10 @@ deployment matrix.
 
 #### Scenario: no instrument
 
-- **WHEN** `modules.instrument` is false
-- **THEN** `/app` has no results or recommendations tabs (accomplishments are the reader's and stay), no quiz route answers, the admin has no Quizzes section, and `deploy-checks` asks for nothing the instrument needs (the analytics' Find panel is the library's round and stays)
+- **WHEN** a site's config still names `modules.instrument`, a module the kit no longer has
+- **THEN** `/app` shows only the kit's tabs and the site's own, and the kit draws no tab, route, admin section or deploy requirement of its own for it
 
-Verified by: the demo run with `instrument: false` in the kit's CI; `deploy-checks --test`
+Verified by: `build/deploy-checks.mjs --test`
 
 #### Scenario: one module off touches no other
 
@@ -136,7 +136,6 @@ Verified by: `node build/assembled-tree.test.mts`, with a stray function file ad
 
 The private half of a member's card SHALL be seen only by that person and by staff, and SHALL show the kit's panels for the modules the site has on, in this order unless the site sets another:
 
-- **Working**, where the site names an instrument of its own and the instrument module is on: the level the diagnostic last placed the person at, the level they have secured, and how many areas they have taken, each level named from the site's own instrument vocabulary.
 - **Read**, where the library and analytics are on: the books and articles the person has opened, most recent first, each under the title it had when they read it.
 - **Bought**, where the store is on: their paid purchases, newest first, with no payment provider's reference and nothing of any card.
 
@@ -161,8 +160,8 @@ Verified by: `build/sections.test.mts`, `build/overrides.test.mts` and `build/me
 
 #### Scenario: a site with every module on
 
-- **WHEN** a member opens their own card on a site with the library, analytics and store on and no instrument of its own
-- **THEN** the private half shows Read and Bought, titled for them ("What you have read", "What you have bought"), and no Working panel
+- **WHEN** a member opens their own card on a site with the library, analytics and store on
+- **THEN** the private half shows Read and Bought, titled for them ("What you have read", "What you have bought")
 
 Verified by: `build/member-panels-db.test.mts` under `platformkit test --e2e`, and the demo's card rendered at phone and desktop width in both themes
 
@@ -175,7 +174,7 @@ Verified by: `build/member-panels-db.test.mts` under `platformkit test --e2e` on
 
 #### Scenario: another member asks
 
-- **WHEN** a signed-in member who is not staff asks for somebody else's read, bought or working answer directly
+- **WHEN** a signed-in member who is not staff asks for somebody else's read or bought answer directly
 - **THEN** each answers exactly as it would for a person with nothing to show
 
 Verified by: `build/member-panels-db.test.mts` and `build/ownership.test.mts` under `platformkit test --e2e`
@@ -197,10 +196,10 @@ Verified by: `build/member-panels-db.test.mts` under `platformkit test --e2e`
 
 #### Scenario: the instrument's own words
 
-- **WHEN** a site names an instrument whose vocabulary names its levels
-- **THEN** the Working panel shows the site's names for the levels, and never a level's internal key
+- **WHEN** a site wants a panel about a scored test of its own
+- **THEN** it registers that panel as its own component; the kit draws no such panel and holds no level words
 
-Verified by: `build/member-panels.test.mts`, and a managed site's card rendered before and after its copies are removed, which must match
+Verified by: `build/member-panels.test.mts`
 
 ### Requirement: A site declares its header
 

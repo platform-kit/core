@@ -14,7 +14,7 @@ import { isSignedIn, authSettled, user, onIdentity } from 'platformkit/lib/auth.
 import { sessionOptions } from 'platformkit/lib/booking.js'
 import { calEmbedContext, calEmbedMessenger } from 'platformkit/lib/cal-embed.js'
 import { eventTypeId } from 'platformkit/supabase/functions/_shared/api/cal/event-type.js'
-import SessionBooker from '../instrument/ui/results/SessionBooker.vue'
+import SessionBooker from '../components/coaching/SessionBooker.vue'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 /* the content through its queries (lib/content-query.ts) */

@@ -19,7 +19,7 @@ import { ref, computed, watch } from 'vue'
 import { us } from 'platformkit/lib/content.js'
 import { say } from 'platformkit/lib/provider.js'
 import CoachingPanel from '../chat/CoachingPanel.vue'
-import CoachingPage from '../../instrument/ui/results/CoachingPage.vue'
+import CoachingPage from '../coaching/CoachingPage.vue'
 
 const props = defineProps({
   /* { chat, sessions } — what this reader's place holds */
@@ -62,7 +62,7 @@ function choose(k: string) { tab.value = k; try { localStorage.setItem(KEY, k) }
 <style scoped>
 /* the site's global stylesheet styles bare elements; this says what it wants instead. The chat's
    own surfaces are named here because the site's --card is translucent and would show the rail
-   through the list. The sessions wear the instrument's tokens on the sheet; here they are the
+   through the list. The sessions wear the runner's tokens in the member area; here they are the
    community's, as the admin's Bookings maps them. */
 .scoach { --chat-side: var(--paper);   /* the list on the place's ground, as the desk's is */
   --chat-peer: color-mix(in srgb, var(--ink) 6%, var(--paper));

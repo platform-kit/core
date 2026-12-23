@@ -18,7 +18,7 @@ sources:
     packages/kit/theme/src/components/content/ContentHub.vue,
     packages/kit/theme/src/lib/content-hub.ts,
     packages/kit/src/lib/router.ts,
-    packages/kit/theme/src/instrument/ui/results/tabs.ts,
+    packages/kit/theme/src/components/app/tabs.ts,
     packages/kit/theme/src/entry-server.ts,
     packages/kit/src/lib/hydration.ts,
   ]
@@ -71,7 +71,7 @@ The public `#site` config also carries the community, network and coaching setti
 
 The contracts (`AUDIENCE`, `RECOMMENDATIONS` in `packages/kit/build/site.mts`) are what let the audience editor offer a site's rules, or the hub ask for recommendations, on a site that has neither: the demo gets empty lists and nothing breaks. A site may export `hubBooks()` from its recommendation module to set the Content Hub's ordered Everything shelf; the full-library link remains unchanged. Recommended For You shows at most four books.
 
-`invites` is the one that decides whether something is _shown_. It answers whether the site can **earn** recommendations for somebody who has none — a diagnostic to take, a survey, anything other than waiting for them to read more. The kit's answer is no, and then Recommended For You is not in the hub's dropdown at all until there is something in it: no option, no card, no mention of it. A site that says yes gets the option while it is still empty, because there the empty choice is not empty — it carries the invitation.
+`invites` is the one that decides whether something is _shown_. It answers whether the site can **earn** recommendations for somebody who has none — a quiz to take, a survey, anything other than waiting for them to read more. The kit's answer is no, and then Recommended For You is not in the hub's dropdown at all until there is something in it: no option, no card, no mention of it. A site that says yes gets the option while it is still empty, because there the empty choice is not empty — it carries the invitation.
 
 ## Caption renderers
 
@@ -99,7 +99,7 @@ The mark is drawn rather than linked, because the build photographs it for the f
 
 ## The `/app` shell
 
-`tabs.js` in the theme lists the kit modules' tabs — accomplishments, courses, coaching, chat — each under the module that switches it, coaching and chat also under `coaching.where` (with coaching in the community a member has neither — they are the coaching place there — and somebody who gives sessions keeps coaching). A site's own tabs come through `#site/app` with their components, their words, a `start()` for a page that starts a round, `props()` built once per sheet (several readings can share one results model), and `first: true` to lead. `ResultsSheet.vue` renders the registry alone. A site with no instrument gets `AppShell.vue`: the sheet with the kit's tabs.
+`tabs.js` in the theme lists the kit modules' tabs — accomplishments, courses, coaching, chat — each under the module that switches it, coaching and chat also under `coaching.where` (with coaching in the community a member has neither — they are the coaching place there — and somebody who gives sessions keeps coaching). A site's own tabs come through `#site/app` with their components, their words, a `start()` for a page that starts a round, `props()` built once per sheet (several readings can share one results model), and `first: true` to lead. `AppTabs.vue` renders the registry. A site with no shell of its own gets `AppShell.vue`: the tabs alone.
 
 ## The router
 

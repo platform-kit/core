@@ -19,7 +19,7 @@ import { setHead } from 'platformkit/lib/seo.js'
 import { ROUTES } from '../router.js'
 import SiteLayout from '../layouts/SiteLayout.vue'
 import FormRun from '../components/forms/FormRun.vue'
-import SessionBooker from '../instrument/ui/results/SessionBooker.vue'
+import SessionBooker from '../components/coaching/SessionBooker.vue'
 import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 /* the content through its queries (lib/content-query.ts) */
 const PRODUCTS = (): any[] => contentEntries('products')

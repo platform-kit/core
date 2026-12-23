@@ -4,7 +4,7 @@
  * where it is mounted.
  *
  * A member talks to a coach in one conversation per pair, and a business chooses which surface that
- * happens in (platformkit.config.js coaching.where, the chat and the booking together): the results sheet's own Chat tab, or the
+ * happens in (platformkit.config.js coaching.where, the chat and the booking together): the member area's own Chat tab, or the
  * community, beside everything else the person is already reading. It is the same conversation
  * either way — the same tables, the same policies, the same unread count — so it is one component,
  * and the two hosts differ only in what surrounds it:

@@ -395,7 +395,7 @@ const socialDmsWaiting = computed(() => socialDesk.value
 const ticketsOpen = computed(() => (isSupport.value ? deskTickets.list.filter(isLive).length : 0))
 const myTicketCount = computed(() => myTickets.list.filter((t: any) => t.status !== 'resolved' && t.status !== 'closed').length)
 /* COACHING, the other side of the Clients queue. Where the business answers coaching here rather
-   than on the results sheet (platformkit.config.js coaching.where), a member gets a place of their
+   than in the member area (platformkit.config.js coaching.where), a member gets a place of their
    own for it — the conversation and their sessions together — the same conversation, the same rows, the same unread count the header used to
    carry. Somebody who gives sessions has one too: they may be a member with a coach of their own,
    and their sessions page carries the ones they give, their hours and offerings. */
@@ -1720,7 +1720,7 @@ vueWatch(() => open.messages.length, () => { if (open.id && view.value === 'chan
 /* the network's column, in the middle of the pane at the width a timeline reads at */
 .sp-net { overflow-y: auto; background: color-mix(in srgb, var(--ink) 2%, var(--paper)) }
 /* ONE LOOK FOR EVERY PLACE (openspec: community-places-one-look). Home, the Courses place, Sessions, the inboxes and a site's
-   own places (the diagnostics) were each drawn to their own measure — white cards beside tinted ones, three paddings, four
+   own places were each drawn to their own measure — white cards beside tinted ones, three paddings, four
    title sizes and two type faces — so moving between them felt like moving between products. The booking screen set the
    bar; its measure is written here once and every place reads it: the page's width and padding, the card's ground, edge,
    corner and shadow, and the title's face and size. A place outside the community keeps its own (each reads these with a

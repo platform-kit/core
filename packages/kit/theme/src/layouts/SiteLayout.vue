@@ -295,7 +295,7 @@ function flipTheme() {
 
 /*
  * The chrome the public pages share: the gradient band, and a header carrying
- * the mark and one way through to the diagnostic.
+ * the mark and one way through to the member area.
  *
  * /concept keeps its own header — it is the working document, it needs the title
  * and the tab bar, and it sits behind a password rather than in the public site.

@@ -12,8 +12,8 @@ sources:
     packages/kit/theme/src/components/admin/FormResponses.vue,
     packages/kit/theme/src/components/forms/FormRun.vue,
     packages/kit/theme/src/content/ui/forms.md,
-    packages/kit/theme/src/instrument/ui/screens/form/FmList.vue,
-    packages/kit/theme/src/instrument/ui/screens/form/FmAgreement.vue,
+    packages/kit/theme/src/components/forms/runner/screens/form/FmList.vue,
+    packages/kit/theme/src/components/forms/runner/screens/form/FmAgreement.vue,
     packages/kit/supabase/functions/form/index.ts,
   ]
 reviewed: 2026-11-29

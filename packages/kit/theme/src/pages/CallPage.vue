@@ -116,7 +116,7 @@ async function endAll() { asking.value = false; try { await endRoom(uid.value) }
 function ended() { state.value = 'ended'; const r = room.value; room.value = null; if (r) { try { (r as any).removeAllListeners() } catch (e) { /* gone */ } } }
 onBeforeUnmount(() => { stopPreview(); const r = room.value; if (r) (r as any).disconnect() })
 const when = (iso: any) => { try { return new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) } catch (e) { return iso } }
-const back = () => navigate(ROUTES.diagnostics + '/coaching')
+const back = () => navigate(ROUTES.app + '/coaching')
 const cols = computed(() => { const n = tiles.value.length; return n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4 })
 </script>
 

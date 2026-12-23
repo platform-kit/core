@@ -19,7 +19,7 @@
  * Pure: no imports, no environment, pinned by build/interrupt.test.mjs.
  */
 
-/* the prefixes nothing may appear over. `/app` is the reader's own instrument; `/spaces` a
+/* the prefixes nothing may appear over. `/app` is the reader's own member area; `/spaces` a
    workspace; `/admin` the site's own machinery; `/checkout/` is the payment flow; `/embed/` is a
    frame inside SOMEBODY ELSE'S page, where the site turning up with a chat launcher would be the
    site turning up uninvited. */

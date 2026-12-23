@@ -1,4 +1,4 @@
-/* The forms' own styles, over the instrument's (instrument.css: .qz is the ground, .qzin the column,
+/* The forms' own styles, over the runner's (runner/runner.css: .qz is the ground, .qzin the column,
    .qh the question, .qopt an option, .qbtn the button, .qwordin an input). Every colour is a token
    the look sets on .qz, so a form wears the site's design by day and by night. forms.md's utility
    classes (`[.text-center]`, `[.col-6]`, `[.mb-2]`…) are defined here under the prefix its docs

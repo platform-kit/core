@@ -14,7 +14,7 @@ sources:
     packages/kit/src/payment-provider.d.ts,
     packages/kit/supabase/schemas/57-providers.sql,
     packages/kit/theme/src/components/admin/PayoutsAdmin.vue,
-    packages/kit/theme/src/instrument/ui/results/ProviderEarnings.vue,
+    packages/kit/theme/src/components/coaching/ProviderEarnings.vue,
     packages/kit/build/payout-arrangements-db.test.mts,
   ]
 reviewed: 2026-12-01

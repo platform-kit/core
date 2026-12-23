@@ -26,7 +26,7 @@ body {
   display: none;
 }
 /* One content width for every page that is not full-bleed: the header's own
-   (.sitehead-in), which the landing (.lpwrap) and the results sheet share too. */
+   (.sitehead-in), which the landing (.lpwrap) and the member area share too. */
 .wrap {
   max-width: 1120px;
   margin: 0 auto;
@@ -2661,12 +2661,12 @@ details.disc > summary .tag {
 }
 
 /* ================= site header ================= */
-/* Shared by / and /diagnostics. The working document keeps its own.
+/* Shared by / and /app. The working document keeps its own.
  *
  * The height is fixed rather than content-driven, and the border stays in the box
  * on both pages. Otherwise the header measures whatever is inside it, and since
  * the call to action is taller than the mark and only renders on the page you are
- * not on, / and /diagnostics disagreed by ten pixels — enough to see the mark jump
+ * not on, / and /app disagreed by ten pixels — enough to see the mark jump
  * on navigation. Everything below centres inside that height, so the only thing
  * that changes between the two is what you can see through it.
  *

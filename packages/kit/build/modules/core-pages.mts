@@ -9,7 +9,7 @@ const T = (name: string) => 'platformkit/lib/page-routes.js#' + name
 export const CORE_PAGES: PageContribution[] = [
   { name: 'ContentPage', order: 10, page: 'theme:pages/ContentPage.vue', test: T('docsRoot') },
   { name: 'LandingPage', order: 20, page: 'theme:pages/LandingPage.vue', test: T('home'), eager: true },
-  { name: 'DiagnosticsPage', order: 50, page: 'theme:pages/DiagnosticsPage.vue', test: T('app') },
+  { name: 'AppPage', order: 50, page: 'theme:pages/AppPage.vue', test: T('app') },
   { name: 'ContentPage', order: 60, page: 'theme:pages/ContentPage.vue', test: T('content') },
   { name: 'ContentPage', order: 70, page: 'theme:pages/ContentPage.vue', test: T('docs') },
   { name: 'PreviewPage', order: 80, page: 'theme:pages/PreviewPage.vue', test: T('preview'), cmsOnly: true },

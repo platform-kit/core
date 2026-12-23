@@ -144,7 +144,7 @@ ok('…owning its schema, its push, its function, its routes and its sweep', mod
 {
   const plain = { name: 'x', modules: { network: false } }
   ok('without a community they have pages of their own and no place', coursesOf(plain).place === false && !communityOf(plain).places.some((p) => p.key === 'courses'))
-  const social = { name: 'x', modules: {}, community: { layout: 'social', places: [{ key: 'diagnostics', word: 'diagnostics', component: './x.vue', claims: ['/app'] }] } }
+  const social = { name: 'x', modules: {}, community: { layout: 'social', places: [{ key: 'workbook', word: 'workbook', component: './x.vue', claims: ['/app'] }] } }
   const places = communityOf(social).places, place = places.find((p) => p.key === 'courses')
   ok('with a community, Courses is one of its places, before the site\'s own', !!place && places[0] === place && place.wide && place.shows === 'everyone' && place.icon === 'course')
   ok('…claiming nothing, so /courses stays the courses\' own pages', place && place.claims.length === 0 && forwardOf('/courses/writing-plainly', places, '/feed') === null)

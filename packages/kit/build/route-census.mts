@@ -27,7 +27,7 @@ export type Census = Record<string, Record<string, string>>
 function addresses(r: any): string[] {
   const out = new Set<string>()
   for (const v of Object.values(r.ROUTES) as string[]) { out.add(v); out.add(v === '/' ? '/x' : v + '/x') }
-  out.add(r.ROUTES.diagnostics + '/call/x'); out.add(r.ROUTES.diagnostics + '/voice/x')
+  out.add(r.ROUTES.app + '/call/x'); out.add(r.ROUTES.app + '/voice/x')
   out.add(r.ROUTES.cart + '/c/x'); out.add(r.ROUTES.embed + '/comments'); out.add(r.ROUTES.embed + '/comments/x')
   for (const k of r.ENTRY_KEYS) out.add(r.ROUTES.entries + '/' + k + '/x')
   for (const p of r.PAGE_ROUTES) out.add(p)

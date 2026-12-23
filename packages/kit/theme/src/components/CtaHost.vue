@@ -4,7 +4,7 @@
  * seconds, then asks the targeting engine for the best ad. If a full modal
  * hasn't been shown in the last hour AND the reader has actually opened some
  * content, it shows the modal; otherwise a quiet, dismissable card in the bottom
- * right. Inside a book it is only ever the card. It stays out of the instrument
+ * right. Inside a book it is only ever the card. It stays out of the member area
  * (/app) and the admin, and off article pages, where the CTA lives inline at
  * the foot of the piece instead (ArticleCta.vue).
  */

@@ -2,8 +2,8 @@
  * WHAT THE SITE HAS WORKED OUT THIS READER IS INTERESTED IN — the kit's own half of Recommended
  * For You, on any site, with nothing registered.
  *
- * The ranking used to need a site: forYou embeds a SENTENCE about the reader, and only a site with an instrument
- * could write one (from its diagnostics). A site with no such registration therefore had no vector,
+ * The ranking used to need a site: forYou embeds a SENTENCE about the reader, and only a site with a quiz
+ * could write one (from its answers). A site with no such registration therefore had no vector,
  * no ranking and an empty lane — not because it had nothing to go on, but because nobody had said
  * what to do with what it had. It had plenty: what people read, and what they bought.
  *

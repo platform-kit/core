@@ -1,7 +1,7 @@
 /*
  * THE APP'S OWN PAGES AS FILES (build/prerender.mjs). The public pages are baked whole from the content list
  * (publicRoutes); every other address the app draws — the community and its places, the courses and their lessons,
- * checkout, the account, the diagnostics — is found by following the links the app itself draws, from the baked pages
+ * checkout, the account, the member area — is found by following the links the app itself draws, from the baked pages
  * and the seeds below, and gets dist/<address>/index.html: the app's shell with that page's own head (title,
  * description, canonical, share card). Every host serves that file at the address's slash form, the one every link
  * gives (src/lib/address.ts), so each of these addresses answers with a page of its own.

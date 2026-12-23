@@ -195,15 +195,14 @@ function site(c: any, theme: any, keys: string[] = [], pages: any[] = [], module
       return L.schemas ? `import * as SC from ${J(from(L.schemas))}\nexport const SECTION_SCHEMAS = SC.SECTION_SCHEMAS || {}\nexport const STAGE_SCHEMAS = SC.STAGE_SCHEMAS || {}\n` : 'export const SECTION_SCHEMAS = {}\nexport const STAGE_SCHEMAS = {}\n'
     }
     if (id === V['#site/app']) {
-      /* the site's own /app tabs: a module (app.tabs: './src/….js') exporting `tabs` — each { key, module?, component, start?, props?, on?, first?, label?, card? } —
-         and optionally `answered`; or, for tabs with no code of their own, the list inline: [{ key, label, card?, module?, component: './src/….vue' }].
-         `app.shell` is the component the page mounts round the sheet (the theme's AppShell unless given). It is loaded when the page
-         draws it, never while this module is read: a shell renders the sheet, which reads this module, so one imported here would be
+      /* the site's own /app tabs: a module (app.tabs: './src/….js') exporting `tabs` — each { key, slug?, module?, component, start?, props?, on?, first?, label?, card? }; or, for tabs with no code of their own, the list inline: [{ key, label, card?, module?, component: './src/….vue' }].
+         `app.shell` is the component the page mounts round the tabs (the theme's AppShell unless given). It is loaded when the page
+         draws it, never while this module is read: a shell renders the tabs, which read this module, so one imported here would be
          read before it exists */
       const tabs = (c.app && c.app.tabs) || []
       const shell = shellSource(c.app && c.app.shell ? from(c.app.shell) : null)
-      if (typeof tabs === 'string') return `import * as M from ${J(from(tabs))}\nexport const tabs = M.tabs || []\nexport const answered = M.answered || null\n` + shell
-      return tabs.map((t: any, i: any) => `import T${i} from ${J(from(t.component))}`).join('\n') + `\nexport const tabs = [${tabs.map((t: any, i: any) => `{ ...${J({ key: t.key, label: t.label, card: t.card, module: t.module })}, component: T${i} }`).join(', ')}]\nexport const answered = null\n` + shell
+      if (typeof tabs === 'string') return `import * as M from ${J(from(tabs))}\nexport const tabs = M.tabs || []\n` + shell
+      return tabs.map((t: any, i: any) => `import T${i} from ${J(from(t.component))}`).join('\n') + `\nexport const tabs = [${tabs.map((t: any, i: any) => `{ ...${J({ key: t.key, label: t.label, card: t.card, module: t.module })}, component: T${i} }`).join(', ')}]\n` + shell
     }
     if (id === V['#site/routes']) {
       /*
@@ -976,7 +975,7 @@ export async function platformkit(opts: any = {}): Promise<Plugin[]> {
 /* the Video.js elements the theme's player (components/media/MediaPlayer.vue) writes in its template */
 const VIDEOJS_TAGS = new Set(['video-player', 'video-skin', 'audio-player', 'audio-skin', 'youtube-video', 'vimeo-video'])
 /* the #site/app module's `shell` (app.shell): loaded when the page draws it, never while the module is read, because a shell renders
-   the sheet, which reads the module */
+   the tabs, which read the module */
 export const shellSource = (spec: string | null) => spec ? `import { defineAsyncComponent } from 'vue'\nexport const shell = defineAsyncComponent(() => import(${JSON.stringify(spec)}))\n` : 'export const shell = null\n'
 
 export default platformkit

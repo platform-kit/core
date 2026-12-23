@@ -1,0 +1,12 @@
+## 1. Inventory
+- [x] 1.1 List every kit, demo, docs and spec file that names diagnostics, the results sheet or the `instrument` folder, and sort each into remove, rename or move. Done: the list is in the proposal — the eight parts, the moves into components/forms/runner, components/coaching and components/app, the route key, and 43 kit, docs and spec files by name (git diff --stat on the commit).
+
+## 2. Kit
+- [x] 2.1 Move the form runner and screens, the coaching and booking panels, and the member area's shell, tab host, chat and trophies out of `instrument` to neutral homes; update every importer. Done: theme/src/instrument is gone; every importer in the kit and the site rewritten; kit tsc, functions tsc, sites tsc and vue-tsc exit 0.
+- [x] 2.2 Remove the eight display parts only a site's scored-test tabs use or nothing uses. Done: ScoreBar, StepRow, StepList, EmptyState, ActionCard and RawBlock moved to the site; StatTile and WatchNote, used by nothing, deleted.
+- [x] 2.3 Rename the route key `diagnostics` to `app` and `DiagnosticsPage` to `AppPage`; remove the former-address redirects. Done: ROUTES.app, AppPage, the route census record renamed to match; /diagnostics and the /app/diagnostics former slug no longer redirect; the router keeps only the kit's tab addresses and a site tab brings its own slug. module-routes 6/6, community-nav 1190/1190, site-slots 21/21, courses 74/74 pass.
+- [x] 2.4 Remove the diagnostics and results-sheet words from code, comments, strings, docs, specs, tests and the demo. Done: git grep for diagnostic, results sheet and instrument/ over the kit, demo, docs and specs finds only Postgres `get diagnostics`, the typesetter's compiler diagnostics, the Reddit adapter's error field, velite's schema issues and the deploy log; docs-check passes (99 pages).
+- [x] 2.5 Typechecks, docs-check and the targeted tests pass; `platformkit rehearse` passes. Done: kit tsc, functions tsc, sites tsc and vue-tsc exit 0; docs-check passes (99 pages); `platformkit rehearse` passed (installed, compiled, checked, built, steps run in 231s).
+
+## 3. Site (recorded in the site's own change)
+- [x] 3.1 The site carries the six display parts it uses, follows the new paths and route key, and renders as before. Done in the site's own change, take-over-kit-results-parts: the six parts, the new paths, the tab slugs, its own quiz address and results gate; /app renders and Take the quiz starts the area picker on the dev server.

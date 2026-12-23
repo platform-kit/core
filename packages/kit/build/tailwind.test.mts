@@ -5,7 +5,7 @@
  * CSS has exactly one dangerous part: Preflight, Tailwind's reset. It strips the
  * margins off every heading and paragraph, unstyles every button and list, and
  * changes the box model globally. Dropping it in unmodified would have flattened
- * the landing page and the whole instrument at once.
+ * the landing page and the whole member area at once.
  *
  * So it is disabled, and this checks that it stays disabled — and that utilities
  * are actually being generated, because a config that emits nothing looks exactly

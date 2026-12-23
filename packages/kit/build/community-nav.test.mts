@@ -176,9 +176,9 @@ const keysR = withReg.first.map((x) => x.key)
 ok('registered places come after Messages and before Notifications, in the order given', keysR.indexOf('journal') === keysR.indexOf('dms') + 1 && keysR.indexOf('open') === keysR.indexOf('journal') + 1 && keysR.indexOf('net-notes') === keysR.indexOf('open') + 1, keysR.join())
 ok('a registered place carries its count', withReg.first.find((x) => x.key === 'journal').count === 3)
 ok('a guest sees only the places registered for everyone', socialPlaces({ network: true, signedIn: false, places: REG }).first.filter((x) => x.place).map((x) => x.key).join() === 'open')
-const CL = [{ key: 'coaching', claims: ['/app/coaching'] }, { key: 'diagnostics', claims: ['/app', '!/app/call', '!/app/voice'] }]
-ok('a claimed address forwards to its place', forwardOf('/app', CL) === '/feed/diagnostics')
-ok('what follows the claim follows it', forwardOf('/app/quiz/first', CL) === '/feed/diagnostics/quiz/first' && forwardOf('/app/accomplishments/', CL) === '/feed/diagnostics/accomplishments')
+const CL = [{ key: 'coaching', claims: ['/app/coaching'] }, { key: 'workbook', claims: ['/app', '!/app/call', '!/app/voice'] }]
+ok('a claimed address forwards to its place', forwardOf('/app', CL) === '/feed/workbook')
+ok('what follows the claim follows it', forwardOf('/app/quiz/first', CL) === '/feed/workbook/quiz/first' && forwardOf('/app/accomplishments/', CL) === '/feed/workbook/accomplishments')
 ok('the longest claim wins', forwardOf('/app/coaching', CL) === '/feed/coaching')
 ok('an address kept out stays where it is', forwardOf('/app/call/abc', CL) === null && forwardOf('/app/voice/x', CL) === null)
 ok('an address nothing claims gives null', forwardOf('/store', CL) === null && forwardOf('/apple', CL) === null)
@@ -210,11 +210,11 @@ ok('the plans page is an address on the site', na.faults.some((m) => /plans/.tes
 
 /* THE SITE'S ORDER (community.order): the entries named swap into each other's slots; the rest stay put */
 {
-  const base = socialPlaces({ network: true, events: false, signedIn: true, coaching: true, coachChat: true, places: [{ key: 'courses', word: 'courses', shows: 'everyone' }, { key: 'diagnostics', word: 'diagnostics', shows: 'everyone' }], counts: {} })
+  const base = socialPlaces({ network: true, events: false, signedIn: true, coaching: true, coachChat: true, places: [{ key: 'courses', word: 'courses', shows: 'everyone' }, { key: 'workbook', word: 'workbook', shows: 'everyone' }], counts: {} })
   const words = (p: any) => p.first.map((x: any) => (x.place ? x.key : x.word))
-  ok('without an order, Coaching comes before the Inbox and the places', words(base).join() === 'home,coaching,inbox,courses,diagnostics,notifications', words(base).join())
-  const moved = socialPlaces({ network: true, events: false, signedIn: true, coaching: true, coachChat: true, places: [{ key: 'courses', word: 'courses', shows: 'everyone' }, { key: 'diagnostics', word: 'diagnostics', shows: 'everyone' }], counts: {}, order: ['inbox', 'courses', 'coaching'] })
-  ok('an order puts Coaching below Courses and leaves the rest in place', words(moved).join() === 'home,inbox,courses,coaching,diagnostics,notifications', words(moved).join())
+  ok('without an order, Coaching comes before the Inbox and the places', words(base).join() === 'home,coaching,inbox,courses,workbook,notifications', words(base).join())
+  const moved = socialPlaces({ network: true, events: false, signedIn: true, coaching: true, coachChat: true, places: [{ key: 'courses', word: 'courses', shows: 'everyone' }, { key: 'workbook', word: 'workbook', shows: 'everyone' }], counts: {}, order: ['inbox', 'courses', 'coaching'] })
+  ok('an order puts Coaching below Courses and leaves the rest in place', words(moved).join() === 'home,inbox,courses,coaching,workbook,notifications', words(moved).join())
   let refused = ''
   try { communityOf({ community: { order: ['nowhere'] } }) } catch (e: any) { refused = e.message }
   ok('an order naming no entry refuses the build', /community.order: "nowhere" is not a menu entry/.test(refused), refused)

@@ -30,7 +30,7 @@ sources:
     packages/kit/supabase/functions/usage-topup/index.ts,
     packages/kit/supabase/functions/_shared/payouts.ts,
     packages/kit/supabase/functions/payouts/index.ts,
-    packages/kit/theme/src/instrument/ui/results/ProviderEarnings.vue,
+    packages/kit/theme/src/components/coaching/ProviderEarnings.vue,
     packages/kit/supabase/functions/create-checkout-session/index.ts,
     packages/kit/modules/memberships/functions/create-portal-session/index.ts,
     packages/kit/modules/memberships/functions/hyperswitch-subscription-renewal,

@@ -299,7 +299,7 @@ try {
   ok('a place with a rule admits whoever it holds for', (await enters(B, 'events')) && (await enters(B, 'messages')) && (await enters(B, 'notifications')))
   ok('…and nobody else', !(await enters(C, 'events')) && !(await enters(C, 'messages')) && !(await enters(C, 'notifications')))
   ok('…but the staff', (await enters(M, 'events')) && (await enters(M, 'messages')))
-  ok('…and a place without a rule stays open', await enters(C, 'diagnostics'))
+  ok('…and a place without a rule stays open', await enters(C, 'workbook'))
   ok('outside Events, no event is listed', ((await C.sb.rpc('events_upcoming', {})).data as any[] | null || []).length === 0)
   ok('outside Messages, no direct message is listed', ((await C.sb.rpc('space_dms', {})).data as any[] | null || []).length === 0)
   ok('…nor opened', !!(await C.sb.rpc('space_dm_open', { p_space: spaceId, p_with: [B.id] })).error)

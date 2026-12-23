@@ -296,7 +296,7 @@ const preparing = await firstLoad(async () => { await personLoad; await whenSett
             <span v-if="o.sub" class="pp-o-sub">{{ o.sub }}</span>
             <p v-if="o.about" class="pp-o-about">{{ o.about }}</p>
             <span class="pp-o-facts">{{ o.minutes }} {{ OF.minutes }} · {{ o.priceText || (o.price_cents > 0 ? moneyOf(o.price_cents, o.currency) : OF.free) }}</span>
-            <a class="pp-o-book" :href="ROUTES.diagnostics + '/coaching'">{{ OF.book }}</a>
+            <a class="pp-o-book" :href="ROUTES.app + '/coaching'">{{ OF.book }}</a>
           </li>
         </ul>
       </section>

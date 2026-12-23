@@ -11,7 +11,7 @@ import { entryOf } from 'platformkit/lib/full-entries.js'
  */
 import { ref, shallowRef, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { canRecord, createRunRecorder } from 'platformkit/lib/recording.js'
-import Typeform from '../../instrument/ui/Typeform.vue'
+import Typeform from './runner/Typeform.vue'
 import { formScreens } from 'platformkit/lib/forms/screens.js'
 import { context } from 'platformkit/lib/forms/logic.js'
 import { grade as gradeOf } from 'platformkit/supabase/functions/_shared/forms/score.js'
@@ -22,7 +22,7 @@ import { isSignedIn, authSettled, user } from 'platformkit/lib/auth.js'
 import { supabase } from 'platformkit/lib/supabase.js'
 import { capture } from 'platformkit/lib/analytics.js'
 import { firstLoad } from 'platformkit/lib/page-data.js'
-import '../../instrument/ui/instrument.css'
+import './runner/runner.css'
 import './forms.css'
 /* the content through its queries (lib/content-query.ts) */
 

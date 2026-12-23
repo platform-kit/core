@@ -208,7 +208,7 @@ export const audienceOf = (c: any) => {
   return { rules, module: a.module || null }
 }
 /*
- * `invites` is whether the site can EARN recommendations for somebody who has none — a diagnostic
+ * `invites` is whether the site can EARN recommendations for somebody who has none — a quiz
  * to take, a survey, anything that would fill the lane other than waiting for them to read more.
  *
  * It decides whether Recommended For You is offered while it is empty. The kit's answer is no: an
@@ -526,7 +526,7 @@ export const navOf = (c: any) => {
 }
 /* the call to action, as a site wrote it: { href, hrefIn?, key, keyIn?, prefix? } or nothing */
 export const ctaOf = (c: any) => ((c.nav && c.nav.cta) || null)
-/* WHERE COACHING LIVES (openspec: coaching-in-one-place): the results sheet ('app', the default) or
+/* WHERE COACHING LIVES (openspec: coaching-in-one-place): the member area ('app', the default) or
    the community ('spaces') — the chat and the booking together, one switch. `chat` is its former name,
    from when it moved the chat alone, and is read as the same setting. */
 export const coachingOf = (c: any) => {

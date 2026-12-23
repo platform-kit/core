@@ -16,7 +16,7 @@ import { supabase, configured } from 'platformkit/lib/supabase.js'
 import { isSignedIn, onIdentity } from 'platformkit/lib/auth.js'
 import { recordingFor, fetchAgain } from 'platformkit/lib/recordings.js'
 import { placeOf, eventOfType, schedulerOf } from 'platformkit/lib/booking.js'
-import SessionBooker from '../instrument/ui/results/SessionBooker.vue'
+import SessionBooker from './coaching/SessionBooker.vue'
 import AdminHead from './admin/AdminHead.vue'
 import { entries as contentEntries } from 'platformkit/lib/content-query.js'
 /* the content through its queries (lib/content-query.ts) */

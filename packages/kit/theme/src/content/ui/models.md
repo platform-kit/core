@@ -500,7 +500,7 @@ at-night: at night
 # where a colour applies — the same name can mean different things in different places
 scope-site: The site
 scope-landing: The landing pages
-scope-qz: The diagnostic
+scope-qz: The form runner
 scope-sp-page: The community
 scope-reader: The reader
 
