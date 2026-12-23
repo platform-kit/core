@@ -15,5 +15,5 @@
 
 ## 4. Publish
 
-- [ ] 4.1 The maintainer force-pushes the branch over the published one (`git push --force-with-lease=main origin <branch>:main`). Note (2026-12-22): the published main is the first pass, which the check still faults (39 hits in 11 commits); a third pass on 2026-12-22 replaced the two words left on the local branch, and `--history` on the local main reports nothing (403 commits, its tip tree the same). Push the local main, not the first pass.
-- [ ] 4.2 Contributors are told to re-clone.
+- [x] 4.1 The maintainer force-pushes the branch over the published one (`git push --force-with-lease=main origin <branch>:main`). Note (2026-12-22): the published main is the first pass, which the check still faults (39 hits in 11 commits); a third pass on 2026-12-22 replaced the two words left on the local branch, and `--history` on the local main reports nothing (403 commits, its tip tree the same). Push the local main, not the first pass. Done: the published main is the local main (origin/main and main the same commit); `site-boundary.mts --history origin/main` reports nothing over its 413 commits (2026-12-22).
+- [x] 4.2 Contributors are told to re-clone. Done: no one to tell — the repository has one contributor, the maintainer, and no forks (GitHub, 2026-12-22).
